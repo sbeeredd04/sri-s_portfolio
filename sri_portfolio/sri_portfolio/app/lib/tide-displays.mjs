@@ -504,6 +504,7 @@ export function displays() {
     if (!ctx) return null;
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 4;
     const material = new MeshBasicMaterial({
       map: texture,
       toneMapped: false,
@@ -546,7 +547,6 @@ export function displays() {
           sheet.mesh.rotation.y = Math.PI / 2;
           sheet.mesh.position.set(...print.center);
           sheet.mesh.position.x += 0.008;
-          sheet.texture.anisotropy = 4;
         }
         list = [sheet];
       } else if (stop === "workshop") {

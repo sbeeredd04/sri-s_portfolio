@@ -22,12 +22,18 @@ export function filterSurface(material, small, limit) {
     };
   }
   const lettering =
-    material.name === "Studio prints" || material.name === "Night console";
+    material.name === "Studio prints" ||
+    material.name === "Night console" ||
+    material.name === "Letterpress" ||
+    material.name === "Instrument scales";
   for (const key of surfaceMaps) {
     const map = material[key];
     if (!map) continue;
     const detail = lettering && key === "map" ? 8 : 4;
-    const samples = Math.min(limit, small ? 2 : detail);
+    const samples = Math.min(
+      limit,
+      small ? (lettering && key === "map" ? 4 : 2) : detail,
+    );
     // Shared GLTF maps (including packed roughness/metalness) upload once.
     if (map.anisotropy === samples) continue;
     map.anisotropy = samples;

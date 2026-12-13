@@ -1404,3 +1404,23 @@
     text-shadow: none;
   }
 }
+
+.scroll .tools .lensButton {
+  gap: 7px;
+  padding-inline: 9px 13px;
+}
+.scroll .tools .lensButton span,
+.actions[data-mode="desk"] .lensButton span {
+  background: none;
+  backdrop-filter: none;
+  display: inline;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-shadow: none;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .actions[data-mode="desk"] .lensButton[aria-pressed="false"] span {
+    display: none;
+  }
+}

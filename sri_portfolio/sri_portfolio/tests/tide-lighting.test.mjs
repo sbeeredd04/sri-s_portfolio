@@ -86,7 +86,8 @@ test("Home lettering and shared PBR textures respect hardware limits and avoid d
   assert.equal(map.version, 1);
   assert.equal(arm.version, 1);
   filterSurface(material, true, 8);
-  assert.equal(map.anisotropy, 2);
+  assert.equal(map.anisotropy, 4);
+  assert.equal(arm.anisotropy, 2);
   filterSurface(material, false, 1);
   assert.equal(arm.anisotropy, 1);
   assert.equal(map.anisotropy, 1);
@@ -117,5 +118,15 @@ test("Cypress and oak tips inherit the same wind and pause clock as the sea", ()
     assert.strictEqual(shader.uniforms.breeze, water.wind);
     assert.strictEqual(shader.uniforms.branchTime, water.elapsed);
     assert.ok(shader.vertexShader.includes("float tip"));
+  }
+});
+
+test("Engravings and prints get finer oblique sampling than surrounding timber", () => {
+  for (const name of ["Letterpress", "Instrument scales"]) {
+    const map = new Texture();
+    filterSurface({ name, map }, false, 16);
+    assert.equal(map.anisotropy, 8);
+    filterSurface({ name, map }, true, 4);
+    assert.equal(map.anisotropy, 4);
   }
 });

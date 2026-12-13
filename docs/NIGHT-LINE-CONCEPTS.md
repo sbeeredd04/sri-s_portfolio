@@ -170,3 +170,25 @@ Use a clean export of the proposed Git tree for dependency installation, type ch
 ### Acceptance checks
 
 Run the regular clean install, type checks, all tests and production build against the release tree. Compare the same Home walk and light at the same backing resolution. Report draw calls, submitted triangle count and FPS as individual browser observations. Inspect native pixel density as well as desktop and phone layouts, especially the cross-origin documents. Test the shortcut strip, the reading menu, project switching, typed domain lookup, keyboard exit, selection, close camera, return to walk and pause. Confirm direct reading links and the live site after promotion. Device battery, thermals, physical phone input and older hardware need their own runs.
+
+## Reading desk optics and stationary detail · December 13, 2026
+
+### Visitor experience
+
+Keep the original view of the desk and the reading route. In the Fieldnotes chapter and at Explore’s Reading desk, let a visitor select the physical camera or activate **Inspect camera**. Trace a ray through the pointer into the body and lens in world coordinates. Leave the vase, film, notebook and the rest of the table outside the hit area. Native scrolling and pinch gestures remain available on the chapter page. The Website menu stays accessible throughout.
+
+Move the actual 3D eye and its target over 680 ms using eased interpolation. Fit the lens, upper controls, vase and six prints in portrait and landscape. Measure the actual side card on layout changes and move back along the sight line until the lens and nearest print clear its right edge. Align a partially scrolled Fieldnotes chapter once when entering inspection. Retract the quick links and reading card while the camera is close. Preserve the selected article, tour step and original pan and zoom. A second tap, **Back to desk** or Escape returns to reading. Walk exits the desk. Pause and resume keep the current position. Reduced motion cuts directly to the final framing. Changing chapters, stops or modes clears inspection.
+
+### Model and materials
+
+The Blender export keeps the camera, strap, contact sheet and vase in the existing Fieldnotes asset. The shell wraps around the grip. The lens has a hollow profiled barrel, engraved face, fluted focus ring, aperture and curved glass. Keep the iris visible from the visitor side, maintain contact where the body and strap rest on the desk and keep the printed sheet clear of the lens. Six different bay illustrations share the existing print atlas. Test the exported triangles, print UVs, material assignments and vertical clearances. The asset uses 13 primitives, 106,415 triangles and 2,202,604 bytes. Preserve the existing walking surfaces and furniture footprints.
+
+### Frame and texture budgets
+
+- Track motion and settled resolution separately. After the input grace period of 640 ms, allow 320 ms of stable paced rendering before enlarging the canvas. Restore the measured movement budget when the view actually moves. Keep a stationary frame through a menu wake. Suspend animation when the page is hidden, blocked or paused.
+- Auto targets two samples per axis on ordinary displays and up to 2.5 on higher density panels. A canvas narrower than 570 CSS pixels has a 2.1 million pixel ceiling at rest. Larger views have a 3.6 million pixel ceiling at rest. Keep the existing movement budgets. Power Saver limits both to a ratio of one and 1.6 million pixels. Reduce the settled target under sustained missed frames and remember the lower ceiling for that view. Re-evaluate on view, size, density or graphics changes.
+- Keep postprocessing targets aligned with the actual WebGL drawing buffer. Filter lettering and instrument textures at up to 8× anisotropy, 4× for small or coarse-pointer views, within the GPU limit. Use 4× filtering on the canvas displays. No second canvas, replacement photo or additional desk draw pass is required.
+
+### Verification
+
+Compare the exact Fieldnotes dusk fragment on a 1440 × 900 standard display and at native density. Check body and lens clicks, misses, reverse travel after a large rotation, the selected note, keyboard exit, pause, compact phones, the Writing shortcut and return to walking. Read the in-app 3D performance values at rest, with Power Saver, and on the Home studio approach at 1152 × 720. Separate the paced idle rate from active throughput. Clean-install, type-check, test and build the release tree, then compare the served model bytes to that build. Hardware validation on a physical phone and older laptop remains a separate check.

@@ -77,10 +77,10 @@ function meter() {
 
 test("Measurements report real idle cadence, separating input, pause and camera changes", () => {
   const { data, frames } = meter();
-  frames(70, { idleFps: 30, delta: 1 / 30 });
+  frames(90, { idleFps: 30, delta: 1 / 30 });
   assert.deepEqual(data.sample.current, {
     idleFps: 30,
-    dpr: 1.5,
+    dpr: 1.875,
     view: "walk",
     fps: 30,
     draws: 112,
@@ -94,13 +94,14 @@ test("Measurements report real idle cadence, separating input, pause and camera 
   assert.equal(data.dpr, 1.5);
 });
 
-test("Sustained pressure cuts resolution before the first reading, while paced idle holds image detail", () => {
+test("Slow movement retains its own budget and a settled view recovers detail", () => {
   const { frames } = meter();
   assert.equal(frames(8, { delta: 1 / 21 }), 1.5);
   const lower = frames(10);
   assert.ok(lower < 1.2 && lower >= 0.8);
-  assert.equal(frames(240, { delta: 1 / 25, idleFps: 30 }), lower);
-  assert.equal(frames(60, { delta: 1 / 8, idleFps: 8 }), lower);
+  assert.equal(frames(240, { delta: 1 / 25, idleFps: 30 }), 1.875);
+  assert.equal(frames(60, { delta: 1 / 8, idleFps: 8 }), 1.875);
+  assert.equal(frames(1, { delta: 1 / 60, idleFps: null }), lower);
   assert.ok(frames(130, { delta: 1 / 60, idleFps: null }) > lower);
 });
 
@@ -213,4 +214,50 @@ test("The reflector is culled when looking away from all paving and refreshes on
   options.view = "world";
   draw();
   assert.equal(film.visible, false);
+});
+
+test("Stationary Fieldnotes sharpens on Retina and supersamples a standard laptop", () => {
+  const { frames } = meter();
+  const idle = { idleFps: 30, delta: 1 / 30 };
+  const low = frames(20, {
+    width: 840,
+    height: 980,
+    desktop: false,
+    view: "scroll",
+    delta: 1 / 21,
+  });
+  assert.ok(low < 1.1);
+  assert.equal(frames(4, idle), low);
+  assert.equal(frames(420), 2);
+  assert.equal(frames(100, { idleFps: null, delta: 1 / 60 }), low);
+  assert.equal(frames(420, idle), 2);
+  assert.equal(frames(100, { width: 926, height: 900, native: 1 }), 2);
+  assert.equal(frames(130, { active: false }), 2);
+  assert.equal(frames(90, { active: true, economy: true }), 1);
+  assert.equal(frames(90, { economy: false }), 2);
+  assert.equal(frames(1, { idleFps: null }), 1);
+});
+test("Idle budget yields to sustained GPU pressure without continually retrying", () => {
+  const { frames } = meter();
+  const idle = { idleFps: 30, delta: 1 / 30 };
+  assert.equal(frames(90, idle), 1.875);
+  const budget = frames(160, { delta: 1 / 19 });
+  assert.ok(budget >= 1 && budget < 1.875);
+  assert.equal(frames(90, idle), budget);
+  frames(60, { idleFps: null, delta: 1 / 60 });
+  assert.equal(frames(90, idle), budget);
+  assert.equal(frames(90, { width: 390, height: 844, native: 3 }), 2.5);
+  const big = frames(90, { width: 3840, height: 2160 });
+  assert.equal(Math.round(big * big * 3840 * 2160), 3600000);
+});
+
+test("A menu wake keeps detail until the camera or character moves", () => {
+  const { frames } = meter();
+  assert.equal(frames(90, { idleFps: 30, delta: 1 / 30 }), 1.875);
+  assert.equal(frames(20, { active: false }), 1.875);
+  assert.equal(
+    frames(40, { active: true, idleFps: null, moving: false, delta: 1 / 60 }),
+    1.875,
+  );
+  assert.equal(frames(1, { moving: true }), 1.5);
 });

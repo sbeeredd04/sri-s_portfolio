@@ -56,13 +56,26 @@ export function renderClock(invalidate, clock = globalThis) {
   return { wake, schedule, stop };
 }
 
+// Once the camera settles, use spare GPU time for finer edges and small type.
+// A 1x panel can resolve a supersampled canvas too. Bound total render target
+// size (including multisampled depth, bloom and AO), even on a 4K display.
+export function detailScale(width, height, native, economy) {
+  const pixels = economy ? 1600000 : width < 570 ? 2100000 : 3600000;
+  const scale = economy ? 1 : Math.max(2, Math.min(native, 2.5));
+  return Math.min(scale, Math.sqrt(pixels / Math.max(1, width * height)));
+}
+
 export function renderMeter() {
   let elapsed = 0,
     frames = 0,
     draws = 0,
     triangles = 0,
     normalRatio;
-  let lastView, lastIdle, lastEconomy;
+  let lastView, lastIdle, lastEconomy, lastWidth, lastHeight, lastNative;
+  let movingRatio,
+    detailLimit = Infinity,
+    settled = false,
+    idleTime = 0;
   const quality = { fast: 0 };
   function reset() {
     frames = elapsed = draws = triangles = 0;
@@ -71,6 +84,7 @@ export function renderMeter() {
     delta,
     active,
     idleFps,
+    moving = !idleFps,
     view,
     economy,
     dpr,
@@ -81,21 +95,37 @@ export function renderMeter() {
     render,
     sample,
   }) {
+    const resized =
+      lastWidth !== width || lastHeight !== height || lastNative !== native;
+    const switched = lastEconomy !== economy;
+    const changed = resized || switched || lastView !== view;
     let next = dpr;
-    if (lastEconomy !== economy) {
-      if (economy) normalRatio = dpr;
+    // Keep motion and reading resolution independent. Opening a menu does
+    // not discard the high-resolution frame or allocate new GPU targets.
+    if (!active || (settled && !changed && !idleFps && !moving)) {
+      reset();
+      return dpr;
+    }
+    if (changed || !idleFps) {
+      if (settled) next = movingRatio;
+      settled = false;
+      idleTime = 0;
+    }
+    if (changed) {
+      detailLimit = Infinity;
+      lastWidth = width;
+      lastHeight = height;
+      lastNative = native;
+      if (resized) quality.fast = 0;
+    }
+    if (switched) {
+      if (economy) normalRatio = next;
       else if (normalRatio) next = normalRatio;
       quality.fast = 0;
     }
     // Do not include scheduled sleeps in the active render rate, or a
     // background-tab pause in either sample.
-    if (
-      !active ||
-      delta > 0.55 ||
-      lastView !== view ||
-      lastIdle !== idleFps ||
-      lastEconomy !== economy
-    ) {
+    if (changed || delta > 0.55 || lastIdle !== idleFps) {
       reset();
       lastView = view;
       lastIdle = idleFps;
@@ -107,15 +137,33 @@ export function renderMeter() {
       draws += render.calls;
       triangles += render.triangles;
       const rate = frames / elapsed;
+      // Idle is entered after the input grace period. Wait a little longer
+      // to avoid reallocating targets between short scroll bursts. If the
+      // GPU misses its paced frames, back off and remember that limit.
+      if (idleFps) {
+        idleTime += delta;
+        if (!settled && idleTime >= 0.32) {
+          movingRatio = dpr;
+          settled = true;
+          next = Math.min(
+            detailLimit,
+            detailScale(width, height, native, economy),
+          );
+        } else if (
+          settled &&
+          elapsed >= 1.25 &&
+          frames >= 6 &&
+          rate < idleFps * 0.72
+        ) {
+          const floor = Math.min(1, dpr);
+          next = Math.max(floor, dpr * Math.sqrt(rate / (idleFps * 0.92)));
+          detailLimit = next;
+        }
+      }
       // Respond before the first two-second reading in a demanding shot.
-      // Deliberate idle pacing must never force lower resolution.
-      if (
-        elapsed >= 0.7 &&
-        dpr > 0.8 &&
-        rate < (idleFps ? idleFps * 0.7 : 34)
-      ) {
+      if (!idleFps && elapsed >= 0.7 && dpr > 0.8 && rate < 34) {
         quality.fast = 0;
-        next = Math.max(0.8, dpr * Math.sqrt(rate / (idleFps || 43)));
+        next = Math.max(0.8, dpr * Math.sqrt(rate / 43));
       }
       if (elapsed >= 2) {
         const fps = Math.round(rate);
@@ -139,8 +187,8 @@ export function renderMeter() {
       economy ? 1 : boost ? 1.85 : 1.5,
       Math.sqrt(pixels / Math.max(1, width * height)),
     );
-    next = Math.min(next, cap);
-    if (dpr <= cap && Math.abs(next - dpr) <= 0.03) return dpr;
+    if (!settled) next = Math.min(next, cap);
+    if ((settled || dpr <= cap) && Math.abs(next - dpr) <= 0.03) return dpr;
     reset();
     return next;
   };

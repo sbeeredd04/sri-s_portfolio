@@ -337,6 +337,7 @@ function Harbor(props) {
   const measure = useMemo(renderMeter, []);
   const refresh = useMemo(renderPasses, []);
   const idle = useRef(null);
+  const travelling = useRef(false);
   const setDpr = useThree((state) => state.setDpr);
   const world = useMemo(
     () =>
@@ -346,7 +347,7 @@ function Harbor(props) {
         gl.domElement.clientWidth < 570,
         Math.max(
           1,
-          Math.min(pointer.matches ? 8 : 2, gl.capabilities.getMaxAnisotropy()),
+          Math.min(pointer.matches ? 8 : 4, gl.capabilities.getMaxAnisotropy()),
         ),
       ),
     [loaded, maps, gl, pointer],
@@ -443,6 +444,7 @@ function Harbor(props) {
     ctl.item,
     ctl.firstPerson,
     ctl.hidden,
+    props.cameraDetail,
   ]);
   useFrame(({ size }, delta) => {
     if (!driver.current) return;
@@ -452,6 +454,7 @@ function Harbor(props) {
       active,
       dpr,
       idleFps: idle.current,
+      moving: travelling.current,
       view: props.view,
       economy: Boolean(props.economy),
       width: size.width,
@@ -464,9 +467,16 @@ function Harbor(props) {
     if (next !== dpr) {
       props.resolution.current = next;
       setDpr(next);
-      // Logical CSS dimensions are unchanged when only the DPR changes.
-      composer.current?.setSize(size.width, size.height);
     }
+    // R3F also resizes the backing canvas on browser zoom or monitor
+    // changes. The composer takes CSS dimensions and reads the actual DPR.
+    const input = composer.current?.inputBuffer;
+    if (
+      input &&
+      (input.width !== gl.domElement.width ||
+        input.height !== gl.domElement.height)
+    )
+      composer.current.setSize(size.width, size.height);
     gl.info.reset();
     const { elapsed, place, body } = driver.current.frame(delta, props);
     world.events.update(elapsed, props.sky, props.still, Date.now(), camera);
@@ -491,9 +501,12 @@ function Harbor(props) {
     world.focus(place, elapsed, props.view, body);
 
     const moving = refresh(world, camera, place, props, delta);
+    travelling.current = Boolean(
+      moving || body.speed > 0.01 || ctl.guide || ctl.trail,
+    );
     idle.current = clock.schedule(
       active,
-      moving || body.speed > 0.01 || ctl.guide || ctl.trail,
+      travelling.current,
       props.still,
       props.economy,
     );

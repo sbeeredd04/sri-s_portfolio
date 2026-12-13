@@ -93,6 +93,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   }
   const [distance, setDistance] = useState(null);
   const [menu, setMenu] = useState(false),
+    [detail, setDetail] = useState(false),
     [hidden, setHidden] = useState(false),
     [near, setNear] = useState("desk"),
     [item, setItem] = useState(0),
@@ -180,8 +181,29 @@ export default function TideStation({ explore = false, initial, clock }) {
   }));
   const blocked = !visible || !!panel || !!menu || itinerary || atlas;
   const stop = stopAt(place, mode === "desk" ? route.stop : near);
+  const canInspectCamera =
+    place === "fieldnotes" &&
+    (!explore || (mode === "desk" && stop.id === "desk"));
+  const cameraDetail = canInspectCamera && detail;
+  function toggleCameraDetail() {
+    if (!canInspectCamera || paused || blocked) return;
+    // A keyboard focus jump, or a scroll past the last chapter, can leave
+    // only the lower half of the scene visible. Align it once on entry.
+    if (!explore && !cameraDetail)
+      document.getElementById("fieldnotes")?.scrollIntoView({
+        block: "start",
+        behavior: "instant",
+      });
+    setDetail((v) => !v);
+    audio.cue("exhibit", { texture: lens.texture });
+  }
   const showing =
-    mode === "desk" && !blocked && !paused && !hidden && status === "ready";
+    mode === "desk" &&
+    !blocked &&
+    !paused &&
+    !hidden &&
+    !cameraDetail &&
+    status === "ready";
   useEffect(() => {
     if (!showing || stop.id !== "cinema") setScreening(false);
   }, [showing, stop.id]);
@@ -226,6 +248,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   }
   function command(id, view, spawn, stop) {
     setScreening(false);
+    setDetail(false);
     detour();
     reset();
     setItem(0);
@@ -348,7 +371,9 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.firstPerson = firstPerson;
     ctl.arrived = finishLeg;
     ctl.detour = detour;
-    ctl.hidden = hidden;
+    ctl.hidden = hidden || cameraDetail;
+    ctl.cameraDetail = cameraDetail;
+    ctl.toggleCameraDetail = toggleCameraDetail;
     ctl.select = select;
     ctl.focusDesk = inspect;
     if (blocked || paused) reset();
@@ -401,6 +426,8 @@ export default function TideStation({ explore = false, initial, clock }) {
         const progress = Math.max(0, Math.min(3.24, position));
         ctl.progress = progress;
         const chapter = islands[Math.round(progress)].id;
+        if (ctl.cameraDetail && (chapter !== "fieldnotes" || position > 3.98))
+          setDetail(false);
         if (ctl.place !== chapter) {
           ctl.place = chapter;
           setRoute((last) => ({ ...last, place: chapter }));
@@ -482,6 +509,14 @@ export default function TideStation({ explore = false, initial, clock }) {
         open("search");
         return;
       }
+      if (
+        cameraDetail &&
+        !paused &&
+        (k === "escape" || (explore && (k === "e" || k === "r")))
+      ) {
+        if (!e.repeat) toggleCameraDetail();
+        return;
+      }
       if (!explore) return;
       if (k === "m" && !e.repeat) {
         e.preventDefault();
@@ -525,7 +560,11 @@ export default function TideStation({ explore = false, initial, clock }) {
         else exit();
         return;
       }
-      if (mode === "desk" && (k === "arrowright" || k === "arrowleft")) {
+      if (
+        mode === "desk" &&
+        !cameraDetail &&
+        (k === "arrowright" || k === "arrowleft")
+      ) {
         e.preventDefault();
         select(item + (k === "arrowright" ? 1 : -1));
         return;
@@ -585,6 +624,44 @@ export default function TideStation({ explore = false, initial, clock }) {
     </button>
   );
   const ready = status === "ready";
+  const cameraLabel = cameraDetail ? "Back to desk" : "Inspect camera";
+  const cameraButton = ready && canInspectCamera && (
+    <button
+      className={s.lensButton}
+      aria-label={cameraLabel}
+      aria-pressed={cameraDetail}
+      title={cameraDetail ? "Back to desk · Esc" : cameraLabel}
+      onClick={toggleCameraDetail}
+    >
+      <UiIcon name={cameraDetail ? "arrowLeft" : "camera"} size={17} />
+      <span>{cameraLabel}</span>
+    </button>
+  );
+  // Measure the actual side card once per layout, never in the render loop.
+  // Keep its last bounds while inspecting so the return shot can retrace it.
+  useLayoutEffect(() => {
+    if (
+      !explore ||
+      !canInspectCamera ||
+      !ready ||
+      cameraDetail ||
+      paused ||
+      hidden
+    )
+      return;
+    const holder = stage.current;
+    const card = holder.querySelector("." + s.notes);
+    if (!card) return;
+    const measure = () => {
+      const edge = (card.offsetLeft + card.offsetWidth) / holder.clientWidth;
+      ctl.readingInset = edge > 0 && edge < 0.5 ? edge : 0;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    observer.observe(holder);
+    return () => observer.disconnect();
+  }, [ctl, explore, canInspectCamera, ready, cameraDetail, paused, hidden]);
   useLayoutEffect(() => {
     const bar = dock.current;
     if (!bar || bar.hidden) return;
@@ -622,6 +699,11 @@ export default function TideStation({ explore = false, initial, clock }) {
         <div
           className={s.scene}
           data-ready={ready}
+          onClick={
+            !explore && ready && canInspectCamera && !blocked
+              ? (e) => ctl.tap?.(e.clientX, e.clientY)
+              : undefined
+          }
           {...(explore && !screening ? pointer : {})}
         >
           {worldStarted && status !== "error" && (
@@ -630,6 +712,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 {...{
                   ctl,
                   stick,
+                  cameraDetail,
                   explore,
                   weather,
                   sky,
@@ -695,7 +778,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             <a href="/resume">Résumé</a>
             <TideWebsite
               shelf={
-                mode === "world" || paused || screening
+                mode === "world" || paused || screening || cameraDetail
                   ? null
                   : { place, mode, stop: stop.id, selected: menu?.page }
               }
@@ -720,6 +803,7 @@ export default function TideStation({ explore = false, initial, clock }) {
           </div>
         </header>
         <div className={s.tools}>
+          {!explore && cameraButton}
           {(!explore || mode === "desk") && listen}
           {explore && mode === "walk" && (
             <button
@@ -733,7 +817,7 @@ export default function TideStation({ explore = false, initial, clock }) {
               <UiIcon name="camera" size={18} />
             </button>
           )}
-          {explore && mode === "desk" && (
+          {explore && mode === "desk" && !cameraDetail && (
             <button
               aria-label="Recenter camera"
               title="Recenter camera · R"
@@ -797,7 +881,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 <Joystick stick={stick} disabled={paused || blocked} />
               </div>
             )}
-            {ready && mode !== "world" && !paused && (
+            {ready && mode !== "world" && !paused && !cameraDetail && (
               <TideNotes
                 screening={screening}
                 watch={() => {
@@ -930,7 +1014,8 @@ export default function TideStation({ explore = false, initial, clock }) {
                     <button onClick={exit}>
                       <UiIcon name="arrowLeft" /> Walk
                     </button>
-                    {arrived ? (
+                    {cameraButton}
+                    {cameraDetail ? null : arrived ? (
                       <button onClick={() => guideTo(guided + 1)}>
                         {tour[guided + 1]
                           ? "Next · " + tour[guided + 1].title

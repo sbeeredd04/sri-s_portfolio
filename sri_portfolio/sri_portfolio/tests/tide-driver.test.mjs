@@ -757,3 +757,152 @@ test("The direct mobile lab lens centres the physical display on arrival and aft
     }
   }
 });
+
+test("Fieldnotes inspection fits the lens, body, vase and film and retraces the desk and scroll framing", (t) => {
+  const site = islands.find((i) => i.id === "fieldnotes");
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+    [844, 390],
+    [760, 900],
+  ]) {
+    for (const explore of [true, false]) {
+      const { ctl, frame, setView, camera } = rig(t, w, h);
+      setView(site.id, explore ? "desk" : "scroll", "desk");
+      ctl.progress = 3;
+      const step = (n) => {
+        for (let i = 0; i < n; i++) frame(explore);
+      };
+      step(200);
+      const project = (local) =>
+        new Vector3(...globalPoint(site, local)).project(camera);
+      const tap = (local) => {
+        const p = project(local);
+        assert.ok(
+          Math.max(Math.abs(p.x), Math.abs(p.y)) < 1,
+          w + "px tap " + p.toArray(),
+        );
+        ctl.tap(((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2);
+      };
+      const lens = [-0.779, 0.992, -2.701];
+      const pose = () => [
+        ...camera.matrixWorld.elements,
+        ...camera.projectionMatrix.elements,
+      ];
+      const before = pose(),
+        initial = camera.fov;
+      ctl.toggleCameraDetail = () => {
+        ctl.cameraDetail = !ctl.cameraDetail;
+        ctl.hidden = explore && ctl.cameraDetail;
+      };
+      tap(lens);
+      assert.equal(ctl.cameraDetail, true);
+      step(15);
+      const partial = pose();
+      assert.ok(camera.fov < initial);
+      frame(explore, true);
+      assert.deepEqual(pose(), partial);
+      step(30);
+      assert.ok(!camera.view?.enabled);
+      for (const point of [
+        lens,
+        [-1.105, 1.2, -3.25],
+        [-0.55, 1.2, -3.25],
+        [-1.57, 1.1, -3.36],
+        [-1.21, 0.98, -3.04],
+        [-1.012, 0.837, -2.493],
+        [-0.532, 0.837, -2.493],
+      ]) {
+        const p = project(point);
+        assert.ok(
+          Math.abs(p.x) < 0.9 && Math.abs(p.y) < 0.65 && Math.abs(p.z) < 1,
+          w + "px " + point + " projected " + p.toArray(),
+        );
+      }
+      const width =
+        project([-0.638, 0.992, -2.701]).x - project([-0.92, 0.992, -2.701]).x;
+      assert.ok(width * Math.max(1, camera.aspect) > 0.51);
+      const focused = pose();
+      if (explore) {
+        ctl.look(85, 20);
+        ctl.zoom(200);
+        tap([-1.57, 1.1, -3.36]);
+        step(1);
+        assert.deepEqual(pose(), focused);
+      }
+      tap([-0.6, 1.06, -2.97]);
+      assert.equal(ctl.cameraDetail, false);
+      step(15);
+      assert.ok(camera.fov < initial);
+      step(30);
+      assert.ok(before.every((v, i) => Math.abs(v - pose()[i]) < 1e-4));
+      ctl.toggleCameraDetail();
+      frame(explore, false, true);
+      assert.ok(focused.every((v, i) => Math.abs(v - pose()[i]) < 1e-4));
+    }
+  }
+});
+
+test("Inspection after looking behind you pans without flipping and leaves walking free", (t) => {
+  const { ctl, frame, setView, camera, avatar } = rig(t, 1440, 900);
+  setView("fieldnotes", "desk", "desk");
+  frame(true, false, true);
+  ctl.look(-Math.PI / 0.0052, -84);
+  ctl.zoom(-300);
+  frame();
+  const direction = () => camera.getWorldDirection(new Vector3());
+  const facing = direction(),
+    fov = camera.fov;
+  for (const detail of [true, false]) {
+    ctl.cameraDetail = ctl.hidden = detail;
+    for (let i = 0; i < 45; i++) {
+      const last = direction();
+      frame();
+      assert.ok(last.angleTo(direction()) < 0.15);
+    }
+  }
+  assert.ok(direction().angleTo(facing) < 0.0001);
+  assert.ok(Math.abs(camera.fov - fov) < 0.001);
+  ctl.cameraDetail = true;
+  setView("fieldnotes", "walk", undefined, true);
+  frame();
+  assert.ok(avatar.visible);
+  const initial = direction();
+  ctl.look(160, 0);
+  frame();
+  assert.ok(direction().angleTo(initial) > 0.4);
+});
+
+test("The open reading card leaves the lens, shutter and film reachable", (t) => {
+  const site = islands.find((i) => i.id === "fieldnotes");
+  for (const [w, h, right] of [
+    [667, 375, 251],
+    [844, 390, 316],
+    [768, 930, 262],
+    [900, 610, 266],
+    [1280, 800, 315],
+    [1440, 900, 355],
+  ]) {
+    const { ctl, camera, setView, frame } = rig(t, w, h);
+    ctl.readingInset = right / w;
+    setView(site.id, "desk", "desk");
+    frame(true, false, true);
+    const left = (point) =>
+      ((new Vector3(...globalPoint(site, point)).project(camera).x + 1) * w) /
+      2;
+    for (const point of [
+      [-0.92, 0.992, -2.701],
+      [-1.058, 1.158, -3.004],
+      [-1.012, 0.837, -2.493],
+    ]) {
+      const x = left(point);
+      assert.ok(x > right + 8, w + "px left edge " + x + " card " + right);
+    }
+    const before = left([-0.779, 0.992, -2.701]);
+    ctl.cameraDetail = ctl.hidden = true;
+    frame(true, false, true);
+    ctl.cameraDetail = ctl.hidden = false;
+    frame(true, false, true);
+    assert.ok(Math.abs(left([-0.779, 0.992, -2.701]) - before) < 0.01);
+  }
+});

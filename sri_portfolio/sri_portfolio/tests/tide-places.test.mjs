@@ -221,6 +221,51 @@ for (const [
       ).intersectObjects(meshes).length,
     );
   });
+  if (slug === "fieldnotes") {
+    test("The camera lens has clear glass in front of a recessed printed iris", () => {
+      const axis = new Vector3(0, 0, -1);
+      const cast = (y) =>
+        new Raycaster(
+          new Vector3(-0.777, y, -2.45),
+          axis,
+          0,
+          0.37,
+        ).intersectObjects(meshes);
+      const [glass, iris] = cast(0.995);
+      const [scale] = cast(1.103);
+      assert.equal(glass.object.material.name, "Insulated glass");
+      assert.ok(glass.object.material.opacity < 0.25);
+      assert.equal(iris.object.material.name, "Letterpress");
+      assert.equal(iris.object.material.map, scale.object.material.map);
+      assert.ok(glass.point.z > scale.point.z);
+      assert.ok(scale.point.z - iris.point.z > 0.01);
+      // Both regions share the upper-right part of the journal texture.
+      for (const hit of [iris, scale]) {
+        assert.ok(hit.uv.x > 2 / 3 && hit.uv.y < 0.5);
+      }
+    });
+    test("The camera base, strap, vase and print rest on the desk", () => {
+      for (const [material, x, z] of [
+        ["Spun brass", -0.89, -3.085],
+        ["Black oxide", -1.726, -2.769],
+        ["Celadon", -1.579, -3.36],
+        ["Soft goods", -0.772, -2.59],
+      ]) {
+        const hits = new Raycaster(
+          new Vector3(x, 0.815, z),
+          up,
+          0,
+          0.04,
+        ).intersectObjects(meshes);
+        const height = (name) =>
+          hits.find((hit) => hit.object.material.name === name)?.point.y;
+        assert.ok(
+          Math.abs(height("Glulam") - height(material)) < 0.001,
+          material,
+        );
+      }
+    });
+  }
   if (slug === "after-hours")
     test("A full revolution of the vinyl keeps its spindle fixed", () => {
       const platter = scene.getObjectByName("Platter");

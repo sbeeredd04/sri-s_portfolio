@@ -1,6 +1,7 @@
 import {
   AnimationMixer,
   AnimationClip,
+  Box3,
   MathUtils,
   Vector2,
   Vector3,
@@ -37,6 +38,20 @@ const cameraWalls = walls.map(([l, r, b, f]) => [
   f + 0.13,
 ]);
 const ground = new Plane(new Vector3(0, 1, 0), 0);
+
+// Reading desk, in the local coordinates of the Fieldnotes model. Use
+// separate body and barrel bounds so the film is still a distinct target.
+const deskPoint = (a) => vec(survey.fieldnotes, a);
+const cameraBody = new Box3().setFromPoints([
+  deskPoint([-1.105, 0.83, -3.253]),
+  deskPoint([-0.549, 1.198, -2.945]),
+]);
+const cameraLens = new Box3().setFromPoints([
+  deskPoint([-0.92, 0.851, -2.945]),
+  deskPoint([-0.638, 1.133, -2.701]),
+]);
+const detailEye = deskPoint([-0.34, 1.36, -1.16]);
+const detailTarget = deskPoint([-0.95, 0.947, -2.98]);
 
 // The next turn limits pace before the walker reaches it. Keeping each
 // original vertex means the capsule never takes a shortcut across a planter.
@@ -116,7 +131,11 @@ export function tideDriver({
     inspectX = 0,
     inspectY = 0,
     zoom = 1,
+    detail = 0,
+    notesVisible = false,
     framing = 0;
+  const readingDesk = () =>
+    place === survey.fieldnotes && mode === "desk" && stop?.id === "desk";
   let lastRange,
     stop,
     lastNear,
@@ -196,6 +215,7 @@ export function tideDriver({
       p.pitch = 0.12;
     }
     inspectX = inspectY = mapAngle = 0;
+    detail = 0;
     zoom = 1;
     p.target = null;
     p.vx = p.vz = p.speed = 0;
@@ -215,6 +235,7 @@ export function tideDriver({
     }
   };
   ctl.look = (dx, dy) => {
+    if (ctl.cameraDetail && readingDesk()) return;
     if (mode === "world") mapAngle -= dx * 0.005;
     if (mode === "desk") {
       inspectX -= dx * 0.0052;
@@ -232,6 +253,7 @@ export function tideDriver({
     }
   };
   ctl.zoom = (amount) => {
+    if (ctl.cameraDetail && readingDesk()) return;
     zoom = clamp(
       zoom * Math.exp(amount * 0.0008),
       mode === "walk" && !ctl.firstPerson ? 0.37 : 0.62,
@@ -249,6 +271,13 @@ export function tideDriver({
       1 - (2 * (y - box.top)) / box.height,
     );
     ray.setFromCamera(pointer, camera);
+    if (
+      (readingDesk() || (mode === "scroll" && place === survey.fieldnotes)) &&
+      ctl.toggleCameraDetail &&
+      (ray.ray.intersectsBox(cameraBody) || ray.ray.intersectsBox(cameraLens))
+    )
+      return ctl.toggleCameraDetail();
+    if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
       if (place.id === "home" && stop.id === "desk") {
         const k = plans.home.screens.findIndex(
@@ -451,21 +480,6 @@ export function tideDriver({
           ) * zoom,
           37,
           105,
-        );
-      }
-      // Rotate the optical axis about a fixed eye. Preserve the full yaw on exit.
-      if (inspectX || inspectY) {
-        const axis = point.subVectors(eye, target);
-        const yaw = Math.atan2(axis.x, axis.z) + inspectX;
-        const pitch = clamp(
-          Math.atan2(axis.y, Math.hypot(axis.x, axis.z)) + inspectY,
-          -1.44,
-          1.44,
-        );
-        target.set(
-          eye.x - Math.sin(yaw),
-          eye.y - Math.tan(pitch),
-          eye.z - Math.cos(yaw),
         );
       }
     } else {
@@ -701,17 +715,69 @@ export function tideDriver({
       lastPlace = place;
       ctl.location(place.id, zone);
     }
+    // Keep the original desk framing underneath the close-up. A reversal
+    // retraces the same path, including the notes offset in Explore.
+    const canInspect = props.explore
+      ? readingDesk()
+      : place === survey.fieldnotes;
+    const inspecting = canInspect && Boolean(ctl.cameraDetail);
+    if (!inspecting) notesVisible = !ctl.hidden;
+    const sideCard =
+      props.explore && canInspect && notesVisible ? ctl.readingInset || 0 : 0;
+    // Pull back along the original sight line to fit the near edge of the
+    // film in the remaining width. Keep the perspective free of wide-angle stretch.
+    if (sideCard) eye.lerp(target, -1.2 * sideCard);
+    detail =
+      !canInspect || props.still
+        ? Number(inspecting)
+        : clamp(detail + (inspecting ? dt : -dt) / 0.68, 0, 1);
+    const pull = smoothstep(detail, 0, 1);
+    if (pull) {
+      if (pull === 1) {
+        eye.copy(detailEye);
+        target.copy(detailTarget);
+      } else {
+        eye.lerp(detailEye, pull);
+        target.lerp(detailTarget, pull);
+      }
+      // Fit the vase and camera horizontally on phones and keep the
+      // contact sheet above the controls on wider displays.
+      const tangent = Math.max(0.297 / camera.aspect, 0.264);
+      fov = lerp(fov, MathUtils.radToDeg(2 * Math.atan(tangent)), pull);
+    }
+    // Apply a prior drag as a rotation after moving the lens. Interpolating
+    // opposite sight lines as points would flip the view mid-transition.
+    if (
+      props.explore &&
+      mode === "desk" &&
+      pull < 1 &&
+      (inspectX || inspectY)
+    ) {
+      const axis = point.subVectors(eye, target);
+      const yaw =
+        Math.atan2(axis.x, axis.z) +
+        (pull ? turn(inspectX, 0, pull) : inspectX);
+      const pitch = clamp(
+        Math.atan2(axis.y, Math.hypot(axis.x, axis.z)) + inspectY * (1 - pull),
+        -1.44,
+        1.44,
+      );
+      target.set(
+        eye.x - Math.sin(yaw),
+        eye.y - Math.tan(pitch),
+        eye.z - Math.cos(yaw),
+      );
+    }
     // Reserve space on the left for notes, maintaining the lens axis.
-    const inset =
-      mode === "desk" && gl.domElement.clientWidth > 760 && !ctl.hidden
-        ? Math.min(0.16, 153 / gl.domElement.clientWidth)
+    const offset = mode === "desk" && notesVisible ? 1 - pull : 0;
+    const inset = sideCard
+      ? (offset * sideCard) / 2
+      : gl.domElement.clientWidth > 760
+        ? offset * Math.min(0.16, 153 / gl.domElement.clientWidth)
         : 0;
     const lift =
-      mode === "desk" &&
-      gl.domElement.clientWidth <= 760 &&
-      camera.aspect < 1 &&
-      !ctl.hidden
-        ? 0.122 / camera.aspect
+      !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1
+        ? (offset * 0.122) / camera.aspect
         : 0;
     if (
       (inset || lift) &&
