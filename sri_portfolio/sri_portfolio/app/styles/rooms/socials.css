@@ -216,3 +216,33 @@
     transform: rotate(var(--tilt));
   }
 }
+
+.pinboard .pinned-post {
+  display: grid;
+  max-width: 62ch;
+  gap: 0.65rem;
+  margin-top: 1.75rem;
+  color: #302b21;
+  background: #fffaf1;
+  padding: clamp(18px, 3vw, 32px);
+  border-left: 4px solid #335e85;
+  box-shadow: 0 7px 16px #3f271521;
+  line-height: 1.55;
+}
+.pinboard .pinned-post strong {
+  font: 500 clamp(24px, 3vw, 34px)/1.15 var(--font-serif);
+}
+.pinboard .pinned-post:hover strong,
+.pinboard .app-lead a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.window-content .pinboard .pinned-post strong,
+.window-content .pinboard .app-lead a {
+  color: #282219;
+}
+.pinboard .app-lead a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

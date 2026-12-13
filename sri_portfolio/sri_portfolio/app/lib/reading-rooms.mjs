@@ -16,8 +16,9 @@ export const continuations = {
   },
   music: {
     id: "work",
-    label: "When music becomes a project",
-    note: "Amano and Song Rec explore recommendations. You’ll find both in the collection.",
+    href: "/projects/amano",
+    label: "How Song Rec became Amano",
+    note: "I wanted recommendations that sounded like my listening history. That question turned into two projects.",
   },
   notes: {
     id: "about",

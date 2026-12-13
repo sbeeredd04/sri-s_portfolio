@@ -327,3 +327,46 @@
     grid-row: 1 / 3;
   }
 }
+
+.factory {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: center;
+  column-gap: clamp(1rem, 5vw, 5rem);
+}
+.factory .name {
+  font: 500 clamp(1.7rem, 3vw, 2.35rem)/1.1 var(--font-serif);
+}
+.subject {
+  display: block;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 720;
+  letter-spacing: 0.115em;
+  margin: 0 0 0.6rem;
+  color: var(--fern);
+}
+.proof {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #1c3d39, #0d211f);
+  border-radius: 0.76rem;
+  padding: 0.8rem 0;
+}
+.proof svg {
+  width: min(100%, 460px);
+}
+.factory .link {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .factory {
+    display: block;
+  }
+  .proof {
+    margin-bottom: 1rem;
+  }
+}

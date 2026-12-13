@@ -109,6 +109,15 @@ export default function WorkIndex({
   onReset,
 }) {
   const count = rows.length;
+  const direction =
+    sort.key === "year"
+      ? sort.dir > 0
+        ? "Newest first"
+        : "Oldest first"
+      : sort.dir > 0
+        ? "Ascending"
+        : "Descending";
+  const arrow = (sort.key === "year" ? -sort.dir : sort.dir) > 0 ? "↑" : "↓";
   return (
     <>
       <div className="index-controls">
@@ -167,8 +176,12 @@ export default function WorkIndex({
               onClick={() => onSort(key)}
             >
               {key === "collection" ? "Collection" : label}
+              {sort.key === key && <span aria-hidden="true">{arrow}</span>}
             </button>
           ))}
+          <span className="index-direction" role="status">
+            {direction}
+          </span>
         </div>
       )}
       {count > 0 && (
@@ -190,10 +203,11 @@ export default function WorkIndex({
                       : undefined
                   }
                 >
+                  <span className="index-column-name">{label}</span>
                   <button onClick={() => onSort(key)}>
                     {label}
                     <span aria-hidden="true">
-                      {sort.key === key ? (sort.dir > 0 ? "↓" : "↑") : ""}
+                      {sort.key === key ? arrow : ""}
                     </span>
                   </button>
                 </th>

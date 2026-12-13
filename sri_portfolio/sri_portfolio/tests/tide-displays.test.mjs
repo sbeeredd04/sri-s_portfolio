@@ -106,8 +106,8 @@ test("show, project and harness selections match their physical screen planes", 
     [
       "Human review",
       "Trim whitespace in note searches",
-      "AWAITING APPROVAL",
-      "The edit trims whitespace. Ranking is unchanged.",
+      "REVIEW COMPLETE",
+      "No evidence of a ranking change.",
     ],
   ];
   for (const [i, labels] of stages.entries()) {

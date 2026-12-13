@@ -11,20 +11,25 @@ export default function RemoteVideo({
 }) {
   const id = useId();
   const launch = useRef(null);
+  const player = useRef(null);
+  const pauseIfHidden = () => {
+    if (document.hidden)
+      player.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func: "pauseVideo", args: [] }),
+        "https://www.youtube-nocookie.com",
+      );
+  };
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (!loaded) return;
     claimMedia(id);
-    const hidden = () => {
-      if (document.hidden) setLoaded(false);
-    };
     const yieldToPlayer = (event) => {
       if (event.detail !== id) setLoaded(false);
     };
-    document.addEventListener("visibilitychange", hidden);
+    document.addEventListener("visibilitychange", pauseIfHidden);
     window.addEventListener("sri:media-owner", yieldToPlayer);
     return () => {
-      document.removeEventListener("visibilitychange", hidden);
+      document.removeEventListener("visibilitychange", pauseIfHidden);
       window.removeEventListener("sri:media-owner", yieldToPlayer);
       releaseMedia(id);
     };
@@ -35,7 +40,9 @@ export default function RemoteVideo({
         <>
           <div className="demo-player">
             <iframe
-              src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&playsinline=1&autoplay=1`}
+              ref={player}
+              onLoad={pauseIfHidden}
+              src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
               title={title}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               referrerPolicy="strict-origin-when-cross-origin"

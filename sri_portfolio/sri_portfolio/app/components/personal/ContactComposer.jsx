@@ -3,6 +3,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { mailDraft } from "../../lib/contact-validation.mjs";
 import { submitContact, gmailDraft } from "../../lib/contact-client.mjs";
 
+// Keep a plain string on the host document so reopening a reader can restore
+// a draft without retaining a detached iframe or writing to persistent storage.
+const draftKey = Symbol.for("sri.contact.draft");
+const emptyDraft = { name: "", email: "", message: "", website: "" };
+function draftOwner() {
+  try {
+    return window.parent.document;
+  } catch {
+    return document;
+  }
+}
+
 const sfDate = (date, withTime = false) =>
   new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Los_Angeles",
@@ -19,13 +31,26 @@ export default function ContactComposer() {
     [feedback, setFeedback] = useState(""),
     [today, setToday] = useState(""),
     [postmark, setPostmark] = useState("");
-  const [draft, setDraft] = useState({
-    name: "",
-    email: "",
-    message: "",
-    website: "",
-  });
-  useEffect(() => setToday(sfDate(new Date())), []);
+  const [draft, setDraft] = useState(emptyDraft);
+  useEffect(() => {
+    setToday(sfDate(new Date()));
+    const saved = draftOwner()[draftKey];
+    if (saved) {
+      setDraft(JSON.parse(saved));
+      setFeedback(
+        "Unsent draft restored. It stays here until you send it, discard it or leave the page.",
+      );
+    }
+  }, []);
+  function editDraft(next) {
+    if (pending.current) return;
+    setDraft(next);
+    setFeedback("");
+    setStatus("idle");
+    if (next.message || next.email || next.name)
+      draftOwner()[draftKey] = JSON.stringify(next);
+    else delete draftOwner()[draftKey];
+  }
   useEffect(() => () => delivery.current?.abort(), []);
   async function send(e) {
     e.preventDefault();
@@ -38,6 +63,8 @@ export default function ContactComposer() {
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       await submitContact(draft, { signal: controller.signal });
+      delete draftOwner()[draftKey];
+      setDraft(emptyDraft);
       setPostmark(sfDate(new Date(), true));
       setStatus("sent");
       setFeedback(
@@ -66,8 +93,9 @@ export default function ContactComposer() {
         type={type}
         maxLength={max}
         required
+        readOnly={status === "sending"}
         value={draft[key]}
-        onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+        onChange={(e) => editDraft({ ...draft, [key]: e.target.value })}
       />
     </label>
   );
@@ -103,8 +131,9 @@ export default function ContactComposer() {
             maxLength={3000}
             required
             placeholder="No perfect pitch needed. What’s on your mind?"
+            readOnly={status === "sending"}
             value={draft.message}
-            onChange={(e) => setDraft({ ...draft, message: e.target.value })}
+            onChange={(e) => editDraft({ ...draft, message: e.target.value })}
           />
         </label>
         <p className="letter-signoff">Yours,</p>
@@ -120,7 +149,7 @@ export default function ContactComposer() {
               tabIndex={-1}
               autoComplete="off"
               value={draft.website}
-              onChange={(e) => setDraft({ ...draft, website: e.target.value })}
+              onChange={(e) => editDraft({ ...draft, website: e.target.value })}
             />
           </label>
         </div>
@@ -147,6 +176,16 @@ export default function ContactComposer() {
           >
             Open Gmail
           </a>
+          {(draft.name || draft.email || draft.message) && (
+            <button
+              className="letter-alt"
+              type="button"
+              disabled={status === "sending"}
+              onClick={() => editDraft(emptyDraft)}
+            >
+              Discard draft
+            </button>
+          )}
         </div>
         <p className="contact-status" role="status">
           {feedback ||

@@ -341,9 +341,9 @@ const exampleTrace = [
     note: "Does this edit change how search results are ranked?",
   },
   {
-    state: "AWAITING APPROVAL",
+    state: "REVIEW COMPLETE",
     lines: [revision],
-    note: "The edit trims whitespace. Ranking is unchanged.",
+    note: "No evidence of a ranking change.",
   },
 ];
 // A working example on the approach. Keep the concrete diff visible even

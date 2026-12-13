@@ -1,6 +1,19 @@
 // Recovered from the original ExperienceSection and current repository evidence.
 // Source boundaries and deliberately excluded metrics: docs/research/content-recovery-2026-09-21.md.
 export const workStories = {
+  Offseason: {
+    setting: "San Francisco · AI engineering",
+    chapters: [
+      [
+        "What should the agent do on its own?",
+        "I build agents that use browser automation and application tools to plan, book and shop. One design choice I made was where to pause. An agent can prepare a cart, then wait for the person to confirm checkout. The harness saves the context so it can pick up where it left off.",
+      ],
+      [
+        "How do we know it worked?",
+        "I built checks that compare what the agent did with what the user asked for. Execution traces let me replay the steps, and the agent checks the result before telling someone it succeeded.",
+      ],
+    ],
+  },
   "Arizona State University": {
     setting: "Tempe · computer science & entrepreneurship",
     chapters: [

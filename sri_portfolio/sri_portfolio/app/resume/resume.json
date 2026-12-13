@@ -1,0 +1,92 @@
+{
+  "name": "SriUjjwal Reddy Beereddy",
+  "revision": "2026-12-13",
+  "location": "San Francisco, CA",
+  "email": "srisubspace@gmail.com",
+  "website": "https://www.sriujjwalreddy.com",
+  "github": "https://github.com/sbeeredd04",
+  "linkedin": "https://www.linkedin.com/in/sriujjwal",
+  "experience": [
+    {
+      "name": "Offseason",
+      "role": "Founding Engineer",
+      "period": "Jul 2026 - Present",
+      "points": [
+        "Build AI agents that carry out multi-step requests across planning, booking and shopping by connecting language models to browser automation and application tools.",
+        "Designed the agent harness to preserve context across pauses for human approval. Agents resume work and verify the result before reporting success.",
+        "Worked with users to define expected outcomes. Built execution traces, deterministic checks and model-graded evaluations to assess agent behavior."
+      ]
+    },
+    {
+      "name": "Geometric Media Lab, Arizona State University",
+      "role": "AI/ML Software Engineering Intern",
+      "period": "Jul 2024 - Apr 2026",
+      "points": [
+        "Built an audio pipeline for rainforest monitoring and deployed the detection model on Raspberry Pi.",
+        "Developed vision-language and diffusion pipelines across 6+ research projects using PyTorch, a CUDA cluster and Weights & Biases."
+      ]
+    },
+    {
+      "name": "Mesa Historical Museum (EPICS)",
+      "role": "Software Engineer",
+      "period": "Aug 2024 - May 2025",
+      "points": [
+        "Led a seven-person team from Figma designs to interactive React and Three.js exhibits. Deployed the work to a dedicated museum kiosk."
+      ]
+    },
+    {
+      "name": "ASU Biodesign Institute",
+      "role": "Software Engineering Intern",
+      "period": "Jan 2023 - Aug 2024",
+      "points": [
+        "Cut DNA-PAINT image analysis from four hours to 10-30 minutes per image with a Django and FastAPI pipeline. Automated analysis across more than 100 datasets."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Software Factory",
+      "focus": "Coding agent evaluation",
+      "href": "/projects/software-factory",
+      "source": "https://github.com/sbeeredd04/software-factory",
+      "detail": "Built a check that runs the same regression test before and after an agent edits code. A test that already passed on the original code cannot demonstrate the fix."
+    },
+    {
+      "name": "Chit",
+      "focus": "On-device assistant in development",
+      "href": "https://chit-website.vercel.app/",
+      "detail": "Built a SwiftUI assistant with Apple Foundation Models and SQLite memory. It prioritizes user requests over background work and verifies actions on the device."
+    },
+    {
+      "name": "Agentex",
+      "focus": "AI résumé editor",
+      "href": "/projects/agentex",
+      "source": "https://github.com/sbeeredd04/Agentex",
+      "detail": "Integrated four model providers into a browser editor that extracts job requirements, limits edits to supplied facts and compiles the revised LaTeX into a PDF."
+    }
+  ],
+  "leadership": {
+    "role": "Director of Technology",
+    "name": "Software Developers Association",
+    "period": "Jan 2024 - Nov 2025",
+    "detail": "Led an 11-person team that delivered 12+ technical workshops for 600+ students."
+  },
+  "award": {
+    "name": "Mine Alliance",
+    "result": "AZ Spark Principled Innovation award",
+    "href": "/projects/mine-alliance",
+    "source": "https://devpost.com/software/mine-alliance"
+  },
+  "skills": [
+    ["Languages", "Python, TypeScript, JavaScript, Swift, SQL, Java, C/C++"],
+    [
+      "Tools",
+      "PyTorch, Playwright, FastAPI, React, Next.js, PostgreSQL, Docker, OpenTelemetry"
+    ]
+  ],
+  "education": {
+    "name": "Arizona State University",
+    "degree": "B.S. in Computer Science, GPA 4.0/4.0",
+    "period": "May 2026"
+  }
+}

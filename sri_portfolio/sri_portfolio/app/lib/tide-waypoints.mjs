@@ -52,7 +52,7 @@ const descriptions = {
   cinema: "Choose a show on the big screen",
   "listening-grove": "A listening spot by the water",
   fieldnotes: "Writing about AI and engineering",
-  bindery: "Excerpts from my writing archive",
+  bindery: "An annotated engineering draft, from claim to proof",
   lookout: "The Golden Gate and the inner bay",
   "reading-grove": "Read beneath the trees",
 };

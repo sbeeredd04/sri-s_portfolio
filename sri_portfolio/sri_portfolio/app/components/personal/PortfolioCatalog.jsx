@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import { Fragment, useEffect, useState } from "react";
+import { replaceWorldHistory } from "../../lib/world-return.mjs";
 import { matchesProject } from "../../lib/project-library.mjs";
 import { separateDemo } from "../../lib/project-sites.mjs";
 import ProjectSiteLink from "./ProjectSiteLink";
+import FactoryProof from "./FactoryProof";
 import {
   appliedSkills,
   lab,
@@ -96,6 +98,12 @@ export default function PortfolioCatalog({
 }) {
   const [query, setQuery] = useState(initialQuery);
   useEffect(() => {
+    const restore = () =>
+      setQuery(new URLSearchParams(location.search).get("q") || "");
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  useEffect(() => {
     if (location.hash.startsWith("#catalog-")) {
       document
         .getElementById(location.hash.slice(1))
@@ -109,7 +117,7 @@ export default function PortfolioCatalog({
     else url.searchParams.delete("q");
     // A previous result may no longer be present after a new search.
     if (/^#(catalog-|collection-)/.test(url.hash)) url.hash = "projects";
-    history.replaceState(null, "", url);
+    replaceWorldHistory(history, url);
   }
   const filter = query.trim().toLowerCase();
   const skill = appliedSkills.find(
@@ -223,7 +231,19 @@ export default function PortfolioCatalog({
                   const art = projectArt[project.slug];
                   const demo = separateDemo(project);
                   return (
-                    <li key={project.slug}>
+                    <li
+                      key={project.slug}
+                      className={
+                        project.slug === "software-factory"
+                          ? s.factory
+                          : undefined
+                      }
+                    >
+                      {project.slug === "software-factory" && (
+                        <div className={s.proof}>
+                          <FactoryProof />
+                        </div>
+                      )}
                       <h4>
                         <a
                           id={`catalog-${project.slug}`}
@@ -243,6 +263,11 @@ export default function PortfolioCatalog({
                               />
                             </span>
                           )}
+                          {project.slug === "software-factory" && (
+                            <span className={s.subject}>
+                              Harness engineering
+                            </span>
+                          )}
                           <span className={s.name}>
                             {project.name} <UiIcon size={18} />
                           </span>
@@ -253,6 +278,16 @@ export default function PortfolioCatalog({
                         <div className={s.stack}>
                           {project.stack.slice(0, 4).join(" · ")}
                         </div>
+                      )}
+                      {project.slug === "software-factory" && (
+                        <a
+                          className={s.link}
+                          href={project.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Source on GitHub <UiIcon size={14} />
+                        </a>
                       )}
                       <ProjectSiteLink project={project} className={s.link} />
                       {demo && (

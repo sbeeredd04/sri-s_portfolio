@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sceneGesture } from "../app/lib/tide-gesture.mjs";
+import { sceneGesture, stationShortcut } from "../app/lib/tide-gesture.mjs";
 
 test("Lifting either finger after a pinch never activates an exhibit or sends the walker away", () => {
   for (const first of [1, 2]) {
@@ -47,4 +47,27 @@ test("A missed mouse release cannot turn a later hover into a camera drag or a t
   g.start(event(92, 1));
   assert.equal(g.move(event(104, 1), ctl), true);
   assert.deepEqual(changes, [12]);
+});
+
+test("Steering releases survive modifiers, composition, prevented events and focus changes", () => {
+  for (const key of ["a", "D", "ArrowLeft", "ArrowRight", "Shift"]) {
+    for (const guard of [
+      { ctrlKey: true },
+      { altKey: true },
+      { metaKey: true },
+      { isComposing: true },
+      { defaultPrevented: true },
+      { target: { closest: () => true } },
+    ]) {
+      const held = new Set();
+      assert.equal(
+        stationShortcut({ type: "keydown", key, ...guard }, held),
+        "",
+      );
+      held.add(stationShortcut({ type: "keydown", key }, held));
+      assert.ok(held.has(key.toLowerCase()));
+      assert.equal(stationShortcut({ type: "keyup", key, ...guard }, held), "");
+      assert.equal(held.size, 0);
+    }
+  }
 });

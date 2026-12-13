@@ -18,18 +18,18 @@ export const places = [
   },
   {
     biome: "projects",
-    names: ["made", "work", "foundry", "valley", "projects"],
+    names: ["foundry", "work", "made", "valley", "projects"],
     label: "the Foundry",
   },
   {
     biome: "court",
-    names: ["after hours", "after-hours", "courts", "court", "play"],
+    names: ["after-hours", "after hours", "courts", "court", "play"],
     label: "After hours",
   },
   {
     biome: "trail",
     names: ["out there", "out-there", "trail", "outdoors", "yosemite"],
-    label: "Out there",
+    label: "the Fieldnotes lookout",
   },
   {
     biome: "future",
@@ -67,7 +67,7 @@ const text = {
   whoami:
     "Sri Ujjwal Reddy. Founding Engineer at Offseason, San Francisco.\nASU graduate · 4.0 GPA · entrepreneurship certificate.\nCurious about how things work. Particular about how they feel.",
   now: "AI engineering at Offseason: agents, context systems, and model harnesses.\nSide projects, iPhone apps, a little music, and one more game when the day is done.",
-  ls: "home/  my experience and life in San Francisco\nmade/  AI tools, research software, and project stories\nafter-hours/  courts, records, familiar shows\nout-there/  a trail, a lake and a camp\nfieldnotes/  notes on building AI systems",
+  ls: "home/  my experience and life in San Francisco\nfoundry/  AI tools, research software, and project stories\nafter-hours/  courts, records, familiar shows\nfieldnotes/  notes on building AI systems",
   "agent plan":
     "A small, prepared plan for an idea:\n1. Who is it for?\n2. What is the smallest useful thing?\n3. Make it. Try it. Notice what feels wrong.\n4. Make it better.",
 };
@@ -95,8 +95,8 @@ function stopFor(name) {
 }
 
 export const commandHelp = [
-  ["cd <place>", "home, made, after-hours, out-there, fieldnotes"],
-  ["go <stop>", "a view by name, e.g. go keynote, go newsstand"],
+  ["cd <place>", "home, foundry, after-hours, fieldnotes"],
+  ["go <stop>", "archived views by name, e.g. go keynote"],
   ["open <room>", "work, about, skills, music, writing, contact, eggs"],
   ["ls", "what is where"],
   ["whoami · now · resume", "the short version"],
@@ -177,7 +177,7 @@ function travel(place) {
 }
 function goToStop({ biome, stop }) {
   return {
-    text: `${stop.label}.`,
+    text: `${stop.label} · archived view.`,
     action: { type: "stop", biome, stop: stop.id },
   };
 }
@@ -190,7 +190,7 @@ export function completions(input, limit = 5) {
   const q = normalise(input);
   const pool = [
     ...commandHelp.map(([c]) => c.split(" ")[0]),
-    ...places.map((p) => `cd ${p.names[0]}`),
+    ...places.filter((p) => p.biome !== "trail").map((p) => `cd ${p.names[0]}`),
     ...Object.keys(placeStops)
       .flatMap(visiblePlaceStops)
       .filter((s) => s.label)
@@ -198,6 +198,6 @@ export function completions(input, limit = 5) {
     ...Object.keys(sections).map((s) => `open ${s}`),
   ];
   const unique = [...new Set(pool)];
-  if (!q) return ["help", "ls", "cd made", "go keynote", "open work"];
+  if (!q) return ["help", "ls", "cd foundry", "cd fieldnotes", "open work"];
   return unique.filter((c) => c.startsWith(q) && c !== q).slice(0, limit);
 }

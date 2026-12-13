@@ -11,7 +11,7 @@ const sections = {
   home: {
     label: "Harness engineering",
     title: "Sri Ujjwal Reddy",
-    body: "As a Founding Engineer at Offseason, I build tools for AI agents and ways to review their work.",
+    body: "I’m a Founding Engineer at Offseason. I build AI agents that pause for approval, resume with context and verify the result.",
     walk: "Take the guided tour",
   },
   foundry: {
@@ -29,12 +29,12 @@ const sections = {
   "after-hours": {
     label: "Music & film",
     title: "After hours",
-    body: "A song I made, the shows I keep coming back to, and the photos I took along the way.",
+    body: "A song I made, the shows I keep coming back to, and a sketch from the trail.",
     walk: "Explore the cinema and stage",
     links: [
       ["Listen", "after-hours"],
       ["Comfort shows", "/rooms/music?collection=shows"],
-      ["Photography", "out-there"],
+      ["Illustrated field study", "out-there"],
       ["About me", "/rooms/about"],
     ],
   },
@@ -44,7 +44,7 @@ const sections = {
     body: "Notes on building AI systems, experiments in software, and the people I’ve learned from.",
     walk: "Explore the reading room",
     links: [
-      ["Read notes", "fieldnotes"],
+      ["Proof of a fix", "/fieldnotes/proof-of-a-fix"],
       ["Writing", "/rooms/writing"],
       ["Posts", "/rooms/socials"],
       ["My story", "/story"],
@@ -405,7 +405,7 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
                 {id === "home" && (
                   <a
                     className={s.project}
-                    href="/projects/aether"
+                    href="/projects/software-factory"
                     data-sound="open"
                   >
                     <svg
@@ -425,7 +425,7 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
                       <circle cx="31" cy="21" r="3" />
                     </svg>
                     <span>
-                      Aether <small>Branching AI chats</small>
+                      Software Factory <small>Case study</small>
                     </span>
                     <UiIcon />
                   </a>

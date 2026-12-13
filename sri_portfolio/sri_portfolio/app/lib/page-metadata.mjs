@@ -10,7 +10,13 @@ export const shareImage = {
   alt: "Sri Ujjwal Reddy. A little world of my own.",
 };
 
-export function pageMetadata({ title, description, path, openGraph = {} }) {
+export function pageMetadata({
+  title,
+  description,
+  path,
+  image = shareImage,
+  openGraph = {},
+}) {
   return {
     title,
     description,
@@ -22,14 +28,14 @@ export function pageMetadata({ title, description, path, openGraph = {} }) {
       siteName,
       locale: "en_US",
       type: "website",
-      images: [shareImage],
+      images: [image],
       ...openGraph,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [shareImage],
+      images: [image],
     },
   };
 }

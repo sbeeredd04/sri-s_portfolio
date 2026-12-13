@@ -1,123 +1,131 @@
-import { history, projects, toolkit } from "../json/personal";
-import { hackathonProjects } from "../json/more-work";
-import PrintResume from "./PrintResume";
 import SiteHeader from "../components/personal/SiteHeader";
 import { pageMetadata } from "../lib/page-metadata.mjs";
+import resume from "./resume.json";
 import "./resume.css";
+
 export const metadata = pageMetadata({
   title: "Résumé — Sri Ujjwal Reddy",
   description:
-    "Founding Engineer at Offseason · AI Engineering. Experience, projects, hackathons and the toolkit behind them.",
+    "Founding Engineer at Offseason. AI agents, harness engineering, research and selected projects. Download the one-page résumé.",
   path: "/resume",
 });
+
+const { experience, projects, leadership, award, skills, education } = resume;
+
 export default function ResumePage() {
   return (
     <div className="resume-page">
-      <SiteHeader current="resume" place="Résumé">
-        <PrintResume />
-      </SiteHeader>
+      <SiteHeader current="resume" place="Résumé" />
       <main className="resume-paper">
         <header>
-          <p className="eyebrow">ENGINEERING · PRODUCT · DESIGN</p>
-          <h1>Sri Ujjwal Reddy</h1>
+          <div className="resume-actions">
+            <a
+              className="resume-download"
+              href="/sri_resume.pdf"
+              download="Sri-Ujjwal-Reddy-Resume.pdf"
+            >
+              Download PDF <span aria-hidden="true">↓</span>
+            </a>
+            <a href="/sri_resume.pdf" target="_blank" rel="noreferrer">
+              View one page <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <h1>{resume.name}</h1>
           <p className="resume-intro">
-            Founding Engineer at Offseason · AI Engineering.
-            <br />I specialize in harness engineering for AI agents.
+            Founding Engineer at Offseason. I build AI agents and the harnesses
+            that help them use tools, pause for approval and check their work.
           </p>
           <div className="resume-contact">
-            <span>San Francisco, CA</span>
-            <a href="mailto:srisubspace@gmail.com">srisubspace@gmail.com</a>
-            <a href="https://github.com/sbeeredd04">GitHub ↗</a>
-            <a href="https://linkedin.com/in/sriujjwal">LinkedIn ↗</a>
+            <span>{resume.location}</span>
+            <a href={`mailto:${resume.email}`}>{resume.email}</a>
+            <a href={resume.github}>GitHub ↗</a>
+            <a href={resume.linkedin}>LinkedIn ↗</a>
           </div>
         </header>
         <section>
           <h2>Experience</h2>
-          {history
-            .filter((h) => h.name !== "Arizona State University")
-            .map((h) => (
-              <article key={h.name}>
-                <div className="resume-row">
-                  <h3>{h.name}</h3>
-                  <span>{h.period}</span>
-                </div>
-                <strong>{h.role}</strong>
-                <p>{h.description}</p>
-              </article>
-            ))}
+          {experience.map((entry) => (
+            <article key={entry.name}>
+              <div className="resume-row">
+                <h3>{entry.name}</h3>
+                <span>{entry.period}</span>
+              </div>
+              <strong>{entry.role}</strong>
+              <ul>
+                {entry.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </section>
+        <section>
+          <h2>Selected projects</h2>
+          {projects.map((project) => (
+            <article key={project.name}>
+              <div className="resume-row">
+                <h3>
+                  <a href={project.href}>
+                    {project.name} {project.source ? "→" : "↗"}
+                  </a>
+                </h3>
+                {project.source && (
+                  <a
+                    href={project.source}
+                    aria-label={`${project.name} on GitHub`}
+                  >
+                    GitHub ↗
+                  </a>
+                )}
+              </div>
+              <strong>{project.focus}</strong>
+              <p>{project.detail}</p>
+            </article>
+          ))}
+        </section>
+        <section>
+          <h2>Leadership and awards</h2>
+          <article>
+            <div className="resume-row">
+              <h3>{leadership.name}</h3>
+              <span>{leadership.period}</span>
+            </div>
+            <strong>{leadership.role}</strong>
+            <p>{leadership.detail}</p>
+          </article>
+          <article>
+            <div className="resume-row">
+              <h3>
+                <a href={award.href}>{award.name} →</a>
+              </h3>
+              <a href={award.source}>Team project ↗</a>
+            </div>
+            <p>{award.result}</p>
+          </article>
+        </section>
+        <section>
+          <h2>Technical skills</h2>
+          {skills.map(([label, tools]) => (
+            <p key={label}>
+              <strong>{label}</strong> {tools}
+            </p>
+          ))}
         </section>
         <section>
           <h2>Education</h2>
           <article>
             <div className="resume-row">
-              <h3>Arizona State University</h3>
-              <span>Graduated · 4.0 GPA</span>
+              <h3>{education.name}</h3>
+              <span>{education.period}</span>
             </div>
-            <p>Computer Science · Entrepreneurship certificate</p>
+            <p>{education.degree}</p>
           </article>
         </section>
-        <section>
-          <h2>Selected projects</h2>
-          {projects
-            .filter((p) =>
-              ["aether", "agentex", "gitcue", "csdna"].includes(p.id),
-            )
-            .map((p) => (
-              <article key={p.id}>
-                <div className="resume-row">
-                  <h3>{p.name}</h3>
-                  <a href={`/rooms/work#project-${p.id}`}>Project story →</a>
-                </div>
-                <p>{p.description}</p>
-              </article>
-            ))}
-        </section>
-        <section>
-          <h2>Hackathons</h2>
-          <p>
-            Devils Invent, AZ Spark, and Voxel51. Team projects built around a
-            deadline, a new problem, and people learning together.
-          </p>
-          {hackathonProjects
-            .filter((p) => p.status)
-            .map((p) => (
-              <article key={p.id} className="resume-award">
-                <a href={`/rooms/work#project-${p.id}`}>{p.name}</a>
-                <span>{p.status}</span>
-              </article>
-            ))}
-        </section>
-        <section>
-          <h2>Toolkit</h2>
-          {toolkit.slice(0, 3).map((g) => (
-            <p key={g.title}>
-              <strong>{g.title}</strong>
-              <br />
-              {g.items.join(" · ")}
-            </p>
-          ))}
-        </section>
         <footer>
-          Current overview · September 2026. Full project stories at
-          sriujjwalreddy.com.
+          <a href="/rooms/work">All projects and hackathons →</a>
+          <a href="/rooms/journey">Experience and education →</a>
         </footer>
       </main>
-      <aside className="resume-archive">
-        <h2>Looking for the original PDF?</h2>
-        <p>
-          An earlier version, kept for reference. The overview above is the
-          current one.
-        </p>
-        <a href="/sri_resume.pdf" target="_blank" rel="noreferrer">
-          Open the earlier résumé (PDF) ↗
-        </a>
-        <a
-          href="/sri_resume.pdf"
-          download="Sri-Ujjwal-Reddy-earlier-resume.pdf"
-        >
-          Download the earlier PDF ↓
-        </a>
-      </aside>
     </div>
   );
 }

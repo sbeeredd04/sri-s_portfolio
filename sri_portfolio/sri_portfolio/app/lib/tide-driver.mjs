@@ -93,6 +93,13 @@ const cameraLens = new Box3().setFromPoints([
   deskPoint([-0.92, 0.851, -2.945]),
   deskPoint([-0.638, 1.133, -2.701]),
 ]);
+// Physical hand press in tide_quarters.py, relative to the Bindery lens
+// target. Include its handle, platen and printed leaf, not the shelving.
+const [pressX, , pressZ] = stopAt("fieldnotes", "bindery").target;
+const bookPress = new Box3().setFromPoints([
+  deskPoint([pressX - 0.66, 0.91, pressZ - 0.57]),
+  deskPoint([pressX + 0.66, 2.04, pressZ + 0.25]),
+]);
 const detailEye = deskPoint([-0.34, 1.36, -1.16]);
 const detailTarget = deskPoint([-0.95, 0.947, -2.98]);
 
@@ -355,6 +362,8 @@ export function tideDriver({
       return ctl.toggleCameraDetail();
     if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
+      if (stop.id === "bindery" && ray.ray.intersectsBox(bookPress))
+        return ctl.readProof?.();
       if (place.id === "home" && stop.id === "desk") {
         const k = plans.home.screens.findIndex(
           (a) => ray.ray.distanceToPoint(point.set(...a)) < 0.389,

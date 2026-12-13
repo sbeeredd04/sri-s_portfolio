@@ -1,5 +1,13 @@
 import { hackathonArt } from "../../lib/hackathon-art.mjs";
+import FactoryProof from "./FactoryProof";
+
 export default function ProjectVisual({ id }) {
+  if (id === "software-factory")
+    return (
+      <div className="project-visual" aria-hidden="true">
+        <FactoryProof />
+      </div>
+    );
   const art = hackathonArt[id];
   if (art)
     return (

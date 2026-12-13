@@ -5,6 +5,7 @@ import { mobileProjects, hackathonProjects, workInProgress } from "./more-work.j
 export const projects = [
   {
     id: "aether",
+    topics: "LLM · language models · conversation graph",
     name: "Aether",
     category: "AI · INTERFACE EXPLORATION",
     description:
@@ -25,6 +26,7 @@ export const projects = [
   },
   {
     id: "agentex",
+    topics: "Harness engineering · LLM · human review",
     name: "Agentex",
     category: "BROWSER EXTENSION · AI",
     description:
@@ -45,6 +47,7 @@ export const projects = [
   },
   {
     id: "gitcue",
+    topics: "Harness engineering · LLM · AI agents · human review",
     name: "GitCue / Auto-Git",
     category: "DEVELOPER TOOLS",
     description:
@@ -240,6 +243,18 @@ export const experiments = [
     description:
       "A Zsh and C plugin with ghost-text suggestions, prefix-filtered history, and command suggestions that persist between sessions.",
     url: "https://github.com/sbeeredd04/zsh_plugin",
+    year: "2025",
+    stack: ["Zsh", "C"],
+    story: [
+      {
+        title: "Start with two letters",
+        body: "Suppose I ran git status, then npm test, then git push. I remember the command started with gi. Typing those two letters and pressing Up lets me move between git push and git status, skipping npm test. Right Arrow accepts the dimmed suggestion without running it.",
+      },
+      {
+        title: "What survives a new terminal?",
+        body: "I used Zsh for the key bindings and the suggestion you see at the prompt. The C program stores commands in a prefix tree, so commands with the same beginning share a path. It saves that tree to disk so a fresh shell can reuse the suggestions. The browser demo illustrates the interaction with sample commands.",
+      },
+    ],
   },
 ];
 
@@ -300,22 +315,22 @@ export const shows = [
 export const history = [
   {
     name: "Offseason",
-    role: "Founding Engineer · AI Engineering",
-    period: "Now · San Francisco",
+    role: "Founding Engineer",
+    period: "July 2026 – Present",
     description:
       "Building AI agents and the harnesses they run in. I work on how agents use context and tools, how we evaluate their work, and where people can review the result.",
   },
   {
     name: "Arizona State University",
     role: "Computer Science · Entrepreneurship certificate",
-    period: "Graduated · 4.0 GPA",
+    period: "May 2026 · 4.0 GPA",
     description:
       "A foundation in software engineering, with an interest in turning technical ideas into products people want.",
   },
   {
     name: "Geometric Media Lab",
-    role: "AI / ML Software Engineering",
-    period: "Research experience",
+    role: "AI/ML Software Engineering Intern",
+    period: "July 2024 – April 2026",
     description:
       "Explored gunshot detection for rainforest monitoring, vision-language models, and machine-learning pipelines. Built and evaluated PyTorch experiments using GPU computing.",
   },
@@ -413,8 +428,39 @@ export const toolkit = [
   },
 ];
 
+// The reading collection also includes builds without a physical 3D exhibit.
+const softwareFactory = {
+  id: "software-factory",
+  name: "Software Factory",
+  category: "HARNESS ENGINEERING · AI AGENTS",
+  year: "2026",
+  description:
+    "I built a set of Claude Code plugins that ask a coding agent to prove its fix. Would the same test have passed before the edit?",
+  stack: ["Python", "Git", "Claude Code"],
+  topics: "LLM · evaluation · regression testing · human review",
+  url: "https://github.com/sbeeredd04/software-factory",
+  story: [
+    {
+      title: "What did the agent change?",
+      body: "My first coding agent made me think about when to commit. My next question was what evidence I’d want before merging its work. A passing test sounds convincing until you realize it might have passed on the old code too.",
+    },
+    {
+      title: "One test, two versions",
+      body: "Take a request to add a --version flag. Checking that the command exits cleanly could pass even if it ignores the flag. Instead, check that it prints the package version. I built factory verify to run the new test against the original code and again with the edit applied. A failure followed by a pass shows the test can distinguish those versions.",
+    },
+    {
+      title: "Keep the comparison fair",
+      body: "A second checkout might be missing dependencies. I run both checks in the same working directory, temporarily restoring the original files while keeping the new tests. If a check fails on both versions, the result is inconclusive. The agent has to investigate before it can claim a fix.",
+    },
+    {
+      title: "Where I still want a person",
+      body: "A test can tell me which version printed. It can’t decide what a customer should see. In the full workflow, the acceptance examples are locked before the agent builds. When a product decision is unresolved, the agent records the question and its evidence, then moves on to other ready work.",
+    },
+  ],
+};
+
 export const projectCollections = [
-  { id: "projects", label: "Selected work", items: projects },
+  { id: "projects", label: "Selected work", items: [softwareFactory, ...projects] },
   { id: "mobile", label: "iPhone & iPad", items: mobileProjects },
   { id: "hackathons", label: "Hackathons", items: hackathonProjects },
   { id: "progress", label: "In progress", items: workInProgress },

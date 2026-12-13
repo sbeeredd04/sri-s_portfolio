@@ -1,3 +1,6 @@
+import { itemIds } from "./tide-items.mjs";
+import { stopAt } from "./tide-stops.mjs";
+import { weatherKinds } from "./weather.mjs";
 import { islandViews } from "./line-islands.mjs";
 
 // The bay, the walk and the desk all use the same island address.
@@ -89,6 +92,41 @@ export function skyTime(altitude) {
 export const stationThumbnail = (view) =>
   "/night-line/preview/" + view + ".jpg";
 
+function exhibitSettings({ place, stop, item, light, weather }) {
+  return {
+    ...(itemIds(place, stop).includes(item) ? { item } : {}),
+    ...(["day", "dusk", "night"].includes(light) ? { light } : {}),
+    ...(weatherKinds.includes(weather) ? { weather } : {}),
+  };
+}
+
+// A direct project link returns to the exhibit. A project opened through
+// the work panel returns to the panel and keeps the exhibit behind it.
+export function projectFromExhibit(href, route) {
+  const query = new URLSearchParams({
+    from: "exhibit",
+    place: route.place,
+    camera: "desk",
+    ...(route.stop ? { stop: route.stop } : {}),
+    ...exhibitSettings(route),
+  });
+  return href + "?" + query;
+}
+
+function directExhibit(query) {
+  return (
+    query.from === "exhibit" &&
+    query.camera === "desk" &&
+    itemIds(query.place, query.stop).includes(query.item)
+  );
+}
+
+export function foundryReturnLabel(query) {
+  return directExhibit(query)
+    ? "Back to " + stopAt(query.place, query.stop).title
+    : "Back to Foundry";
+}
+
 export function projectFromFoundry(href, route, standalone) {
   if (route.mode)
     return (
@@ -100,6 +138,7 @@ export function projectFromFoundry(href, route, standalone) {
         camera: route.mode,
         ...(route.stop ? { stop: route.stop } : {}),
         tab: route.tab,
+        ...exhibitSettings(route),
       })
     );
   const query = new URLSearchParams({
@@ -111,6 +150,15 @@ export function projectFromFoundry(href, route, standalone) {
 }
 
 export function foundryReturn(query) {
+  if (directExhibit(query)) {
+    const params = new URLSearchParams({
+      ...(query.place !== "home" ? { place: query.place } : {}),
+      camera: "desk",
+      ...(query.stop ? { stop: query.stop } : {}),
+      ...exhibitSettings(query),
+    });
+    return "/explore?" + params + "#exhibit-details";
+  }
   if (query.from === "bay") {
     const place = ["foundry", "fieldnotes", "after-hours"].includes(query.place)
       ? query.place
@@ -119,6 +167,7 @@ export function foundryReturn(query) {
       place,
       panel: "foundry",
       tab: nightRoute(query).tab,
+      ...exhibitSettings(query),
     });
     if (["desk", "world"].includes(query.camera))
       params.set("camera", query.camera);

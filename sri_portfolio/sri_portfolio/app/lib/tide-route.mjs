@@ -1,5 +1,6 @@
 import { nightRoute } from "./night-line.mjs";
 import { stops } from "./tide-stops.mjs";
+import { itemIds } from "./tide-items.mjs";
 import { islands } from "./tide-survey.mjs";
 export function tideRoute(source = {}, explore = false) {
   const get = (k) =>
@@ -17,6 +18,8 @@ export function tideRoute(source = {}, explore = false) {
     stops[place].slice(1).some((s) => s.id === get("stop"))
   )
     route.stop = get("stop");
+  if (mode === "desk" && itemIds(place, route.stop).includes(get("item")))
+    route.item = get("item");
   return route;
 }
 export function tideAddress(route) {
@@ -25,6 +28,11 @@ export function tideAddress(route) {
   if (["desk", "world"].includes(route.mode)) url.set("camera", route.mode);
   if (route.mode === "desk" && route.stop && route.stop !== "desk")
     url.set("stop", route.stop);
+  if (
+    route.mode === "desk" &&
+    itemIds(route.place, route.stop).includes(route.item)
+  )
+    url.set("item", route.item);
   if (route.panel) url.set("panel", route.panel);
   if (route.panel === "foundry" && route.tab !== "projects")
     url.set("tab", route.tab);

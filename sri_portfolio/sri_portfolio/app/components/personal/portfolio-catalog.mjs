@@ -9,6 +9,12 @@ export const lab = tideAddress({
 // These shortcuts use the regular search path so project return links keep q.
 export const appliedSkills = [
   {
+    query: "Harness engineering",
+    project: "software-factory",
+    detail:
+      "In Software Factory I run a new test on both versions of the code to check whether the agent changed the behavior.",
+  },
+  {
     query: "Git",
     project: "gitcue",
     detail:

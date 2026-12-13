@@ -70,7 +70,7 @@ export default function ToolkitPegboard() {
           <input
             type="search"
             ref={search}
-            placeholder="Search skills, tools or projects"
+            placeholder="Skills or projects"
             aria-label="Search skills, tools or projects"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

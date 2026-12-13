@@ -72,3 +72,95 @@ test("Each waterfront stop survives visits to projects and rejects stops from an
       assert.equal(tideRoute(query, true).stop, undefined);
     }
 });
+
+import {
+  foundryReturnLabel,
+  projectFromExhibit,
+} from "../app/lib/night-line.mjs";
+import { itemIds, itemIndex } from "../app/lib/tide-items.mjs";
+import { exploreRoomHref } from "../app/lib/website-pages.mjs";
+
+test("Every selection is shareable, controls and copied links agree, other rooms cannot supply an item", () => {
+  for (const [place, points] of Object.entries(stops)) {
+    for (const { id } of points) {
+      const stop = id === "desk" ? undefined : id;
+      const items = itemIds(place, stop);
+      assert.ok(items.length >= 2, place + "/" + id);
+      assert.equal(new Set(items).size, items.length);
+      for (const [i, item] of items.entries()) {
+        const source = { place, stop, item, mode: "desk" };
+        const parsed = tideRoute(
+          new URL(tideAddress(source), "https://bay.test").searchParams,
+          true,
+        );
+        assert.equal(parsed.item, item);
+        assert.equal(itemIndex(parsed), i);
+        assert.equal(
+          tideRoute({ ...source, camera: "walk" }, true).item,
+          undefined,
+        );
+      }
+    }
+  }
+  assert.equal(
+    tideRoute({ place: "foundry", camera: "desk", item: "amano" }, true).item,
+    undefined,
+  );
+  for (const id of ["contact", "socials"]) {
+    const url = new URL(exploreRoomHref(id), "https://bay.test");
+    const point = tideRoute(url.searchParams, true);
+    assert.equal(
+      point.item,
+      id === "contact" ? "contact" : "agentic-software-factory",
+    );
+    assert.equal(itemIndex(point), id === "contact" ? 2 : 0);
+  }
+});
+
+test("Amano and the project bench restore the actual exhibit, lighting and focus, not a work panel", () => {
+  for (const [place, stop, item, title] of [
+    ["after-hours", "stage", "amano", "Music stage"],
+    ["foundry", undefined, "aether", "Project bench"],
+    ["foundry", "systems", "agentex", "Systems lab"],
+    ["foundry", "workshop", "review", "Harness lab"],
+  ]) {
+    const route = {
+      place,
+      stop,
+      item,
+      mode: "desk",
+      panel: "",
+      tab: "projects",
+      light: "dusk",
+      weather: "rain",
+    };
+    const href = "/projects/" + (item === "review" ? "gitcue" : item);
+    for (const fn of [projectFromExhibit, projectFromFoundry]) {
+      const link = new URL(fn(href, route), "https://bay.test");
+      const query = Object.fromEntries(link.searchParams);
+      const back = new URL(foundryReturn(query), link);
+      const result = tideRoute(back.searchParams, true);
+      assert.equal(result.item, item);
+      assert.equal(result.place, place);
+      assert.equal(result.stop, stop);
+      assert.equal(back.searchParams.get("light"), "dusk");
+      assert.equal(back.searchParams.get("weather"), "rain");
+      const direct = fn === projectFromExhibit;
+      assert.equal(result.panel, direct ? "" : "foundry");
+      assert.equal(
+        foundryReturnLabel(query),
+        direct ? "Back to " + title : "Back to Foundry",
+      );
+      assert.equal(back.hash, direct ? "#exhibit-details" : "");
+    }
+  }
+  assert.equal(
+    foundryReturn({
+      from: "exhibit",
+      camera: "desk",
+      place: "foundry",
+      item: "../bad",
+    }),
+    null,
+  );
+});

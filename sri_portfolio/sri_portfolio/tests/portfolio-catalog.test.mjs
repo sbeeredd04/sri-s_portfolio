@@ -38,10 +38,25 @@ test("the example includes only the selected change and test", () => {
   assert.match(draftFor([false, true]), /^Test search filters/);
   assert.match(draftFor([true, true]), /^Restore search filters.*test/);
 });
-test("applied skills return the featured project and match the recorded stack", () => {
+test("applied skills return the featured project and match the recorded stack or discipline", () => {
   for (const { query, project } of appliedSkills) {
     const entry = portfolioProject(project);
-    assert.ok(entry.stack.includes(query), query);
+    assert.ok(
+      entry.stack.includes(query) ||
+        entry.category.toLowerCase().includes(query.toLowerCase()),
+      query,
+    );
     assert.ok(matchesProject(entry, query), query);
   }
+});
+
+test("Software Factory and Zsh have a readable case tied to their actual code", () => {
+  const factory = portfolioProject("software-factory");
+  assert.equal(factory.href, "/projects/software-factory");
+  assert.equal(factory.url, "https://github.com/sbeeredd04/software-factory");
+  assert.ok(factory.story.some(({ body }) => body.includes("factory verify")));
+  const zsh = portfolioProject("zsh-autocomplete");
+  assert.equal(zsh.url, "https://github.com/sbeeredd04/zsh_plugin");
+  assert.equal(zsh.demo.kind, "simulation");
+  assert.ok(zsh.story.some(({ body }) => body.includes("prefix tree")));
 });

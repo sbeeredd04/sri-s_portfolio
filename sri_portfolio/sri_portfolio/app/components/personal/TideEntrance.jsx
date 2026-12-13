@@ -169,7 +169,13 @@ export default function TideEntrance({
     };
   }, [take, finished, onTitles]);
   useEffect(() => {
-    if (!explore && playing && !entering && finished && ready)
+    if (
+      !explore &&
+      playing &&
+      !entering &&
+      finished &&
+      (ready || skip || reduced)
+    )
       enter(false, skip || reduced);
   }, [explore, playing, entering, finished, ready, enter, skip, reduced]);
   useLayoutEffect(() => {
@@ -247,7 +253,8 @@ export default function TideEntrance({
   useLayoutEffect(() => {
     if (
       entering ||
-      document.activeElement === dialog.current.querySelector("a")
+      (dialog.current?.contains(document.activeElement) &&
+        document.activeElement?.matches("a"))
     )
       return;
     // Keep the keyboard on the primary action, never on the new Replay
@@ -259,7 +266,7 @@ export default function TideEntrance({
     event.preventDefault();
     if (event.repeat) return;
     if (entering) ctl.finishArrival();
-    else if (!finished) setSkip(true);
+    else if (!finished || !explore) setSkip(true);
     else if (choose) enter(false, reduced);
   }
   const playAgain = () => {
@@ -325,7 +332,7 @@ export default function TideEntrance({
             </div>
           )}
           <div className={s.foot}>
-            {!finished ? (
+            {!finished || (!explore && !ready) ? (
               <button
                 key="skip"
                 ref={jump}
@@ -342,9 +349,13 @@ export default function TideEntrance({
             ) : (
               <span />
             )}
-            <a href="/story">
-              Read the story <UiIcon size={16} />
-            </a>
+            <nav aria-label="Go directly to">
+              <a href="/rooms/work">Work</a>
+              <a href="/resume">Résumé</a>
+              <a href="/story">
+                <span>Read the </span>story <UiIcon size={16} />
+              </a>
+            </nav>
           </div>
           {!ready && (
             <div role="status" className={s.loading}>

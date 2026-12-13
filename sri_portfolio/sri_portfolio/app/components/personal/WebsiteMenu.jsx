@@ -21,7 +21,7 @@ const room = (id) => roomPages.find((page) => page.id === id);
 
 // The room runs in its own document. Filters, project anchors and media stay
 // independent of the camera URL. A visitor can still leave via a full link.
-function LiveRoom({ page, back }) {
+function LiveRoom({ page, back, onReading }) {
   const [status, setStatus] = useState("loading");
   useEffect(() => {
     if (status !== "loading") return;
@@ -35,7 +35,15 @@ function LiveRoom({ page, back }) {
     const frame = event.currentTarget;
     const doc = frame.contentDocument;
     if (!doc?.getElementById("room-content")) return setStatus("error");
-    doc.documentElement.dataset.roomInset = "true";
+    if (page.id === "writing") {
+      const { pathname, hash } = doc.location;
+      const title = doc.querySelector("h1")?.textContent?.trim();
+      onReading?.(
+        pathname.startsWith("/fieldnotes/") && title
+          ? { ...page, label: title, href: pathname }
+          : { ...room("writing"), href: pathname + hash },
+      );
+    }
     doc.addEventListener("keydown", (e) => {
       if (
         e.key !== "Escape" ||
@@ -62,6 +70,14 @@ function LiveRoom({ page, back }) {
         return;
       const url = new URL(link.href);
       if (!["http:", "https:"].includes(url.protocol)) return;
+      // Keep both normal and reduced-motion reading journeys in this frame.
+      if (
+        page.id === "writing" &&
+        url.origin === location.origin &&
+        (url.pathname.startsWith("/fieldnotes/") ||
+          url.pathname === "/rooms/writing")
+      )
+        return;
       if (
         url.origin === location.origin &&
         url.pathname === doc.location.pathname &&
@@ -85,6 +101,7 @@ function LiveRoom({ page, back }) {
       )}
       {status !== "error" && (
         <iframe
+          data-room-reader=""
           src={page.href}
           title={"Live · " + page.label}
           referrerPolicy="strict-origin-when-cross-origin"
@@ -122,6 +139,7 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
     cancel();
     // Preserve deep links through Preview → Live, including a specific case study.
     pinned.current = true;
+    setReading(null);
     setLive(value);
     const next = (value ? liveButton : previewButton).current;
     next?.closest("nav")?.scrollTo(0, 0);
@@ -152,8 +170,11 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
       },
     };
   }
-  const label = active.label;
-  const locationLabel = external ? active.domain : active.href;
+  const [reading, setReading] = useState(null);
+  const currentPage =
+    live && active.id === "writing" && reading ? reading : active;
+  const label = currentPage.label;
+  const locationLabel = external ? active.domain : currentPage.href;
   const image =
     (external ? "/project-previews/" : "/room-previews/") + active.id + ".webp";
   const liveLink = external
@@ -192,12 +213,12 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
             <i aria-hidden="true" /> Live
           </button>
         </div>
-        <span className={s.address} title={active.href}>
+        <span className={s.address} title={currentPage.href}>
           <UiIcon name="globe" size={14} />
           {locationLabel}
         </span>
         <a
-          href={active.href}
+          href={currentPage.href}
           {...liveLink}
           onClick={external ? undefined : close}
           aria-label={
@@ -217,6 +238,7 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
         <LiveRoom
           key={active.href}
           page={active}
+          onReading={setReading}
           back={() => showLive(false)}
         />
       ) : (
@@ -377,7 +399,15 @@ export default function WebsiteMenu({
   const nav = useRef(null),
     trigger = useRef(null);
   const id = useId();
-  const reading = expanded && shelf?.selected ? room(shelf.selected) : null;
+  const roomToRead = expanded && shelf?.selected ? room(shelf.selected) : null;
+  const reading =
+    roomToRead?.id === "writing" && shelf.proof
+      ? {
+          ...roomToRead,
+          href: "/fieldnotes/proof-of-a-fix",
+          label: "Proof of a fix",
+        }
+      : roomToRead;
   const directoryOpen = expanded && !reading;
   useEffect(() => {
     if (!directoryOpen) return;

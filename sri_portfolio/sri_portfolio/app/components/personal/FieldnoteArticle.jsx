@@ -8,7 +8,55 @@ import RoomSoundControls from "./RoomSoundControls";
 import useSoundscape from "./useSoundscape";
 import PersonalSignature from "./PersonalSignature";
 
+function QueryReplay({ caption }) {
+  const [padded, setPadded] = useState(false);
+  const query = padded ? "  Bay  " : "Bay";
+  const runs = [
+    ["Original", query.toLowerCase()],
+    ["Patched", query.trim().toLowerCase()],
+  ];
+  return (
+    <figure className="fn-figure fn-replay">
+      <div role="group" aria-label="Example query">
+        <button
+          type="button"
+          aria-pressed={!padded}
+          onClick={() => setPadded(false)}
+        >
+          Plain
+        </button>
+        <button
+          type="button"
+          aria-pressed={padded}
+          onClick={() => setPadded(true)}
+        >
+          With spaces
+        </button>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div>
+          Input <code>{JSON.stringify(query)}</code>
+        </div>
+        {runs.map(([label, value]) => (
+          <div key={label}>
+            {label} <code>{JSON.stringify(value)}</code>
+            <b data-pass={value === "bay"}>
+              {value === "bay" ? "Pass" : "Fail"}
+            </b>
+          </div>
+        ))}
+        <p>
+          {padded
+            ? "Only the patch returns exactly “bay”."
+            : "Both return “bay”. This test can’t detect the fix."}
+        </p>
+      </div>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
 function NoteBlock({ block, onCue }) {
+  if (block.type === "replay") return <QueryReplay caption={block.caption} />;
   if (block.type === "paragraph")
     return (
       <p>
@@ -195,7 +243,12 @@ export default function FieldnoteArticle({ note }) {
         <a className="site-mark" href="/" aria-label="Sri — enter the world">
           <PersonalSignature />
         </a>
-        <a className="fn-back-note" href="/rooms/writing">
+        <a
+          className="fn-back-note"
+          href={
+            note.preview ? "/rooms/writing" : "/rooms/writing#note-" + note.slug
+          }
+        >
           ← Fieldnotes
         </a>
         <nav className="fn-desktop-chapters" aria-label="On this page">
@@ -215,7 +268,7 @@ export default function FieldnoteArticle({ note }) {
         </button>
         <RoomSoundControls audio={audio} />
       </div>
-      <main>
+      <main id="room-content">
         <header className="fn-story-opening">
           <div className="fn-story-scene">
             {note.cover ? (
@@ -327,11 +380,21 @@ export default function FieldnoteArticle({ note }) {
                 {note.draft
                   ? "A thought in progress. More to come."
                   : note.preview
-                    ? "The format is ready. The stories come next."
+                    ? "End of the reading preview."
                     : "Thanks for spending a little time here."}
               </p>
-              <a href="/rooms/writing">← The writing room</a>
-              <a href="/rooms/contact">Start a conversation <UiIcon /></a>
+              <a
+                href={
+                  note.preview
+                    ? "/rooms/writing"
+                    : "/rooms/writing#note-" + note.slug
+                }
+              >
+                ← The writing room
+              </a>
+              <a href="/rooms/contact">
+                Start a conversation <UiIcon />
+              </a>
               {note.linkedIn && (
                 <a href={note.linkedIn} target="_blank" rel="noreferrer">
                   Continue on LinkedIn <UiIcon />

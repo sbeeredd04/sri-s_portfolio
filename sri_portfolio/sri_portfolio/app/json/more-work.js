@@ -100,9 +100,9 @@ export const hackathonProjects = [
   },
   {
     id: "voxelcv",
-    status: "Hackathon winner · recorded in my earlier résumé",
-    sourceUrl: "/sri_resume.pdf",
-    sourceLabel: "Original résumé record",
+    status: "Hackathon winner · personal résumé, July 2025",
+    sourceUrl: "/posturepro-record.txt",
+    sourceLabel: "Read the 2025 résumé excerpt",
     name: "VoxelCV / PosturePro",
     category: "VOXEL51 HACKATHON · COMPUTER VISION",
     description:

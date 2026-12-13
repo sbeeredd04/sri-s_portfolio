@@ -7,7 +7,8 @@ import { showClips } from "../../json/show-clips.mjs";
 import { portfolioProject } from "../../lib/portfolio-projects";
 import { externalFieldnotes, writingArchive } from "../../lib/fieldnotes.mjs";
 import { claimMedia, releaseMedia } from "../../lib/media-focus.mjs";
-import { destinations, projectFromFoundry } from "../../lib/night-line.mjs";
+import { itemIds } from "../../lib/tide-items.mjs";
+import { destinations, projectFromExhibit } from "../../lib/night-line.mjs";
 import { stops } from "../../lib/tide-stops.mjs";
 import { pageAtPointer, pageAtKey } from "../../lib/tide-rail.mjs";
 import SiteIcon from "./SiteIcon";
@@ -43,8 +44,7 @@ const notes = {
   cinema: "Five comfort shows. Pick one to change what’s on the screen.",
   fieldnotes:
     "Read a note at the desk. Follow the waterfront left for the telescope and bindery.",
-  bindery:
-    "Turn through four excerpts from my morning routine, written in October 2025.",
+  bindery: "At the press, check a draft commit message against the evidence.",
   lookout:
     "Use the telescope to frame the Golden Gate and the waterfront from above.",
 };
@@ -125,8 +125,8 @@ const exhibits = {
     },
     ...projects("soda"),
   ],
-  foundry: projects("aether", "agentex", "gitcue", "mesa", "csdna", "soda"),
-  systems: projects("aether", "agentex", "gitcue"),
+  foundry: projects(...itemIds("foundry")),
+  systems: projects(...itemIds("foundry", "systems")),
   workshop: [
     {
       title: "Context",
@@ -147,7 +147,7 @@ const exhibits = {
     },
     {
       title: "Human review",
-      body: "The edit trims spaces. Ranking is unchanged. I’d keep the shorter claim and let the developer decide whether to commit.",
+      body: "The diff shows whitespace trimming. It gives us no evidence that ranking changed.",
       href: "/projects/gitcue",
       action: "About GitCue",
     },
@@ -204,7 +204,7 @@ const exhibits = {
       action: "Listening room",
     },
   ],
-  stage: [track, ...projects("amano", "song-rec")],
+  stage: [track, ...projects(...itemIds("after-hours", "stage").slice(1))],
   cinema: showClips.map(({ title, video, source }, i) => ({
     title: shows[i],
     body: title.split(" · ")[1] || "From " + source,
@@ -225,11 +225,23 @@ const exhibits = {
       action: "Read excerpts",
     },
   ],
-  bindery: writingArchive.excerpts.map((body, i) => ({
-    title: excerptTitles[i],
-    body,
-    href: "/rooms/writing#archive",
-    action: "Writing archive",
+  bindery: [
+    {
+      title: "The first draft",
+      body: "“Improve search and ranking.” GitCue has one line of code to go on. Which part of that message can I prove?",
+    },
+    {
+      title: "Test the difference",
+      body: "Search for “Bay” and both versions pass. Add spaces around the word. Only the new version trims them before searching.",
+    },
+    {
+      title: "The revision",
+      body: "“Trim whitespace in note searches.” I can defend every word of that sentence with the diff and the test.",
+    },
+  ].map((page) => ({
+    ...page,
+    href: "/fieldnotes/proof-of-a-fix",
+    action: "Read the fieldnote",
   })),
   lookout: [
     {
@@ -367,6 +379,23 @@ function PageRail({ pages, current, pick, close }) {
           />
         ))}
       </div>
+      <label className={n.compactPicker}>
+        <span aria-hidden="true">
+          {current + 1} / {count}
+        </span>
+        <UiIcon name="chevronDown" size={12} />
+        <select
+          aria-label={close ? "Choose an exhibit" : "Choose a stop"}
+          value={current}
+          onChange={(event) => pick(Number(event.target.value))}
+        >
+          {pages.map(({ title }, index) => (
+            <option key={index} value={index}>
+              {index + 1}. {title}
+            </option>
+          ))}
+        </select>
+      </label>
       {hovered && (!close || preview !== current) && (
         <span className={n.preview} aria-hidden="true">
           <b>{String(preview + 1).padStart(2, "0")}</b>
@@ -388,6 +417,7 @@ export default function TideNotes({
   select,
   inspect,
   readProject,
+  readProof,
   openSite,
   open,
   hidden,
@@ -410,8 +440,30 @@ export default function TideNotes({
     );
   const travelling = guide?.following;
   const content = useRef(null);
+  const [expanded, setExpanded] = useState(false);
   useLayoutEffect(() => {
-    content.current.scrollTop = 0;
+    // This fragment is added only by the project page's explicit return link.
+    // Wait until the guide is mounted instead of focusing a loading screen.
+    if (
+      location.hash === "#exhibit-details" &&
+      document.activeElement === document.body
+    )
+      content.current
+        .querySelector("#exhibit-details")
+        ?.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => {
+    setExpanded(false);
+    const node = content.current;
+    if (
+      node.contains(document.activeElement) &&
+      document.activeElement.id === "exhibit-details"
+    )
+      document.activeElement.scrollIntoView({
+        block: "nearest",
+        behavior: "instant",
+      });
+    else node.scrollTop = 0;
   }, [id, close, item, travelling]);
   const change = (d) =>
     close
@@ -424,12 +476,18 @@ export default function TideNotes({
       : stop.title
     : section.label;
   const href = entry.href?.startsWith("/projects/")
-    ? projectFromFoundry(entry.href, route)
+    ? projectFromExhibit(entry.href, {
+        ...route,
+        item: itemIds(place, stop.id)[item],
+      })
     : entry.href;
   return (
     <aside
       className={s.notes + " " + n.card}
       data-motion={motion}
+      data-decision={close && id === "workshop" && item >= 3}
+      data-project={close && !!entry.project}
+      data-expanded={expanded}
       aria-label="Waterfront guide"
       data-hidden={hidden}
       data-tour={!!travelling}
@@ -477,21 +535,15 @@ export default function TideNotes({
               travelling ? guide.target.body : close ? entry.body : notes[id]
             }
           />
-          {close && id === "bindery" && (
-            <p className={n.source}>{writingArchive.title}</p>
-          )}
-          {site && !entry.quiz && (
+          {close && entry.project && (
             <button
               type="button"
-              className={n.trySite}
-              onClick={(e) => openSite(site.id, e.currentTarget)}
+              className={n.more}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
             >
-              <SiteIcon id={site.id} size={19} />
-              <span>
-                Try {site.label}
-                <small>{site.domain}</small>
-              </span>
-              <UiIcon name="arrowRight" size={16} />
+              {expanded ? "Less" : "Details"}
+              <UiIcon name={expanded ? "chevronUp" : "chevronDown"} size={12} />
             </button>
           )}
           {close && entry.quiz && <Evaluation review={() => select(4)} />}
@@ -523,6 +575,7 @@ export default function TideNotes({
                   <UiIcon name="page" size={14} /> Read here
                 </button>
                 <a
+                  id="exhibit-details"
                   href={href}
                   aria-label={
                     "Project details for " + entry.title + " on the full page"
@@ -532,11 +585,54 @@ export default function TideNotes({
                 </a>
               </div>
             ) : href ? (
-              <a className={s.details} href={href}>
+              <a
+                id="exhibit-details"
+                className={s.details}
+                href={href}
+                onClick={
+                  id === "bindery"
+                    ? (event) => {
+                        if (
+                          event.defaultPrevented ||
+                          event.button !== 0 ||
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey
+                        )
+                          return;
+                        event.preventDefault();
+                        readProof(event.currentTarget);
+                      }
+                    : undefined
+                }
+              >
                 {entry.action}
                 <UiIcon />
               </a>
             ) : null)}
+          {site && !entry.quiz && (
+            <button
+              type="button"
+              className={n.trySite}
+              aria-label={"Try " + site.label + " at " + site.domain}
+              onClick={(e) => openSite(site.id, e.currentTarget)}
+            >
+              <SiteIcon id={site.id} size={19} />
+              <span>
+                Try {site.label}
+                <small>
+                  {site.domain.split(".").map((part, i) => (
+                    <span key={i}>
+                      {i > 0 && "."}
+                      {part}
+                    </span>
+                  ))}
+                </small>
+              </span>
+              <UiIcon name="arrowRight" size={16} />
+            </button>
+          )}
         </div>
         {travelling ? (
           <div className={s.touring}>

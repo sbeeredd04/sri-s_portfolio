@@ -58,8 +58,8 @@ export function exploreRoomHref(id) {
     shows: "place=after-hours&camera=desk&stop=cinema",
     notes: "place=fieldnotes&camera=desk&stop=lookout",
     writing: "place=fieldnotes&camera=desk",
-    socials: "place=fieldnotes&camera=desk&stop=reading-grove",
-    contact: "camera=desk",
+    socials: "place=fieldnotes&camera=desk&item=agentic-software-factory",
+    contact: "camera=desk&stop=coffee&item=contact",
     discoveries: "camera=world",
   };
   return Object.hasOwn(routes, id) ? "/explore?" + routes[id] : "/explore";

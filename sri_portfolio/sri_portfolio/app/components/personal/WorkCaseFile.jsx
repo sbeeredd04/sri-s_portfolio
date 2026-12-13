@@ -44,6 +44,7 @@ export default function WorkCaseFile({ p, index, open, onToggle }) {
           {(p.story?.length > 0 || p.demo) && (
             <button
               className="case-toggle"
+              aria-label={`${open ? "Close" : "Read"} the ${p.name} build story${demo && !open ? " and demo" : ""}`}
               aria-expanded={open}
               aria-controls={notes}
               onClick={() => onToggle(id)}
@@ -55,6 +56,9 @@ export default function WorkCaseFile({ p, index, open, onToggle }) {
               <i aria-hidden="true">{open ? "−" : "+"}</i>
             </button>
           )}
+          <a className="case-link" href={p.href}>
+            Full page<span className="sr-only"> for {p.name}</span>
+          </a>
           <ProjectSiteLink project={p} className="case-link" />
           <WorkLink p={p} className="case-link" />
         </div>

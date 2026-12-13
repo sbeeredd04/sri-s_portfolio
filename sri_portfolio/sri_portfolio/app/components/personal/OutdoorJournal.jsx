@@ -263,13 +263,13 @@ export default function OutdoorJournal() {
       <section className={styles.section} aria-labelledby={plateId}>
         <div className={styles.plate}>
           <div className={styles.plateCopy}>
-            <p className={styles.sectionLabel}>Collection to come</p>
+            <p className={styles.sectionLabel}>Illustrated field study</p>
             <h3 className={styles.heading} id={plateId}>
-              Through my lens.
+              Reading a ridge.
             </h3>
             <p className={styles.prose}>
-              I’ve taken photographs over the years, and I’ll be bringing a
-              selection here. A place for the world as I’ve seen it.
+              Follow a single contour with your eye. Where the lines crowd together,
+              the slope steepens. Where they spread apart, the ground levels out.
             </p>
           </div>
           <figure className={styles.plateFigure}>

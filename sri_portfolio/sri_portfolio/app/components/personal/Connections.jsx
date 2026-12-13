@@ -3,6 +3,8 @@ import ContactComposer from "./ContactComposer";
 import { history } from "../../json/personal";
 import { portfolioRepositories } from "../../lib/portfolio-projects";
 
+import { externalFieldnotes } from "../../lib/fieldnotes.mjs";
+
 const role = history[0];
 
 const postcards = [
@@ -47,8 +49,25 @@ function Pinboard() {
         Find me around <em>the internet.</em>
       </h2>
       <p className="app-lead">
-        The places where the work and the conversations keep going.
+        <a href="https://x.com/srisubspace" target="_blank" rel="noreferrer">
+          Follow @srisubspace on X <UiIcon />
+        </a>
       </p>
+      {externalFieldnotes.map((post) => (
+        <a
+          className="pinned-post"
+          key={post.id}
+          href={post.href}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <small>{post.dateLabel} · LinkedIn</small>
+          <strong>
+            {post.title} <UiIcon />
+          </strong>
+          <span>{post.summary}</span>
+        </a>
+      ))}
       <ul className="postcards">
         {postcards.map((card) => (
           <li key={card.id} data-card={card.id}>

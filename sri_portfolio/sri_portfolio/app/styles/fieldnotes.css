@@ -352,7 +352,9 @@
   padding-top: 28px;
 }
 .window-content .fn-archive h3 {
-  font: 400 clamp(32px, 4vw, 48px)/1.1 var(--font-instrument), var(--font-serif);
+  font:
+    400 clamp(32px, 4vw, 48px)/1.1 var(--font-instrument),
+    var(--font-serif);
   color: var(--fn-ink);
   margin: 0;
 }
@@ -487,4 +489,13 @@
   .fn-page-turn {
     animation: none;
   }
+}
+
+.fn-latest a[id] {
+  scroll-margin-top: 8.5rem;
+}
+.fn-latest a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  text-decoration-thickness: 1px;
 }

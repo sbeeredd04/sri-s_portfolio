@@ -11,6 +11,11 @@ const agentex =
   github + "/Agentex/commit/4470a577176d3e47dc785f82f9915f77508aed0b";
 
 export const projectFollowups = {
+  "software-factory": [
+    "Read the verification code",
+    github +
+      "/software-factory/blob/main/plugins/factory/factory_cli/verify_run.py",
+  ],
   gitcue: ["GitCue’s commit", gitcueCommit],
   agentex: ["First editor commit", agentex],
   prom10: ["My Handy pull request", handy],
@@ -36,6 +41,7 @@ export const workHistory = [
     name: "Software Factory and the proof of a fix",
     text: "GitCue got me as far as a commit. I wanted to know what that commit actually changed. In Software Factory, the agent runs a regression test against the original code and again after its edit. If both pass, that test can’t show the fix worked. Designing checks like this is what I mean by harness engineering.",
     links: [
+      ["Read the case", "/projects/software-factory"],
       ["Software Factory", github + "/software-factory"],
       ["Agent workflows", github + "/stacks"],
     ],

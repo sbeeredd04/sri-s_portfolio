@@ -1,0 +1,10 @@
+PosturePro (VoxelCV) | Voxel51 Hackathon
+
+Excerpt from Sri Ujjwal Reddy's personal résumé, July 18, 2025.
+This is the author's account of the result. Only the project heading
+is reproduced here to keep unrelated personal information private.
+
+“PosturePro Analysis | Voxel51 Hackathon Project - Winner | ∼ 30 hours | GitHub”
+
+Portfolio revision 5ee9896245b091c518af3b44d8ffc3b796f7d639
+Project code https://github.com/sbeeredd04/VoxelCV

@@ -40,3 +40,39 @@ test("October 2025 blog excerpts belong to the writing room, outside current art
   assert.ok(!paths.includes(`/fieldnotes/${writingArchive.id}`));
   assert.ok(!paths.includes("/fieldnotes/draft"));
 });
+
+test("each public project has a discoverable canonical address and a dedicated preview", async () => {
+  const paths = sitemap().map(({ url }) => new URL(url).pathname);
+  const { pageMetadata } = await import("../app/lib/page-metadata.mjs");
+  for (const { href, name } of portfolioProjects) {
+    assert.equal(paths.filter((p) => p === href).length, 1, href);
+    const image = { url: href + "/share" };
+    const metadata = pageMetadata({ title: name, path: href, image });
+    assert.equal(metadata.alternates.canonical, href);
+    assert.equal(metadata.openGraph.url, href);
+    assert.deepEqual(metadata.openGraph.images, [image]);
+    assert.deepEqual(metadata.twitter.images, [image]);
+  }
+  const proof = getFieldnote("proof-of-a-fix");
+  assert.ok(isPublishedFieldnote(proof));
+  assert.ok(paths.includes("/fieldnotes/" + proof.slug));
+  assert.ok(!paths.includes("/fieldnotes/preview"));
+  const sources = new Set(proof.sources.map((s) => s.id));
+  for (const { blocks } of proof.sections)
+    for (const block of blocks) {
+      for (const citation of block.sources || [])
+        assert.ok(sources.has(citation));
+    }
+});
+
+test("entry points lead to current places, preserving older camera aliases explicitly", async () => {
+  const { completions, runCommand } = await import("../app/lib/commands.mjs");
+  const { continuations } = await import("../app/lib/reading-rooms.mjs");
+  assert.ok(completions("").includes("cd foundry"));
+  assert.deepEqual(
+    runCommand("cd made").action,
+    runCommand("cd foundry").action,
+  );
+  assert.match(runCommand("go keynote").text, /archived/);
+  assert.equal(continuations.music.href, "/projects/amano");
+});

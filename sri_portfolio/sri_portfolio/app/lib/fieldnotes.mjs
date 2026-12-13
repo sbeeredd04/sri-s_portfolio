@@ -43,7 +43,91 @@ export const externalFieldnotes = [
   },
 ];
 
-export const fieldnotes = [];
+export const fieldnotes = [
+  {
+    slug: "proof-of-a-fix",
+    status: "published",
+    publishedAt: "2026-12-13",
+    category: "HARNESS ENGINEERING",
+    art: "build",
+    shelf: "build",
+    title: "Proof of a fix",
+    summary:
+      "An agent changes one line. Its test passes. Would the test have passed yesterday, too?",
+    sections: [
+      {
+        id: "claim",
+        nav: "The claim",
+        title: "One line, two very different claims.",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "In the Foundry, I ask you to review a small change to a search box. The old code lowercases a query. The new code trims the spaces at either end first. A commit message that says “Improve search ranking” sounds plausible, but there’s no ranking code in the diff.",
+          },
+          {
+            type: "paragraph",
+            text: "GitCue started with a question about how an agent could describe a change. Building Software Factory made me ask a harder question. What evidence would I want before I believed that description?",
+          },
+        ],
+      },
+      {
+        id: "replay",
+        nav: "Run it twice",
+        title: "Take the patch away.",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Suppose the requirement is that searching for Bay with extra spaces should work just like typing Bay. If my only test checks that Bay becomes bay, I can delete the fix and the test will still pass. Try changing just the input below.",
+          },
+          {
+            type: "replay",
+            caption:
+              "Worked example from the Foundry. Both expressions run locally on the same input.",
+          },
+          {
+            type: "paragraph",
+            text: "The padded query makes the difference visible. The original code keeps the spaces, the patch removes them. That gives me a reason to accept the narrower claim. I still know nothing about how the results are ordered.",
+          },
+        ],
+      },
+      {
+        id: "harness",
+        nav: "The harness",
+        title: "Give the reviewer a smaller decision.",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "In Software Factory, I separate the acceptance examples from the code the agent gets to edit. The verifier checks that the examples stayed fixed, then runs the new tests on the base and on the proposed change.",
+            sources: [1],
+          },
+          {
+            type: "paragraph",
+            text: "I want to see why a test failed on the base. A missing dependency can turn the run red just as easily as the bug can. For this example I’d look for the spaces in the actual value. That’s the part I’d put in front of a reviewer.",
+          },
+          {
+            type: "callout",
+            label: "A REVIEW QUESTION",
+            text: "Which test would start failing if I reverted this line, and what would the failure say?",
+          },
+        ],
+      },
+    ],
+    sources: [
+      {
+        id: 1,
+        title: "Software Factory · verification code",
+        href: "https://github.com/sbeeredd04/software-factory/blob/main/plugins/factory/factory_cli/verify_run.py",
+        publisher: "GitHub",
+      },
+      {
+        id: 2,
+        title: "Try the GitCue review",
+        href: "/explore?place=foundry&camera=desk&stop=workshop",
+        publisher: "The Foundry",
+      },
+    ],
+  },
+];
 
 // The earlier site's public Blog carousel, ff595f64:app/json/blogs.json, #4.
 // October is the month it entered the portfolio. Keep this selection separate
@@ -152,7 +236,12 @@ export const fieldnotePreview = {
 };
 
 const frontPage = publishedFieldnotes[0] || externalFieldnotes[0];
-export const bookstallArticle = frontPage ? {
-  title: frontPage.title, summary: frontPage.summary, href: frontPage.href || `/fieldnotes/${frontPage.slug}`,
-  byline: frontPage.dateLabel || frontPage.publishedAt, external: Boolean(frontPage.href),
-} : null;
+export const bookstallArticle = frontPage
+  ? {
+      title: frontPage.title,
+      summary: frontPage.summary,
+      href: frontPage.href || `/fieldnotes/${frontPage.slug}`,
+      byline: frontPage.dateLabel || frontPage.publishedAt,
+      external: Boolean(frontPage.href),
+    }
+  : null;

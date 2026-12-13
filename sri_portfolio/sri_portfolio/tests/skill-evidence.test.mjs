@@ -14,6 +14,7 @@ import {
   portfolioProjects,
   portfolioRepositories,
 } from "../app/lib/portfolio-projects.js";
+import { matchesProject } from "../app/lib/project-library.mjs";
 import { projectSites } from "../app/lib/project-sites.mjs";
 import { foundryReturn, projectFromFoundry } from "../app/lib/night-line.mjs";
 
@@ -70,7 +71,7 @@ test("Project-backed tool counts agree with Work filters, including aliases", ()
   assert.deepEqual(found("VS Code"), ["gitcue"]);
   assert.deepEqual(found("CUDA"), ["csdna"]);
   assert.deepEqual(found("Swift"), ["simsim"]);
-  assert.deepEqual(found("Git"), ["gitcue"]);
+  assert.deepEqual(found("Git"), ["gitcue", "software-factory"]);
   assert.deepEqual(found("React"), ["food-thought", "mesa", "soda"]);
   assert.equal(found("Redis").length, 0);
   assert.equal(toolGroups("Redis")[0].items[0], "Redis");
@@ -89,4 +90,44 @@ test("A specific project or domain never matches an unrelated example through ar
   );
   assert.match(mine.url, /^https:\/\/github\.com\//);
   assert.ok(found("Mine Alliance").includes(mine.slug));
+});
+
+test("catalog, index and skills agree for technology names, engineering topics and site domains", () => {
+  const search = (text) =>
+    portfolioProjects
+      .filter((p) => matchesProject(p, text))
+      .map((p) => p.slug)
+      .sort();
+  for (const term of [
+    "Git",
+    "GitHub",
+    "React",
+    "Java",
+    "JavaScript",
+    "Software Factory",
+    "harness engineering",
+    "LLM",
+    "AI agents",
+    "evaluation",
+    ...projectSites.map((site) => site.domain),
+  ]) {
+    assert.deepEqual(search(term), found(term), term);
+  }
+  assert.deepEqual(search("Java"), []);
+  assert.deepEqual(search("JavaScript"), ["agentex", "headbobbergames"]);
+  assert.deepEqual(
+    toolGroups("Java").flatMap((group) => group.items),
+    ["Java"],
+  );
+  assert.deepEqual(search("GitHub"), ["headbobbergames", "octodoc-doced"]);
+  assert.deepEqual(search("Git Python"), ["software-factory"]);
+  for (const term of [
+    "harness engineering",
+    "LLM",
+    "AI agents",
+    "evaluation",
+    "Software Factory",
+  ]) {
+    assert.ok(search(term).includes("software-factory"), term);
+  }
 });

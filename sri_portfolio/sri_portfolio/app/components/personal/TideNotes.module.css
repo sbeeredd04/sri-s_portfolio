@@ -41,10 +41,6 @@
 .card .page :global(.narrative-copy) {
   text-wrap: pretty;
 }
-.card .source {
-  margin: 6px 0 0;
-  font: italic 14px/1.3 var(--face);
-}
 .card .page .footer {
   display: grid;
   grid-template-columns: minmax(23px, min(16%, 40px)) minmax(0, 1fr) minmax(
@@ -394,5 +390,109 @@
   }
   .card[data-mode="desk"] .page :global(.narrative-copy) {
     line-height: 1.3;
+  }
+}
+
+/* A wide rail rewards scrubbing. Once stops would be too small for an
+   accurate tap, keep both arrows and offer a native numbered selector. */
+.card .page .footer {
+  container: guide-rail / inline-size;
+  grid-template-columns: minmax(34px, 40px) minmax(0, 1fr) minmax(34px, 40px);
+}
+.card .page .footer > button {
+  min-height: 40px;
+}
+.card .compactPicker,
+.card .page .more {
+  display: none;
+}
+@container guide-rail (max-width: 223px) {
+  .card .page .rail:has(button:nth-child(5)) {
+    display: none;
+  }
+  .card .rail:has(button:nth-child(5)) + .compactPicker {
+    display: flex;
+  }
+  .card .compactPicker {
+    position: relative;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 8px;
+    color: var(--glint);
+    font: 560 12px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .compactPicker:focus-within {
+    outline: 2px solid var(--glint);
+    outline-offset: -2px;
+  }
+  .compactPicker select {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    opacity: 0;
+    font-size: 16px;
+  }
+}
+@container guide-rail (max-width: 175px) {
+  .card .page .rail {
+    display: none;
+  }
+  .card .compactPicker {
+    display: flex;
+  }
+}
+@container guide-rail (max-width: 132px) {
+  .compactPicker svg {
+    display: none;
+  }
+}
+.trySite small {
+  overflow-wrap: normal;
+}
+.trySite small span {
+  display: inline-block;
+}
+@container (max-width: 192px) {
+  .card .page .trySite small {
+    display: none;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .card[data-project="true"] .page {
+    padding: 8px 12px 4px;
+  }
+  .card[data-project="true"] .content {
+    position: relative;
+  }
+  .card[data-project="true"] .page :global(.biome-title) {
+    font-size: 18px;
+    margin: 3px 82px 4px 0;
+  }
+  .card[data-project="true"] .page .more {
+    display: inline-flex;
+    position: absolute;
+    top: 12px;
+    right: 19px;
+    gap: 4px;
+    padding-inline: 5px;
+    min-height: 35px;
+    font-size: 12px;
+    color: var(--glint);
+  }
+  .card[data-project="true"][data-expanded="false"] :global(.narrative-copy) {
+    display: none;
+  }
+  .card[data-project="true"] .page :is(.project, .footer, .trySite) {
+    margin-top: 2px;
+    padding-block: 0;
+  }
+  .card[data-project="true"] .project :is(button, a) {
+    min-height: 36px;
   }
 }

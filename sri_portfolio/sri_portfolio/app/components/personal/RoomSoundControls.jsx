@@ -13,9 +13,11 @@ export default function RoomSoundControls({ audio }) {
       }
     };
     document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
     document.addEventListener("keydown", close);
     return () => {
       document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
       document.removeEventListener("keydown", close);
     };
   }, []);

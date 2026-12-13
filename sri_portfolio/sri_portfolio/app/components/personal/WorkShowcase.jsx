@@ -47,6 +47,7 @@ export default function WorkShowcase({ onRead }) {
             alt={`${site.name} website preview`}
             width={720}
             height={533}
+            loading="eager"
             unoptimized
           />
           <span className={s.address}>

@@ -20,6 +20,8 @@ import {
   projectId,
   linkedProjectId,
   matchesProject,
+  readWorkIndex,
+  workIndexHref,
 } from "../../lib/project-library.mjs";
 
 const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
@@ -91,37 +93,82 @@ export default function ProjectLibrary({
     const base = `${window.location.pathname}${window.location.search}`;
     replaceWorldHistory(window.history, id ? `${base}#project-${id}` : base);
   }
-  function clearProjectAnchor() {
-    if (linkedProjectId(window.location.hash)) setAnchor(null);
+  function updateIndex(change) {
+    const next = { query, filter, tool, ...change };
+    setQuery(next.query);
+    setFilter(next.filter);
+    setTool(next.tool);
+    setOpenRow(null);
+    if (location.pathname === "/rooms/work") {
+      replaceWorldHistory(history, workIndexHref(location.href, next));
+    } else if (linkedProjectId(location.hash)) {
+      setAnchor(null);
+    }
   }
   function reveal(id) {
     const group = groups.find((g) => g.items.some((p) => projectId(p) === id));
     if (group?.id === "projects") setOpenCase(id);
     else {
-      setQuery("");
-      setTool(null);
-      setFilter("all");
+      if (location.pathname === "/rooms/work") {
+        const url = new URL(location.href);
+        const active = readWorkIndex(url.searchParams, groups);
+        const entry = portfolioProject(id);
+        if (
+          (active.filter !== "all" && active.filter !== group?.id) ||
+          (active.tool && !usesTool(entry, active.tool)) ||
+          !matchesProject(entry, active.query)
+        ) {
+          setQuery("");
+          setTool(null);
+          setFilter("all");
+          for (const name of ["q", "tool", "collection"])
+            url.searchParams.delete(name);
+          replaceWorldHistory(history, url.pathname + url.search + url.hash);
+        }
+      } else {
+        setQuery("");
+        setTool(null);
+        setFilter("all");
+      }
       setOpenRow(id);
       setIndexRevealed(true);
     }
     setRequested(id);
   }
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("tool");
-    if (t) setTool(t.slice(0, 40));
-    const followLink = () => {
-      const id = linkedProjectId(window.location.hash);
+    function followLink() {
+      const id = linkedProjectId(location.hash);
       if (portfolioProject(id)) reveal(id);
-    };
-    // An explicit project address wins over a collection filter.
-    followLink();
-    if (
-      !linkedProjectId(window.location.hash) &&
-      (t || validCollection !== "all")
-    )
-      setRequested("archive");
+    }
+    function restore() {
+      if (location.pathname === "/rooms/work") {
+        const { query, tool, filter } = readWorkIndex(
+          new URLSearchParams(location.search),
+          groups,
+        );
+        setQuery(query);
+        setTool(tool);
+        setFilter(filter);
+        setOpenCase(null);
+        setOpenRow(null);
+        if (
+          location.hash === "#foundry-archive" ||
+          (!location.hash && (query || tool || filter !== "all"))
+        ) {
+          setRequested("archive");
+        }
+      } else if (!location.hash && validCollection !== "all") {
+        setRequested("archive");
+      }
+      followLink();
+    }
+    restore();
+    window.addEventListener("popstate", restore);
     window.addEventListener("hashchange", followLink);
-    return () => window.removeEventListener("hashchange", followLink);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("hashchange", followLink);
+    };
   }, []);
   useEffect(() => {
     if (!requested) return;
@@ -173,15 +220,21 @@ export default function ProjectLibrary({
     setRequested(null);
   }, [requested, query, filter, indexRevealed, openCase]);
 
-  const matches = (p) =>
-    matchesProject(p, query) && (!tool || usesTool(p, tool));
+  const matchingGroups = useMemo(
+    () =>
+      groups.map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (p) => matchesProject(p, query) && (!tool || usesTool(p, tool)),
+        ),
+      })),
+    [query, tool],
+  );
   const rows = useMemo(() => {
-    const list = groups
+    const list = matchingGroups
       .filter((g) => filter === "all" || filter === g.id)
-      .flatMap((g) =>
-        g.items.filter(matches).map((p, i) => ({ p, g, order: i })),
-      );
-    const groupIndex = (g) => groups.indexOf(g);
+      .flatMap((g) => g.items.map((p, i) => ({ p, g, order: i })));
+    const groupIndex = (g) => matchingGroups.indexOf(g);
     const value = {
       collection: (r) => groupIndex(r.g) * 1000 + r.order,
       name: (r) => r.p.name.toLowerCase(),
@@ -191,12 +244,17 @@ export default function ProjectLibrary({
     return [...list].sort((a, b) => {
       const x = value(a),
         y = value(b);
+      if (
+        sort.key === "year" &&
+        x !== y &&
+        (x === -Infinity || y === -Infinity)
+      )
+        return x === -Infinity ? 1 : -1;
       if (x === y)
         return groupIndex(a.g) - groupIndex(b.g) || a.order - b.order;
       return (x > y ? 1 : -1) * (sort.key === "year" ? -sort.dir : sort.dir);
     });
-    // `matches` changes only with query and tool, which are listed.
-  }, [filter, query, tool, sort]);
+  }, [filter, matchingGroups, sort]);
   const selected = byId.projects.items;
   const toggleRow = (id) => {
     const next = openRow === id ? null : id;
@@ -335,6 +393,7 @@ export default function ProjectLibrary({
         <section
           className="work-block work-index"
           id="foundry-archive"
+          tabIndex={-1}
           aria-labelledby="work-index-title"
         >
           <SectionHead
@@ -344,29 +403,21 @@ export default function ProjectLibrary({
             note="Everything in one sortable list: hackathons, iPhone apps, experiments and the beginnings that stayed with me."
           />
           <WorkIndex
-            groups={groups}
+            groups={matchingGroups}
             rows={rows}
             query={query}
-            onQuery={(value) => {
-              clearProjectAnchor();
-              setQuery(value);
-            }}
+            onQuery={(query) => updateIndex({ query })}
             filter={filter}
-            onFilter={(id) => {
-              clearProjectAnchor();
-              setFilter(id);
-            }}
+            onFilter={(filter) => updateIndex({ filter })}
             tool={tool}
-            onClearTool={() => setTool(null)}
+            onClearTool={() => updateIndex({ tool: null })}
             sort={sort}
             onSort={sortBy}
             openRow={openRow}
             onToggle={toggleRow}
-            onReset={() => {
-              setQuery("");
-              setTool(null);
-              setFilter("all");
-            }}
+            onReset={() =>
+              updateIndex({ query: "", tool: null, filter: "all" })
+            }
           />
         </section>
       ) : (

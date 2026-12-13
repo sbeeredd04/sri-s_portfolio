@@ -4,6 +4,8 @@ import {
   matchesProject,
   projectId,
   linkedProjectId,
+  workIndexHref,
+  readWorkIndex,
 } from "../app/lib/project-library.mjs";
 
 test("project search combines words across summaries, tools, and the full story", () => {
@@ -51,4 +53,29 @@ test("project anchors preserve named IDs and reject unrelated or unsafe fragment
     "project-gitcue",
   ])
     assert.equal(linkedProjectId(value), null);
+});
+
+test("work filters round trip and clearing a chip removes it from the bookmarked URL", () => {
+  const origin = "https://portfolio.test";
+  const original = origin + "/rooms/work?tool=Python&from=skills#project-csdna";
+  const groups = [{ id: "projects" }];
+  const active = { query: "Git & VS Code", filter: "projects", tool: "Python" };
+  const filtered = new URL(workIndexHref(original, active), origin);
+  assert.deepEqual(readWorkIndex(filtered.searchParams, groups), active);
+  assert.equal(filtered.hash, "#foundry-archive");
+  const cleared = new URL(
+    workIndexHref(filtered, { ...active, tool: null }),
+    origin,
+  );
+  assert.equal(cleared.searchParams.has("tool"), false);
+  assert.deepEqual(readWorkIndex(cleared.searchParams, groups), {
+    ...active,
+    tool: null,
+  });
+  const reset = workIndexHref(cleared, {
+    query: "",
+    tool: null,
+    filter: "all",
+  });
+  assert.equal(reset, "/rooms/work?from=skills#foundry-archive");
 });

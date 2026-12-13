@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import WindowGrip from "./WindowGrip";
 import SiteIcon from "./SiteIcon";
 import UiIcon from "./UiIcon";
@@ -8,6 +8,7 @@ import s from "./TideReader.module.css";
 // dialog keeps keyboard focus inside while the world behind it is at rest.
 export default function TideReader({ page, opener, dismiss, Reader }) {
   const frame = useRef(null);
+  const [current, setCurrent] = useState(page);
   const closing = useRef(false);
   const animate = (reverse) => {
     const node = frame.current;
@@ -66,7 +67,7 @@ export default function TideReader({ page, opener, dismiss, Reader }) {
   return (
     <dialog
       ref={frame}
-      aria-label={page.label}
+      aria-label={current.label}
       className={s.window + " room-tone"}
       data-room={page.id}
       onCancel={(e) => {
@@ -79,8 +80,11 @@ export default function TideReader({ page, opener, dismiss, Reader }) {
     >
       <div className={s.title}>
         <SiteIcon id={page.id} size={18} />
-        <strong>{page.label}</strong>
-        <a href={page.href} aria-label={"Open " + page.label + " full page"}>
+        <strong>{current.label}</strong>
+        <a
+          href={current.href}
+          aria-label={"Open " + current.label + " full page"}
+        >
           Open page <UiIcon />
         </a>
         <button type="button" aria-label="Close page" onClick={close} autoFocus>
@@ -88,7 +92,7 @@ export default function TideReader({ page, opener, dismiss, Reader }) {
         </button>
       </div>
       <div className={s.document}>
-        <Reader page={page} back={close} />
+        <Reader page={page} back={close} onReading={setCurrent} />
       </div>
       <WindowGrip corner frame={frame} className={s.grip} />
     </dialog>

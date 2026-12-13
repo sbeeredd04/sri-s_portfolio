@@ -642,3 +642,39 @@
     transform: none;
   }
 }
+
+.foot nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 34px);
+}
+.foot nav a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 490px) {
+  .foot {
+    left: 12px;
+    right: 12px;
+  }
+  .foot nav a span,
+  .foot nav a svg {
+    display: none;
+  }
+  .foot nav a::first-letter {
+    text-transform: uppercase;
+  }
+  .foot nav a {
+    text-transform: capitalize;
+  }
+}
+@media (max-width: 360px) {
+  .foot {
+    font-size: 12px;
+  }
+  .foot button svg {
+    display: none;
+  }
+}

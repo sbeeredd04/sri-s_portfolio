@@ -1,5 +1,7 @@
 import PersonalSignature from "../../components/personal/PersonalSignature";
-import { foundryReturn } from "../../lib/night-line.mjs";
+import { pageMetadata } from "../../lib/page-metadata.mjs";
+import { itemIds } from "../../lib/tide-items.mjs";
+import { foundryReturn, foundryReturnLabel } from "../../lib/night-line.mjs";
 import { notFound } from "next/navigation";
 import {
   portfolioProject,
@@ -19,10 +21,17 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const project = portfolioProject((await params).slug);
   return project
-    ? {
+    ? pageMetadata({
+        path: project.href,
+        image: {
+          url: project.href + "/share",
+          width: 1200,
+          height: 630,
+          alt: project.name + " · Sri Ujjwal Reddy",
+        },
         title: `${project.name} — Sri Ujjwal Reddy`,
         description: project.description,
-      }
+      })
     : {};
 }
 
@@ -37,6 +46,15 @@ export default async function ProjectPage({ params, searchParams }) {
   const followup = projectFollowups[project.slug];
   const query = typeof q === "string" && q ? `q=${encodeURIComponent(q)}` : "";
   const catalogHref = `/${query ? `?${query}` : ""}#catalog-${project.slug}`;
+  const { slug } = project;
+  const exhibit =
+    slug === "gitcue"
+      ? "/explore?place=foundry&camera=desk&stop=workshop"
+      : itemIds("foundry").includes(slug)
+        ? "/explore?place=foundry&camera=desk&item=" + slug
+        : itemIds("after-hours", "stage").includes(slug)
+          ? "/explore?place=after-hours&camera=desk&stop=stage&item=" + slug
+          : null;
   const studioHref = query
     ? `${project.simulationHref}&${query}`
     : project.simulationHref;
@@ -54,7 +72,7 @@ export default async function ProjectPage({ params, searchParams }) {
         <nav aria-label="Portfolio">
           <a href={directory || catalogHref}>
             <UiIcon name="arrowLeft" />{" "}
-            {directory ? "Back to Foundry" : "All work"}
+            {directory ? foundryReturnLabel(paramsQuery) : "All work"}
           </a>
           <a href="/resume">Résumé</a>
         </nav>
@@ -105,11 +123,23 @@ export default async function ProjectPage({ params, searchParams }) {
               </a>
             </li>
           )}
-          <li>
-            <a id="enter-project-studio" href={studioHref}>
-              Visit in 3D <UiIcon />
-            </a>
-          </li>
+          {exhibit && (
+            <li>
+              <a id="enter-project-studio" href={exhibit}>
+                {slug === "gitcue"
+                  ? "Try the GitCue review in 3D"
+                  : "Visit in 3D"}{" "}
+                <UiIcon />
+              </a>
+            </li>
+          )}
+          {slug === "software-factory" && (
+            <li>
+              <a href="/fieldnotes/proof-of-a-fix">
+                Run a before-and-after test <UiIcon />
+              </a>
+            </li>
+          )}
           <li>
             <a href={`/rooms/work#project-${project.slug}`}>
               Read in the work index
@@ -133,6 +163,13 @@ export default async function ProjectPage({ params, searchParams }) {
               <a href="/rooms/work#foundry-timeline">Project timeline</a>
             </li>
           </ul>
+        )}
+        {slug !== "software-factory" && (
+          <p>
+            <a href={studioHref}>
+              Archive · Earlier 3D demo <UiIcon />
+            </a>
+          </p>
         )}
       </article>
     </main>

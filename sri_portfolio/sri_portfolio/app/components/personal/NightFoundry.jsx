@@ -227,15 +227,7 @@ function Directory({ section, projectHref }) {
   const results = isSkills
     ? findSkills(query)
     : items.filter((item) => {
-        if (projects) {
-          const site = projectSite(item);
-          return matchesProject(
-            site
-              ? { ...item, name: [item.name, site.name, site.domain].join(" ") }
-              : item,
-            query,
-          );
-        }
+        if (projects) return matchesProject(item, query);
         const extra = item.owner + "/" + item.repo;
         return matchesProject(
           { ...item, name: item.name + " " + extra },

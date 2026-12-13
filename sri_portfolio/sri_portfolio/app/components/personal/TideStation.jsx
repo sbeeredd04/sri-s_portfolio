@@ -7,18 +7,20 @@ import { places } from "../../lib/tide-waypoints.mjs";
 import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
 import TideEntrance from "./TideEntrance";
+import TidePrint from "./TidePrint";
 import { firstArrival } from "../../lib/tide-arrival.mjs";
 import { SocialLinks } from "./TideShelf";
 import TideWebsite from "./TideWebsite";
 import { exploreRoomHref, pageByStop } from "../../lib/website-pages.mjs";
 import TideExhibit from "./TideExhibit";
 import TideNotes, { cycleItem } from "./TideNotes";
-import { sceneGesture } from "../../lib/tide-gesture.mjs";
+import { sceneGesture, stationShortcut } from "../../lib/tide-gesture.mjs";
 import { tour } from "../../lib/tide-tour.mjs";
 import { stops, stopAt } from "../../lib/tide-stops.mjs";
 import { sceneFor } from "../../lib/tide-sound.mjs";
 import { skyTime } from "../../lib/night-line.mjs";
 import { islands, survey } from "../../lib/tide-survey.mjs";
+import { itemIds, itemIndex } from "../../lib/tide-items.mjs";
 import { tideAddress, tideRoute } from "../../lib/tide-route.mjs";
 import { worldTime } from "../../lib/world-time.mjs";
 import { fallbackWeather, weatherOverride } from "../../lib/weather.mjs";
@@ -138,8 +140,8 @@ export default function TideStation({ explore = false, initial, clock }) {
     [detail, setDetail] = useState(false),
     [hidden, setHidden] = useState(false),
     [near, setNear] = useState("desk"),
-    [item, setItem] = useState(0),
     [hint, setHint] = useState(true);
+  const item = mode === "desk" ? itemIndex(route) : 0;
   const wrap = useRef(null),
     stage = useRef(null),
     viewport = useRef(null),
@@ -191,6 +193,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [ctl] = useState(() => ({
     mode: initial.mode,
     stop: initial.stop,
+    item: itemIndex(initial),
     nearby: setNear,
     tapWalking: setTapWalking,
     remaining: setRemaining,
@@ -229,7 +232,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   const obscured = !visible || !!panel || !!menu || itinerary || atlas;
   const blocked = obscured || !!arrival;
   function enter(withSound, skip) {
-    if (entered.current || status !== "ready") return;
+    if (entered.current || (status !== "ready" && (explore || !skip))) return;
     entered.current = true;
     if (explore) audio.enterWorld(withSound);
     ctl.arrivalProgress = 0;
@@ -312,7 +315,6 @@ export default function TideStation({ explore = false, initial, clock }) {
     setDetail(false);
     detour();
     reset();
-    setItem(0);
     if (view === "desk") {
       setHidden(false);
       audio.cue("exhibit", { texture: sceneFor(id, view, stop).texture });
@@ -328,8 +330,15 @@ export default function TideStation({ explore = false, initial, clock }) {
       sequence: ctl.sequence + 1,
     });
   }
-  function go(id, view = "walk", spawn = true, stop) {
-    const next = { ...route, mode: view, place: id, stop, panel: "" };
+  function go(id, view = "walk", spawn = true, stop, choice) {
+    const next = {
+      ...route,
+      mode: view,
+      place: id,
+      stop,
+      panel: "",
+      item: view === "desk" ? itemIds(id, stop)[choice] : undefined,
+    };
     if (!explore) {
       location.assign(viewHref(next));
       return;
@@ -345,8 +354,13 @@ export default function TideStation({ explore = false, initial, clock }) {
     else go(place);
   }
   function finishLeg(dest) {
-    go(dest.place, "desk", false, dest.id === "desk" ? undefined : dest.id);
-    if (dest.choice !== undefined) setItem(dest.choice);
+    go(
+      dest.place,
+      "desk",
+      false,
+      dest.id === "desk" ? undefined : dest.id,
+      dest.choice,
+    );
     setHidden(false);
   }
   function endTour() {
@@ -380,13 +394,16 @@ export default function TideStation({ explore = false, initial, clock }) {
     const dest = places.find(
       (p) => p.place === target.place && p.id === (target.stop || "desk"),
     );
+    const choice = target.item ? itemIndex(target) : undefined;
     const here =
       mode === "desk" && target.place === place && dest.id === stop.id;
     return {
       label: (here ? "Return to " : "Walk to ") + dest.title,
       go: () => {
-        if (here) stage.current.focus({ preventScroll: true });
-        else findPlace(dest, true);
+        if (here) {
+          if (choice !== undefined) select(choice);
+          stage.current.focus({ preventScroll: true });
+        } else findPlace({ ...dest, choice }, true);
       },
     };
   }
@@ -417,7 +434,15 @@ export default function TideStation({ explore = false, initial, clock }) {
       audio.cue("exhibit", {
         texture: stop.id === "coffee" && next === 0 ? "harbor" : lens.texture,
       });
-    setItem(next);
+    // The current exhibit is one history entry. Browsing its cards and
+    // replaying a trace update that entry instead of trapping Back in a loop.
+    const id = itemIds(place, stop.id)[next];
+    if (mode === "desk" && id && id !== route.item)
+      update({ ...route, item: id }, true);
+  };
+  const readProof = (opener = stage.current) => {
+    if (blocked || paused) return;
+    setMenu({ page: "writing", proof: true, opener });
   };
   const inspect = (id = stop.id) =>
     go(place, "desk", false, id === "desk" ? undefined : id);
@@ -444,7 +469,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       ? "Review"
       : lab && item > 0
         ? "Replay"
-        : "Run demo";
+        : "Run GitCue demo";
   const nextStop = () =>
     inspect(list[(list.indexOf(stop) + 1) % list.length].id);
   const exit = () => go(place, "walk", false);
@@ -462,6 +487,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.cameraDetail = cameraDetail;
     ctl.toggleCameraDetail = toggleCameraDetail;
     ctl.select = select;
+    ctl.readProof = readProof;
     ctl.focusDesk = inspect;
     if (blocked || paused) reset();
   });
@@ -583,21 +609,8 @@ export default function TideStation({ explore = false, initial, clock }) {
   useEffect(() => {
     if (blocked) return;
     const key = (e) => {
-      if (e.defaultPrevented && e.type === "keydown") return;
-      if (
-        e.metaKey ||
-        e.altKey ||
-        e.ctrlKey ||
-        e.target.closest?.(
-          "dialog,input,select,textarea,audio,[contenteditable]",
-        )
-      )
-        return;
-      const k = e.key.toLowerCase();
-      if (e.type === "keyup") {
-        ctl.held.delete(k);
-        return;
-      }
+      const k = stationShortcut(e, ctl.held);
+      if (!k) return;
       if (k === "/" && !e.repeat) {
         e.preventDefault();
         open("search");
@@ -671,10 +684,10 @@ export default function TideStation({ explore = false, initial, clock }) {
       setHint(false);
     };
     window.addEventListener("keydown", key);
-    window.addEventListener("keyup", key);
+    window.addEventListener("keyup", key, true);
     return () => {
       window.removeEventListener("keydown", key);
-      window.removeEventListener("keyup", key);
+      window.removeEventListener("keyup", key, true);
     };
   });
   const pointer = {
@@ -864,6 +877,12 @@ export default function TideStation({ explore = false, initial, clock }) {
               />
             </GraphicsBoundary>
           )}
+          {!arrival && !ready && status !== "error" && (
+            <div className={s.pendingScene} role="status">
+              <TidePrint />
+              <span>Loading 3D…</span>
+            </div>
+          )}
           {status === "error" && (
             <div className={s.loading} role="status">
               3D is unavailable. <a href="/story">Read the story</a>{" "}
@@ -909,7 +928,13 @@ export default function TideStation({ explore = false, initial, clock }) {
               shelf={
                 mode === "world" || paused || screening || cameraDetail
                   ? null
-                  : { place, mode, stop: stop.id, selected: menu?.page }
+                  : {
+                      place,
+                      mode,
+                      stop: stop.id,
+                      selected: menu?.page,
+                      proof: menu?.proof,
+                    }
               }
               expanded={!!menu}
               project={menu?.project}
@@ -1019,9 +1044,10 @@ export default function TideStation({ explore = false, initial, clock }) {
                 }}
                 openSite={(site, opener) => setMenu({ site, opener })}
                 readProject={(project, opener) => setMenu({ project, opener })}
+                route={{ ...route, light, weather: preview?.kind }}
                 {...{
-                  route,
                   distance,
+                  readProof,
                   stop,
                   item,
                   select,
@@ -1238,7 +1264,7 @@ export default function TideStation({ explore = false, initial, clock }) {
         )}
         {panel && (
           <NightPanel
-            route={route}
+            route={{ ...route, light, weather: preview?.kind }}
             close={close}
             open={open}
             visit={visit}

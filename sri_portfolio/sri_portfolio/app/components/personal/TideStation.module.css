@@ -1793,3 +1793,54 @@
     animation: switchOn 650ms ease backwards;
   }
 }
+
+/* Let both choices share the same surface on a small phone. The previews
+   come back when the lab is folded or the visitor leaves the decision. */
+@media (max-width: 415px) and (orientation: portrait) {
+  .full
+    .stage:has(.notes[data-decision="true"][data-hidden="false"])
+    .web
+    [data-quick-links] {
+    visibility: hidden;
+  }
+  .full
+    .stage:has(.web [data-quick-links])
+    .notes[data-mode="desk"][data-decision="true"] {
+    width: calc(100vw - 2 * var(--edge));
+  }
+  .full
+    .stage:has(.web [data-quick-links])
+    .notes[data-mode="desk"][data-decision="true"]
+    .leaf {
+    max-height: min(58dvh, 350px);
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .full .stage .notes[data-mode="desk"] .leaf {
+    max-height: calc(100dvh - var(--header) - 117px);
+  }
+}
+@media (max-width: 365px) {
+  .full[data-theme="foundry"] .actions:has(.trace) button {
+    padding-inline: 5px;
+  }
+}
+
+/* The title illustration stays visible only until the first live frame. */
+.pendingScene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  color: #fff6e0;
+}
+.pendingScene > span {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  padding: .65em 1.15em;
+  background: #142231d9;
+  border-radius: 2em;
+  font-size: 14px;
+}

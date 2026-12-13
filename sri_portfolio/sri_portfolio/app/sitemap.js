@@ -1,7 +1,13 @@
+import { portfolioProjects } from "./lib/portfolio-projects.js";
 import { readingSections } from "./lib/world-story.mjs";
 import { publishedFieldnotes } from "./lib/fieldnotes.mjs";
 export default function sitemap() {
   return [
+    ...portfolioProjects.map(({ href }) => ({
+      url: "https://www.sriujjwalreddy.com" + href,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    })),
     ...publishedFieldnotes.map((note) => ({
       url: `https://www.sriujjwalreddy.com/fieldnotes/${note.slug}`,
       lastModified: new Date(note.updatedAt || note.publishedAt),

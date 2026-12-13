@@ -1329,3 +1329,25 @@ test("GitCue stays between the note card and the resizable page previews", (t) =
   frame();
   assert.ok(!camera.view?.enabled);
 });
+
+test("Tapping the Bindery press opens the reader, tapping the wall turns the guide", (t) => {
+  const site = islands.find(({ id }) => id === "fieldnotes");
+  const target = stops.fieldnotes.find(({ id }) => id === "bindery").target;
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+    [844, 390],
+  ]) {
+    const { ctl, setView, frame, camera } = rig(t, w, h);
+    const taps = [];
+    ctl.readProof = () => taps.push("read");
+    ctl.select = () => taps.push("turn");
+    setView(site.id, "desk", "bindery");
+    for (let i = 0; i < 200; i++) frame();
+    const press = new Vector3(...globalPoint(site, target)).project(camera);
+    assert.ok(Math.max(Math.abs(press.x), Math.abs(press.y)) < 1);
+    ctl.tap(((press.x + 1) * w) / 2, ((1 - press.y) * h) / 2);
+    ctl.tap(1, 1);
+    assert.deepEqual(taps, ["read", "turn"]);
+  }
+});

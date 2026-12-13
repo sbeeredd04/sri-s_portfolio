@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { exploreRoomHref } from "../../lib/website-pages.mjs";
 import AppContent from "./AppContent";
 import RoomSoundControls from "./RoomSoundControls";
@@ -22,6 +22,13 @@ export default function StandaloneRoom({ id, initialCollection = "all" }) {
     hash: "",
   });
   const audio = useSoundscape("planet", id, detail);
+  useLayoutEffect(() => {
+    if (!window.frameElement?.hasAttribute("data-room-reader")) return;
+    document.documentElement.dataset.roomInset = "true";
+    return () => {
+      delete document.documentElement.dataset.roomInset;
+    };
+  }, []);
   useEffect(() => {
     // Wait for the library's actual selection; null must not erase an incoming
     // shows deep link during the first render. No navigation or component key.
@@ -78,7 +85,7 @@ export default function StandaloneRoom({ id, initialCollection = "all" }) {
           <footer className="detail-continuation">
             <span className="eyebrow">FOLLOW THE THREAD</span>
             <p>{next.note}</p>
-            <a href={roomPageHref(next.id)}>
+            <a href={next.href || roomPageHref(next.id)}>
               <span className="continuation-label">{next.label}</span>{" "}
               <span aria-hidden="true">→</span>
             </a>

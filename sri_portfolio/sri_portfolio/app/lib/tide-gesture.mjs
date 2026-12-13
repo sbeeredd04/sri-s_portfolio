@@ -46,3 +46,25 @@ export function sceneGesture() {
     },
   };
 }
+
+// A shortcut modifier can be pressed or focus can move into a field between
+// keydown and keyup. Always release keys already owned by the world.
+export function stationShortcut(event, held) {
+  const key = event.key.toLowerCase();
+  if (event.type === "keyup") {
+    held.delete(key);
+    return "";
+  }
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.metaKey ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.target?.closest?.(
+      "dialog,input,select,textarea,audio,[contenteditable]",
+    )
+  )
+    return "";
+  return key;
+}
