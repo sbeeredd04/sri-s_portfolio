@@ -1,0 +1,227 @@
+.root {
+  position: relative;
+  pointer-events: auto;
+}
+.root.reading {
+  --surface: #fff9ef;
+}
+.reading > button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: 560 14px/1 var(--font-sans);
+  min-height: 44px;
+}
+.root .menu {
+  --wash: var(--surface, #fff9ef);
+  --rule: #49352124;
+  --text: #251f1a;
+  --edge-space: var(--edge, 16px);
+  display: block;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  width: min(432px, calc(100vw - 2 * var(--edge-space)));
+  max-height: calc(100dvh - var(--header, 80px) - 18px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px 6px;
+  background: var(--wash);
+  color: var(--text);
+  text-shadow: none;
+  font: 540 15px/1.35 var(--font-sans);
+  letter-spacing: -0.014em;
+  text-align: left;
+  border: 1px solid #ffffff90;
+  border-radius: min(28px, var(--corner, 22px));
+  box-shadow:
+    0 16px 55px #180e0b40,
+    0 2px 6px #21170f14;
+  backdrop-filter: blur(20px);
+  pointer-events: auto;
+}
+.root .cover {
+  border-radius: clamp(4px, calc(var(--corner, 22px) - 10px), 18px);
+  height: 78px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 0 10px 0 16px;
+  color: var(--door-ink);
+  background-color: var(--door-paper);
+  overflow: hidden;
+  transition:
+    background-color 300ms,
+    color 300ms,
+    border-radius 400ms;
+}
+.cover:is([data-room="work"], [data-room="skills"], [data-room="discoveries"]) {
+  border-radius: 6px;
+}
+.cover:is([data-room="music"], [data-room="shows"]) {
+  border-radius: 12px 38px 38px 12px;
+}
+.cover span {
+  font: 500 24px/1.1 var(--door-font);
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+.root .cover svg {
+  opacity: 1;
+  width: 26%;
+  height: 60px;
+  flex-shrink: 0;
+}
+.chapters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 17px 0 6px;
+}
+.label {
+  display: block;
+  padding: 0 8px 7px;
+  text-transform: uppercase;
+  font: 590 11px/1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  color: #655848;
+}
+.root .menu :is(a, button) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 8px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+  text-shadow: none;
+  min-height: 44px;
+  transition: background-color 0.2s;
+}
+.root .menu :is(a, button):is(:hover, :focus-visible, [aria-current]) {
+  background: #3b281716;
+  color: var(--text);
+  opacity: 1;
+}
+.root .menu :is(a, button):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.chapters svg {
+  opacity: 0.45;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+.chapters a:is(:hover, :focus-visible) svg {
+  transform: translate(2px, -2px);
+  opacity: 1;
+}
+.chapters a[aria-current] svg {
+  border-radius: 100%;
+  color: transparent;
+  background: #4b3525;
+  transform: scale(0.5);
+}
+.tools {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  padding-top: 4px;
+  font-size: 13px;
+}
+.reading .tools a {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .reading > button {
+    font-size: 13px;
+  }
+  .root.reading .menu {
+    position: fixed;
+    top: 105px;
+    right: 16px;
+    max-height: calc(100dvh - 126px);
+  }
+}
+@media (max-width: 490px) {
+  .root .menu {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .chapters {
+    gap: 4px;
+    padding-top: 12px;
+  }
+  .root .menu :is(a, button) {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .root .cover {
+    height: 68px;
+  }
+  .cover span {
+    font-size: 20px;
+  }
+  .root .tools svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .root .chapters svg {
+    display: none;
+  }
+  .root .tools {
+    font-size: 12px;
+  }
+  .root .chapters [aria-current] svg {
+    display: block;
+  }
+}
+@media (max-height: 610px) {
+  .root .cover {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu {
+    transform-origin: top right;
+    animation: unfold 0.29s cubic-bezier(0.2, 0.7, 0.15, 1);
+  }
+  .cover span,
+  .cover svg {
+    animation: arrive 0.34s cubic-bezier(0.22, 0.7, 0.15, 1);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.15;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .root .menu * {
+    transition: none;
+  }
+}

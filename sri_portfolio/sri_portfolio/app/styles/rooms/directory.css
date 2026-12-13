@@ -12,52 +12,53 @@
   color: var(--ink);
   transition: background-color 0.5s ease;
 }
-.room-directory [data-room="work"] {
+.room-tone[data-room="work"] {
   --door-paper: #1d1c1a;
   --door-ink: #e8c766;
   --door-font: var(--font-mono);
 }
-.room-directory [data-room="journey"] {
+.room-tone[data-room="journey"] {
   --door-paper: #e7e1d3;
   --door-ink: #b3261e;
   --door-font: var(--font-serif);
 }
-.room-directory [data-room="about"] {
+.room-tone[data-room="about"] {
   --door-paper: #eee9e6;
   --door-ink: #5a3a50;
   --door-font: var(--font-fraunces), var(--font-serif);
 }
-.room-directory [data-room="skills"] {
+.room-tone[data-room="skills"] {
   --door-paper: #c9b28e;
   --door-ink: #221f1a;
   --door-font: var(--font-mono);
 }
-.room-directory [data-room="music"] {
+.room-tone[data-room="shows"],
+.room-tone[data-room="music"] {
   --door-paper: #ebe4d6;
   --door-ink: #9a3b2a;
   --door-font: var(--font-shippori), var(--font-serif);
 }
-.room-directory [data-room="notes"] {
+.room-tone[data-room="notes"] {
   --door-paper: #dfe4d2;
   --door-ink: #1b291f;
   --door-font: var(--font-caveat), var(--font-serif);
 }
-.room-directory [data-room="writing"] {
+.room-tone[data-room="writing"] {
   --door-paper: #f4f1ea;
   --door-ink: #5e6b50;
   --door-font: var(--font-instrument), var(--font-serif);
 }
-.room-directory [data-room="socials"] {
+.room-tone[data-room="socials"] {
   --door-paper: #b98f63;
   --door-ink: #2b1d10;
   --door-font: var(--font-mono);
 }
-.room-directory [data-room="contact"] {
+.room-tone[data-room="contact"] {
   --door-paper: #f3eee4;
   --door-ink: #2d4a7a;
   --door-font: var(--font-courier), var(--font-mono);
 }
-.room-directory [data-room="discoveries"] {
+.room-tone[data-room="discoveries"] {
   --door-paper: #0f1a2b;
   --door-ink: #9fe6a0;
   --door-font: var(--font-mono);
@@ -245,7 +246,7 @@
   min-width: 0;
 }
 .room-directory li strong {
-  font: 450 clamp(24px, 3vw, 36px) / 1.1 var(--font-bricolage),
+  font: 450 clamp(24px, 3vw, 36px) / 1.1 var(--door-font),
     var(--font-sans);
   letter-spacing: -0.04em;
 }

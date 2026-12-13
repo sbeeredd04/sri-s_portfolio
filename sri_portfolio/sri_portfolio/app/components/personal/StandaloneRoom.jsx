@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { exploreRoomHref } from "../../lib/website-pages.mjs";
 import AppContent from "./AppContent";
 import RoomSoundControls from "./RoomSoundControls";
 import SiteHeader from "./SiteHeader";
@@ -30,19 +31,32 @@ export default function StandaloneRoom({ id, initialCollection = "all" }) {
     const nextHref = entertainmentSectionHref(current, detail);
     if (nextHref !== current) replaceWorldHistory(window.history, nextHref);
   }, [id, detail]);
+  const [fromArchive, setFromArchive] = useState(false);
+  useEffect(() => {
+    if (document.referrer) {
+      const source = new URL(document.referrer);
+      setFromArchive(
+        source.origin === location.origin && source.pathname === "/simulation",
+      );
+    }
+  }, []);
   const next = continuations[id];
+  const collection =
+    id === "music" ? (detail ?? initialCollection) : projectLocation.collection;
+  const current = id === "music" && collection === "shows" ? "shows" : id;
   return (
     <div className="reading-sheet standalone-room" data-section={id}>
       <a className="room-skip" href="#room-content">
         Skip to content
       </a>
       <SiteHeader
-        place={room.name}
-        worldHref={roomWorldHref(
-          id,
-          id === "music" ? (detail ?? initialCollection) : projectLocation.collection,
-          projectLocation.hash,
-        )}
+        place={current === "shows" ? "Comfort shows" : room.name}
+        current={current}
+        worldHref={
+          fromArchive
+            ? roomWorldHref(id, collection, projectLocation.hash)
+            : exploreRoomHref(current)
+        }
       >
         <RoomSoundControls audio={audio} />
       </SiteHeader>
@@ -50,6 +64,7 @@ export default function StandaloneRoom({ id, initialCollection = "all" }) {
         <h1 className="sr-only">{room.name} — Sri Ujjwal Reddy</h1>
         {
           <AppContent
+            standalone
             id={id}
             collection={initialCollection}
             onProjectLocationChange={setProjectLocation}

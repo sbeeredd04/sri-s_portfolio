@@ -113,7 +113,7 @@ export default function MorphHeading({
             { opacity: 1, transform: "translateY(0)" },
             { opacity: 0, transform: "translateY(-4px)" },
           ],
-          { duration: changingSkin ? 190 : 130, fill: "forwards" },
+          { duration: changingSkin ? 190 : 92, fill: "forwards" },
         ),
       );
       animations.push(
@@ -188,10 +188,15 @@ export default function MorphHeading({
         }
       } else {
         animations.push(
-          content.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration,
-            easing,
-          }),
+          // Finish removing the previous paragraph before the next appears.
+          // A crossfade made the two different line wraps briefly unreadable.
+          content.animate(
+            [
+              { opacity: 0, transform: "translateY(4px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            { delay: 92, duration: duration - 92, fill: "both", easing },
+          ),
         );
       }
       finishTimer = setTimeout(finish, duration);

@@ -11,6 +11,7 @@ import ToolkitPegboard from "./ToolkitPegboard";
 export default function AppContent({
   id,
   expanded = false,
+  standalone = false,
   collection = "all",
   channel,
   onChannelChange,
@@ -41,7 +42,7 @@ export default function AppContent({
       />
     );
   if (id === "socials") return <Connections />;
-  if (id === "discoveries") return <DiscoveryRoom />;
+  if (id === "discoveries") return <DiscoveryRoom standalone={standalone} />;
   if (id === "contact") return <Connections collaboration />;
   if (id === "writing") return <WritingRoom />;
   if (id === "notes") return <OutdoorJournal />;

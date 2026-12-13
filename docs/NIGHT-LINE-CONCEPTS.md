@@ -24,7 +24,7 @@ North is toward negative Z. The Golden Gate spans the western channel beyond the
 
 | Neighborhood and coordinates in metres | Arrival and adjacent places | Interactions |
 | --- | --- | --- |
-| Home (0, 0) | Curved timber and glass studio, sliding entrance, coffee counter, two private house exteriors a gallery and a bay overlook | Studio desk cycles projects, skills and source. Coffee leads to hobbies and contact. Experience and College present the six career and education records. Photos uses the original student-event image. The binoculars frame the San Francisco skyline and offer a contact link. |
+| Home (0, 0) | Curved timber and glass studio, sliding entrance, coffee counter, two private house exteriors, a gallery and a bay overlook | Studio desk cycles projects, skills and source. Coffee leads to hobbies and contact. Experience and College present the six career and education records. Photos uses the original student-event image. The binoculars frame the San Francisco skyline and offer a contact link. |
 | Foundry (−76, −26) | Sawtooth workshop with project bench, two labs and an agent garden | Six project summaries. Systems lab changes the monitor diagram, tools and repository for Aether, Agentex and GitCue. The harness lab follows a proposed GitCue commit through a five-step review. The garden explains context, tool access and evaluation. |
 | After hours (−76, 40) | Listening pavilion, cinema, piano stage and listening grove | Record player and stage offer Sri’s v4 with explicit playback. The cinema changes its screen for five shows. The actual clips stay on their official channels. |
 | Fieldnotes (0, 60) | Green reading room, bindery, open lookout and reading grove | Published engineering post, four excerpts from How I Power Up My Day, and a telescope with Golden Gate and inner bay views. |
@@ -46,9 +46,25 @@ In the harness lab the monitor and notes advance together. The sample proposes a
 - The top-right Website disclosure opens reading destinations separately. Escape dismisses the innermost interaction. P pauses or resumes. The slash shortcut opens search. Audio starts on request. A foreground track yields to a different media owner and pauses on exit.
 - The signature, changing chapter typography, moving dock highlight and island-specific lettering follow reduced-motion settings. Scroll uses desk, doorway, crane and crossing positions, reversing along the same path. The close-up camera reserves the side on desktop and the lower portion of a phone for notes.
 
+## Choosing a destination
+
+Choose Places or press M to search all 18 stops. Each neighborhood lists its public stops. The counter records inspections during this visit. The same exhibit titles power search and the notes, so a search for Human review lands on the fifth lab step. Try Golden Gate, Biodesign, GitCue or a show title. Enter opens a single match. Walk uses the surveyed paths from the current position and preserves the selected entry on arrival or Skip walk. Open takes the camera directly there.
+
+Exterior signs attach to entrance coordinates and interior lights point at exhibits. Nearby objects open on selection. Distant tags start a walk. The driver culls marks behind the viewer and suppresses collisions with the controls, notes and other labels. Wall visibility uses room bounds. It can be approximate at grazing angles. The map and the menu remain available independently of a tag.
+
+On the framed Experience and College prints, select any of the three rows. The note, colored selection and line drawing update together. The five physical controls at the Harness lab select individual steps. The note arrows also work from the keyboard. The displays reuse their canvas textures and only redraw when the selected item or stop changes.
+
+The Website menu groups professional pages first, followed by personal pages. The directory at /rooms links ten rooms, with a second collection at /rooms/music?collection=shows. Opening Explore from that collection returns to the cinema. The directory and room header share a name for each title so browsers supporting document transitions can animate between them. The full story, résumé and work catalogue remain independent routes. Reduced motion skips the shared transition.
+
+## Character and street
+
+The rig blends Idle, Walk, Jog and Run. Speed selects the mix and distance advances the shared phase using the interpolated stride length. This keeps the lead foot consistent while accelerating, braking and turning. The new head has modeled eyelids, irises, cheeks, lips and swept hair. The mustard jacket and backpack keep the character easy to follow against dark glass.
+
+The first café view frames the promenade. The following views move closer to the counter. The residences include recessed doors, numbers, balconies, interior silhouettes, timber screens and sheltered approaches. The skyline uses separate crowns and window patterns. Check these from the boardwalk and the overlook. Only the public venues are stops.
+
 ## Geometry, rendering and cost
 
-The application uses Next.js, React Three Fiber, Three.js, Meshopt GLBs and Rapier. Blender sources are under scripts/blender/tide_*.py in the application. The 12 public/tide models total 18,235,580 bytes before HTTP compression. This figure excludes JavaScript, the HDR environment, floor textures, fonts and optional media. The scene loads all four neighborhoods together. No concept image is used as the navigable world.
+The application uses Next.js, React Three Fiber, Three.js, Meshopt GLBs and Rapier. Blender sources are under scripts/blender/tide_*.py in the application. The 12 public/tide models total 18,828,916 bytes before HTTP compression. This figure excludes JavaScript, the HDR environment, floor textures, fonts and optional media. The scene loads all four neighborhoods together. The new promenade, skyline and walker add a combined 593,336 bytes. A distance threshold keeps walking shadows centered on the current area without redrawing the map every step. Texture filtering is capped on smaller screens. No concept image is used as the navigable world.
 
 tide-survey.mjs defines the transforms. tide-plan.mjs supplies 3.8 m bridge geometry, 50 × 5.5 m terraces, cuts, rails and collision boxes. Each main plan is 24 × 16 m, and the adjacent wing is 23 × 16 m. Four garden extensions of 18 × 21.5 m each add a combined 1,548 square metres including planted areas. Eight additional trees ring the reading room. tide-stops.mjs combines the camera, stand and inspection records used by the driver and guide. The visual geometry and physics share a metre scale with Y up and the water datum at −5 m.
 
@@ -57,7 +73,7 @@ The live San Francisco clock supplies the solar direction. View & sound offers l
 ## Release checks
 
 1. Install from the lockfile in an isolated copy of the release tree. Run npm run check, npm test and npm run build from sri_portfolio/sri_portfolio.
-2. Inspect decoded assets for footprints, glass and doorway clearances, seating, support, mounted screens, lighting, roof coverage and vessel clearances. Sample every rendered paving triangle and both edges of each bend. Walk each bridge both ways in three lanes. Check all stands and entrance paths in Rapier, including all 90 directed trips between distinct itinerary stops.
+2. Inspect decoded assets for footprints, glass and doorway clearances, seating, support, mounted screens, lighting, roof coverage and vessel clearances. Sample every rendered paving triangle and both edges of each bend. Walk each bridge both ways in three lanes. Check all stands and entrance paths in Rapier, including all 90 directed trips between distinct itinerary stops. Run the separate 18-stop Places circuit with real Rapier and check the visible tags at both viewport sizes.
 3. In the Codex browser, inspect Scroll, Explore, close and return on desktop and phone viewports. Check tour departure, detours, itinerary selection, evaluation, final skyline framing, the mobile menu, map labels, doorways, camera transitions, WASD, pointer and stick, pause/resume, note changes, project links, audio controls, deep links and focus restoration.
 4. Verify the connected Vercel preview before advancing main. On production, check the custom domain, Explore, writing, story, résumé, preview metadata, sitemap, social card and an unknown route.
 5. Record misses independently from automated results. A browser viewport cannot establish physical-phone performance, older-M1 performance, exact concept fidelity, or accessibility with every assistive technology. Finer stone, foliage and furniture detail remain art targets. The earlier specialist simulations have their own visual styles.

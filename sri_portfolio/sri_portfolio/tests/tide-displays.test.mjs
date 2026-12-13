@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { displays } from "../app/lib/tide-displays.mjs";
-import { quarterScreens, harnessModules } from "../app/lib/tide-quarters.mjs";
+import { gallery, selectedObject } from "../app/lib/tide-gallery.mjs";
+import { Ray, Vector3 } from "three";
+import {
+  quarterScreens,
+  harnessModules,
+  quarters,
+} from "../app/lib/tide-quarters.mjs";
 import { globalPoint, survey } from "../app/lib/tide-survey.mjs";
 import { projects, shows } from "../app/json/personal.js";
 import { showClips } from "../app/json/show-clips.mjs";
@@ -146,4 +152,64 @@ test("show, project and harness selections match their physical screen planes", 
   update("systems", 0);
   assert.equal(count, 15);
   assert.equal(group.children.length, 0);
+});
+
+test("the five lab switches select their own stage from the actual inspection camera", () => {
+  const lens = quarters.foundry.stops.find((stop) => stop.id === "workshop");
+  const world = (p) => new Vector3(...globalPoint(survey.foundry, p));
+  const eye = world(lens.eye);
+  const hit = (point) =>
+    selectedObject(new Ray(eye, world(point).sub(eye).normalize()), "workshop");
+  for (const [index, { center }] of harnessModules.entries()) {
+    assert.equal(hit(center), index);
+  }
+  assert.equal(hit(quarterScreens.workshop.center), undefined);
+});
+
+test("selecting the six printed entries updates one reusable texture per physical frame", (t) => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: canvas };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  const { group, update, dispose } = displays();
+  t.after(dispose);
+  for (const [id, print] of Object.entries(gallery)) {
+    let previousMap;
+    for (const [row, record] of print.records.entries()) {
+      update(id, row);
+      const visible = group.children.filter((mesh) => mesh.visible);
+      assert.equal(visible.length, 1);
+      const mesh = visible[0],
+        tex = mesh.material.map;
+      assert.equal(mesh.geometry.parameters.width, print.width);
+      assert.equal(mesh.geometry.parameters.height, print.height);
+      if (previousMap) assert.equal(tex, previousMap);
+      previousMap = tex;
+      const calls = tex.image.drawn;
+      assert.ok(calls.includes(record.name) && calls.includes(record.role));
+      const center = mesh.position,
+        eye = center.clone().add(new Vector3(2, 0.1, 0.3));
+      const aim = (u, v) => {
+        const target = center
+          .clone()
+          .add(
+            new Vector3(0, (0.5 - v) * print.height, (0.5 - u) * print.width),
+          );
+        return selectedObject(new Ray(eye, target.sub(eye).normalize()), id);
+      };
+      assert.equal(aim(0.35, 0.45 + row * 0.204), row);
+      assert.equal(aim(0.8, 0.5), undefined, "illustration");
+      assert.equal(aim(0.4, 0.25), undefined, "heading");
+      const version = tex.version;
+      calls.length = 0;
+      update(id, row);
+      assert.equal(tex.version, version);
+      assert.deepEqual(calls, []);
+    }
+    update(id, print.records.length);
+    assert.ok(group.children.every((mesh) => !mesh.visible));
+  }
+  assert.equal(group.children.length, 2);
 });

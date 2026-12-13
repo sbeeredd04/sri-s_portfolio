@@ -152,6 +152,14 @@ class Batch:
             uv = mesh.uv_layers.new(name="Sprays")
             for i, loop in enumerate(mesh.loops):
                 uv.data[i].uv = self.uv[loop.vertex_index]
+        if self is towers:
+            tex = nodes.new("ShaderNodeTexImage")
+            tex.image = texture[4]
+            mat.node_tree.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
+            bs.inputs["Roughness"].default_value = 0.285
+            uv = mesh.uv_layers.new(name="Market Street")
+            for i, loop in enumerate(mesh.loops):
+                uv.data[i].uv = glazing_uv.get(loop.vertex_index, (0.002, 0.002))
         if self in (rock, shore, mainland):
             tex = nodes.new("ShaderNodeTexImage")
             tex.image = texture[0]
@@ -1436,66 +1444,129 @@ for site in survey["islands"]:
         p = V((site["x"] + cs * d + sn * v, 0, site["z"] - sn * d + cs * v))
         grove(p, u(1.93, 6.82))
 
-# Waterfront skyline. Sculpted crowns, terraces, folded steel towers and a
-# tapering spire alternate with shorter office blocks along the Embarcadero.
-towers = Batch("Downtown glass", metal=0.34)
-lights_west = Batch("Office lights", emit=(1, 0.59, 0.219))
-lights_east = Batch("Studio lights", emit=(0.74, 0.86, 1))
-lights_crown = Batch("Crown lights", emit=(0.704, 0.845, 1))
+# Market Street skyline. Split the architectural sequence from the coastal
+# random stream. Keep the state following the original 27,376 grid draws
+# so changing the city never relocates the survey's rocks, trees or boats.
+rng.getrandbits(27376 * 32)
+grid = Random(619)
+towers = Batch("Downtown glass", metal=0.54)
+glazing_uv = {}
+lights_west = Batch("Office lights", emit=(0.48, 0.274, 0.119))
+lights_east = Batch("Studio lights", emit=(0.247, 0.341, 0.406))
+lights_crown = Batch("Crown lights", emit=(0.208, 0.398, 0.532))
 
 
-def tower(x, z, height, w, r, kind):
+def curtain_wall(path):
+    # Eight floors of eight structural bays repeat continuously. Each panel
+    # includes the slab shadow, spandrel, anodized sash, return, half-drawn
+    # interior blind and glancing reflection. Only lit offices need geometry.
+    size = 512
+    v, u = np.mgrid[0:size, 0:size] / 64
+    s, t = u % 1, v % 1
+    key = np.random.default_rng(512)
+    room = (v // 1).astype(int), (u // 1).astype(int)
+    gain = key.uniform(0.84, 1.13, (8, 8))[room]
+    blind = key.choice([0.34, 0.59, 0.73, 0.87, 1, 1, 1, 1], (8, 8))[room]
+    shade = 0.49 + 0.198 * t + 0.13 * np.cos(1.57 * u + 0.36 * np.cos(1.57 * v))
+    shade += 0.04 * np.sin(6.28 * (u + 0.34 * np.cos(v * 0.785)))
+    shade *= gain * np.clip(1.33 - 0.69 * t, 0.57, 1)
+    shade += (t > blind) * (0.139 + 0.034 * np.cos(t * 97))
+    shade[(t > 0.78) & (t < 0.834)] *= 0.72
+    shade[t < 0.25] = 0.61
+    shade[(t < 0.216) & (t > 0.132)] = 0.418
+    shade[(np.minimum(s, 1 - s) < 0.087) | (abs(s - 0.5) < 0.033)] *= 0.51
+    shade[(s < 0.037) | (abs(s - 0.508) < 0.012)] = 0.85
+    shade[(t < 0.103) | (t > 0.908)] = 0.28
+    shade[(t < 0.056) | (t > 0.974)] = 0.99
+    shade[abs(t - 0.269) < 0.018] = 0.832
+    image = np.ones((size, size, 4), dtype=np.float32)
+    image[:, :, :3] = np.clip(shade[:, :, None], 0, 1)
+    tex = bpy.data.images.new("Curtain wall", size, size)
+    tex.filepath_raw = path
+    tex.file_format = "PNG"
+    tex.pixels.foreach_set(image.ravel())
+    tex.save()
+    return bpy.data.images.load(path)
+
+
+steel = (165, 188, 196)
+carbon = (39, 56, 69)
+quartz = (236, 222, 189)
+
+
+def tower(x, z, height, w, kind):
     base = terrain_level(distant, x, z)
-    color = pick(
-        [
-            (73, 104, 123),
-            (124, 148, 157),
-            (91, 104, 115),
-            (84, 105, 129),
-            (126, 147, 151),
-        ]
-    )
-    n = round(height / 1.22)
+    yaw = 0.18 if kind != "blade" else -0.34
     if kind == "spire":
-        color = (232, 213, 178)
-        levels = [(0, 1), (0.15, 1), (0.82, 0.176), (1, 0.019)]
+        # Light quartz over a slender pinched shaft, with two projecting
+        # elevator cores. The granite crown carries a fluted metal needle.
+        color = (167, 186, 188)
+        levels = [(0, 1), (0.13, 1), (0.71, 0.337), (0.748, 0.302)]
     elif kind == "round":
+        color = (93, 161, 193)
         levels = [
             (0, 1),
-            (0.34, 0.992),
-            (0.6, 0.943),
-            (0.81, 0.868),
-            (0.94, 0.768),
-            (0.993, 0.617),
-            (1, 0.57),
+            (0.26, 0.989),
+            (0.53, 0.94),
+            (0.76, 0.843),
+            (0.884, 0.746),
+            (0.921, 0.694),
         ]
-    else:
+    elif kind == "exchange":
+        color = (103, 142, 138)
         levels = [
             (0, 1),
             (0.67, 1),
-            (0.691, r),
-            (0.94, r),
-            (0.946, r * 0.77),
-            (1, r * 0.77),
+            (0.67, 0.847),
+            (0.84, 0.847),
+            (0.84, 0.612),
+            (0.939, 0.612),
         ]
-    count = 18 if kind == "round" else 4
-    shape = (
-        [(cos(tau * i / count), -sin(tau * i / count)) for i in range(count)]
-        if count > 4
-        else [(-1, -1), (-1, 1), (1, 1), (1, -1)]
-    )
-    if kind == "spire":
+    elif kind == "loft":
+        color = grid.choice([(170, 149, 128), (139, 151, 154), (135, 110, 99)])
+        levels = [(0, 1), (0.95, 1)]
+    elif kind == "blade":
+        color = (90, 135, 157)
+        # Complete the taper below the rake. A sloped lintel over a
+        # tapering wall twists the final quad and cuts through its rooms.
+        levels = [(0, 1), (0.61, 1), (0.8, 0.855), (1, 0.855)]
+    else:
+        color = grid.choice(
+            [
+                (95, 132, 150),
+                (123, 149, 159),
+                (94, 119, 137),
+                (116, 156, 160),
+                (127, 144, 162),
+            ]
+        )
+        levels = [
+            (0, 1),
+            (0.56, 1),
+            (0.56, 0.856),
+            (0.81, 0.856),
+            (0.81, 0.681),
+            (0.98, 0.681),
+        ]
+
+    shape = [(-1, -1), (-1, 1), (1, 1), (1, -1)]
+    if kind == "round":
+        # The subtle squircle gives broad reflective faces between the
+        # rolled steel corners, especially looking up from the overlook.
+        shape = [(cos(a), -sin(a)) for a in (tau * i / 28 for i in range(28))]
+        shape = [(s * (1 + 0.21 * t * t), t * (1 + 0.21 * s * s)) for s, t in shape]
+    elif kind in ("spire", "blade"):
+        chamfer = 0.877 if kind == "spire" else 0.56
         shape = [
-            (-1, -0.875),
-            (-1, 0.875),
-            (-0.875, 1),
-            (0.875, 1),
-            (1, 0.875),
-            (1, -0.875),
-            (0.875, -1),
-            (-0.875, -1),
+            (-1, -chamfer),
+            (-1, chamfer),
+            (-chamfer, 1),
+            (chamfer, 1),
+            (1, chamfer),
+            (1, -chamfer),
+            (chamfer, -1),
+            (-chamfer, -1),
         ]
-    yaw = 0.22
 
     def pos(dx, dz, y):
         return V(
@@ -1504,127 +1575,287 @@ def tower(x, z, height, w, r, kind):
 
     def floor(t, s, margin=0):
         return [
-            pos(dx * (s * w + margin), dz * (s * w + margin), base + t * height)
+            pos(
+                dx * (s * w + margin),
+                dz * (s * w + margin),
+                base
+                + t * height
+                + (dx * (t - 0.8) * 7.94 if kind == "blade" and t > 0.8 else 0),
+            )
             for dx, dz in shape
         ]
 
-    rows = []
-    for t, scale in [(-4.94 / height, 1), *levels]:
-        points = floor(t, scale)
-        rows.append(
-            [
-                towers.vert(q, tone(color, 0.42 + 0.78 * t + 0.14 * cos(i * 2.4)))
-                for i, q in enumerate(points)
-            ]
-        )
-    towers.sheet(rows, True)
-    towers.face(*rows[-1])
-    if kind == "spire":
-        for sign in [-1, 1]:
-            q = pos(sign * w * 0.51, 0, base + height * 0.475)
-            village.box(q.x, q.y, q.z, 0.77, height * 0.535, 1.09, (201, 185, 162))
-        red.box(x, base + height + 0.11, z, 0.24, 0.27, 0.24, shell)
-    elif kind == "round":
-        for h, s in levels[-3:]:
-            loop = floor(h, s, 0.044)
-            lights_crown.pipe(loop + loop[:1], 0.094, shell, 4)
-    elif n > 9:
-        for k in [-1, 1]:
-            q = pos(w * 0.43 * k, w * 0.28, base + height + 0.13)
-            village.box(q.x, q.y, q.z, w * 0.41, 0.57, w * 0.64, stone)
-        if rng.random() < 0.37:
-            p = V((x, base + height, z))
-            iron.pipe([p, p + up * 2.36], 0.054, dark, 4)
-            red.box(x, p.y + 2.35, z, 0.16, 0.19, 0.16, shell)
+    def profile(batch, sections, cover=False):
+        rows = [
+            [batch.vert(p, c) for p in floor(t, s, margin)]
+            for t, s, margin, c in sections
+        ]
+        batch.sheet(rows, True)
+        if cover:
+            batch.face(*rows[-1])
 
-    def scale_at(t):
-        for (low, a), (h, b) in zip(levels, levels[1:]):
-            if low <= t <= h:
-                return a + (b - a) * (t - low) / (h - low)
-        return 1
+    def trim(t, scale, thickness, depth, c, batch=towers):
+        start = t - thickness / height
+        sections = [(start, scale, depth, tone(c, 0.52)), (t, scale, depth, c)]
+        # Return the tower's projecting metal fins into the glass. From the
+        # promenade the underside still reads against the sky at the lip.
+        if kind in ("round", "spire") and batch is towers:
+            sections.insert(0, (start, scale, -0.053, carbon))
+            if t >= 0.92:
+                sections.append((t, scale, -0.053, tone(c, 0.81)))
+        profile(batch, sections)
 
-    # Glazed corner fins catch sunlight on front-facing facades.
-    if kind == "round":
-        for i in range(len(shape)):
-            towers.pipe(
-                [floor(t, r, 0.04)[i] for t, r in levels], 0.045, (147, 183, 203), 4
-            )
-    elif kind == "spire":
-        for i in range(8):
-            towers.pipe(
-                [floor(t, r, 0.063)[i] for t, r in levels], 0.066, (224, 219, 192), 4
-            )
-    else:
-        for i in range(3):
-            towers.pipe(
-                [floor(t, r, 0.05)[i] for t, r in levels[:-1]],
-                0.061,
-                tone(color, 1.33),
-                4,
-            )
-    # Alternating dark mullions and lit suites are physically attached to
-    # the sloped floor plates. Bays are longer on the financial towers.
-    for j in range(n):
-        a = (j + 0.31) / n
-        b = (j + 0.79) / n
-        if kind == "spire" and a > 0.76:
-            break
-        if kind == "round" and a > 0.924:
-            break
-        if kind == "step" and (a < 0.691 and b > 0.67 or b > 0.926):
+    profile(towers, [(-5 / height, 1, 0, carbon), (0, 1, 0, carbon)])
+    for (a, ra), (b, rb) in zip(levels, levels[1:]):
+        if a == b:
+            profile(towers, [(a, ra, 0, steel), (b, rb, 0, carbon)])
+            trim(a, ra, 0.148, 0.068, steel)
             continue
-        lower = floor(a, scale_at(a), 0.054)
-        upper = floor(b, scale_at(b), 0.054)
+        low, high = floor(a, ra), floor(b, rb)
+        n = max(1, round((b - a) * height / (0.86 if kind != "loft" else 1.04)))
         for i in range(len(shape)):
             k = (i + 1) % len(shape)
-            if kind == "spire" and i % 2:
+            length = (low[k] - low[i]).length
+            cols = max(1, round(length / (0.77 if kind != "loft" else 0.915)))
+            reflection = (
+                0.81 + 0.18 * cos(0.67 * i) + 0.19 * cos(i * 1.39)
+                if kind == "round"
+                else [0.77, 1, 0.84, 0.93][i % 4]
+            )
+            # Vertically graded glass reflects cool sky above the warm urban
+            # shadow. Continuous physical slab edges break the wide panes.
+            section = []
+            for j in [0, n]:
+                level = a if not j else b
+                edge = low if not j else high
+                hue = mix((39, 57, 71), color, 0.51 + 0.65 * level)
+                row = []
+                for idx, col in [(i, 0), (k, cols)]:
+                    vertex = towers.vert(edge[idx], tone(hue, reflection))
+                    glazing_uv[vertex] = ((col + i % 7) / 8, (j + i % 3) / 8)
+                    row.append(vertex)
+                section.append(row)
+            towers.sheet(section)
+            # Smaller rooms share a switched circuit in connected pairs.
+            # Vertex phase varies along a neutral blue-grey axis so a dark
+            # suite still matches its neighbours during the day.
+            normal = (low[k] - low[i]).cross(up).normalized()
+            if normal.x > 0.14 and normal.z < 0.11 or normal.z < -0.74:
                 continue
-            if kind == "round" and 1 < i < 5:
-                continue
-            if kind == "step" and i >= 2:
-                continue
-            for m in range(1 if kind == "round" else 5):
-                q = 1 if kind == "round" else 5
-                left = (m + 0.14) / q
-                right = (m + 0.86) / q
-                lit = rng.random() > 0.79
-                material = (
-                    pick([lights_west, lights_west, lights_east]) if lit else towers
+
+            def surface(u, v):
+                return (
+                    low[i].lerp(low[k], u).lerp(high[i].lerp(high[k], u), v)
+                    + normal * 0.024
                 )
-                if not lit and kind == "round" and j % 2:
+
+            for story in range(n):
+                if grid.random() > (0.289 if kind == "round" else 0.386):
                     continue
-                pts = [
-                    lower[i].lerp(lower[k], left),
-                    lower[i].lerp(lower[k], right),
-                    upper[i].lerp(upper[k], right),
-                    upper[i].lerp(upper[k], left),
-                ]
-                facade(
-                    material,
-                    pts,
-                    (rng.uniform(37, 209), rng.uniform(83, 184), 132)
-                    if lit
-                    else tone((64, 87, 109), u(0.52, 1.04)),
+                left = grid.randrange(cols)
+                width = min(cols - left, grid.choice([1, 2, 2, 3]))
+                batch = lights_west if grid.random() < 0.69 else lights_east
+                value = grid.uniform(0.75, 1.19)
+                room = tone((57, 78, 90), value)
+                top = grid.choice([0.608, 0.756, 0.828])
+                # Recesses behind the front street wall need no separate
+                # lit geometry below the rooflines visible from the bay.
+                if z < -62 and x > 21 and kind not in ("round", "spire", "exchange"):
+                    if base + height * (a + (b - a) * story / n) < 12:
+                        continue
+                for bay in range(left, left + width):
+                    # A recessed divider splits the two lights. Keep one
+                    # phase across the whole suite so neither pane flickers.
+                    for start, end in [(0.104, 0.46), (0.544, 0.89)]:
+                        facade(
+                            batch,
+                            [
+                                surface((bay + u) / cols, (story + v) / n)
+                                for u, v in [
+                                    (start, 0.354),
+                                    (end, 0.354),
+                                    (end, top),
+                                    (start, top),
+                                ]
+                            ],
+                            room,
+                        )
+        if kind not in ("spire", "loft"):
+            for j in range(3, n, 3):
+                h = a + (b - a) * j / n
+                r = ra + (rb - ra) * j / n
+                trim(h, r, 0.071, 0.054, steel)
+
+    # Seal the roof and its stepped parapet. Corner pressure plates run
+    # between setbacks rather than flashing across the rooftop terraces.
+    top, cap = levels[-1]
+    trim(top, cap, 0.178, 0.067, steel)
+    profile(towers, [(top, cap, 0, carbon)], True)
+    if kind == "round":
+        for i in range(0, len(shape), 2):
+            towers.pipe([floor(h, r, 0.021)[i] for h, r in levels], 0.034, steel, 4)
+        profile(
+            towers,
+            [
+                (top, cap, 0, carbon),
+                (0.952, 0.647, 0, (74, 117, 137)),
+                (0.986, 0.547, 0, (109, 156, 178)),
+                (1, 0.502, 0, steel),
+            ],
+            True,
+        )
+        for j in range(13):
+            t = j / 12
+            rim = cap - 0.192 * (t * 0.57 + t * t * 0.43)
+            trim(top + (1 - top) * t, rim, 0.097, 0.107, steel)
+            if j in (1, 3, 6, 8, 11):
+                trim(
+                    top + (1 - top) * t - 0.0032, rim, 0.082, 0.055, steel, lights_crown
                 )
+    elif kind == "spire":
+        profile(towers, [(top, cap, 0, quartz), (1, 0.018, 0, (255, 240, 207))], True)
+        for j in range(1, 15):
+            f = j / 15
+            trim(
+                top + (1 - top) * f,
+                cap - f * (cap - 0.018),
+                0.086,
+                0.018,
+                (167, 153, 129),
+            )
+        for i in range(8):
+            towers.pipe(
+                [floor(t, scale, 0.031)[i] for t, scale in levels], 0.075, quartz, 4
+            )
+        for sign in [-1, 1]:
+            for depth in [-1, 1]:
+                p = pos(sign * w * 0.515, depth * 0.461, base)
+                towers.pipe(
+                    [p + up * height * 0.385, p + up * height * 0.73], 0.33, quartz, 4
+                )
+            p = pos(sign * w * 0.515, 0, base)
+            towers.box(
+                p.x, p.y + height * 0.556, p.z, 0.699, height * 0.339, 1.271, quartz
+            )
+            for j in range(5):
+                for k in [-1, 1]:
+                    towers.pipe(
+                        [
+                            pos(w * (j * 0.34 - 0.85), w * sign, base + 0.23),
+                            pos(
+                                w * (j * 0.34 - 0.85 + k * 0.17),
+                                w * sign,
+                                base + 0.13 * height,
+                            ),
+                        ],
+                        0.133,
+                        quartz,
+                        5,
+                    )
+        for j in range(24):
+            t = 0.13 + 0.613 * j / 24
+            trim(t, 1 - (t - 0.13) * 0.663 / 0.58, 0.14, 0.043, quartz)
+        red.box(x, base + height + 0.092, z, 0.148, 0.203, 0.148, shell)
+    elif kind == "exchange":
+        # The Exchange: a warm stone shaft, grouped vertical flutes rising
+        # past the roof line and three patinated bronze setbacks above it.
+        limestone = (216, 188, 141)
+        patina = (69, 127, 125)
+        for start, end, scale in [
+            (0, 0.675, 1),
+            (0.67, 0.85, 0.847),
+            (0.84, 0.95, 0.612),
+        ]:
+            bottom = floor(start, scale, 0.054)
+            upper = floor(end, scale, 0.054)
+            for i in range(4):
+                for j in range(7):
+                    t = j / 7
+                    q = bottom[i].lerp(bottom[(i + 1) % 4], t)
+                    r = upper[i].lerp(upper[(i + 1) % 4], t)
+                    size = 0.152 if j == 0 else 0.091
+                    towers.pipe(
+                        [q, r, r + up * (0.45 if j == 0 else 0.23)],
+                        [size, size, 0.019],
+                        limestone,
+                        4,
+                    )
+            trim(end, scale, 0.151, 0.131, limestone)
+            trim(end - 0.012, scale, 0.113, 0.101, (156, 102, 61))
+        profile(
+            towers,
+            [
+                (top, cap, 0, carbon),
+                (0.959, 0.52, 0, patina),
+                (0.971, 0.52, 0, patina),
+                (0.993, 0.293, 0, patina),
+                (1.026, 0.293, 0, patina),
+                (1.08, 0.06, 0, (179, 175, 127)),
+            ],
+            True,
+        )
+        trim(1.022, 0.297, 0.141, 0.023, limestone, lights_crown)
+        iron.pipe(
+            [V((x, base + 1.07 * height, z)), V((x, base + 1.124 * height, z))],
+            0.043,
+            (169, 138, 90),
+            5,
+        )
+    else:
+        if kind == "loft":
+            for i in range(4):
+                for t in (0.03, 0.33, 0.66) if i <= 1 else (0.03,):
+                    p = floor(0, 1, 0.035)[i].lerp(floor(0, 1, 0.035)[(i + 1) % 4], t)
+                    towers.pipe([p, p + up * top * height], 0.086, (182, 153, 129), 4)
+            trim(top, cap, 0.164, 0.114, quartz)
+        elif kind == "blade":
+            for i in range(8):
+                towers.pipe([floor(h, r, 0.017)[i] for h, r in levels], 0.05, steel, 4)
+            trim(top, cap, 0.076, 0.103, steel, lights_crown)
+        else:
+            for i in range(4):
+                towers.pipe([floor(h, r, 0.026)[i] for h, r in levels], 0.052, steel, 4)
+            for rise, scale in [(0.56, 1), (0.81, 0.856)]:
+                # Raised terrace curb, planting and railing on the bay side.
+                left, right = floor(rise, scale, -0.19)[1:3]
+                for v, size, c in [
+                    (0.067, 0.084, carbon),
+                    (0.22, 0.102, (65, 108, 79)),
+                    (0.366, 0.026, steel),
+                ]:
+                    towers.pipe([left + up * v, right + up * v], size, c, 4)
+                for v in (0, 0.5, 1):
+                    q = left.lerp(right, v)
+                    towers.pipe([q, q + up * 0.37], 0.025, steel, 4)
+        if kind != "blade":
+            p = pos(-w * 0.16, w * 0.017, base + top * height)
+            towers.box(p.x, p.y + 0.306, p.z, w * 0.67, 0.61, w * 0.806, carbon)
+            towers.box(p.x, p.y + 0.621, p.z, w * 0.705, 0.071, w * 0.832, steel)
+            if height > 19:
+                iron.pipe([p, p + up * 2.52], 0.045, dark, 4)
+                red.box(p.x, p.y + 2.497, p.z, 0.117, 0.128, 0.117, shell)
 
 
-landmarks = [(61, -64, 53, 5.18, 1, "round"), (30, -72, 42, 4.11, 1, "spire")]
-for x, z, h, w, r, style in landmarks:
-    tower(x, z, h, w, r, style)
+landmarks = [(61, -64, 53, 5.18, "round"), (30, -72, 42, 4.11, "spire")]
+for landmark in landmarks:
+    tower(*landmark)
+tower(42.75, -80.55, 30.2, 3.61, "exchange")
+lots = Random(983)
 for i in range(12):
     for j in range(8):
         x = 12 + 8.62 * i
         z = -36 - j * 8.91
-        if z > quay(x) - 6 or rng.random() < 0.13:
+        if z > quay(x) - 6 or lots.random() < 0.13 or (i == 4 and j == 5):
             continue
         if any(abs(x - p) < 10 and abs(z - q) < 10 for p, q, *_ in landmarks):
             continue
         h = (
-            3.2
-            + u(0, 6.5)
-            + u(5.4, 25.3) * exp(-(((x - 56) / 43) ** 2) - ((z + 74) / 26) ** 2)
+            3.92
+            + lots.uniform(1.7, 7.8)
+            + lots.uniform(7, 24) * exp(-(((x - 56) / 43) ** 2) - ((z + 74) / 26) ** 2)
         )
-        tower(x, z, h, u(2.44, 3.24), pick([0.75, 0.94, 1]), "step")
+        kind = "loft" if h < 12 else "blade" if (i + j) % 3 == 1 else "step"
+        tower(x, z, h, lots.uniform(2.49, 3.18), kind)
 for i in range(36):
     x = 8 + i * 2.7
     z = quay(x) - 1.4
@@ -1879,6 +2110,7 @@ def build():
             nor,
             grass_atlas(folder + "/sedge.png"),
             cedar_atlas(folder + "/woods.png"),
+            curtain_wall(folder + "/glass.png"),
         )
         tree = ao_tree()
         for batch in batches:

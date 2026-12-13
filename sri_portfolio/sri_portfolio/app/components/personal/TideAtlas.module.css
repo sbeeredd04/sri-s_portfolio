@@ -1,0 +1,280 @@
+.marks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none !important;
+}
+.marks button:not([hidden]) {
+  display: flex;
+}
+.marks button {
+  pointer-events: auto;
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% calc(-100% - 19px);
+  align-items: center;
+  gap: 9px;
+  border-radius: var(--corner);
+  border: 1px solid #fff3d687;
+  background: linear-gradient(124deg, #ffffff1a, #ffffff00), var(--card);
+  color: #fffcf7;
+  font: 580 14px/1.1 var(--font-sans);
+  padding: 9px 13px;
+  min-height: 39px;
+  box-shadow: 0 5px 22px #0c090828;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.marks button[data-view="front"] span + span,
+.marks button[data-view="inside"] span:first-of-type {
+  display: none;
+}
+.marks small {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.marks button[data-near="false"] small {
+  border-left: 1px solid currentColor;
+  padding-left: 0.65em;
+}
+.marks i {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 14px);
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+  translate: -50%;
+  background: var(--glint);
+  box-shadow:
+    0 0 4px #fff,
+    0 0 14px 4px var(--glint);
+}
+.marks i:before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  height: 14px;
+  left: 4px;
+  border-left: 1px solid var(--glint);
+}
+.marks i:after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 100%;
+  border: 1px solid var(--glint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marks i:after {
+    animation: shine 2.6s infinite ease-out;
+  }
+}
+@keyframes shine {
+  0% {
+    scale: 0.55;
+    opacity: 0.8;
+  }
+  78%,
+  100% {
+    scale: 1.55;
+    opacity: 0;
+  }
+}
+.marks button:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--surface);
+  z-index: 1;
+}
+.marks button:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  rotate: 45deg;
+  clip-path: polygon(0 0, 40% 7%, 50% 0, 100% 0, 100% 100%, 0 100%);
+}
+.atlas {
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid #ffffff75;
+  width: min(568px, 94vw);
+  max-width: none;
+  max-height: none;
+  border-radius: min(var(--corner), 28px);
+  padding: 0;
+  box-shadow: 0 25px 92px #11090247;
+  backdrop-filter: blur(24px);
+  margin: auto;
+  font: 540 14px/1.35 var(--font-sans);
+}
+.atlas::backdrop {
+  background: #0c091161;
+  backdrop-filter: blur(6px);
+}
+.atlas section {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  box-sizing: border-box;
+}
+.atlas header,
+.atlas nav,
+.atlas li,
+.atlas label,
+.atlas button {
+  display: flex;
+  align-items: center;
+}
+.atlas :is(h2, p, ul) {
+  margin: 0;
+}
+.atlas ul {
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px;
+  margin: 0 -4px;
+}
+.atlas header {
+  justify-content: space-between;
+}
+.atlas h2 {
+  font: 600 32px/1.15 var(--face);
+  letter-spacing: -0.04em;
+}
+.atlas p {
+  font-size: 13px;
+  opacity: 0.82;
+  margin-top: 3px;
+}
+.atlas label {
+  gap: 10px;
+  border: 1px solid #79693c55;
+  border-radius: 14px;
+  margin: 17px 0 12px;
+  padding: 0 12px;
+  background: #fff8;
+}
+.atlas input {
+  border: 0;
+  font: inherit;
+  background: none;
+  color: inherit;
+  width: 100%;
+  height: 42px;
+  min-width: 0;
+}
+.atlas input:focus {
+  outline: none;
+}
+.atlas button {
+  justify-content: center;
+  gap: 5px;
+  color: inherit;
+  font: 600 13px/1.2 var(--font-sans);
+  background: transparent;
+  cursor: pointer;
+  border: 0;
+  min-height: 39px;
+  padding: 0 11px;
+  border-radius: var(--corner);
+}
+.atlas button:hover {
+  background: #937b5430;
+}
+.atlas button:focus-visible,
+.atlas label:focus-within,
+.marks button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.atlas nav {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 2px;
+}
+.atlas nav button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 0 5px;
+}
+.atlas nav [aria-pressed="true"],
+.atlas li button:last-child {
+  background: var(--accent);
+  color: var(--surface);
+}
+.atlas li button:last-child:hover {
+  opacity: 0.85;
+}
+.atlas li {
+  padding: 13px 0;
+  border-top: 1px solid #7e735137;
+  gap: 5px;
+}
+.atlas li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-right: 6px;
+}
+.atlas strong {
+  font-size: 16px;
+  font-weight: 660;
+}
+.atlas small {
+  margin-left: 8px;
+  font-size: 11px;
+  opacity: 0.86;
+}
+@media (max-width: 760px) {
+  .marks button {
+    font-size: 12px;
+    gap: 6px;
+    padding: 6px 9px;
+    min-height: 34px;
+  }
+  .marks small {
+    font-size: 10px;
+  }
+  .atlas section {
+    padding: 16px;
+    max-height: 91dvh;
+  }
+  .atlas nav button {
+    font-size: clamp(10px, 3vw, 13px);
+  }
+  .atlas button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .atlas li {
+    gap: 1px;
+  }
+  .atlas strong {
+    font-size: 14px;
+  }
+  .atlas p {
+    font-size: 12px;
+  }
+}
+@media (max-height: 510px) {
+  .atlas section {
+    display: block;
+    overflow: auto;
+    max-height: 92dvh;
+    padding: 14px;
+  }
+  .atlas ul {
+    overflow: visible;
+  }
+  .atlas label {
+    margin: 8px 0;
+  }
+}

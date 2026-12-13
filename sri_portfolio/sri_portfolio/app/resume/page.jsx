@@ -13,7 +13,7 @@ export const metadata = pageMetadata({
 export default function ResumePage() {
   return (
     <div className="resume-page">
-      <SiteHeader place="Résumé">
+      <SiteHeader current="resume" place="Résumé">
         <PrintResume />
       </SiteHeader>
       <main className="resume-paper">

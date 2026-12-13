@@ -458,3 +458,26 @@
 .room-sound-panel output {
   font-size: 13px;
 }
+
+/* A directory title travels to the same position in each reading page. */
+.site-place strong {
+  font: 500 clamp(16px, 1.45vw, 20px)/1.25 var(--door-font, var(--font-sans));
+  letter-spacing: -.035em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-nav > a[aria-current] {
+  text-decoration: underline;
+}
+.site-nav > a {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .site-nav {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .site-place strong {
+    font-size: 15px;
+  }
+}

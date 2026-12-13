@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import dynamic from "next/dynamic";
 import Chapters, { Signature } from "./TideChapters";
+import { Atlas, Marks } from "./TideAtlas";
 import TideItinerary from "./TideItinerary";
 import TideEntrance from "./TideEntrance";
 import TideWebsite from "./TideWebsite";
@@ -48,7 +49,15 @@ export default function TideStation({ explore = false, initial, clock }) {
     [following, setFollowing] = useState(false),
     [remaining, setRemaining] = useState(null),
     [firstPerson, setFirstPerson] = useState(false);
-  const destination = tour[guided];
+  const [atlas, setAtlas] = useState(false),
+    [custom, setCustom] = useState(null);
+  const [seen, setSeen] = useState(() => new Set());
+  const destination = following && custom ? custom : tour[guided];
+  useEffect(() => {
+    if (!explore || status !== "ready" || mode !== "desk") return;
+    const key = place + "/" + (route.stop || "desk");
+    setSeen((last) => (last.has(key) ? last : new Set([...last, key])));
+  }, [explore, status, mode, place, route.stop]);
   const arrived =
     destination &&
     mode === "desk" &&
@@ -98,6 +107,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     sequence: 0,
     progress: 0,
     pins: {},
+    marks: {},
     held: new Set(),
     taps: new Map(),
     ready: false,
@@ -121,7 +131,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       setRoute((prev) => (prev.place === id ? prev : { ...prev, place: id }));
     },
   }));
-  const blocked = !visible || !!panel || menu || itinerary;
+  const blocked = !visible || !!panel || menu || itinerary || atlas;
   const stop = stopAt(place, mode === "desk" ? route.stop : near);
   const list = stops[place];
   const reset = () => {
@@ -158,6 +168,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     }
   };
   function detour() {
+    setCustom(null);
     ctl.guide = null;
     setFollowing(false);
   }
@@ -197,6 +208,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   }
   function finishLeg(dest) {
     go(dest.place, "desk", false, dest.id === "desk" ? undefined : dest.id);
+    if (dest.choice !== undefined) setItem(dest.choice);
     setHidden(false);
   }
   function endTour() {
@@ -204,7 +216,25 @@ export default function TideStation({ explore = false, initial, clock }) {
     detour();
     setGuided(-1);
   }
+  function findPlace(dest, walk) {
+    setAtlas(false);
+    if (!walk) {
+      finishLeg(dest);
+      return;
+    }
+    if (mode !== "walk") go(place, "walk", false);
+    reset();
+    setHint(false);
+    setPaused(false);
+    setRemaining(null);
+    setHidden(false);
+    setCustom(dest);
+    ctl.guide = dest;
+    setFollowing(true);
+    stage.current.focus({ preventScroll: true });
+  }
   function guideTo(index) {
+    setCustom(null);
     if (index >= tour.length) {
       endTour();
       // The last pair of binoculars opens onto the city and contact link.
@@ -244,6 +274,19 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.focusDesk = inspect;
     if (blocked || paused) reset();
   });
+  useLayoutEffect(() => {
+    if (explore || !location.hash) return;
+    // A restored history entry already has its own scroll position. On a
+    // new visit, finish the fragment jump before the first 3D frame.
+    if (performance.getEntriesByType("navigation")[0]?.type === "back_forward")
+      return;
+    const chapter = islands.find(({ id }) => "#" + id === location.hash);
+    if (chapter)
+      document.getElementById(chapter.id)?.scrollIntoView({
+        block: "start",
+        behavior: "instant",
+      });
+  }, [explore]);
   useEffect(() => {
     setPreview(weatherOverride(location.search));
     const angle = new URLSearchParams(location.search).get("light");
@@ -251,12 +294,32 @@ export default function TideStation({ explore = false, initial, clock }) {
     const time = () => setNow(worldTime(new Date()));
     time();
     const timer = setInterval(time, 15000);
+    let previousHeight = 0;
+    let position = 0;
     const sync = () => {
-      const b = wrap.current?.getBoundingClientRect();
+      let b = wrap.current?.getBoundingClientRect();
       if (!b) return;
+      if (!explore) {
+        // Keep the current point along the route when changing orientation.
+        // Outside the chapters the browser anchors the work catalogue itself.
+        if (
+          previousHeight &&
+          previousHeight !== b.height &&
+          position >= 0 &&
+          position <= 3.01
+        ) {
+          window.scrollTo({
+            top: window.scrollY + b.top + position * (b.height / 4),
+            behavior: "instant",
+          });
+          b = wrap.current.getBoundingClientRect();
+        }
+        previousHeight = b.height;
+        position = -b.top / (b.height / 4);
+      }
       setVisible(!document.hidden && b.bottom > 0 && b.top < innerHeight);
       if (!explore) {
-        const progress = Math.max(0, Math.min(3.24, -b.top / (b.height / 4)));
+        const progress = Math.max(0, Math.min(3.24, position));
         ctl.progress = progress;
         const chapter = islands[Math.round(progress)].id;
         if (ctl.place !== chapter) {
@@ -271,6 +334,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     };
     const back = () => {
       showItinerary(false);
+      setAtlas(false);
       const next = tideRoute(new URLSearchParams(location.search), explore);
       if (!explore) next.place = ctl.place;
       if (
@@ -340,6 +404,11 @@ export default function TideStation({ explore = false, initial, clock }) {
         return;
       }
       if (!explore) return;
+      if (k === "m" && !e.repeat) {
+        e.preventDefault();
+        setAtlas(true);
+        return;
+      }
       if (k === "p" && !e.repeat) {
         pause();
         return;
@@ -558,6 +627,24 @@ export default function TideStation({ explore = false, initial, clock }) {
         </div>
         {explore ? (
           <>
+            {atlas && (
+              <Atlas
+                current={route}
+                seen={seen}
+                close={() => setAtlas(false)}
+                walk={(p) => findPlace(p, true)}
+                visit={(p) => findPlace(p, false)}
+              />
+            )}
+            {ready && mode === "walk" && !paused && !blocked && !following && (
+              <Marks
+                ctl={ctl}
+                place={place}
+                choose={(p) =>
+                  findPlace(p, ctl.marks[p.key]?.dataset.near !== "true")
+                }
+              />
+            )}
             <div className={s.world}>
               {mode === "world" &&
                 ready &&
@@ -596,6 +683,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   destination
                     ? {
                         following,
+                        custom: !!custom,
                         index: guided,
                         target: {
                           ...destination,
@@ -611,8 +699,18 @@ export default function TideStation({ explore = false, initial, clock }) {
                 suspended={blocked}
               />
             )}
-            {ready && !paused && mode !== "world" && (
+            {ready && !paused && (
               <div className={s.tour}>
+                {!following && (
+                  <button
+                    className={s.placesButton}
+                    title="Find a place · M"
+                    aria-haspopup="dialog"
+                    onClick={() => setAtlas(true)}
+                  >
+                    <UiIcon name="search" size={15} /> Places
+                  </button>
+                )}
                 {following ? (
                   <button onClick={detour}>
                     <UiIcon name="pause" />
@@ -629,7 +727,14 @@ export default function TideStation({ explore = false, initial, clock }) {
                 ) : (
                   <button onClick={() => guideTo(Math.max(0, guided))}>
                     <UiIcon name={destination ? "arrowRight" : "globe"} />
-                    {destination ? "Resume tour" : "Take the tour"}
+                    {destination ? (
+                      "Resume tour"
+                    ) : (
+                      <>
+                        <span className={s.tourWide}>Take the tour</span>
+                        <span className={s.tourShort}>Tour</span>
+                      </>
+                    )}
                     {destination && (
                       <small>
                         {guided + 1} / {tour.length}
@@ -637,7 +742,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                     )}
                   </button>
                 )}
-                {destination && (
+                {destination && !custom && (
                   <button onClick={endTour} aria-label="End tour">
                     <UiIcon name="close" />
                   </button>
@@ -693,11 +798,12 @@ export default function TideStation({ explore = false, initial, clock }) {
                   <>
                     {hint && (
                       <span>
-                        WASD to walk · Drag to look · V for first person
+                        WASD to walk · Shift to run · Select a tag to visit
                       </span>
                     )}
                     <button onClick={() => inspect()}>
-                      <kbd aria-hidden="true">E</kbd> {stop.title}
+                      <kbd aria-hidden="true">E</kbd>{" "}
+                      {distance > 4 ? "Open " + stop.title : "Inspect"}
                       <UiIcon />
                     </button>
                   </>

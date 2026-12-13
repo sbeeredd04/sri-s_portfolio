@@ -1394,3 +1394,43 @@
     display: none;
   }
 }
+.tour .tourShort {
+  display: none;
+}
+.tour .placesButton + button {
+  position: relative;
+}
+.tour .placesButton + button:before {
+  content: "";
+  height: 17px;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.24;
+  position: absolute;
+  left: 0;
+}
+@media (max-width: 760px) {
+  .tour .tourShort {
+    display: inline;
+  }
+  .tour .tourWide {
+    display: none;
+  }
+  .tour .placesButton + button svg {
+    display: none;
+  }
+  .tour .placesButton + button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 395px) {
+  .tour .placesButton svg {
+    display: none;
+  }
+  .tour .placesButton + button {
+    padding-inline: 6px;
+  }
+  .tour .placesButton ~ button {
+    font-size: 11px;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useId, useState } from "react";
-import { history as journey, shows } from "../../json/personal";
+import { gallery } from "../../lib/tide-gallery.mjs";
+import { shows } from "../../json/personal";
 import { showClips } from "../../json/show-clips.mjs";
 import { portfolioProject } from "../../lib/portfolio-projects";
 import { externalFieldnotes, writingArchive } from "../../lib/fieldnotes.mjs";
@@ -20,8 +21,7 @@ const notes = {
   "reading-grove":
     "A bench in the shade. Read a few lines about my morning routine.",
   home: "Start at the studio desk, then follow the waterfront past the café and gallery to the city overlook.",
-  coffee:
-    "Stop for coffee by the water. The gallery is two houses farther along the same path.",
+  coffee: "Look inside the café or head past the houses to the gallery.",
   experience:
     "From software for researchers in Arizona to building AI agents in San Francisco.",
   college: "The people and projects that shaped my time at Arizona State.",
@@ -48,9 +48,8 @@ const projects = (...ids) =>
     const { name, description, href } = portfolioProject(id);
     return { title: name, body: description, href, action: "Project details" };
   });
-const career = (...indexes) =>
-  indexes.map((i) => {
-    const { name, role, description } = journey[i];
+const career = (print) =>
+  print.records.map(({ name, role, description }) => {
     return {
       title: name,
       body: role + " · " + description,
@@ -86,6 +85,12 @@ const exhibits = {
   ],
   coffee: [
     {
+      title: "Along the promenade",
+      body: "Follow the boardwalk past the two houses to the gallery. Inside, you’ll find my work history and a photo from ASU.",
+      href: "/story",
+      action: "Read my story",
+    },
+    {
       title: "Away from the desk",
       body: "Hiking, taking photos, dancing and a good plate of biryani.",
       href: "/rooms/about",
@@ -98,8 +103,8 @@ const exhibits = {
       action: "Contact me",
     },
   ],
-  experience: career(0, 2, 5),
-  college: career(1, 3, 4),
+  experience: career(gallery.experience),
+  college: career(gallery.college),
   photos: [
     {
       title: "Student days",
@@ -284,6 +289,9 @@ function Player({ suspended }) {
 export function exhibitKey(place, stop) {
   return stop.id === "desk" ? place : stop.id;
 }
+export function exhibitTitles(stop) {
+  return exhibits[exhibitKey(stop.place, stop)].map((entry) => entry.title);
+}
 export function cycleItem(place, stop, n) {
   const count = exhibits[exhibitKey(place, stop)].length;
   return (n + count) % count;
@@ -354,7 +362,9 @@ export default function TideNotes({
           motion={motion}
           eyebrow={
             travelling
-              ? `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
+              ? guide.custom
+                ? `Walking to / ${guide.target.label}`
+                : `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
               : (close
                   ? String(1 + item).padStart(2, "0")
                   : distance <= 2

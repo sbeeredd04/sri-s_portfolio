@@ -18,6 +18,8 @@ import { haloMap } from "../../lib/line-street.mjs";
 import { weatherLight, bay } from "../../lib/line-bay.mjs";
 import { foilMotion } from "../../lib/tide-foil.mjs";
 import { entryDoors } from "../../lib/tide-entry.mjs";
+import { neighborhood } from "../../lib/tide-neighborhood.mjs";
+import { aimShadow, filterSurface, nextDpr } from "../../lib/tide-lighting.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
 import { displays } from "../../lib/tide-displays.mjs";
@@ -62,7 +64,7 @@ useLoader.preload(GLTFLoader, models, decode);
 useLoader.preload(T.TextureLoader, textures);
 useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 
-function build(loaded, maps, small) {
+function build(loaded, maps, small, anisotropy) {
   const deck = paths(maps, small);
   const water = bay(small, loaded[1].scene, true);
   const root = new T.Group();
@@ -70,8 +72,10 @@ function build(loaded, maps, small) {
     panes = new Set();
   const [avatar, coast, ...buildings] = loaded.map(({ scene }, index) => {
     const tree = index ? scene.clone() : clone(scene);
+    const architecture = index >= 2 && index < 2 + islands.length * 2;
     tree.traverse((o) => {
       if (!o.isMesh) return;
+      if (architecture) filterSurface(o.material, small, anisotropy);
       if (
         ["Optical glass", "Insulated glass"].includes(o.material.name) &&
         !panes.has(o.material)
@@ -150,7 +154,11 @@ function build(loaded, maps, small) {
     sun.target,
     ...spots,
   );
-  let focused;
+  let focused,
+    front,
+    galleryMix = 0,
+    lightMix = 1,
+    lamplight = 1;
   const dir = new T.Vector3();
   return {
     avatar,
@@ -166,18 +174,61 @@ function build(loaded, maps, small) {
     harbor,
     entrance,
     assets: loaded[0],
-    focus(i, time) {
+    focus(i, time, view, body) {
       if (platter) platter.rotation.y = -time * 3.49;
-      if (focused === i) return;
-      focused = i;
+      aimShadow(sun, dir, i, view, body, focused !== i);
       const home = i.id === "home";
+      // Reuse the same lights on both sides of the threshold. Fade the lights
+      // at the gap, keeping each emitter fixed to the actual architecture.
+      const x = home && (view === "walk" || view === "desk") ? body.x : 0;
+      const wing = x > 11.5;
+      const intensity = T.MathUtils.smoothstep(Math.abs(x - 11.5), 0, 3.5);
+      const indoor = wing
+        ? T.MathUtils.smoothstep(x, 28, 32.5) *
+          (1 - T.MathUtils.smoothstep(body.z, 3.3, 7.5))
+        : 0;
+      if (
+        focused === i &&
+        front === wing &&
+        lightMix === intensity &&
+        galleryMix === indoor
+      )
+        return;
+      galleryMix = indoor;
+      focused = i;
+      front = wing;
+      lightMix = intensity;
       const light = (j, pos, color, intensity, distance) => {
         const bulb = spots[j];
         bulb.position.set(...globalPoint(i, pos));
         bulb.color.setHex(color);
         bulb.distance = distance;
-        bulb.intensity = intensity;
+        bulb.intensity = intensity * lightMix;
       };
+      if (front) {
+        const gallery = galleryMix > 0.5;
+        const gain = gallery ? (galleryMix - 0.5) * 2 : 1 - galleryMix * 2;
+        neighborhood.lights.forEach(([pos, color, power, range], j) => {
+          if (gallery && j < 3) {
+            const [x, y, z] = neighborhood.stops[j + 1].target;
+            light(
+              j,
+              [x + (j === 2 ? 0 : 0.83), y + 0.83, z + (j === 2 ? 0.83 : 0)],
+              0xffd1a0,
+              1.45 * gain,
+              3.05,
+            );
+          } else
+            light(
+              j,
+              pos,
+              color,
+              power * lamplight * (j === 3 ? 1 : gain),
+              range,
+            );
+        });
+        return;
+      }
       light(
         0,
         home ? [-10.658, 1.342, -1.455] : [0, 2.3, -1.45],
@@ -194,12 +245,10 @@ function build(loaded, maps, small) {
       );
       for (const s of [-1, 1])
         light(s === 1 ? 2 : 3, [s * 5.48, 0.56, 7.61], 0xffa458, 4.8, 5.2);
-      sun.target.position.set(...globalPoint(i, [0, 0, 5.55]));
-      sun.position.copy(sun.target.position).addScaledVector(dir, 49);
-      sun.shadow.needsUpdate = true;
     },
     relight(scene, sky, solar, weather, view) {
       const l = weatherLight(sky, weather);
+      lamplight = 0.3 + 0.7 * l.lamp;
       dir.copy(directionFor(sky, solar));
       water.set(sky, dir, weather);
       hemi.color.setHex(l.hemi);
@@ -248,9 +297,20 @@ function Harbor(props) {
   const maps = useLoader(T.TextureLoader, textures);
   const env = useLoader(HDRLoader, "/hdri/sunset-sky.hdr");
   use(physics);
-  const { gl, camera, scene, invalidate } = useThree();
+  const gl = useThree((state) => state.gl);
+  const camera = useThree((state) => state.camera);
+  const scene = useThree((state) => state.scene);
+  const invalidate = useThree((state) => state.invalidate);
+  const pointer = useMemo(() => window.matchMedia("(pointer: fine)"), []);
   const driver = useRef(null);
-  const meter = useRef({ seconds: 0, frames: 0, draws: 0, triangles: 0 });
+  const composer = useRef(null);
+  const meter = useRef({
+    seconds: 0,
+    frames: 0,
+    draws: 0,
+    triangles: 0,
+    fast: 0,
+  });
   const pass = useRef({
     shadowAge: 0,
     reflectionAge: 0,
@@ -260,8 +320,17 @@ function Harbor(props) {
   });
   const setDpr = useThree((state) => state.setDpr);
   const world = useMemo(
-    () => build(loaded, maps, gl.domElement.clientWidth < 570),
-    [loaded, maps, gl],
+    () =>
+      build(
+        loaded,
+        maps,
+        gl.domElement.clientWidth < 570,
+        Math.max(
+          1,
+          Math.min(pointer.matches ? 8 : 2, gl.capabilities.getMaxAnisotropy()),
+        ),
+      ),
+    [loaded, maps, gl, pointer],
   );
   useLayoutEffect(() => {
     scene.environment = env;
@@ -310,11 +379,12 @@ function Harbor(props) {
   useEffect(() => {
     invalidate();
   }, [props.view, props.paused, props.active, invalidate]);
-  useFrame((_, delta) => {
+  useFrame(({ size }, delta) => {
     if (!driver.current) return;
     const m = meter.current;
     if (props.view !== m.view || !props.active || props.paused || delta > 0.2) {
       m.frames = m.seconds = m.draws = m.triangles = 0;
+      if (m.fast < 2) m.fast = 0;
       m.view = props.view;
     } else if (delta > 0) {
       m.seconds += delta;
@@ -324,12 +394,15 @@ function Harbor(props) {
       if (m.seconds >= 2) {
         const fps = Math.round(m.frames / m.seconds);
         const dpr = gl.getPixelRatio();
-        const max = Math.min(
-          1.5,
-          Math.max(1, window.devicePixelRatio || 1),
-          Math.sqrt(
-            2600000 / (gl.domElement.clientWidth * gl.domElement.clientHeight),
-          ),
+        const width = gl.domElement.clientWidth;
+        const next = nextDpr(
+          m,
+          fps,
+          dpr,
+          width,
+          gl.domElement.clientHeight,
+          width >= 1024 && pointer.matches,
+          window.devicePixelRatio || 1,
         );
         props.sample.current = {
           fps,
@@ -338,9 +411,13 @@ function Harbor(props) {
           dpr,
           view: props.view,
         };
-        const target = fps < 27 ? dpr - 0.16 : fps > 51 ? dpr + 0.09 : dpr;
-        const next = Math.max(0.8, Math.min(max, target));
-        if (Math.abs(next - dpr) > 0.03) setDpr(next);
+        if (Math.abs(next - dpr) > 0.03) {
+          props.resolution.current = next;
+          setDpr(next);
+          // The composer watches logical dimensions only. Resync its render
+          // targets with the new drawing buffer even when CSS size is fixed.
+          composer.current?.setSize(size.width, size.height);
+        }
         m.frames = m.seconds = m.draws = m.triangles = 0;
       }
     }
@@ -352,29 +429,24 @@ function Harbor(props) {
       props.view === "desk" ? ctl.stop : undefined,
       ctl.item || 0,
     );
-    world.focus(place, elapsed);
-    const subject =
-      props.view === "desk" ? camera.position : world.avatar.position;
-    if (
-      (world.avatar.visible || props.view === "desk") &&
-      world.sun.target.position.distanceTo(subject) > 11
-    ) {
-      const offset = world.sun.position.clone().sub(world.sun.target.position);
-      world.sun.target.position.copy(subject).setY(0);
-      world.sun.position.copy(world.avatar.position).add(offset);
-      world.sun.shadow.needsUpdate = true;
-    }
+    world.focus(place, elapsed, props.view, body);
 
     const cache = pass.current;
     cache.shadowAge += delta;
     cache.reflectionAge += delta;
     const changed =
       cache.view !== props.view ||
+      cache.visible !== world.avatar.visible ||
       cache.aspect !== camera.aspect ||
       cache.place !== place;
     const moving =
       cache.actor.distanceToSquared(world.avatar.position) > 0.00001;
-    if (changed || moving || (world.avatar.visible && cache.shadowAge > 0.22)) {
+    const door = world.entrance.leaves[0].position.x;
+    if (
+      changed ||
+      cache.door !== door ||
+      (world.avatar.visible && (moving || cache.shadowAge > 0.22))
+    ) {
       world.sun.shadow.needsUpdate = true;
       cache.shadowAge = 0;
     }
@@ -395,6 +467,8 @@ function Harbor(props) {
       cache.reflectionAge = 0;
     }
     cache.view = props.view;
+    cache.visible = world.avatar.visible;
+    cache.door = door;
     cache.aspect = camera.aspect;
     cache.place = place;
     cache.actor.copy(world.avatar.position);
@@ -408,7 +482,7 @@ function Harbor(props) {
     <>
       <primitive object={world.root} dispose={null} />
 
-      <EffectComposer multisampling={2} enableNormalPass={false}>
+      <EffectComposer ref={composer} multisampling={2} enableNormalPass={false}>
         <N8AO
           halfRes
           quality="medium"
@@ -433,6 +507,9 @@ function Harbor(props) {
   );
 }
 export default function TideScene(props) {
+  // Canvas reconfigures on parent renders. Preserve the measured scale when
+  // toggling interface panels instead of resetting it to the initial cap.
+  const resolution = useRef([1, 1.5]);
   return (
     <Canvas
       gl={{
@@ -441,12 +518,12 @@ export default function TideScene(props) {
         powerPreference: "high-performance",
       }}
       shadows
-      dpr={[1, 1.5]}
+      dpr={resolution.current}
       camera={{ near: 0.045, far: 550 }}
       frameloop={!props.active || props.paused ? "demand" : "always"}
     >
       <Suspense fallback={null}>
-        <Harbor {...props} />
+        <Harbor {...props} resolution={resolution} />
       </Suspense>
     </Canvas>
   );

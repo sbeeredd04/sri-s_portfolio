@@ -6,6 +6,7 @@ import {
   discover,
 } from "../../lib/discoveries.mjs";
 import { runCommand } from "../../lib/commands.mjs";
+import { commandHref } from "../../lib/website-pages.mjs";
 import { dispatchCommandAction } from "./command-events";
 import useVisitorCount from "./useVisitorCount";
 
@@ -39,7 +40,7 @@ const CURIOS = {
   ),
 };
 
-export default function DiscoveryRoom() {
+export default function DiscoveryRoom({ standalone = false }) {
   const visitors = useVisitorCount();
   const [found, setFound] = useState([]),
     [fresh, setFresh] = useState(null),
@@ -72,9 +73,12 @@ export default function DiscoveryRoom() {
     if (!value.trim()) return;
     const reply = runCommand(value, { found: foundDiscoveries(), visitors });
     if (reply.discovery) discover(reply.discovery);
-    // Navigation from here closes the room and moves the world.
-    if (reply.action && reply.action.content !== "discoveries")
-      dispatchCommandAction(reply.action);
+    if (reply.action && reply.action.content !== "discoveries") {
+      if (standalone) {
+        const href = commandHref(reply.action);
+        if (href) window.location.assign(href);
+      } else dispatchCommandAction(reply.action);
+    }
     setLines((previous) =>
       reply.clear ? [] : [...previous.slice(-39), { command: value, ...reply }],
     );

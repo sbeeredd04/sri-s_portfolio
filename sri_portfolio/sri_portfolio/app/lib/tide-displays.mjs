@@ -6,6 +6,7 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
+import { gallery, drawPrint } from "./tide-gallery.mjs";
 import { projects, shows } from "../json/personal.js";
 import { showClips } from "../json/show-clips.mjs";
 import { quarterScreens, harnessModules } from "./tide-quarters.mjs";
@@ -458,8 +459,10 @@ export function displays() {
   }
   function update(stop, item = 0) {
     if (disposed) return;
-    const limit =
-      stop === "workshop"
+    const print = gallery[stop];
+    const limit = print
+      ? print.records.length
+      : stop === "workshop"
         ? exampleTrace.length
         : stop === "systems"
           ? systems.length
@@ -475,7 +478,16 @@ export function displays() {
     if (!stop) return;
     if (!panels.has(stop)) {
       let list;
-      if (stop === "workshop") {
+      if (print) {
+        const sheet = panel(survey.home, print, 1600, 1000);
+        if (sheet) {
+          sheet.mesh.rotation.y = Math.PI / 2;
+          sheet.mesh.position.set(...print.center);
+          sheet.mesh.position.x += 0.008;
+          sheet.texture.anisotropy = 4;
+        }
+        list = [sheet];
+      } else if (stop === "workshop") {
         list = [
           panel(survey.foundry, quarterScreens.workshop, 1344, 618),
           panel(survey.foundry, harnessModules[item], 64, 4),
@@ -492,7 +504,8 @@ export function displays() {
     for (const [side, display] of panels.get(stop).entries()) {
       if (!display) continue;
       const { mesh, ctx, texture } = display;
-      if (stop === "cinema") cinema(ctx, item);
+      if (print) drawPrint(ctx, print, item);
+      else if (stop === "cinema") cinema(ctx, item);
       else if (stop === "systems") monitor(ctx, item, side);
       else if (!side) harness(ctx, item);
       else {

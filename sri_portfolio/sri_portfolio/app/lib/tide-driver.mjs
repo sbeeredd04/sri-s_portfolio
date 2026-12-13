@@ -19,6 +19,8 @@ import {
 } from "./tide-plan.mjs";
 import { stops, stopAt, closest } from "./tide-stops.mjs";
 import { gardens } from "./tide-gardens.mjs";
+import { selectedObject } from "./tide-gallery.mjs";
+import { createMarkers } from "./tide-waypoints.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
 import { move } from "./line-driver.mjs";
 import { makeWalk, boom, clamp } from "./night-walk.mjs";
@@ -45,13 +47,32 @@ export function tideDriver({
   stick,
   gl,
 }) {
+  const projectMarks = createMarkers();
   const motor = makeWalk(R, false, { walls, rails });
   const mixer = new AnimationMixer(avatar);
-  const play = (name) =>
-    mixer.clipAction(AnimationClip.findByName(assets.animations, name)).play();
-  const idle = play("Idle"),
-    walk = play("Walk").setEffectiveWeight(0);
-  const stride = avatar.getObjectByName("NightWalker").userData.metresPerSecond;
+  const idle = mixer
+    .clipAction(AnimationClip.findByName(assets.animations, "Idle"))
+    .play();
+  const gait = (name) => {
+    const clip = AnimationClip.findByName(assets.animations, name);
+    return (
+      clip &&
+      mixer
+        .clipAction(clip)
+        .play()
+        .setEffectiveWeight(0)
+        .setEffectiveTimeScale(0)
+    );
+  };
+  const walk = gait("Walk"),
+    jog = gait("Jog"),
+    run = gait("Run");
+  const data = avatar.getObjectByName("NightWalker").userData;
+  const walking =
+    data.walkStride ?? data.metresPerSecond * walk.getClip().duration;
+  const jogging = data.jogStride ?? walking;
+  const running = data.runStride ?? jogging;
+  let phase = 0;
   const ray = new Raycaster(),
     pointer = new Vector2(),
     point = new Vector3();
@@ -75,6 +96,7 @@ export function tideDriver({
     cinematic = 1,
     tucked = false,
     looking = false,
+    coffeeWide = false,
     transition = 0;
   let route = [],
     guide,
@@ -175,7 +197,7 @@ export function tideDriver({
           (a) => ray.ray.distanceToPoint(point.set(...a)) < 0.389,
         );
         if (k >= 0) ctl.select(k);
-      } else ctl.select();
+      } else ctl.select(selectedObject(ray.ray, stop.id));
       return;
     }
     const hit = stops[place.id].find((s) => {
@@ -306,6 +328,30 @@ export function tideDriver({
     } else if (mode === "desk") {
       transition = props.still ? 0 : damp(transition, 0, 5.25, dt);
       fov = closeUp(place, transition * 0.34, stop);
+      const street = Boolean(stop.promenade && ctl.item === 0);
+      if (street !== coffeeWide) {
+        // Each lens has a different origin and heading. Do not carry a drag
+        // from the promenade around behind the counter on a change of lens.
+        coffeeWide = street;
+        ctl.center();
+      }
+      if (street) {
+        // The first Coffee view looks back along the shore. The next card
+        // takes the visitor under the canopy at the actual standing position.
+        const wide = stop.promenade;
+        eye.fromArray(wide.eye);
+        target.fromArray(wide.target);
+        eye.z += transition * 0.42;
+        // Keep the skyline above the roof without losing the paving. In
+        // portrait the lower notes sheet already lifts the horizon.
+        const landscape = smoothstep(camera.aspect, 0.82, 1.38);
+        target.y += 2.07 * landscape;
+        fov = clamp(
+          MathUtils.radToDeg(2 * Math.atan(0.745 / camera.aspect)) * zoom,
+          58,
+          103,
+        );
+      }
       if (stop.id === "vista" && ctl.item === 1) {
         // Centre the two crowns together. Portrait's lower reading sheet
         // shifts the optical axis up, so aim higher to keep sky above them.
@@ -502,9 +548,21 @@ export function tideDriver({
       avatar.position.set(p.x, 0, p.z);
       avatar.rotation.y = p.angle;
       shadow.position.set(p.x, 0.012, p.z);
-      const blend = damp(walk.weight, p.speed > 0.035 ? 1 : 0, 19, dt);
+      // All clips plant the left heel at 0 and the right at 0.5. One distance
+      // clock keeps the feet and audio aligned through changes of gait.
+      const blend = damp(1 - idle.weight, p.speed > 0.035 ? 1 : 0, 19, dt);
+      const j = jog ? smoothstep(p.speed, 1.54, 2.26) : 0;
+      const r = run ? smoothstep(p.speed, 2.85, 4.35) : 0;
+      const stride = lerp(lerp(walking, jogging, j), running, r);
+      phase = (phase + (p.speed * dt) / stride) % 1;
       idle.setEffectiveWeight(1 - blend);
-      walk.setEffectiveWeight(blend).setEffectiveTimeScale(p.speed / stride);
+      walk.setEffectiveWeight(blend * (1 - j)).time =
+        phase * walk.getClip().duration;
+      if (jog)
+        jog.setEffectiveWeight(blend * (j - r)).time =
+          phase * jog.getClip().duration;
+      if (run)
+        run.setEffectiveWeight(blend * r).time = phase * run.getClip().duration;
       if (!props.still || p.speed > 0 || blend > 0.001) mixer.update(dt);
     }
     if (lastPlace !== place || zone !== lastZone) {
@@ -548,6 +606,22 @@ export function tideDriver({
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    if (mode === "walk" && ctl.marks) {
+      const [u, , v] = localPoint(place, [p.x, 0, p.z]);
+      const w = gl.domElement.clientWidth;
+      projectMarks(
+        ctl.marks,
+        camera,
+        p,
+        place,
+        u,
+        v,
+        w,
+        w / camera.aspect,
+        guide,
+        ctl.hidden,
+      );
+    }
     if (mode === "world")
       for (const i of islands) {
         const pin = ctl.pins[i.id];
@@ -569,7 +643,7 @@ export function tideDriver({
       view: mode === "desk" ? "studio" : mode,
       speed: p.speed,
       distance: p.speed * dt,
-      phase: walk.time / walk.getClip().duration,
+      phase,
       ride: false,
       tramZ: 0,
       x: eye.x,

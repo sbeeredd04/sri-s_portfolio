@@ -3,13 +3,12 @@ Run blender -b --python-exit-code 1 --python scripts/blender/tide_walker.py.
 """
 
 import math
-import random
 import sys
 import tempfile
 import subprocess
 from pathlib import Path
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 import numpy as np
 
@@ -60,10 +59,17 @@ actor.PALETTE.update(
     nail="D69B76",
     skin="AE6D50",
     cream="E7D4B8",
-    lip="763F32",
+    lip="924638",
+    rose="B76552",
+    mouth="4E2723",
+    nostril="703A2E",
+    blush="A25B42",
+    iris="844929",
+    pupil="1C1315",
+    spark="FFF9E9",
+    sclera="F6E6D3",
 )
 pi, tau, sin, cos, exp = math.pi, math.tau, math.sin, math.cos, math.exp
-rng = random.Random(294)
 
 
 def signed(x, k):
@@ -360,6 +366,8 @@ def hood(m):
                 (
                     (w + corrugation) * cos(a),
                     y
+                    - 0.013
+                    - 0.016 * max(0, sin(a)) ** 1.9
                     - sag * back**2.54
                     + 0.008 * sin(5 * a)
                     + 0.002 * cos(13 * a)
@@ -375,7 +383,7 @@ def hood(m):
         hose(
             m,
             [
-                (s * 0.071, 1.47, 0.065),
+                (s * 0.071, 1.457, 0.065),
                 (s * 0.066, 1.417, 0.116),
                 (s * 0.061, 1.346, 0.132),
             ],
@@ -890,138 +898,282 @@ def fingers(m):
         )
 
 
-def windswept(m):
-    # Frame the shared rig's eyes. Eyelids follow the same temple and brow
-    # contours as the original head, then turn down gently at their outer edge.
-    def point(x, y, lift):
-        w, d, z = section(
-            [
-                (1.551, 0.061, 0.066, 0.013),
-                (1.585, 0.074, 0.075, 0.005),
-                (1.622, 0.081, 0.077, -0.003),
-                (1.668, 0.079, 0.075, -0.007),
-            ],
-            y,
-        )
-        return (x, y, z + d * math.sqrt(max(0.01, 1 - (x / w) ** 2)) + lift)
+# Facial surface shared by the bridge, eyelids and lip curves. Values are metres.
+face_profile = [
+    (1.524, 0.016, 0.039, 0.030),
+    (1.528, 0.033, 0.055, 0.024),
+    (1.538, 0.050, 0.068, 0.016),
+    (1.553, 0.063, 0.076, 0.010),
+    (1.578, 0.075, 0.083, 0.005),
+    (1.598, 0.081, 0.085, 0.002),
+    (1.621, 0.083, 0.082, 0.001),
+    (1.644, 0.083, 0.082, -0.001),
+    (1.668, 0.081, 0.080, -0.004),
+    (1.695, 0.073, 0.073, -0.005),
+    (1.719, 0.056, 0.056, -0.006),
+    (1.732, 0.032, 0.032, -0.008),
+    (1.74, 0.007, 0.007, -0.008),
+]
 
+
+def facepoint(x, y, lift=0):
+    w, d, z = section(face_profile, y)
+
+    def mound(cx, cy, rx, ry):
+        return exp(-(((abs(x) - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
+
+    z += d * math.sqrt(max(0, 1 - (x / w) ** 2))
+    z += 0.0065 * mound(0.047, 1.596, 0.026, 0.017) - 0.0041 * mound(
+        0.033, 1.620, 0.023, 0.012
+    )
+    z += 0.0028 * mound(0.032, 1.639, 0.027, 0.009)
+    z += 0.013 * mound(0, 1.607, 0.009, 0.021) + 0.014 * mound(0, 1.59, 0.011, 0.010)
+    z += 0.006 * mound(0.011, 1.587, 0.007, 0.006)
+    z += 0.002 * mound(0, 1.565, 0.023, 0.007) + 0.003 * mound(0, 1.538, 0.018, 0.009)
+    return (x, y, z + lift)
+
+
+def portrait(m):
     head = single("Head")
-    for sign in (-1, 1):
-        cx = sign * 0.033
-        upper = [
-            point(
-                cx + 0.0178 * cos(j * pi / 10),
-                1.6195 + 0.0072 * sin(j * pi / 10),
-                0.0018,
-            )
-            for j in range(11)
-        ]
-        lower = [
-            point(
-                cx + 0.0179 * cos(j * pi / 10),
-                1.6195 - 0.007 * sin(j * pi / 10),
-                0.00135,
-            )
-            for j in range(11)
-        ]
-        hose(m, upper, 0.00132, "ink", head, 5)
-        hose(m, lower, 0.00132, "palm", head, 5)
-        pod(
-            m,
-            point(cx - 0.001, 1.6198, 0.00167),
-            (0.0089, 0.012, 0.0031),
-            "hair",
-            head,
-            0.91,
-            10,
+
+    def neck(i, x, y, z):
+        t = smooth(1.42, 1.49, y)
+        return {"Chest": 1 - t, "Neck": t}
+
+    m.rings(
+        [
+            (0, 1.41, 0, 0.058, 0.05),
+            (0, 1.456, 0, 0.048, 0.043),
+            (0, 1.496, -0.002, 0.044, 0.043),
+            (0, 1.531, -0.003, 0.045, 0.044),
+            (0, 1.555, 0.001, 0.051, 0.045),
+        ],
+        24,
+        neck,
+        constant("skin"),
+    )
+    rows = []
+    for y in sorted(
+        set([p[0] for p in face_profile] + [1.58 + i * 0.0035 for i in range(20)])
+    ):
+        w, d, z = section(face_profile, y)
+        row = [facepoint(w * (1 - 2 * j / 32), y) for j in range(33)]
+        row.extend(
+            [
+                (w * cos(pi + pi * j / 14), y, z + d * sin(pi + pi * j / 14))
+                for j in range(1, 14)
+            ]
         )
-        pod(
-            m,
-            point(cx - 0.0027, 1.6227, 0.0034),
-            (0.00235, 0.00234, 0.0016),
-            "cream",
+        rows.append(row)
+    loft(m, rows, head, constant("skin"))
+    for s in [-1, 1]:
+        m.rings(
+            [
+                (s * x, y, z, w, d)
+                for x, y, z, w, d in [
+                    (0.075, 1.575, 0.002, 0.005, 0.008),
+                    (0.081, 1.581, 0.002, 0.009, 0.013),
+                    (0.084, 1.602, 0.002, 0.013, 0.014),
+                    (0.085, 1.617, 0.001, 0.011, 0.012),
+                    (0.084, 1.621, 0.001, 0.006, 0.008),
+                ]
+            ],
+            12,
             head,
-            0.97,
+            constant("skin"),
+        )
+        hose(
+            m,
+            [
+                (s * 0.093, 1.589, 0.009),
+                (s * 0.094, 1.601, 0.009),
+                (s * 0.093, 1.61, 0.007),
+            ],
+            [0.001, 0.004, 0.001],
+            "blush",
+            head,
+        )
+        hose(
+            m,
+            [
+                facepoint(
+                    s * (0.006 + 0.008 * j / 6),
+                    1.583 + 0.0014 * sin(j * pi / 6),
+                    0.0005,
+                )
+                for j in range(7)
+            ],
+            [0.0003, 0.0008, 0.001, 0.001, 0.001, 0.0008, 0.0003],
+            "nostril",
+            head,
+            6,
+        )
+
+        # One curved cornea, with nested iris, limbal ring and pupils. Every
+        # point on the lids samples this same surface, avoiding the old buried eye.
+        def lens(u, v, lift=0):
+            return facepoint(
+                s * (0.033 + 0.019 * u),
+                1.619 + 0.0011 * u + 0.0101 * v,
+                0.0015 + 0.0049 * (1 - u * u) * (1 - 0.53 * v * v) + lift,
+            )
+
+        def arc(u):
+            return max(0, 1 - u * u) ** 0.72
+
+        def patch(fn, xs, ys, tone):
+            grid = [[m.vertex(fn(x, y), {"Head": 1}) for x in xs] for y in ys]
+            for a, b in zip(grid, grid[1:]):
+                for j in range(len(xs) - 1):
+                    inds = (a[j], a[j + 1], b[j + 1], b[j])
+                    m.face(inds if s == 1 else inds[::-1], tone)
+
+        us = [-1 + 2 * j / 16 for j in range(17)]
+        patch(
+            lambda u, v: lens(u, v * arc(u)),
+            us,
+            [-0.76, -0.41, 0, 0.45, 0.89],
+            "sclera",
+        )
+
+        def disc(du, dv, rx, ry, depth, tone, n=18):
+            loop = []
+            for r in [0.02, 0.57, 1]:
+                ring = []
+                for j in range(n):
+                    a = tau * j / n
+                    u = du + rx * r * cos(a)
+                    v = max(-0.76 * arc(u), min(0.89 * arc(u), dv + ry * r * sin(a)))
+                    ring.append(m.vertex(lens(u, v, depth), {"Head": 1}))
+                loop.append(ring)
+            m.face(loop[0] if s == 1 else loop[0][::-1], tone)
+            for a, b in zip(loop, loop[1:]):
+                for j in range(n):
+                    k = (j + 1) % n
+                    inds = (a[j], b[j], b[k], a[k])
+                    m.face(inds if s == 1 else inds[::-1], tone)
+
+        disc(-0.06, 0.1, 0.462, 0.967, 0.0004, "ink")
+        disc(-0.06, 0.1, 0.403, 0.848, 0.0008, "iris")
+        disc(-0.06, 0.115, 0.268, 0.632, 0.0012, "pupil")
+        disc(-0.06 + s * 0.166, 0.397, 0.106, 0.205, 0.00168, "spark", 10)
+        disc(-0.06 - s * 0.231, -0.31, 0.052, 0.091, 0.00164, "cream", 9)
+        for v, tone, r in [(0.9, "ink", 0.00178), (-0.762, "palm", 0.00115)]:
+            hose(
+                m,
+                [lens(u, arc(u) * v, 0.00085) for u in us],
+                [r * (0.42 + 0.58 * arc(u)) for u in us],
+                tone,
+                head,
+                7,
+            )
+        hose(
+            m,
+            [
+                facepoint(
+                    s * (0.033 + 0.021 * u),
+                    1.64 + 0.0054 * (1 - u * u) + 0.00035 * u,
+                    0.0013,
+                )
+                for u in us
+            ],
+            [0.00055 + 0.00265 * (1 - u * u) ** 0.6 * (1 - 0.39 * u) for u in us],
+            "lock",
+            head,
+            8,
+        )
+    # A shallow cupid's bow, rolled lower lip, upturned corners recessed into cheeks.
+    for tone, dy, r, z in [
+        ("lip", 0.002, 0.0025, 0.0014),
+        ("rose", -0.0022, 0.0027, 0.0016),
+        ("mouth", 0, 0.00115, 0.0034),
+    ]:
+        us = [i / 10 for i in range(-10, 11)]
+        hose(
+            m,
+            [
+                facepoint(
+                    0.022 * u,
+                    1.564
+                    + 0.0045 * u * u
+                    + dy * (1 - u * u)
+                    + 0.00062 * sin(abs(u) * tau),
+                    z * (1 - 0.82 * u * u),
+                )
+                for u in us
+            ],
+            [r * (1 - 0.76 * u * u) for u in us],
+            tone,
+            head,
             7,
         )
-    hose(
-        m,
-        [
-            point(0.019 * j / 8, 1.562 + 0.004 * (j / 8) ** 2, 0.001)
-            for j in range(-8, 9)
-        ],
-        0.0017,
-        "lip",
-        head,
-        5,
-    )
-    # A few independent strands break the silhouette along the nape.
-    for i in range(21):
-        a = pi * (1 + i / 20)
-        points = []
-        for j in range(13):
-            t = j / 12
-            angle = a + 0.072 * sin(t * 8 + i) + 0.092 * t
-            r = 0.101 + 0.011 * sin(i + 11 * t) + 0.014 * t
-            points.append(
-                Vector(
-                    (
-                        r * cos(angle),
-                        1.692 - 0.132 * t + 0.018 * sin(i + 5 * t),
-                        -0.018 + r * sin(angle),
-                    )
-                )
+
+
+def windswept(m):
+    # A wavy swept cap with a continuous crown and a short, tapered nape.
+    # Build each lock against the scalp along its comb direction.
+    def hair(a, t, depth=0):
+        back = max(0, -sin(a))
+        front = max(0, sin(a))
+        end = 1.56 - 0.48 * front + 0.7 * back + 0.078 * cos(4 * a)
+        angle = t * end
+        b = a + 0.31 * (1 - t) + 0.066 * sin(5 * t + 3 * a)
+        w = 0.095 + 0.003 * sin(12 * a + 2 * t) + 0.002 * sin(19 * a - 3 * t)
+        r = sin(angle) * (w + depth)
+        return Vector(
+            (
+                0.022 * (1 - t) + r * cos(b),
+                1.628 + (0.13 + depth) * cos(angle),
+                -0.005 + r * sin(b) * 1.065,
             )
-        curl(
-            m,
-            points,
-            [0.0033 * (1 - (j / 12) ** 2) for j in range(13)],
-            "sun" if i % 5 == 0 else "lock",
-            4,
         )
 
-    # The existing swept scalp closes the crown underneath these curls.
-    for i in range(64):
-        a = i * 2.39996
-        front = max(0, sin(a))
-        length = 0.222 - 0.148 * front**0.51 + rng.uniform(-0.017, 0.017)
-        if i > 46:
-            length *= 0.619
-        jitter = rng.uniform(0, tau)
-        points = []
-        radii = []
+    rows = [[hair(a * tau / 48, t / 16) for a in range(48)] for t in range(16, 0, -1)]
+    loft(m, rows, single("Head"), constant("hair"))
+    for i in range(22):
+        a = tau * i / 22
+        end = 1.046 + 0.065 * cos(i * 5.1)
+        front = max(sin(a), 0)
+        if front > 0:
+            end -= 0.056 * front
+        path = []
+        widths = []
         for j in range(15):
-            t = j / 14
-            b = a + 0.17 * t + 0.122 * sin(10 * t + jitter)
-            rad = (
-                0.102 * sin(t * 2.28 + 0.18)
-                + 0.008 * sin(jitter + 15 * t)
-                + 0.008 * (i > 51)
-            )
-            if front > 0:
-                rad *= 1 - 0.065 * front
-            x = rad * cos(b) + 0.016 * sin(8 * t + jitter) * t
-            z = -0.016 + rad * sin(b) - 0.008 * t + 0.006 * cos(17 * t + a)
-            y = 1.758 - length * t + 0.015 * sin(jitter + 9 * t)
-            points.append(Vector((x, y, z)))
-            radii.append((0.0088 + 0.0036 * sin(t * pi)) * (1 - t**6))
-        curl(m, points, radii, rng.choice(["hair", "hair", "lock", "lock", "sun"]), 5)
-    for i in range(17):
-        points = []
-        a = i * 2.39996
-        for j in range(13):
-            b = j / 12
-            rad = 0.02 + 0.097 * b
-            points.append(
-                Vector(
-                    (
-                        rad * cos(a) + 0.012 * sin(b * 17 + a),
-                        1.765 - 0.089 * b + 0.012 * sin(9 * b + a),
-                        -0.016 + rad * sin(a) + 0.014 * cos(b * 15 + i),
-                    )
+            u = j / 14
+            t = 0.13 + (end - 0.13) * u
+            path.append(
+                hair(
+                    a + 0.083 * sin(4.5 * u + a) + 0.082 * sin(7 * u - 1.5 * a),
+                    t,
+                    0.0004 + 0.003 * sin(2 * pi * u + i) - 0.006 * u**7,
                 )
             )
-        curl(m, points, [0.0028 * (1 - (i / 12) ** 4) for i in range(13)], "strand", 4)
+            widths.append(
+                0.0004 + (0.012 + 0.004 * sin(i * 4) ** 2) * sin(pi * u) ** 0.64
+            )
+        curl(m, path, widths, ["lock", "hair", "sun", "lock", "hair"][i % 5], 8)
+    # Deliberate side part: soft, broad S curves laid from temple to temple.
+    for i in range(6):
+        path = []
+        for j in range(17):
+            t = j / 16
+            x = -0.076 + 0.163 * t
+            y = (
+                1.697
+                + 0.009 * i
+                + 0.021 * sin(t * pi)
+                - (0.052 + 0.002 * i) * t**3
+                - (0.028 - 0.003 * i) * exp(-(((t - 0.66) / 0.19) ** 2))
+            )
+            z = 0.081 - 0.044 * ((t - 0.49) * 2) ** 2 - 0.009 * i + 0.006 * sin(t * pi)
+            path.append(Vector((x, y, z)))
+        curl(
+            m,
+            path,
+            [0.0005 + 0.013 * sin(pi * j / 16) ** 0.7 for j in range(17)],
+            ["hair", "lock", "sun", "lock", "hair", "lock"][i],
+            8,
+        )
 
 
 def fabric(name, rough, repeat):
@@ -1081,7 +1233,10 @@ def bake(rig):
                 hit = bvh.ray_cast(v.co + v.normal * 0.0012, q @ s, 0.093)
                 if hit[0] is not None:
                     amt += 1 - hit[3] / 0.093
-            ao.append(max(0.31, 1 - amt * 0.091))
+            if obj.name == "Human_HeadAndNeck":
+                ao.append(max(0.78, 1 - amt * 0.036))
+            else:
+                ao.append(max(0.31, 1 - amt * 0.091))
         uv = (
             mesh.uv_layers.new(name="Pattern")
             if obj.data.materials[0].name != "SoftHuman_MattePalette"
@@ -1103,6 +1258,156 @@ def bake(rig):
                 )
 
 
+# Each gait covers one complete left-to-left stride. Integral contact frames
+# keep heel-strikes on samples for the clip mixer and the spatial audio.
+GAITS = {
+    "Walk": (28, 15, 0.609, 0.277, 0.074, 20),
+    "Jog": (24, 9, 0.604, 0.261, 0.138, 28),
+    "Run": (32, 8, 0.603, 0.256, 0.215, 37),
+}
+
+
+def step(shoe, side, t, gait):
+    frames, contact, travel, lead, clearance, toe = GAITS[gait]
+    k = contact / frames
+    run = gait == "Run"
+    heel = -5 if run else -9
+    if t <= k:
+        u = t / k
+        z = lead - travel * u
+        lift = 0
+        angle = heel * (1 - smooth(0, 0.23, u)) + toe * smooth(0.58, 1, u)
+    else:
+        u = (t - k) / (1 - k)
+        # The trailing heel folds up first, then the shin opens for landing.
+        h = u if gait == "Walk" else smooth(0.11, 0.98, u)
+        z = lead - travel + travel * smooth(0, 1, h)
+        lift = (
+            clearance * sin(pi * u) ** (2.4 if run else 1.45) * (1 + 0.25 * cos(pi * u))
+        )
+        angle = toe + (10 if gait == "Walk" else 26) * sin(pi * u) * (1 - u) ** 2
+        angle += (heel - toe) * smooth(0.15, 0.91, u)
+    pitch = math.radians(angle)
+    sign = 1 if side == "L" else -1
+    rest = actor.V(sign * 0.093, 0.09, 0)
+    q = Quaternion((1, 0, 0), pitch)
+    offset = -min((q @ (v - rest)).z for v in shoe.verts)
+    return actor.V(sign * 0.083, offset + lift, z), pitch
+
+
+def posture(rig, shoes, t, gait):
+    for pb in rig.pose.bones:
+        pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    a = t * tau
+    idle = gait == "Idle"
+    strength = {"Idle": 0, "Walk": 0, "Jog": 0.54, "Run": 1}[gait]
+    if idle:
+        sway = 0.009 * sin(a)
+        drop = -0.008 + 0.0018 * sin(a + 0.4)
+        twist = 0.020 * sin(a - 0.6)
+        roll = 0.01 * sin(a + 0.55)
+        lean = 0.012 + 0.013 * sin(a)
+    else:
+        sway = (0.021 - 0.012 * strength) * sin(a)
+        drop = (
+            -0.044
+            - 0.034 * strength
+            - (0.019 + 0.013 * strength) * cos(2 * a - (0.53 + strength * 0.92))
+        )
+        twist = -0.063 * cos(a - 0.12)
+        roll = (0.025 - 0.013 * strength) * sin(a + 0.4)
+        lean = 0.038 + 0.129 * strength + 0.012 * sin(2 * a - 0.58)
+    hip = rig.data.bones["Hips"]
+    root = hip.head_local + actor.V(sway, drop, 0)
+    actor.set_world(
+        rig,
+        "Hips",
+        root,
+        Quaternion((0, 0, 1), twist)
+        @ Quaternion((0, 1, 0), roll)
+        @ hip.matrix_local.to_quaternion(),
+    )
+
+    def turn(bone, axis, rads):
+        actor.rotate_world(rig.pose.bones[bone], axis, rads)
+
+    yaw = (0, 0, 1)
+    pitch = (1, 0, 0)
+    lateral = (0, 1, 0)
+    turn("Spine", yaw, -twist * 0.87)
+    turn("Chest", yaw, -twist * (0.63 + strength * 0.53))
+    turn("Spine", pitch, lean * 0.65)
+    turn("Chest", pitch, lean * 0.35)
+    turn("Chest", lateral, -roll * 1.65)
+    turn("Neck", pitch, -lean * 0.46)
+    turn(
+        "Head",
+        yaw,
+        0.072 * sin(a - 0.59) + 0.026 * sin(2 * a)
+        if idle
+        else twist * (0.41 + strength * 0.45),
+    )
+    turn(
+        "Head",
+        pitch,
+        -lean * 0.33 + (0.016 * sin(a + 0.51) if idle else 0.018 * sin(a * 2 + 0.28)),
+    )
+    for side, sign, lag in [("L", 1, 0), ("R", -1, 0.5)]:
+        phase = (t + lag) % 1
+        ankle, rotation = (
+            (actor.V(sign * 0.093, 0.09, 0), 0)
+            if idle
+            else step(shoes[side], side, phase, gait)
+        )
+        actor.solve_leg(rig, side, ankle, rotation)
+        beat = phase * tau
+        if idle:
+            swing = 0.052 + 0.028 * sin(a + sign)
+            elbow = -0.123 + 0.015 * cos(a + sign)
+        else:
+            swing = (
+                0.103
+                + strength * 0.413
+                + (0.32 + 0.145 * strength) * cos(beat + 0.08 + strength * 0.28)
+            )
+            elbow = (
+                -0.214
+                - 1.022 * strength
+                + (0.082 + 0.036 * strength) * cos(beat - 0.52)
+            )
+        turn("UpperArm_" + side, pitch, swing)
+        turn("Forearm_" + side, pitch, elbow)
+        turn("Forearm_" + side, yaw, -sign * (0.038 + 0.24 * strength))
+        turn("Hand_" + side, pitch, 0.045 + 0.055 * sin(beat))
+        turn("Hand_" + side, yaw, sign * 0.082)
+
+
+def motion(rig, shoes, name, frames):
+    rig.animation_data_create()
+    anim = rig.animation_data
+    action = bpy.data.actions.new(name)
+    anim.action = action
+    previous = {}
+    for frame in range(frames + 1):
+        posture(rig, shoes, (frame % frames) / frames, name)
+        for bone in rig.pose.bones:
+            q = bone.rotation_quaternion.copy()
+            if bone.name in previous and q.dot(previous[bone.name]) < 0:
+                q.negate()
+            bone.rotation_quaternion = q
+            previous[bone.name] = q
+            for channel in ("rotation_quaternion", "location"):
+                bone.keyframe_insert(channel, frame=frame, group=bone.name)
+    slot = anim.action_slot
+    anim.action = None
+    track = anim.nla_tracks.new()
+    track.name = name
+    track.strips.new(name, 0, action).action_slot = slot
+    track.mute = True
+    return track
+
+
 def assemble():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -1110,13 +1415,15 @@ def assemble():
     scene.frame_start = 0
     scene.frame_end = actor.IDLE_FRAMES
     root = bpy.data.objects.new("NightWalker", None)
-    root["metresPerSecond"] = actor.SPEED
+    for name, (frames, contact, travel, *_) in GAITS.items():
+        root[name.lower() + "Stride"] = travel * frames / contact
+    root["metresPerSecond"] = root["walkStride"] * actor.FPS / GAITS["Walk"][0]
     root["units"] = "metres"
     scene.collection.objects.link(root)
     rig = actor.make_rig(root)
     shoes = actor.make_meshes(rig)
     skin = bpy.data.objects["Human_Shirt"].data.materials[0]
-    for name in ["Human_Shirt", "Human_Hands"]:
+    for name in ["Human_Shirt", "Human_Hands", "Human_Hair", "Human_HeadAndNeck"]:
         bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
     rain = fabric("Ochre ripstop", 0.51, 16)
     twill = fabric("Waxed canvas", 0.67, 32)
@@ -1126,16 +1433,15 @@ def assemble():
         ("Backpack", backpack, twill),
         ("Human_Trousers", tailoring, twill),
         ("Human_Hands", fingers, skin),
+        ("Human_HeadAndNeck", portrait, skin),
         ("Tide_Curls", windswept, skin),
     ]:
         m = Skin()
         fn(m)
         m.object(name, rig, mat)
     bake(rig)
-    tracks = [
-        actor.make_action(rig, shoes, name, frames)
-        for name, frames in [("Idle", actor.IDLE_FRAMES), ("Walk", actor.WALK_FRAMES)]
-    ]
+    tracks = [motion(rig, shoes, "Idle", actor.IDLE_FRAMES)]
+    tracks.extend(motion(rig, shoes, name, values[0]) for name, values in GAITS.items())
     return rig, tracks
 
 

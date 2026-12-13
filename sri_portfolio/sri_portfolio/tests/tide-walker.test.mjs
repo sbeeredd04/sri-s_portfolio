@@ -1,13 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { AnimationMixer, Box3, Texture, Vector3, Raycaster } from "three";
+import R from "@dimforge/rapier3d-compat";
+import { tideDriver } from "../app/lib/tide-driver.mjs";
+import {
+  Group,
+  PerspectiveCamera,
+  AnimationMixer,
+  Box3,
+  Texture,
+  Vector3,
+  Raycaster,
+} from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
-async function model(path) {
+async function model() {
   const src = await readFile(
-    new URL("../public/" + path + "/walker.glb", import.meta.url),
+    new URL("../public/tide/walker.glb", import.meta.url),
   );
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Node has no WebP image element. Preserve sampler metadata, mesh, skin and clips.
@@ -24,26 +34,43 @@ async function model(path) {
   };
 }
 
-test("Tideglass traveller retains the original bone tracks, stride, forward axis and native scale", async () => {
-  const old = await model("night-line");
-  const { scene, animations, length } = await model("tide");
+test("The four gaits share one human rig and native scale within the traveller mesh budget", async () => {
+  const { scene, animations, length } = await model();
   assert.ok(length < 720000);
-  assert.equal(
-    scene.getObjectByName("NightWalker").userData.metresPerSecond,
-    old.scene.getObjectByName("NightWalker").userData.metresPerSecond,
-  );
+  const data = scene.getObjectByName("NightWalker").userData;
   assert.deepEqual(
     animations.map((c) => c.name),
-    ["Idle", "Walk"],
+    ["Idle", "Walk", "Jog", "Run"],
   );
-  for (const oldClip of old.animations) {
-    const clip = animations.find((c) => c.name === oldClip.name);
-    assert.equal(clip.duration, oldClip.duration);
-    assert.equal(clip.tracks.length, oldClip.tracks.length);
-    for (const t of clip.tracks) {
-      const prev = oldClip.tracks.find((c) => c.name === t.name);
-      assert.deepEqual(t.times, prev.times);
-      assert.deepEqual(t.values, prev.values);
+  assert.ok(
+    data.walkStride > 1 &&
+      data.jogStride > data.walkStride &&
+      data.runStride > data.jogStride,
+  );
+  assert.ok(
+    Math.abs(data.metresPerSecond * animations[1].duration - data.walkStride) <
+      0.0001,
+  );
+  const tracks = animations[0].tracks.map((t) => t.name).sort();
+  for (const clip of animations) {
+    assert.deepEqual(clip.tracks.map((t) => t.name).sort(), tracks);
+    for (const name of [
+      "Hips",
+      "Chest",
+      "Head",
+      "UpperArm_L",
+      "Forearm_R",
+      "Foot_L",
+      "Foot_R",
+    ]) {
+      const q = clip.tracks.find((t) => t.name === name + ".quaternion");
+      assert.ok(q, name + " missing");
+      assert.ok(q.values.every(Number.isFinite));
+      assert.deepEqual(
+        q.values.slice(0, 4),
+        q.values.slice(-4),
+        clip.name + " loops cleanly",
+      );
     }
   }
   let triangles = 0,
@@ -78,8 +105,8 @@ test("Tideglass traveller retains the original bone tracks, stride, forward axis
   assert.ok(bounds.max.y > 1.69 && bounds.max.y < 1.82);
 });
 
-test("both skin clips fit the capsule and both boot soles preserve stance and foot roll", async () => {
-  const { scene, animations } = await model("tide");
+test("All four skinned poses fit the physical capsule throughout the cycle", async () => {
+  const { scene, animations } = await model();
   const speed = scene.getObjectByName("NightWalker").userData.metresPerSecond;
   assert.ok(speed > 0);
   assert.ok(animations.some((a) => a.name === "Idle"));
@@ -105,67 +132,197 @@ test("both skin clips fit the capsule and both boot soles preserve stance and fo
     }
     pose.stopAllAction();
   }
-  const clip = animations.find((a) => a.name === "Walk");
-  const mixer = new AnimationMixer(scene);
-  mixer.clipAction(clip).play();
-  const shoes = ["L", "R"].map((s) => scene.getObjectByName("Human_Shoe_" + s));
-  const stance = new Map();
-  let highest = 0;
-  for (let i = 0; i < 64; i++) {
-    const time = (i / 64) * clip.duration;
-    scene.rotation.y = Math.PI;
-    scene.position.z = -time * speed;
-    mixer.setTime(time);
-    scene.updateMatrixWorld(true);
-    const ground = shoes.map((shoe, j) => {
-      const minY = new Box3().setFromObject(shoe, true).min.y;
-      highest = Math.max(highest, minY);
-      const phase = i / 64 + j / 2;
-      if (phase % 1 < 0.58) {
-        const key = j + "-" + Math.floor(phase);
-        const z = scene
-          .getObjectByName("Foot_" + (j ? "R" : "L"))
-          .getWorldPosition(point).z;
-        if (!stance.has(key)) stance.set(key, z);
-        assert.ok(
-          Math.abs(z - stance.get(key)) < 0.004,
-          "less than 4 mm of drift during planted phase",
-        );
-      }
-      return minY;
-    });
-    assert.ok(
-      Math.abs(Math.min(...ground)) < 0.004,
-      "one grounded sole throughout",
-    );
-  }
-  assert.ok(highest > 0.06 && highest < 0.085);
 });
-// Sample horizontal sections of both hips through the walk cycle. This caught
+
+test("Both soles plant without drift, then Jog and Run lift into distinct flight phases", async () => {
+  const { scene, animations } = await model();
+  const data = scene.getObjectByName("NightWalker").userData;
+  const point = new Vector3();
+  const shoes = ["L", "R"].map((s) => scene.getObjectByName("Human_Shoe_" + s));
+  const feet = ["L", "R"].map((s) => scene.getObjectByName("Foot_" + s));
+  const poses = new AnimationMixer(scene);
+  for (const [name, stance, minLift, maxLift, minFlight] of [
+    ["Idle", 1, 0, 0.001, 0],
+    ["Walk", 15 / 28, 0.06, 0.085, 0],
+    ["Jog", 9 / 24, 0.12, 0.16, 0.012],
+    ["Run", 8 / 32, 0.2, 0.24, 0.03],
+  ]) {
+    const clip = animations.find((a) => a.name === name);
+    const stride = data[name.toLowerCase() + "Stride"] || 0;
+    poses.clipAction(clip).play();
+    const footprints = new Map();
+    let highest = 0,
+      flight = 0;
+    for (let i = 0; i < 96; i++) {
+      const t = i / 96;
+      scene.rotation.y = Math.PI;
+      scene.position.z = -t * stride;
+      poses.setTime(t * clip.duration);
+      scene.updateMatrixWorld(true);
+      const ground = shoes.map((shoe, j) => {
+        const y = new Box3().setFromObject(shoe, true).min.y;
+        assert.ok(y > -0.004, name + " boot below floor");
+        highest = Math.max(highest, y);
+        const phase = t + j / 2;
+        if (phase % 1 <= stance) {
+          assert.ok(Math.abs(y) < 0.004, name + " contact");
+          const key = j + "-" + Math.floor(phase);
+          const z = feet[j].getWorldPosition(point).z;
+          if (!footprints.has(key)) footprints.set(key, z);
+          assert.ok(
+            Math.abs(z - footprints.get(key)) < 0.004,
+            name + " ankle drift",
+          );
+        }
+        return y;
+      });
+      flight = Math.max(flight, Math.min(...ground));
+    }
+    assert.ok(highest >= minLift && highest < maxLift, name + " toe clearance");
+    assert.ok(
+      minFlight ? flight > minFlight : flight < 0.004,
+      name + " aerial phase",
+    );
+    poses.stopAllAction();
+  }
+});
+
+// Sample horizontal sections of both hips through every cycle. This caught
 // fabric poking through the untapered coat at the rear of the right thigh.
 test("the coat covers the trouser waistband in motion", async () => {
-  const { scene, animations } = await model("tide");
+  const { scene, animations } = await model();
   const pose = new AnimationMixer(scene);
-  const walk = animations.find((c) => c.name === "Walk");
-  pose.clipAction(walk).play();
+
   const hip = scene.getObjectByName("Hips");
   const layers = ["Human_Shirt", "Human_Trousers"].map((name) =>
     scene.getObjectByName(name),
   );
   const mid = new Vector3();
-  for (let i = 0; i < 16; i++) {
-    pose.setTime((walk.duration * i) / 16);
-    scene.updateMatrixWorld(true);
-    hip.getWorldPosition(mid);
-    for (const s of [-1, 1]) {
-      for (const h of [-0.024, 0.023]) {
-        const from = mid.clone().add(new Vector3(s * 0.106, h, -0.42));
-        const hit = new Raycaster(from, new Vector3(0, 0, 1)).intersectObjects(
-          layers,
-          false,
-        )[0];
-        assert.equal(hit?.object.name, "Human_Shirt", String([i, s, h]));
+  for (const clip of animations) {
+    pose.clipAction(clip).play();
+    for (let i = 0; i < 16; i++) {
+      pose.setTime((clip.duration * i) / 16);
+      scene.updateMatrixWorld(true);
+      hip.getWorldPosition(mid);
+      for (const s of [-1, 1]) {
+        for (const h of [-0.024, 0.023]) {
+          const from = mid.clone().add(new Vector3(s * 0.106, h, -0.42));
+          const hit = new Raycaster(
+            from,
+            new Vector3(0, 0, 1),
+          ).intersectObjects(layers, false)[0];
+          assert.equal(
+            hit?.object.name,
+            "Human_Shirt",
+            String([clip.name, i, s, h]),
+          );
+        }
       }
     }
+    pose.stopAllAction();
   }
+});
+
+test("Both eyes expose the iris, pupil and sclera above the cheeks, with the collar below the jaw", async () => {
+  const { scene } = await model();
+  scene.updateMatrixWorld(true);
+  const head = scene.getObjectByName("Human_HeadAndNeck");
+  const hair = scene.getObjectByName("Tide_Curls");
+  const hood = scene.getObjectByName("Storm_Hood");
+  const ray = new Raycaster();
+  for (const sign of [-1, 1]) {
+    const sample = (x) => {
+      ray.set(new Vector3(sign * x, 1.619, 0.25), new Vector3(0, 0, -1));
+      const hit = ray.intersectObjects([head, hair, hood], false)[0];
+      assert.equal(hit.object.name, head.name);
+      return head.geometry.attributes.color.getX(hit.face.a);
+    };
+    for (const x of [0.019, 0.046]) assert.ok(sample(x) > 0.65, "white of eye");
+    for (const x of [0.026, 0.038]) {
+      const red = sample(x);
+      assert.ok(red > 0.13 && red < 0.28, "warm brown iris");
+    }
+    for (const x of [0.029, 0.032, 0.034])
+      assert.ok(sample(x) < 0.025, "unbroken pupil");
+  }
+  const p = new Vector3();
+  let lip = -Infinity;
+  for (let j = 0; j < hood.geometry.attributes.position.count; j++) {
+    hood.getVertexPosition(j, p).applyMatrix4(hood.matrixWorld);
+    if (p.z > 0.03 && Math.abs(p.x) < 0.05) lip = Math.max(lip, p.y);
+  }
+  assert.ok(lip > 1.438 && lip < 1.497, "at least 27 mm below the chin");
+});
+
+test("The live mixer uses measured travel and keeps sound on the planted foot as Shift changes the gait", async (t) => {
+  await R.init();
+  const assets = await model();
+  const avatar = assets.scene;
+  const ctl = {
+    sequence: 0,
+    place: "home",
+    id: "home",
+    mode: "walk",
+    view: "walk",
+    progress: 0,
+    pins: {},
+    held: new Set(),
+    taps: new Map(),
+    location() {},
+    nearby() {},
+  };
+  const stick = { current: { x: 0, d: 0.5 } };
+  const driver = tideDriver({
+    R,
+    assets,
+    avatar,
+    ctl,
+    stick,
+    camera: new PerspectiveCamera(58, 1.4, 0.045, 550),
+    shadow: new Group(),
+    gl: { domElement: { clientWidth: 1440 } },
+  });
+  t.after(() => driver.dispose());
+  const strides = avatar.getObjectByName("NightWalker").userData;
+  let sample;
+  const options = {
+    active: true,
+    paused: false,
+    explore: true,
+    still: false,
+    drive: (e) => {
+      sample = e;
+    },
+  };
+  for (const gait of ["walk", "jog", "run"]) {
+    if (gait !== "walk") ctl.held.add("w");
+    if (gait === "run") ctl.held.add("shift");
+    for (let j = 0; j < 36; j++) driver.frame(1 / 60, options);
+    const start = sample.phase;
+    let travelled = 0;
+    for (let j = 0; j < 36; j++) {
+      driver.frame(1 / 60, options);
+      travelled += sample.distance;
+      avatar.updateMatrixWorld(true);
+      const phase = sample.phase;
+      const shoe = avatar.getObjectByName(
+        "Human_Shoe_" + (phase < 0.5 ? "L" : "R"),
+      );
+      if (phase % 0.5 < 0.21)
+        assert.ok(
+          Math.abs(new Box3().setFromObject(shoe, true).min.y) < 0.004,
+          gait + " planted at beat",
+        );
+    }
+    assert.ok(travelled > 0.5);
+    assert.ok(
+      Math.abs(
+        ((start + travelled / strides[gait + "Stride"]) % 1) - sample.phase,
+      ) < 0.00001,
+      gait + " phase",
+    );
+  }
+  const phase = sample.phase;
+  driver.frame(1 / 60, { ...options, paused: true });
+  assert.equal(sample.phase, phase);
 });

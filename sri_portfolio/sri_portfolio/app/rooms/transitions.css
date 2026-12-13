@@ -1,0 +1,25 @@
+/* Native links keep their document history, focus behavior and no-script path. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .site-mark {
+    view-transition-name: signature;
+  }
+  .site-nav {
+    view-transition-name: reading-navigation;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 370ms;
+    animation-timing-function: cubic-bezier(0.2, 0.78, 0.22, 1);
+  }
+  ::view-transition-new(root) {
+    animation: room-arrives 370ms cubic-bezier(0.2, 0.78, 0.22, 1) both;
+  }
+}
+@keyframes room-arrives {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

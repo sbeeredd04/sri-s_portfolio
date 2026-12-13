@@ -9,10 +9,10 @@ export const metadata = pageMetadata({
   path: "/story",
 });
 const sections = [
-  ["about", "About"],
-  ["journey", "Experience"],
   ["work", "Work"],
+  ["journey", "Experience"],
   ["skills", "Toolkit"],
+  ["about", "About"],
   ["music", "Music"],
   ["notes", "Outdoors & photography"],
   ["writing", "Writing"],
@@ -24,7 +24,7 @@ export default function StoryPage() {
   return (
     <div className="reading-view" id="top">
       <h1 className="sr-only">Sri Ujjwal Reddy — my story</h1>
-      <SiteHeader place="The whole story" />
+      <SiteHeader current="story" place="The whole story" />
       <StoryNav sections={sections} />
       <main>
         {sections.map(([id, name]) => (
@@ -34,7 +34,7 @@ export default function StoryPage() {
             id={id}
             aria-label={name}
           >
-            <AppContent id={id} expanded />
+            <AppContent id={id} expanded standalone />
           </section>
         ))}
       </main>

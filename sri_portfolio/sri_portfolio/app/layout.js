@@ -1,5 +1,7 @@
 import localFont from "next/font/local";
 import "./globals.css";
+// Both documents must opt in, including the return from a room to Explore.
+import "./rooms/transitions.css";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 const manrope = localFont({

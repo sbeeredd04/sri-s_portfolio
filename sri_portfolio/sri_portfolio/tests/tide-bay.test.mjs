@@ -493,3 +493,58 @@ test("Downtown has lit offices on both sides, a tall crown and a view from Home 
     water.dispose();
   }
 });
+
+test("Market Street glazing is textured and the paired office lights sit against the exported façades", () => {
+  const glass = scene.getObjectByName("Downtown_glass");
+  assert.ok(glass.material.map && glass.geometry.attributes.uv);
+  assert.ok(glass.material.metalness > 0.4 && glass.material.roughness < 0.4);
+  const uv = glass.geometry.attributes.uv;
+  let repeats = 0;
+  for (let i = 0; i < uv.count; i++)
+    if (uv.getY(i) < 0 || uv.getY(i) > 1) repeats++;
+  assert.ok(
+    repeats > 300,
+    "the curtain wall needs full storeys of glazing above each sill",
+  );
+
+  const ray = new Raycaster();
+  ray.far = 0.068;
+  for (const name of ["Office_lights", "Studio_lights"]) {
+    const windows = scene.getObjectByName(name);
+    const { index, vertices } = parts.find((part) => part.name === name);
+    const colors = windows.geometry.attributes.color;
+    // A neutral blue-grey substrate drives the independent phase of each
+    // office. Saturated random RGB made the unlit glass look like confetti.
+    for (let i = 0; i < colors.count; i++) {
+      assert.ok(
+        colors.getX(i) <= colors.getY(i) && colors.getY(i) <= colors.getZ(i),
+      );
+    }
+    const tri = new Triangle();
+    // Probe each side and elevation in the packed mesh order. Only the
+    // metalwork may be closer than the glass behind the illuminated bay.
+    for (let i = 0; i < index.count; i += 3 * 53) {
+      tri.set(
+        vertices[index.getX(i)],
+        vertices[index.getX(i + 1)],
+        vertices[index.getX(i + 2)],
+      );
+      tri.getMidpoint(ray.ray.origin);
+      tri.getNormal(ray.ray.direction).negate();
+      assert.ok(
+        ray.intersectObject(glass, false)[0],
+        `${name} floats near ${ray.ray.origin.toArray()}`,
+      );
+    }
+  }
+  const crown = parts.find((part) => part.name === "Crown_lights");
+  const elevations = crown.vertices
+    .filter((v) => v.y > 53)
+    .map((v) => v.y)
+    .sort((a, b) => a - b);
+  const rings = elevations.filter((y, i) => !i || y - elevations[i - 1] > 0.35);
+  assert.ok(
+    rings.length >= 5,
+    "the rolled metal crown needs multiple recessed light bands",
+  );
+});

@@ -388,3 +388,41 @@ test("The shoulder boom clears the actual doorway and stays between rails and tr
   assert.ok(!avatar.visible);
   assert.ok(body.pitch > 1.2);
 });
+
+test("Coffee opens on the street, clears a previous drag at the counter and returns to its stand", (t) => {
+  const coffee = stops.home.find((s) => s.id === "coffee");
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const { ctl, camera, frame, setView } = rig(t, w, h);
+    ctl.item = 0;
+    setView("home", "desk", coffee.id);
+    for (let k = 0; k < 90; k++) frame();
+    const street = camera.position.clone();
+    assert.ok(
+      street.distanceTo(street.clone().fromArray(coffee.promenade.eye)) < 0.002,
+    );
+    for (const sign of [
+      [17.45, 2.657, 7.196],
+      [34, 3.436, 6.786],
+    ]) {
+      const p = street.clone().fromArray(sign).project(camera);
+      assert.ok(
+        Math.abs(p.x) < 0.98 && Math.abs(p.y) < 0.55,
+        JSON.stringify({ w, h, sign, p }),
+      );
+    }
+    ctl.look(310, 45);
+    frame();
+    ctl.item = 1;
+    frame();
+    const forward = camera.getWorldDirection(street.clone());
+    assert.ok(forward.z < -0.98 && Math.abs(forward.x) < 0.01);
+    setView("home", "walk");
+    const { body } = frame();
+    assert.ok(
+      Math.hypot(body.x - coffee.stand[0], body.z - coffee.stand[1]) < 0.01,
+    );
+  }
+});

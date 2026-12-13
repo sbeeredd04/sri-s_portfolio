@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { portfolioProjects } from "../../lib/portfolio-projects";
 import { matchesProject } from "../../lib/project-library.mjs";
+import { websitePages } from "../../lib/website-pages.mjs";
 import { readingSections } from "../../lib/world-story.mjs";
 import { destinations, projectFromFoundry } from "../../lib/night-line.mjs";
 import { islandViews } from "../../lib/line-islands.mjs";
@@ -33,23 +34,10 @@ const actions = [
   ["View & sound", "settings", null, "Light, weather, motion and volume"],
 ];
 const links = [
-  ["The full story", "/story"],
-  ["Résumé", "/resume"],
-  ["Contact", "/rooms/contact"],
-  ...readingSections
-    .filter(({ id }) =>
-      [
-        "journey",
-        "about",
-        "socials",
-        "skills",
-        "notes",
-        "music",
-        "work",
-        "writing",
-      ].includes(id),
-    )
-    .map((x) => [x.name, "/rooms/" + x.id]),
+  ...websitePages.map(({ id, label, href }) => {
+    const room = readingSections.find((r) => r.id === id);
+    return [room?.name ?? label, href, label, room?.caption ?? ""];
+  }),
   ["GitHub profile", "https://github.com/sbeeredd04"],
 ];
 
