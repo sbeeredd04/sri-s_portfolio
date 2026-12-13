@@ -82,10 +82,29 @@ export function wingDistance(site, view, body) {
   return site.wing * x;
 }
 
-// Both botanical atlases contain two rows of branches, rooted at the high V
-// edge of each tile. Share the water clock so pause and reduced motion apply
-// to the spray and swell together, even when the weather changes.
+// Keep the chase lens clear when it sweeps past the grass outside a railing.
+// Dither only the near blades so cutouts keep their depth writes and shadows.
+export const sedgeClearance = 1.9;
+
 export function coastalLeaves(material, water) {
+  if (material.name === "Silky shore sedge") {
+    material.customProgramCacheKey = () => "tide-sedge-v1";
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <alphatest_fragment>",
+        `#include <alphatest_fragment>
+        if (vViewPosition.z < 2.8) {
+          float coverage = smoothstep(${sedgeClearance}, 2.8, vViewPosition.z);
+          float grain = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+          if (coverage <= grain) discard;
+        }`,
+      );
+    };
+    return;
+  }
+  // Both botanical atlases contain two rows of branches, rooted at the high V
+  // edge of each tile. Share the water clock so pause and reduced motion apply
+  // to the spray and swell together, even when the weather changes.
   if (!["Gale shaped sprays", "Coast live oak"].includes(material.name)) return;
   material.customProgramCacheKey = () => "tide-boughs-v1";
   material.onBeforeCompile = (shader) => {

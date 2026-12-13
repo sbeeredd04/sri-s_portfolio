@@ -13,6 +13,7 @@ import { gardens } from "./tide-gardens.mjs";
 export const districts = { home: neighborhood, ...quarters };
 export const plans = { home, ...places };
 export const width = 3.8;
+export const terraceFront = 13.5;
 const dxz = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function nearest({ x, z }) {
   return islands.reduce((a, b) =>
@@ -46,7 +47,7 @@ function landing(id, p) {
     return world(i, [Math.sign(x) * 12, z]);
   }
   cuts[id][0] = x;
-  return world(i, [x, 13.5]);
+  return world(i, [x, terraceFront]);
 }
 // The two outside edges of a bent span have different lengths. Their joints
 // use one shared bisector so both the walking surface and the rail meet.
@@ -82,7 +83,7 @@ for (const i of islands) {
   const [min, max] = districts[i.id].bounds;
   const l = Math.min(-12, min - 1),
     r = Math.max(12, max + 1);
-  terraces[i.id] = [w(r, 8), w(l, 8), w(l, 13.5), w(r, 13.5)];
+  terraces[i.id] = [w(r, 8), w(l, 8), w(l, terraceFront), w(r, terraceFront)];
   paving.push(terraces[i.id]);
   const wing = (d) => w(d * i.wing, 8);
   rails.push([wing(12), wing(14), false], [wing(37), wing(38), false]);
@@ -97,7 +98,7 @@ for (const i of islands) {
     }
   };
   const side = -i.wing;
-  edge(8, 13.5, cuts[i.id][side], (z) => w(side < 0 ? l : r, z));
+  edge(8, terraceFront, cuts[i.id][side], (z) => w(side < 0 ? l : r, z));
   const [left, right, back, front] = gardens[i.id].bounds;
   const outer = i.wing === 1 ? right : left,
     inner = i.wing === 1 ? left : right;
@@ -108,7 +109,7 @@ for (const i of islands) {
     [w(outer, back), w(outer, front), false],
     [w(outer, front), w(inner, front), false],
   );
-  edge(l, r, cuts[i.id][0], (x) => w(x, 13.5));
+  edge(l, r, cuts[i.id][0], (x) => w(x, terraceFront));
   // Seal the unsupported rear corners at the curved studio facade.
   if (i.id === "home")
     for (const side of [-1, 1])

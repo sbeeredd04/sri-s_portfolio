@@ -15,6 +15,8 @@ import {
   districts,
   walls,
   rails,
+  width as bridgeWidth,
+  terraceFront,
   nearest,
   onDeck,
 } from "./tide-plan.mjs";
@@ -39,6 +41,21 @@ const cameraWalls = walls.map(([l, r, b, f]) => [
   f + 0.13,
 ]);
 const ground = new Plane(new Vector3(0, 1, 0), 0);
+
+// Granite rises above the forward rail on the right of each bridge mouth.
+// Ease the lens over the bank, keeping the same pivot on the walker.
+function bankHeight(site, eye) {
+  const [x, , z] = localPoint(site, [eye.x, 0, eye.z]);
+  const out = z - terraceFront;
+  const edge = bridgeWidth / 2;
+  return (
+    Math.max(0, 2.88 - eye.y) *
+    smoothstep(x, edge - 1, edge + 2) *
+    (1 - smoothstep(x, 10, 14)) *
+    smoothstep(out, -1.85, 1.25) *
+    (1 - smoothstep(out, 3, 6))
+  );
+}
 
 // The boots are rigidly weighted to their foot bones. Cache their actual
 // vertices in joint space once, including the GLB's quantized bind scale.
@@ -195,6 +212,7 @@ export function tideDriver({
     guide,
     tapWalking = false,
     guidedLens = 0,
+    bankLift = 0,
     lead = 0,
     chaseRate = 0,
     chaseAge = 0,
@@ -277,7 +295,7 @@ export function tideDriver({
     p.vx = p.vz = p.speed = 0;
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
     framing = guidedLens = lead = chaseAge = chaseRate = steerAge = 0;
-    sprint = bank = glance = 0;
+    sprint = bank = glance = bankLift = 0;
     tucked = looking = false;
     gazeDelay = 0;
     transition = 1;
@@ -669,7 +687,7 @@ export function tideDriver({
       }
       if (x * place.wing >= 38) zone = "garden";
       else if (z < 8) zone = "inside";
-      else if (x * place.wing < -12 || z > 13.55) zone = "bridge";
+      else if (x * place.wing < -12 || z > terraceFront + 0.05) zone = "bridge";
       if (p.speed > 0.08 || looking)
         cinematic = damp(cinematic, 0, looking ? 9 : 3, dt);
       gazeDelay = Math.max(0, gazeDelay - dt);
@@ -808,6 +826,17 @@ export function tideDriver({
           (place.id === "foundry" ? 0.68 : 0.12) * cinematic,
         p.z - dz * 5 + dx * offset * 1.82,
       );
+      if (!first && !props.still) {
+        bankLift = damp(
+          bankLift,
+          gazeDelay ? 0 : bankHeight(place, eye) * (1 - cinematic),
+          22,
+          dt,
+        );
+        const lift = Math.min(bankLift, 2.94 - eye.y) * extension;
+        eye.y += lift;
+        target.y -= (lift * 5) / safe;
+      } else bankLift = 0;
       fov = first
         ? clamp(lerp(70, 87, small) * zoom, 42, 104)
         : lerp(

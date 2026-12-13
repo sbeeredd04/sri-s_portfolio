@@ -7,6 +7,8 @@ import {
   Box3,
   Group,
   PerspectiveCamera,
+  Raycaster,
+  ShaderLib,
   Texture,
   Triangle,
   Vector3,
@@ -15,6 +17,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { wayfinding } from "../app/lib/tide-trail.mjs";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
+import { coastalLeaves, sedgeClearance } from "../app/lib/tide-lighting.mjs";
 import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 import { plans, walls } from "../app/lib/tide-plan.mjs";
@@ -1172,15 +1175,79 @@ test("The visible-time flight holds at the sound choice and lands exactly at eac
   await clearApproaches(lanes);
 });
 
-// Test the delivered coastal rock, foliage, rooftops and furniture, including
-// their transforms. Foliage and rock beyond a rail have no collision bodies.
-async function clearApproaches(lanes) {
-  const loader = new GLTFLoader()
+function geometryLoader() {
+  return new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .register((parser) => {
       parser.loadTextureImage = () => Promise.resolve(new Texture());
       return { name: "geometry_only" };
     });
+}
+
+test("A held right turn at the Foundry rail keeps foreground sedge off the walker", async (t) => {
+  const bytes = await readFile(
+    new URL("../public/tide/bay.glb", import.meta.url),
+  );
+  const { scene } = await geometryLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+    "",
+  );
+  scene.updateMatrixWorld(true);
+  const grass = [];
+  scene.traverse((mesh) => {
+    if (mesh.isMesh && mesh.material.name === "Silky shore sedge")
+      grass.push(mesh);
+  });
+  assert.ok(grass.length);
+  const material = grass[0].material;
+  coastalLeaves(material);
+  const shader = { fragmentShader: ShaderLib.standard.fragmentShader };
+  material.onBeforeCompile(shader);
+  assert.ok(
+    shader.fragmentShader.includes(
+      `smoothstep(${sedgeClearance}, 2.8, vViewPosition.z)`,
+    ),
+  );
+
+  const rock = scene.getObjectByName("Salt_fractured_granite");
+  assert.ok(rock);
+  const ray = new Raycaster();
+  let crossings = 0;
+  for (const [width, height] of [
+    [1120, 780],
+    [390, 844],
+  ]) {
+    const { camera, ctl, frame, setView } = rig(t, width, height);
+    setView("foundry", "walk", undefined, true);
+    for (let i = 0; i < 150; i++) frame();
+    ctl.held.add("d");
+    for (let i = 1; i <= 230; i++) {
+      const { body } = frame();
+      if (i < 150 || i % 2) continue;
+      for (const y of [0.04, 1.44]) {
+        const direction = new Vector3(body.x, y, body.z).sub(camera.position);
+        ray.far = direction.length();
+        ray.set(camera.position, direction.normalize());
+        assert.equal(
+          ray.intersectObject(rock, false).length,
+          0,
+          `granite at ${width}px, frame ${i}, y=${y}`,
+        );
+        for (const hit of ray.intersectObjects(grass, false)) {
+          crossings++;
+          const depth = -hit.point.applyMatrix4(camera.matrixWorldInverse).z;
+          assert.ok(depth <= sedgeClearance, `sedge at ${depth} m, frame ${i}`);
+        }
+      }
+    }
+  }
+  assert.ok(crossings, "the path must exercise the grass crossing");
+});
+
+// Test the delivered coastal rock, foliage, rooftops and furniture, including
+// their transforms. Foliage and rock beyond a rail have no collision bodies.
+async function clearApproaches(lanes) {
+  const loader = geometryLoader();
   const tri = new Triangle(),
     box = new Box3();
   const names = [
