@@ -117,7 +117,9 @@ function Pages({
   const previewButton = useRef(null),
     liveButton = useRef(null);
   const hovering = useRef(null);
-  const pinned = useRef(false);
+  // The menu may open under a stationary pointer. A nearby room shortcut
+  // is an explicit selection, just like clicking a room inside the menu.
+  const pinned = useRef(Boolean(fromShelf || project || site));
   useEffect(() => {
     if (project || site) liveButton.current?.focus({ preventScroll: true });
     else if (fromShelf) previewButton.current?.focus({ preventScroll: true });
