@@ -6,6 +6,7 @@ import {
   fieldnoteShelves,
   externalFieldnotes,
   publishedFieldnotes,
+  writingArchive,
 } from "../../lib/fieldnotes.mjs";
 
 export default function WritingRoom() {
@@ -229,6 +230,23 @@ export default function WritingRoom() {
           </a>
         )}
       </section>
+      <article
+        id={writingArchive.id}
+        aria-labelledby={`${id}-archive-title`}
+        className="fn-published fn-archive"
+        tabIndex={-1}
+      >
+        <p className="fn-published-title">
+          Excerpts from my old blog ·{" "}
+          <time dateTime={writingArchive.month}>{writingArchive.dateLabel}</time>
+        </p>
+        <h3 id={`${id}-archive-title`}>{writingArchive.title}</h3>
+        <blockquote>
+          {writingArchive.excerpts.map((excerpt) => (
+            <p key={excerpt}>{excerpt}</p>
+          ))}
+        </blockquote>
+      </article>
       <footer className="fn-index-footer">
         <span>Thoughts can start as conversations, too.</span>
         <a

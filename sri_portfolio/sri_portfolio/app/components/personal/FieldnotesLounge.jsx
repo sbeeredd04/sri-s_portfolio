@@ -5,6 +5,7 @@ import { DoubleSide } from 'three';
 import { buildFieldnotesLounge, fieldnotesFlameGeometry } from '../../lib/fieldnotes-lounge.mjs';
 import { fieldnotesFire, fieldnotesLounge } from '../../lib/fieldnotes-layout.mjs';
 import SoftHuman from './SoftHuman';
+import { buildReaderPortrait } from '../../lib/bridge-resident-detail.mjs';
 
 export default function FieldnotesLounge({ animate, detailed }) {
   const built=useMemo(buildFieldnotesLounge,[]);
@@ -29,7 +30,7 @@ export default function FieldnotesLounge({ animate, detailed }) {
       </mesh>)}
     </group>
     {detailed&&<Suspense fallback={null}>{fieldnotesLounge.filter((_,i)=>i%2===1).map((seat,i)=><group key={i} position={[seat.x,.031,seat.z]} rotation={[0,seat.yaw,0]}>
-      <SoftHuman variation={i+2} seated seatHeight={.40} animate={animate} phase={i*2.7}/>
+      <SoftHuman variation={i+2} seated closeDetail={buildReaderPortrait} seatHeight={.40} animate={animate} phase={i*2.7}/>
     </group>)}</Suspense>}
   </group>;
 }

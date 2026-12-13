@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { softHumanSource } from "./SoftHuman";
 import { bakeVat } from "../../lib/vat.mjs";
+import { seatedCrowdClips } from "../../lib/soft-human-rig.mjs";
 
 const CLIPS = [
   { name: "Walk", frames: 18 },
@@ -16,16 +17,12 @@ const STRIDE = 0.875 * (32 / 30);
 
 const skins = ["#8d5a3f", "#c89878", "#6e4630", "#e0b394", "#a8704f"];
 const hairs = ["#1d1510", "#3b2618", "#6b4a2a", "#141414", "#8a8a88"];
-const shirts = [
-  "#a44a3f",
-  "#2f5d7c",
-  "#e1c16e",
-  "#3d6b4f",
-  "#d9d4c8",
-  "#6a4c8c",
-  "#c97a3d",
-  "#24324a",
-];
+const jackets = {
+  home: ["#bc7359", "#427c97", "#c9a776", "#719a86", "#547385"],
+  foundry: ["#568c96", "#416a80", "#bb704f", "#86adab", "#596779"],
+  court: ["#f09776", "#569c9b", "#b286a5", "#6393b4", "#d0ad6e"],
+  trail: ["#799777", "#b8774c", "#57787c", "#b39c67", "#697c93"],
+};
 const trousers = ["#27303b", "#4b4f57", "#6e5c46", "#1f2226", "#3a4a63"];
 
 function rng(seed) {
@@ -37,7 +34,7 @@ function rng(seed) {
 }
 
 function crowdMaterial(vat, uniforms) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.78 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -69,7 +66,7 @@ function crowdMaterial(vat, uniforms) {
       .replace(
         "#include <begin_vertex>",
         `vec3 transformed=mix(texture2D(uVatPos,uv0).xyz,texture2D(uVatPos,uv1).xyz,blend);
-        vTint = part<.5?aSkin:part<1.5?aHair:part<2.5?aShirt:part<3.5?aTrousers:part<4.5?vec3(.86,.85,.82):vec3(.2);`,
+        vTint = part<-.5?vec3(1.):part<.5?aSkin:part<1.5?aHair:part<2.5?aShirt:part<3.5?aTrousers:vec3(1.);`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vTint;")
@@ -103,12 +100,14 @@ function legAt(a) {
 
 // A crowd walking the given routes (polylines in the parent's frame), in one
 // instanced draw. `ground(x, z)` places feet; idle agents stand and chat.
-export default function Crowd({ agents, ground, scale = 1, animate }) {
+export default function Crowd({ agents, ground, scale = 1, animate, district }) {
   const { scene, animations } = useGLTF(softHumanSource);
-  const vat = useMemo(
-    () => bakeVat(clone(scene), animations, CLIPS),
-    [scene, animations],
-  );
+  const seatHeight = agents.find((agent) => agent.seatHeight !== undefined)?.seatHeight;
+  const vat = useMemo(() => {
+    const model = clone(scene);
+    if (seatHeight === undefined) return bakeVat(model, animations, CLIPS);
+    return bakeVat(model, animations, [...CLIPS, ...seatedCrowdClips(model, seatHeight)]);
+  }, [scene, animations, seatHeight]);
   const uniforms = useMemo(
     () => ({
       uVatPos: { value: vat.positions },
@@ -145,7 +144,8 @@ export default function Crowd({ agents, ground, scale = 1, animate }) {
       shirt = attr(3),
       legs = attr(3);
     agents.forEach((agent, i) => {
-      const c = vat.layout[agent.path ? "Walk" : "Idle"];
+      const clipName = agent.path ? "Walk" : agent.seatedPose || "Idle";
+      const c = vat.layout[clipName];
       const cps = agent.path
         ? agent.speed / (STRIDE * scale)
         : 1 / (c?.seconds || 4);
@@ -153,7 +153,7 @@ export default function Crowd({ agents, ground, scale = 1, animate }) {
       phase[i] = random();
       pick(skins).toArray(skin, i * 3);
       pick(hairs).toArray(hair, i * 3);
-      pick(shirts).toArray(shirt, i * 3);
+      pick(jackets[district]).toArray(shirt, i * 3);
       pick(trousers).toArray(legs, i * 3);
     });
     const set = (name, data, size) =>
@@ -166,7 +166,7 @@ export default function Crowd({ agents, ground, scale = 1, animate }) {
     set("aTrousers", legs, 3);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     return g;
-  }, [vat, agents, scale]);
+  }, [vat, agents, scale, district]);
   useEffect(
     () => () => {
       geometry.dispose();

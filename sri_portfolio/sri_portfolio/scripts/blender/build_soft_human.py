@@ -1,4 +1,4 @@
-"""Original faceless soft-polygon adult, 1.75m. Three +Z forward, feet y=0.
+"""Tailored island field worker, 1.75m. Three +Z forward, feet y=0.
 Two-bone ankle targets and sole-aware foot roll, real skinned Idle / Walk.
 """
 from __future__ import annotations
@@ -6,6 +6,8 @@ import json, math, sys
 from pathlib import Path
 import bpy
 from mathutils import Matrix, Quaternion, Vector
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from island_workwear import dress_jacket, face_features, trouser_and_shoe
 APP=Path(__file__).resolve().parents[2]
 SRC=APP/'asset-src/authored/soft-human';STATS=APP/'asset-src/stats/soft-human.json'
 FPS=30
@@ -15,7 +17,8 @@ STANCE=.60
 TRAVEL=.56
 SPEED=TRAVEL/(STANCE*WALK_FRAMES/FPS)
 PALETTE={'shirt':'7B9B91','rib':'688B80','skin':'C68F71','hair':'473832',
-         'pants':'687888','seam':'647484','shoe':'DAD3C2','sole':'A59D8C'}
+         'pants':'687888','seam':'647484','shoe':'DAD3C2','sole':'A59D8C','zip':'435B59','welt':'92ADA2','cream':'ECE3D5',
+         'ink':'3F3434','lip':'965E54','lace':'EEEAE1','knee':'738393'}
 
 
 def V(x,y,z):return Vector((x,-z,y))
@@ -98,12 +101,7 @@ def make_meshes(rig):
     def trunk(i,x,y,z):
         c=smooth(1.17,1.37,y);s=smooth(.98,1.14,y)
         return {'Hips':1-s,'Spine':s*(1-c),'Chest':s*c}
-    # Soft tapered knit. The shoulder curve is designed in the ring profile;
-    # narrow neck opening, relaxed drape, and sewn rib at cuffs/hem.
-    shirt.rings([(0,.995,0,.149,.091),(0,1.012,0,.161,.1),(0,1.052,0,.165,.105),
-        (0,1.115,.002,.16,.105),(0,1.20,.004,.171,.113),(0,1.283,.003,.187,.115),
-        (0,1.354,.002,.201,.104),(0,1.401,0,.196,.09),(0,1.429,0,.164,.072),
-        (0,1.447,0,.102,.061),(0,1.45,.001,.064,.052)],12,trunk,lambda i:'rib' if i in (0,1,9,10) else 'shirt')
+    dress_jacket(shirt,trunk)
     # Both legs will join the same closed waist/crotch topology.
     leg_top={}
     for side,sign in [('L',1),('R',-1)]:
@@ -134,6 +132,7 @@ def make_meshes(rig):
         shoe.rings([p(.093,0,.039,.046,.123),p(.093,.009,.039,.052,.134),p(.093,.023,.039,.056,.14),
             p(.093,.04,.038,.055,.138),p(.093,.064,.035,.052,.132),p(.093,.084,.022,.049,.106),
             p(.093,.11,.007,.043,.078),p(.093,.137,-.005,.036,.048)],12,single(f'Foot_{side}'),lambda i:'sole' if i<2 else 'shoe')
+        trouser_and_shoe(pants,shoe,sign,leg_w,single(f'Foot_{side}'))
         shoes[side]=shoe
     waist=[pants.vertex((.154*math.cos(j*math.tau/12),1.036,-.007+.09*math.sin(j*math.tau/12)),{'Hips':1}) for j in range(12)]
     for side,indices in [('L',range(9,15)),('R',range(3,9))]:
@@ -150,13 +149,14 @@ def make_meshes(rig):
     pants.face(list(reversed(waist)),'pants')
     head.rings([(0,1.414,0,.047,.043),(0,1.465,0,.046,.043),(0,1.51,.002,.048,.044),(0,1.54,.005,.055,.048)],12,
         lambda i,x,y,z:{'Chest':1-smooth(1.414,1.49,y),'Neck':smooth(1.414,1.49,y)},constant('skin'))
-    # Featureless head, real jaw and temple silhouette; 0.233m crown-to-chin.
+    # Jaw and temple planes; 0.233m crown-to-chin.
     head.rings([(0,1.517,.025,.028,.034),(0,1.531,.022,.047,.051),(0,1.551,.013,.061,.066),
         (0,1.585,.005,.074,.075),(0,1.622,-.003,.081,.077),(0,1.668,-.007,.079,.075),
         (0,1.704,-.007,.063,.061),(0,1.729,-.006,.035,.036),(0,1.738,-.007,.006,.01)],14,single('Head'),constant('skin'))
     for sign in [-1,1]:
         head.rings([(sign*.074,1.572,-.008,.006,.011),(sign*.08,1.588,-.01,.013,.016),
                     (sign*.082,1.609,-.01,.012,.014),(sign*.076,1.625,-.012,.005,.009)],8,single('Head'),constant('skin'))
+    face_features(head,single('Head'))
     # Swept cap. Hairline is asymmetric and sits lower behind the ears.
     # A polar outline avoids a helmet seam or a fake painted-on face.
     rim=[];shoulder=[];crown=[];top=[];n=16

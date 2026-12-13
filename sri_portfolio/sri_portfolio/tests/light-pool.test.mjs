@@ -19,7 +19,7 @@ test("the shared world keeps a fixed light pool; isolated preview canvases own t
   // lighting is explicitly disabled when embedded in the portfolio world.
   const source = (file) => readFileSync(new URL(file, dir), "utf8");
   assert.match(source("AuthoredOutThere.jsx"), /night && !embedded && \(\s*<pointLight/);
-  assert.match(source("OutThereRegion.jsx"), /<AuthoredOutThere\s+embedded\b/);
+  assert.match(source("OutThereRegion.jsx"), /<AuthoredOutThere\b[^>]*\sembedded(?=\s|\/?>)/);
   assert.match(source("MadeVisitCanvas.jsx"), /fill && \(\s*<pointLight/);
   assert.match(source("MadeCampusRegion.jsx"), /<AetherShowroom[\s\S]*?fill=\{false\}/);
 });

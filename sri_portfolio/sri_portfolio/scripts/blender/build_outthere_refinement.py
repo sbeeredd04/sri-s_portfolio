@@ -2,7 +2,7 @@
 Exports changed static meshes only; JS merges them into the official WEB file,
 keeping every animated hierarchy and its 22 original clips byte-equivalent.
 """
-import bpy, bmesh, json, math, random, hashlib
+import bpy, bmesh, json, math, random, hashlib, sys
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -614,18 +614,45 @@ rock_indices=new_faces
 rock_colors=[]
 for face in rock_indices:
  a,b,c=(Vector(rock_vertices[i]) for i in face);n=(b-a).cross(c-a).normalized();center=(a+b+c)/3
- band=.5+.5*math.sin(center.y*.46+center.x*.23)
+ # Broad brush-like mineral bands follow a tilted bedding plane.
+ # Damped color around the water channel keeps the fall visually dominant.
+ bedding=center.y+.33*center.x-.15*center.z
+ wash=.5+.5*math.sin(bedding*.61+.45*math.sin(center.z*.42))
+ seam=smooth01((wash-.37)/.34)
+ cool=(.197,.235,.241)
+ warm=(.383,.302,.229)
+ mineral=tuple(lo+(hi-lo)*seam for lo,hi in zip(cool,warm))
  wet=max(0,1-abs(center.x+.45)/3.1)*smooth01((center.z-4)/4)
- shade=(.91+.08*band+.07*max(0,n.y))*(1-.24*wet)
- # Subtle warm grey granite; form and lighting carry the seams, not noise.
- base=(.27+.018*max(0,n.x),.267+.008*max(0,n.y),.244)
- rock_colors.append(tuple(v*shade for v in base))
+ upper=smooth01((center.y-11)/9)
+ washout=.12+.14*upper
+ shade=(.93+.10*max(0,n.y))*(1-.26*wet)
+ rock_colors.append(tuple((v*(1-washout)+stone*washout)*shade
+                          for v,stone in zip(mineral,(.40,.38,.34))))
 rock_sculpt={'connectedSourceTopology':True,'displacedVertices':sculpted_count,'maximumProjectionMetres':sculpt_maximum,
  'protectedSummitAbove':19,'protectedChannelHalfWidth':2.25,'shoulderForms':shoulder_forms,'plantingPockets':pockets,'buttresses':buttresses,'triangles':len(rock_indices)}
 
 bpy.data.objects.remove(original_rock,do_unlink=True)
 rock_object=mesh('rock',rock_vertices,rock_indices,rock_colors)
 rock_object['plantingPockets']=json.dumps(pockets)
+# One skewed metre projection links roofward and falls-facing faces.
+# The glTF exporter flips V, so author the opposite V in Blender.
+tile_metres = 2.8
+rock_uvs=rock_object.data.uv_layers.new(name='GraniteMetres')
+rock_loop_colors=rock_object.data.color_attributes['Col'].data
+for polygon in rock_object.data.polygons:
+ for loop_index in polygon.loop_indices:
+  loop=rock_object.data.loops[loop_index]
+  x,y,z=rock_vertices[loop.vertex_index]
+  u=(x+.18*z)/tile_metres
+  v=(y-.78*z+.11*x)/tile_metres
+  rock_uvs.data[loop_index].uv=(u,1-v)
+  # Splash remains concentrated at the true lake contact, feathering
+  # vertically and out into adjacent granite instead of a painted stripe.
+  splash=smooth01((5.0-abs(x+.45))/3.1)*smooth01((z-5.6)/3.4)*smooth01((8.0-y)/3.4)
+  rock_loop_colors[loop_index].color=(*[
+   value*(1-gain*splash) for value,gain in zip(rock_colors[polygon.index],(.54,.46,.38))
+  ],1)
+rock_sculpt['pigmentProjection']={'tileMetres':tile_metres,'u':[1,0,.18],'v':[.11,1,-.78]}
 
 # Replace the inherited accordion sheets and airborne foam with a continuous
 # gravity curtain. The fall travels out from the notch as it accelerates down;
@@ -854,13 +881,26 @@ for attempt in range(1200):
  if y is None or not camera_clear(x,y,z,r,h):continue
  if any(math.hypot(x-t['x'],z-t['z'])<r+t['radius']+.8 for t in forest_trees):continue
  if any(math.hypot(x-a,z-b)<r+.65 for a,b,_ in protected_roots):continue
- yaw=forest_rng.random()*math.tau;co=math.cos(yaw);si=math.sin(yaw)
- clone=original.copy();clone.data=original.data.copy();clone.name=('redwood' if attempt%5<4 else 'pine')+'_grove_'+str(len(forest_trees));clone.animation_data_clear();clone.matrix_world=Matrix.Identity(4);bpy.context.collection.objects.link(clone)
- for vertex,p in zip(clone.data.vertices,vs):
-  xx=(p.x-cx)*scale;zz=(p.z-cz)*scale
-  vertex.co=source((x+xx*co+zz*si,y+(p.y-low)*scale-.045,z-xx*si+zz*co))
- changed.append(clone);forest_trees.append({'node':clone.name,'source':original.name,'x':x,'z':z,'ground':y,'height':h,'radius':r})
+ forest_rng.random()  # Consume the surveyed planting yaw to preserve understory placement.
+ name=('redwood' if attempt%5<4 else 'pine')+'_grove_'+str(len(forest_trees))
+ forest_trees.append({'node':name,'source':'original conifer construction','x':x,'z':z,'ground':y,'height':h,'radius':r})
  if len(forest_trees)>=42:break
+
+# The reserved sites preserve the approved canopy envelopes and camera corridors.
+# No source tree vertices, polygons, bark, materials or crowns enter the generator.
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from outthere_crowns import conifer_geometry, LIVE_RETAINED_TREES
+sites=json.loads((Path(__file__).parent/'outthere_conifer_sites.json').read_text())
+assert {s['node'] for s in sites}==LIVE_RETAINED_TREES|{t['node'] for t in forest_trees}
+crown_contract=[]
+for ti,site in enumerate(sites):
+ name=site['node']
+ if name in LIVE_RETAINED_TREES:
+  bpy.data.objects[name].name=name+'_reference_only'
+ vv,ff,cc,contract=conifer_geometry(site,shore_support,7219+ti*37)
+ replacement=mesh(name,vv,ff,cc)
+ replacement['crownCraft']=json.dumps(contract)
+ crown_contract.append({'node':name,**contract})
 
 # Folded leaves and broad tuft blades have actual silhouettes; no alpha-card
 # photographs or microscopic noise. Both populations are merged into two draws.
@@ -948,6 +988,17 @@ for x,z,r,expected_y in ledge_candidates:
 mesh('ferns_cliff_ledge',ledge_v,ledge_f,ledge_c)
 forest_contract={'trees':forest_trees,'cliffShoulders':shoulder_sites,'cliffLedgeFerns':len(ledge_sites),'groundPlants':len(forest_plants),'fernTriangles':len(under_f),'grassTriangles':len(grass_f),'pathMarginMetres':.24,'worldApproachSamples':len(external_path_points),'cameraCorridorMarginMetres':2,'source':'Existing shipped polygon redwood/pine meshes; sampled exported terrain and full authored path widths'}
 
+# Replace only the static modern lookout; preserve the original source file.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from outthere_gazebo import build_gazebo, SOURCE_NODES as lookout_source_nodes
+for name in lookout_source_nodes:
+ original=bpy.data.objects.get(name)
+ if original:bpy.data.objects.remove(original, do_unlink=True)
+lookout_contract=build_gazebo(mesh, bpy.data.materials.get('PT_Glow'))
+
+from outthere_shore_cypress import build_shore_cypress
+_, shore_cypress = build_shore_cypress(mesh, shore_support)
+
 # Export ONLY changed meshes. Main merger preserves every unrelated official
 # mesh/animation, including shared instancing and authored transforms.
 bpy.ops.object.select_all(action='DESELECT')
@@ -956,11 +1007,13 @@ for o in changed:
  if o.type=='MESH' and o.data.color_attributes:
   ca=o.data.color_attributes;o.data.color_attributes.active_color=ca.get('Col') or ca[0];ca.render_color_index=list(ca).index(ca.active_color)
 props={p.identifier for p in bpy.ops.export_scene.gltf.get_rna_type().properties}
-opts=dict(filepath=str(OUT/'landscape-raw.glb'),export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
+opts=dict(filepath=str(OUT/'landscape-raw.glb'),export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_texcoords=True,export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
 bpy.ops.export_scene.gltf(**{k:v for k,v in opts.items() if k in props})
 replace=[o.name for o in changed]
-remove=fall_nodes+['rock','terrain','pool','bridges_paths_p8','dock_boats','lake_rocks','ferns','coast_shrubs','coast_flowers','coast_ledges','coast_foam','lake_rim','lake_rocks_layered','bushes','grass','grass_island','ground','hills','sky_card','sky_ridge','lake_ripples','lake_outflow','outflow_rapids']+trees_remove
-manifest={'schema':'out-there-refinement/v1','sourceSha256':SOURCE_SHA,'units':'Three metres [Blender.x, Blender.z+6,-Blender.y]/1.56','replaceOrRemoveOfficialNodes':remove,'replacementNodes':replace,'coastBoundary':COAST,'originalLakeBoundary':[{'sourceVertex':i,'point':list(v)} for i,v in zip(ordered,source_shore)],'lakeBoundary':LAKE,'waterHeight':WATER,'originalLakeArea':abs(signed_area([(v.x,v.z) for v in source_shore])),'lakeArea':abs(signed_area(LAKE)),'sourceComponentAudit':component_audit,'removedSourceFaces':removed_faces,'plantFacesRemoved':plant_removed,'removedTreeNodes':trees_remove,'retainedTreeContacts':tree_contacts,'adjustedHooks':adjusted,'nodes':nodes,'profiles':path_profiles,'boats':boat_anchors,'waterfall':fall_contract,'forest':forest_contract,'graniteSculpt':rock_sculpt,'lakePlanting':{'sites':settled,'fernTriangles':len(fern_faces),'ledgeSites':ledge_sites,'shrubs':shrub_sites},'camp':{'centre':[32,4.34,34],'radius':3.766,'terraceOwnedByRuntime':True,'connectorStart':camppts[0],'connectorEnd':camppts[-1],'width':1.2,'foundationBottom':3.68},'limitations':['New paths require exported full-width collision audit before enabling walking.','Four baked source hikers removed by audited connected topology; runtime supplies shared 1.75m adult rigs at those anchors.','Original upper timber bridge, dock and stairs remain. The unsupported east arch and gate are removed: the main-world crossing now joins certified ENTRY. Obsolete southwest small bridge removed because expanded basin replaces its crossing.']}
+remove=fall_nodes+['rock','terrain','pool','bridges_paths_p8','dock_boats','lake_rocks','ferns','coast_shrubs','coast_flowers','coast_ledges','coast_foam','lake_rim','lake_rocks_layered','bushes','grass','grass_island','ground','hills','sky_card','sky_ridge','lake_ripples','lake_outflow','outflow_rapids']+trees_remove+lookout_source_nodes+sorted(LIVE_RETAINED_TREES)
+forest_contract['crowns']=crown_contract
+forest_contract['source']='Original conifer construction from surveyed planting envelopes; rooted fluted stems, scaffold branches, folded needle sprays and species pigments.'
+manifest={'schema':'out-there-refinement/v1','sourceSha256':SOURCE_SHA,'units':'Three metres [Blender.x, Blender.z+6,-Blender.y]/1.56','replaceOrRemoveOfficialNodes':remove,'replacementNodes':replace,'coastBoundary':COAST,'originalLakeBoundary':[{'sourceVertex':i,'point':list(v)} for i,v in zip(ordered,source_shore)],'lakeBoundary':LAKE,'waterHeight':WATER,'originalLakeArea':abs(signed_area([(v.x,v.z) for v in source_shore])),'lakeArea':abs(signed_area(LAKE)),'sourceComponentAudit':component_audit,'removedSourceFaces':removed_faces,'plantFacesRemoved':plant_removed,'removedTreeNodes':trees_remove,'retainedTreeContacts':tree_contacts,'adjustedHooks':adjusted,'nodes':nodes,'profiles':path_profiles,'boats':boat_anchors,'waterfall':fall_contract,'forest':forest_contract,'lookout':lookout_contract,'shoreCypress':shore_cypress,'graniteSculpt':rock_sculpt,'lakePlanting':{'sites':settled,'fernTriangles':len(fern_faces),'ledgeSites':ledge_sites,'shrubs':shrub_sites},'camp':{'centre':[32,4.34,34],'radius':3.766,'terraceOwnedByRuntime':True,'connectorStart':camppts[0],'connectorEnd':camppts[-1],'width':1.2,'foundationBottom':3.68},'limitations':['New paths require exported full-width collision audit before enabling walking.','Four baked source hikers removed by audited connected topology; runtime supplies shared 1.75m adult rigs at those anchors.','Original upper timber bridge, dock and stairs remain. The unsupported east arch and gate are removed: the main-world crossing now joins certified ENTRY. Obsolete southwest small bridge removed because expanded basin replaces its crossing.']}
 (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 assert hashlib.sha256(SOURCE.read_bytes()).hexdigest()==SOURCE_SHA
 print('REFINEMENT_STATIC_EXPORTED',json.dumps({'nodes':replace,'removedTrees':len(trees_remove),'lakeAreaRatio':manifest['lakeArea']/manifest['originalLakeArea'],'newPathProfiles':len(path_profiles)}))

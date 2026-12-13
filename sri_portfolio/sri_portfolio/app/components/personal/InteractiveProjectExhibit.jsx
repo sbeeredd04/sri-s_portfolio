@@ -4,6 +4,8 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Box, Rods } from "./ScenePrimitives";
 import { useRoomTexture } from "./RoomMaterials";
+import { exhibitMonitorScreen } from "../../lib/project-website-monitor.mjs";
+import ProjectWebsiteMonitor from "./ProjectWebsiteMonitor";
 import ExhibitBook from "./ExhibitBook";
 import { drawExhibit } from "../../lib/exhibit-art.mjs";
 import {
@@ -64,9 +66,12 @@ export default function InteractiveProjectExhibit({
   value,
   onChange,
   onHover,
+  finish,
+  websiteActive = false,
 }) {
   const screen = useExhibitDisplay(id, value),
     wood = useRoomTexture("walnut", 2);
+  const editorial = finish === "editorial";
   if (id === "mesa")
     return <ExhibitBook {...{ id, screen, onChange, onHover, wood }} />;
   return (
@@ -74,34 +79,35 @@ export default function InteractiveProjectExhibit({
       <Box
         position={[0, 0.94, -0.05]}
         size={[2.63, 0.105, 1.15]}
-        color="#b3a291"
+        color={editorial ? "#a77b56" : "#b3a291"}
         radius={0.035}
-        map={wood}
+        map={editorial ? undefined : wood}
+        roughness={editorial ? 0.58 : undefined}
       />
-      <Rods segments={consoleLegs} color="#6c7a87" />
+      <Rods segments={consoleLegs} color={editorial ? "#665d4b" : "#6c7a87"} />
       <Box
         position={[0, 1.015, -0.22]}
         size={[0.77, 0.045, 0.46]}
-        color="#92a2b1"
+        color={editorial ? "#827358" : "#92a2b1"}
         radius={0.025}
-        metalness={0.85}
-        roughness={0.33}
+        metalness={editorial ? 0.5 : 0.85}
+        roughness={editorial ? 0.43 : 0.33}
       />
       <Box
         position={[0, 1.28, -0.38]}
         size={[0.16, 0.53, 0.1]}
-        color="#93a4b5"
+        color={editorial ? "#827358" : "#93a4b5"}
         radius={0.018}
-        metalness={0.8}
-        roughness={0.3}
+        metalness={editorial ? 0.5 : 0.8}
+        roughness={editorial ? 0.43 : 0.3}
       />
       <group position={[0, 1.99, -0.28]}>
         <Box
           size={[2.68, 1.8, 0.09]}
-          color="#879aaf"
+          color={editorial ? "#d3c8ae" : "#879aaf"}
           radius={0.06}
-          metalness={0.85}
-          roughness={0.31}
+          metalness={editorial ? 0.18 : 0.85}
+          roughness={editorial ? 0.48 : 0.31}
         />
         <Box
           position={[0, 0, 0.049]}
@@ -111,7 +117,7 @@ export default function InteractiveProjectExhibit({
           roughness={0.35}
         />
         <mesh
-          position={[0, 0, 0.061]}
+          position={exhibitMonitorScreen.center}
           onPointerMove={(e) => {
             e.stopPropagation();
             const action = exhibitActionAt(id, e.uv),
@@ -130,9 +136,14 @@ export default function InteractiveProjectExhibit({
             if (e.delta <= 4 && action) onChange(id, action);
           }}
         >
-          <planeGeometry args={[2.56, 1.68]} />
-          <meshBasicMaterial map={screen} color="#c4cbd2" toneMapped={false} />
+          <planeGeometry args={exhibitMonitorScreen.size} />
+          <meshBasicMaterial
+            map={screen}
+            color={editorial ? "#ffffff" : "#c4cbd2"}
+            toneMapped={false}
+          />
         </mesh>
+        <ProjectWebsiteMonitor id={id} websiteActive={websiteActive} />
         <Rods segments={vents} color="#293847" />
         <mesh position={[0, 0.867, 0.06]}>
           <circleGeometry args={[0.005, 12]} />

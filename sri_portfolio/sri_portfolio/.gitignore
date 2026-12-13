@@ -42,8 +42,11 @@ next-env.d.ts
 .vercel
 .env*.local
 
-# CC0 source cache for scripts/blender (rebuildable)
-/asset-src/
+# Rebuildable source caches; the district catalog is also required by the website.
+/asset-src/*
+!/asset-src/authored/
+/asset-src/authored/*
+!/asset-src/authored/district-library/
 
 # Python bytecode from the Blender asset scripts
 __pycache__/

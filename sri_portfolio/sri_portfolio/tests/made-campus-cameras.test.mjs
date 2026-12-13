@@ -7,6 +7,7 @@ import { Box3, DoubleSide, Group, Mesh, MeshBasicMaterial, Matrix4, PerspectiveC
 import { madeCampus } from '../app/lib/made-campus-data.mjs';
 import { madeProjectView, madeSitePoint, madeStop, madeGalleryOrbitLimits } from '../app/lib/made-campus-views.mjs';
 import { buildMadeGallery, madeGalleryLayout, madeGalleryStories } from '../app/lib/made-gallery.mjs';
+import { buildAgentexInterior } from '../app/lib/agentex-interior.mjs';
 import { shippedModel } from './helpers/authored-model.mjs';
 
 const {scene,bytes}=await shippedModel(madeCampus.source.split('?')[0]);
@@ -20,6 +21,7 @@ scene.traverse(mesh=>{
 for(const site of furnished){
   const group=new Group();group.position.set(...site.center);group.rotation.y=site.yaw;
   for(const [name,geometry] of Object.entries(buildMadeGallery(site))){const mesh=new Mesh(geometry,material);mesh.name=`${site.id} gallery ${name}`;group.add(mesh);}
+  if(site.id==='agentex')for(const [name,geometry] of Object.entries(buildAgentexInterior().geometries)){const mesh=new Mesh(geometry,material);mesh.name=`Agentex editorial ${name}`;group.add(mesh);}
   group.updateMatrixWorld(true);obstacles.push(group);
 }
 const triangles=[];
@@ -49,9 +51,9 @@ test('Made camera audit decodes the exact version served to the browser',()=>{
   const version=new URL(madeCampus.source,'https://local.invalid').searchParams.get('v');
   assert(version?.length>=16);assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0,version.length),version);
 });
-test('Made arrival includes the rendered island and quay despite the reading-panel camera offset',()=>{
+test('Made overview includes the rendered island and quay',()=>{
   for(const phone of [false,true]){
-    const view=phone?madeStop('arrival').portrait:madeStop('arrival'),camera=cameraFor(view,phone,true),box=new Box3();
+    const view=phone?madeStop('foundry-overlook').portrait:madeStop('foundry-overlook'),camera=cameraFor(view,phone),box=new Box3();
     scene.traverse(mesh=>{
       if(!mesh.isMesh || /wake|foam|water/i.test(mesh.name))return;
       const p=mesh.geometry.attributes.position;
@@ -64,6 +66,26 @@ test('Made arrival includes the rendered island and quay despite the reading-pan
     assert(box.min.y>-.78&&box.max.y<.7,`arrival vertical clip: ${box.min.y}..${box.max.y}`);
     assert(box.max.x-box.min.x>(phone?1.7:1.15),'campus should fill the view, not shrink into distant scenery');
     if(phone) assert(box.max.y-box.min.y>.70,'portrait arrival should show the campus and quay at useful scale');
+  }
+});
+test('Foundry arrival stands on the north studio walk with a clear view to Agentex', () => {
+  const site = furnished.find(({ id }) => id === 'agentex');
+  const pavement = scene.getObjectByName('Made_NorthStudioWalk');
+  const doorway = madeSitePoint(site, site.anchorsLocalThree.threshold);
+  for (const phone of [false, true]) {
+    const shot = phone ? madeStop('arrival').portrait : madeStop('arrival');
+    const eye = new Vector3(...shot.position);
+    assertEyeClear(eye, 'Foundry arrival');
+    const [hit] = new Raycaster(eye, new Vector3(0, -1, 0)).intersectObject(pavement);
+    assert.ok(hit && Math.abs(hit.distance - 1.65) < .03, 'adult eye height on actual paving');
+    const camera = cameraFor(shot, phone, true);
+    for (const dx of [-1, 0, 1]) for (const rise of [.45, 1.7, 2.6]) {
+      const subject = new Vector3(doorway[0] + dx, doorway[1] + rise, doorway[2]);
+      const hits = obstructionBetween(eye, subject);
+      assert.deepEqual(hits.map(h => h.object.name), [], 'visible opening');
+      const p = subject.project(camera);
+      assert.ok(Math.abs(p.x) < .8 && Math.abs(p.y) < .55, 'doorway framed');
+    }
   }
 });
 test('all five project interiors frame the primary display at eye level, with desktop story panels',()=>{
@@ -204,5 +226,82 @@ test('the actual purpose-panel frame clears the rear and side masonry walls',()=
       }
     });
     assert.equal(hits.length,0,`${site.id} editorial frame intersects ${[...new Set(hits)]}`);
+  }
+});
+
+test("Agentex walk starts just above the rendered front path across its full width", async () => {
+  const { agentexFrontWalk } = await import("../app/lib/made-campus-views.mjs");
+  const front = agentexFrontWalk();
+  const [from, to, width] = front.route;
+  const tangent = new Vector3(to[0] - from[0], 0, to[1] - from[1]).normalize();
+  const lateral = new Vector3(-tangent.z, 0, tangent.x);
+  const pavement = scene.getObjectByName("Made_NorthStudioWalk");
+  assert.ok(pavement);
+  for (const t of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+    for (let lane = -4; lane <= 4; lane++) {
+      const origin = new Vector3(
+        from[0] + (to[0] - from[0]) * t,
+        3,
+        from[1] + (to[1] - from[1]) * t,
+      ).addScaledVector(lateral, (width / 2 - 0.01) * lane / 4);
+      const [hit] = new Raycaster(origin, new Vector3(0, -1, 0)).intersectObject(pavement);
+      assert.ok(hit, `No pavement at ${origin.x}, ${origin.z}`);
+      const gap = front.height - hit.point.y;
+      assert.ok(gap > 0 && gap < 0.01, `Unexpected sole clearance ${gap} m`);
+    }
+  }
+});
+
+test("Agentex doorway route has continuous support and body clearance across its full width", async () => {
+  const { agentexDoorWalk } = await import("../app/lib/made-campus-views.mjs");
+  const pavement = ["Made_NorthStudioWalk", "Agentex_Approach", "Agentex_Architecture"]
+    .map((name) => scene.getObjectByName(name));
+  const { points, width } = agentexDoorWalk;
+  for (let i = 1; i < points.length; i++) {
+    const start = new Vector3(...points[i - 1]);
+    const end = new Vector3(...points[i]);
+    const along = end.clone().sub(start).setY(0).normalize();
+    const across = new Vector3(-along.z, 0, along.x);
+    for (let sample = 0; sample <= 20; sample++) {
+      const center = start.clone().lerp(end, sample / 20);
+      for (let lane = -4; lane <= 4; lane++) {
+        const foot = center.clone().addScaledVector(across, (width / 2 - 0.01) * lane / 4);
+        const origin = foot.clone().add(new Vector3(0, 0.07, 0));
+        const [hit] = new Raycaster(origin, new Vector3(0, -1, 0), 0, 0.13).intersectObjects(pavement);
+        assert.ok(hit && Math.abs(foot.y - hit.point.y) < 0.05,
+          `Unsupported route at ${foot.toArray()}`);
+        const body = new Box3(
+          foot.clone().add(new Vector3(-0.05, 0.07, -0.05)),
+          foot.clone().add(new Vector3(0.05, 2.05, 0.05)),
+        );
+        const hits = triangles.filter(({ bounds, triangle }) =>
+          body.intersectsBox(bounds) && body.intersectsTriangle(triangle));
+        assert.deepEqual(hits.map(({ name }) => name), [], `Obstruction at ${foot.toArray()}`);
+      }
+    }
+  }
+});
+
+test("Agentex follow camera clears the glass and masonry throughout the doorway walk", async () => {
+  const { agentexDoorFollow, agentexDoorWalk } = await import("../app/lib/made-campus-views.mjs");
+  const { points, width } = agentexDoorWalk;
+  for (let i = 1; i < points.length; i++) {
+    const start = new Vector3(...points[i - 1]);
+    const end = new Vector3(...points[i]);
+    const direction = end.clone().sub(start).setY(0).normalize();
+    const across = new Vector3(-direction.z, 0, direction.x);
+    for (let sample = 0; sample <= 24; sample++) {
+      for (const lane of [-1, 0, 1]) {
+        const foot = start.clone().lerp(end, sample / 24)
+          .addScaledVector(across, lane * (width / 2 - .5));
+        const { eye, focus } = agentexDoorFollow(foot.toArray());
+        const from = new Vector3(...eye);
+        assertEyeClear(from, `follow lens near ${foot.toArray()}`);
+        const view = new Vector3(...focus).sub(from);
+        const ray = new Raycaster(from, view.clone().normalize(), .12, view.length() - .05);
+        const hits = ray.intersectObjects(obstacles, true);
+        assert.deepEqual(hits.map(hit => hit.object.name), [], `Occluded follow shot at ${foot.toArray()}`);
+      }
+    }
   }
 });

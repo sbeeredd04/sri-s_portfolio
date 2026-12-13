@@ -29,7 +29,7 @@ export function drawKeynote(ctx, w, h, font, slide, index, time = 0) {
   ctx.fillStyle = "#8b9da9";
   ctx.fillText(`${String(index + 1).padStart(2, "0")} / 06`, 72, h - 64);
   ctx.save();
-  ctx.translate(930, 310);
+  ctx.translate(w * .75, h * .48);
   ctx.strokeStyle = slide.accent;
   ctx.fillStyle = slide.accent;
   ctx.lineWidth = 3;

@@ -1,12 +1,8 @@
 import UiIcon from "./UiIcon";
 import ContactComposer from "./ContactComposer";
-import { history, projectCollections, projects } from "../../json/personal";
+import { history } from "../../json/personal";
+import { portfolioRepositories } from "../../lib/portfolio-projects";
 
-const shelved = new Set(["drafts", "references"]);
-const sourceCount = projectCollections
-  .filter((c) => !shelved.has(c.id))
-  .flatMap((c) => c.items)
-  .filter((p) => /github\.com/.test(p.url || "")).length;
 const role = history[0];
 
 const postcards = [
@@ -27,7 +23,7 @@ const postcards = [
     handle: "@sbeeredd04",
     stamp: "/official/github-white.svg",
     line: "The code behind the projects. Experiments in progress, too.",
-    detail: `${sourceCount} projects here link to their code · ${projects
+    detail: `${portfolioRepositories.length} projects here link to their code · ${portfolioRepositories
       .slice(0, 3)
       .map((p) => p.name)
       .join(", ")}`,

@@ -250,15 +250,28 @@ export default function AboutJournal({ expanded = false }) {
         </figure>
       </header>
       <RouteStrip />
-      <section className="aj-now" aria-label="Where I am now">
-        <span className="eyebrow">Right now</span>
+      <section className="aj-now" id="harness-engineering" aria-labelledby="harness-story-title" tabIndex={-1}>
+        <span className="eyebrow">My engineering work</span>
         <div>
-          <h3>Building from the beginning.</h3>
+          <h3 id="harness-story-title">How I got into harness engineering</h3>
           <p>
-            I’m a Founding Engineer at <strong>Offseason</strong> in San Francisco,
-            focused on AI engineering: agents, context systems, and model harnesses. I recently
-            graduated from ASU with a <strong>4.0 GPA</strong> and an
-            entrepreneurship certificate.
+            At ASU’s Biodesign Institute, I built <a href="/projects/csdna">microscopy tools</a> that
+            let researchers inspect detected structures, adjust their labels, and export the results.
+            At the Geometric Media Lab I ran and evaluated machine-learning experiments.
+            Both experiences got me interested in how someone decides whether to trust a result.
+          </p>
+          <p>
+            I kept coming back to that question in my own projects. In <a href="/projects/aether">Aether</a>,
+            you can see which conversation branch a model is answering. In <a href="/projects/gitcue">GitCue</a>,
+            a new edit can cancel a pending commit. In <a href="/projects/agentex">Agentex</a>, you can
+            compare a tailored draft with your original résumé before using it. Each one taught me
+            something different about context, timing, or review.
+          </p>
+          <p>
+            Today I’m a Founding Engineer at <strong>Offseason</strong> in San Francisco. My specialty
+            is building the harness around an AI agent. I design how a task picks up where it
+            left off, when to hand a decision back to a person, and how to verify that a tool
+            actually did what the agent reported.
           </p>
         </div>
       </section>

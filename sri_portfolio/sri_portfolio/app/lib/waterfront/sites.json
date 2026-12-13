@@ -1,0 +1,793 @@
+{
+  "home": {
+    "region": "studio",
+    "name": "Lantern Row",
+    "slug": "lantern-row",
+    "origin": [
+      80,
+      2.63,
+      26
+    ],
+    "yaw": 1.5707963267948966,
+    "landing": [
+      62,
+      2.63,
+      28
+    ],
+    "shops": [
+      "The framer’s house",
+      "Winding shed",
+      "Darkroom",
+      "Bay window house",
+      "Sail loft",
+      "Harbor post",
+      "Noodle kitchen",
+      "Terrace house"
+    ],
+    "widths": [
+      8.2,
+      9.0,
+      7.8,
+      8.1,
+      8.5,
+      7.8,
+      8.5,
+      9.3
+    ],
+    "hero": 2,
+    "equipment": [
+      1,
+      1,
+      1,
+      5,
+      0,
+      2
+    ],
+    "details": [
+      0,
+      3,
+      5,
+      6,
+      2,
+      7
+    ],
+    "portal": "summit-door",
+    "work": "Expose the photograph",
+    "worked": "Clear the easel",
+    "studies": {
+      "9": {
+        "bay": 0,
+        "x": -2.1,
+        "z": -2.94,
+        "height": 0.48,
+        "title": "Apartment shoes and umbrella tray by front door"
+      },
+      "10": {
+        "bay": 6,
+        "x": -2.15,
+        "z": -2.94,
+        "height": 0.93,
+        "title": "Kitchen counter rice cooker"
+      },
+      "11": {
+        "bay": 3,
+        "x": -2.1,
+        "z": -2.94,
+        "height": 1.24,
+        "title": "Taped print wall over the family breakfast table"
+      },
+      "12": {
+        "bay": 7,
+        "x": 2.15,
+        "z": -2.94,
+        "height": 1.23,
+        "title": "Open bay window with a folded drying rack"
+      },
+      "13": {
+        "bay": 6,
+        "x": 2.18,
+        "z": -2.94,
+        "height": 1.25,
+        "title": "Noodle kitchen service hatch and steam vent"
+      },
+      "14": {
+        "bay": 5,
+        "x": -2.23,
+        "z": -2.94,
+        "height": 0.75,
+        "title": "Fishmonger delivery cart with ice and bins"
+      },
+      "15": {
+        "bay": 1,
+        "x": -2.53,
+        "z": -2.94,
+        "height": 1.36,
+        "title": "Pocket bicycle wheel truing stand"
+      },
+      "16": {
+        "bay": 5,
+        "x": 2.3,
+        "z": -2.94,
+        "height": 1.28,
+        "title": "Post room sorting slots and canvas sacks"
+      },
+      "27": {
+        "bay": 0,
+        "x": -7.6,
+        "z": -6.37,
+        "base": 0.0,
+        "focus": [
+          0,
+          0.023,
+          0
+        ],
+        "eye": [
+          0.76,
+          1.32,
+          1.35
+        ],
+        "title": "Timber expansion joint where pier meets alley"
+      },
+      "28": {
+        "bay": 7,
+        "x": -3.375,
+        "z": 0.46,
+        "base": 0,
+        "focus": [
+          0.17,
+          0.99,
+          0.35
+        ],
+        "eye": [
+          0.35,
+          1.73,
+          1.56
+        ],
+        "title": "Uphill stair nosing and clamp-on handrail"
+      },
+      "29": {
+        "bay": 6,
+        "x": 2.3,
+        "z": 1.82,
+        "base": 0.02,
+        "focus": [
+          0,
+          0.025,
+          0
+        ],
+        "eye": [
+          -0.24,
+          0.64,
+          0.65
+        ],
+        "title": "Street-level catch basin and leaf screen"
+      },
+      "30": {
+        "bay": 1,
+        "x": -1.65,
+        "z": -1.19,
+        "base": 2.04,
+        "focus": [
+          0.53,
+          -0.55,
+          0.055
+        ],
+        "eye": [
+          0.72,
+          -0.04,
+          1.25
+        ],
+        "title": "Working cable-sheave guard in cutaway"
+      },
+      "31": {
+        "bay": 1,
+        "x": 0.1,
+        "z": -1.43,
+        "base": 1.82,
+        "focus": [
+          0.052,
+          -0.565,
+          0.004
+        ],
+        "eye": [
+          0.22,
+          -0.31,
+          0.34
+        ],
+        "title": "Cable-car bell pull and worn leather handle"
+      },
+      "32": {
+        "bay": 7,
+        "x": -2.24,
+        "z": -2.74,
+        "base": 0.18,
+        "focus": [
+          0.22,
+          0.48,
+          -0.14
+        ],
+        "eye": [
+          0.72,
+          0.85,
+          0.85
+        ],
+        "title": "Fold-down seat pivot and walking clearance"
+      },
+      "33": {
+        "bay": 6,
+        "x": -0.68,
+        "z": -4.61,
+        "height": 1.7,
+        "title": "Hand-printed harbor grocery wrapper"
+      },
+      "34": {
+        "bay": 0,
+        "x": 0.69,
+        "z": -4.61,
+        "height": 1.7,
+        "title": "Original hill-climb cycling route poster"
+      },
+      "35": {
+        "bay": 2,
+        "x": 0.0,
+        "z": -5.21,
+        "height": 1.7,
+        "title": "Photographic strip of fog moving over invented roofs"
+      },
+      "36": {
+        "bay": 6,
+        "x": 0.69,
+        "z": -4.61,
+        "height": 1.7,
+        "title": "Ceramic noodle bowl with cobalt maker’s mark"
+      }
+    },
+    "shore": {
+      "12": {
+        "id": "channel-bell",
+        "title": "The bell buoy",
+        "origin": [
+          51.4,
+          -2.63,
+          1.25
+        ],
+        "target": [
+          51.4,
+          -1.54,
+          1.25
+        ],
+        "eye": [
+          46.4,
+          1.33,
+          -0.84
+        ]
+      },
+      "19": {
+        "id": "saltmarsh-edge",
+        "title": "The pickleweed bank",
+        "origin": [
+          46.51,
+          -2.63,
+          -4.42
+        ],
+        "target": [
+          46.13,
+          -2.11,
+          -4.45
+        ],
+        "eye": [
+          44.28,
+          1.9,
+          -3.03
+        ]
+      },
+      "20": {
+        "id": "drying-cormorant",
+        "title": "The drying cormorant",
+        "origin": [
+          45.9,
+          -2.63,
+          0.55
+        ],
+        "target": [
+          45.9,
+          -0.61,
+          0.49
+        ],
+        "eye": [
+          44.14,
+          0.89,
+          3.48
+        ]
+      }
+    }
+  },
+  "after-hours": {
+    "region": "entertainment",
+    "name": "B-Side Pier",
+    "slug": "b-side-pier",
+    "origin": [
+      60.5,
+      2.822,
+      5
+    ],
+    "yaw": 1.5707963267948966,
+    "landing": [
+      24,
+      2.822,
+      7
+    ],
+    "shops": [
+      "Roller pavilion",
+      "Box office",
+      "Projection house",
+      "Scenic print shop",
+      "Listening booth",
+      "Skate repair",
+      "Record library",
+      "Rowing club"
+    ],
+    "widths": [
+      9.0,
+      7.0,
+      8.2,
+      7.8,
+      8.4,
+      7.7,
+      9.0,
+      8.7
+    ],
+    "hero": 4,
+    "equipment": [
+      5,
+      4,
+      2,
+      7,
+      3,
+      0
+    ],
+    "details": [
+      0,
+      4,
+      1,
+      5,
+      2,
+      6
+    ],
+    "portal": "scenery-shop",
+    "work": "Spin the record",
+    "worked": "Stop the record",
+    "studies": {
+      "9": {
+        "bay": 6,
+        "x": -2.19,
+        "z": -2.94,
+        "height": 1.02,
+        "title": "Crate-digging listening station with hinged light"
+      },
+      "10": {
+        "bay": 1,
+        "x": -2.0,
+        "z": -2.94,
+        "height": 0.93,
+        "title": "Rink ticket hand stamp and used tickets"
+      },
+      "11": {
+        "bay": 5,
+        "x": -2.1,
+        "z": -2.94,
+        "height": 1.02,
+        "title": "Repair bench for wheel bearings and a toe stop"
+      },
+      "12": {
+        "bay": 2,
+        "x": -2.1,
+        "z": -2.94,
+        "height": 1.2,
+        "title": "Projection room film rewind and leader bin"
+      },
+      "13": {
+        "bay": 3,
+        "x": 2.25,
+        "z": -2.94,
+        "height": 0.58,
+        "title": "Portable PA speaker beside a shop entrance"
+      },
+      "14": {
+        "bay": 4,
+        "x": -2.25,
+        "z": -2.94,
+        "height": 0.92,
+        "title": "Soft seating and headphone hook at a listening booth"
+      },
+      "15": {
+        "bay": 0,
+        "x": -2.28,
+        "z": -2.94,
+        "height": 1.05,
+        "title": "Court score drum and chair for line judge"
+      },
+      "16": {
+        "bay": 7,
+        "x": 2.23,
+        "z": -2.94,
+        "height": 0.96,
+        "title": "Floating rowing-store sling rack and cleat"
+      },
+      "27": {
+        "bay": 0,
+        "x": 2.47,
+        "z": -2.92,
+        "base": 0.18,
+        "focus": [
+          0,
+          0.32,
+          0
+        ],
+        "eye": [
+          -1.1,
+          1.24,
+          1.7
+        ],
+        "title": "Skating ramp and clear boardwalk passing lane"
+      },
+      "28": {
+        "bay": 6,
+        "x": 2.23,
+        "z": -0.035,
+        "base": 0.18,
+        "focus": [
+          -0.035,
+          0.98,
+          0.045
+        ],
+        "eye": [
+          -0.32,
+          1.17,
+          0.68
+        ],
+        "title": "Record shop street door hinge and level sill"
+      },
+      "29": {
+        "bay": 0,
+        "x": -3.35,
+        "z": 1.1,
+        "base": 0.023,
+        "focus": [
+          0.03,
+          0.17,
+          0
+        ],
+        "eye": [
+          -0.28,
+          0.69,
+          0.63
+        ],
+        "title": "Court fence post footing with clearance"
+      },
+      "30": {
+        "bay": 7,
+        "x": 3.14,
+        "z": -0.33,
+        "base": 0.18,
+        "focus": [
+          0,
+          0.27,
+          -0.25
+        ],
+        "eye": [
+          -0.93,
+          1.07,
+          -0.65
+        ],
+        "title": "Boardwalk stair contrast edge and landing"
+      },
+      "31": {
+        "bay": 2,
+        "x": 2.23,
+        "z": -2.8,
+        "base": 0.18,
+        "focus": [
+          0.22,
+          0.47,
+          -0.03
+        ],
+        "eye": [
+          0.77,
+          0.94,
+          0.78
+        ],
+        "title": "Fold-up cinema seat hinge profile"
+      },
+      "32": {
+        "bay": 7,
+        "x": -0.87,
+        "z": -0.93,
+        "base": 0.85,
+        "focus": [
+          0,
+          0.09,
+          0
+        ],
+        "eye": [
+          0.23,
+          0.39,
+          0.53
+        ],
+        "title": "Launch house rowlock mount and drip"
+      },
+      "33": {
+        "bay": 6,
+        "x": 0.69,
+        "z": -4.61,
+        "height": 1.7,
+        "title": "Original abstract small-label record B-side art"
+      },
+      "34": {
+        "bay": 0,
+        "x": 0.69,
+        "z": -4.61,
+        "height": 1.7,
+        "title": "Independent rink poster with graphic skater shadow"
+      },
+      "35": {
+        "bay": 2,
+        "x": 0.0,
+        "z": -5.21,
+        "height": 1.7,
+        "title": "Two-color silent film lobby still"
+      },
+      "36": {
+        "bay": 7,
+        "x": 0.69,
+        "z": -4.91,
+        "height": 1.7,
+        "title": "Original court pennant with angular gull emblem"
+      }
+    }
+  },
+  "fieldnotes": {
+    "region": "future",
+    "name": "Proof Lane",
+    "slug": "proof-lane",
+    "origin": [
+      28,
+      1.25,
+      -5.65
+    ],
+    "yaw": -1.5707963267948966,
+    "landing": [
+      5.15,
+      0.11898,
+      -0.95
+    ],
+    "shops": [
+      "Editing hall",
+      "Paper room",
+      "Harbor newsstand",
+      "Lens library",
+      "Riso room",
+      "Photo archive",
+      "Bookstall",
+      "Review pavilion"
+    ],
+    "widths": [
+      8.6,
+      8.1,
+      7.4,
+      8.3,
+      8.6,
+      8.8,
+      7.5,
+      9.0
+    ],
+    "hero": 4,
+    "equipment": [
+      1,
+      4,
+      4,
+      0,
+      5,
+      2
+    ],
+    "details": [
+      7,
+      0,
+      6,
+      4,
+      5,
+      1
+    ],
+    "portal": "paper-mill",
+    "work": "Pull a proof",
+    "worked": "Reset the press",
+    "studies": {
+      "9": {
+        "bay": 0,
+        "x": -2.19,
+        "z": -2.94,
+        "height": 0.95,
+        "title": "Paste-up desk with register guides and bone folder"
+      },
+      "10": {
+        "bay": 3,
+        "x": -2.06,
+        "z": -2.94,
+        "height": 0.96,
+        "title": "Light table for selecting film contact strips"
+      },
+      "11": {
+        "bay": 1,
+        "x": -2.19,
+        "z": -2.94,
+        "height": 0.8,
+        "title": "Drawer for metal sorts and thin brass rules"
+      },
+      "12": {
+        "bay": 5,
+        "x": -2.25,
+        "z": -2.94,
+        "height": 1.17,
+        "title": "Drying clips holding multiple thin proof sheets"
+      },
+      "13": {
+        "bay": 2,
+        "x": -2.12,
+        "z": -2.94,
+        "height": 0.92,
+        "title": "Portable folding street newsstand shelf"
+      },
+      "14": {
+        "bay": 4,
+        "x": -2.31,
+        "z": -2.94,
+        "height": 1.05,
+        "title": "Two-color duplicator open drum and ink tube"
+      },
+      "15": {
+        "bay": 6,
+        "x": -2.14,
+        "z": -2.94,
+        "height": 0.99,
+        "title": "Book trimmer fence and lever arm"
+      },
+      "16": {
+        "bay": 7,
+        "x": -2.12,
+        "z": -2.94,
+        "height": 0.86,
+        "title": "Soft-bound dummy book with a hand-sewn spine"
+      },
+      "27": {
+        "bay": 6,
+        "x": 2.14,
+        "z": -2.94,
+        "base": 0.18,
+        "focus": [
+          0,
+          0.61,
+          0
+        ],
+        "eye": [
+          -0.38,
+          1.08,
+          1.5
+        ],
+        "title": "Bookstall shelf reachable from seated height"
+      },
+      "28": {
+        "bay": 3,
+        "x": -1.57,
+        "z": -2.61,
+        "base": 1.03,
+        "focus": [
+          0,
+          0.075,
+          0.01
+        ],
+        "eye": [
+          0.18,
+          0.33,
+          0.38
+        ],
+        "title": "Light table edge with removable loupe rest"
+      },
+      "29": {
+        "bay": 4,
+        "x": -1.49,
+        "z": -1.43,
+        "base": 1.019,
+        "focus": [
+          -0.06,
+          0.035,
+          -0.05
+        ],
+        "eye": [
+          -0.31,
+          0.42,
+          0.49
+        ],
+        "title": "Press delivery tray and paper register gate"
+      },
+      "30": {
+        "bay": 7,
+        "x": 0,
+        "z": -0.59,
+        "base": 0.18,
+        "focus": [
+          0,
+          0.019,
+          0
+        ],
+        "eye": [
+          0.5,
+          0.95,
+          1.02
+        ],
+        "title": "Book room entry with recessed mat and flush sill"
+      },
+      "31": {
+        "bay": 7,
+        "x": 2.12,
+        "z": -2.91,
+        "base": 0.18,
+        "focus": [
+          0,
+          1.15,
+          0
+        ],
+        "eye": [
+          -0.49,
+          1.59,
+          0.95
+        ],
+        "title": "Book press pivot and finger guard"
+      },
+      "32": {
+        "bay": 0,
+        "x": -0.92,
+        "z": -1.43,
+        "base": 0.997,
+        "focus": [
+          0.27,
+          0.115,
+          0.006
+        ],
+        "eye": [
+          0.48,
+          0.38,
+          0.45
+        ],
+        "title": "Book sewing frame footboard and winding nut"
+      },
+      "33": {
+        "bay": 2,
+        "x": 0.69,
+        "z": -5.21,
+        "height": 1.7,
+        "title": "Original estuary foldout map with crop marks"
+      },
+      "34": {
+        "bay": 4,
+        "x": 0.69,
+        "z": -4.91,
+        "height": 1.7,
+        "title": "Macro still life of printing ink on a palette knife"
+      },
+      "35": {
+        "bay": 3,
+        "x": 0.0,
+        "z": -4.61,
+        "height": 1.7,
+        "title": "Abstract photographic contact sheet of invented facade details"
+      },
+      "36": {
+        "bay": 7,
+        "x": 0.69,
+        "z": -4.91,
+        "height": 1.7,
+        "title": "Original risograph diagram of mirrored book signatures"
+      }
+    }
+  }
+}

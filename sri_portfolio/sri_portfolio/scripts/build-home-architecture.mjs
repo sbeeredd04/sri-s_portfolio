@@ -78,17 +78,18 @@ for (let i = 0; i < houseBounds.length; i++) {
   const { x, y, z } = house.getWorldPosition(new Vector3());
   const w = stats.reservations[i].width;
   const differences = [];
-  for (const course of [12, 13, 14, 19, 20, 21]) {
-    const base = y + 1.02 + .28 * course;
-    const toe = frontHit(shell, x + w * .43, base + .035, z);
-    const heel = frontHit(shell, x + w * .43, base + .235, z);
-    assert.ok(Number.isFinite(toe) && Number.isFinite(heel));
-    differences.push(toe - heel);
+  const panelled = id === "05" || Number(id) >= 10;
+  for (const course of panelled ? [1,2,3,4,5] : [12,13,14,19,20,21]) {
+    const base = y + 1.02 + (panelled ? (9-1.02)/6 : .28) * course;
+    const face = frontHit(shell, x + w * .43, base + .035, z);
+    const recess = frontHit(shell, x + w * .43, base + (panelled ? 0 : .235), z);
+    assert.ok(Number.isFinite(face) && Number.isFinite(recess));
+    differences.push(face - recess);
   }
-  assert.ok(differences.every((d) => d > .01 && d < .025), `Missing board profile on Rowhouse ${id}`);
+  assert.ok(differences.every(d => d > .01 && d < .025), `Missing ${panelled ? "stone joint" : "board profile"} on Rowhouse ${id}`);
   const door = frontHit(shell, stats.anchors[`Rowhouse_${id}_EntryAnchor`][0], y + 2.25, z);
   assert.ok(door === undefined || door < z + 5.90, `Siding filled entry opening at Rowhouse ${id}`);
-  for (const storey of [4.35, 7.01]) {
+  for (const storey of [4.35, id === "06" ? 7.42 : 7.01]) {
     const pane = frontHit(shell, x + .67, y + storey, z, 6.18);
     assert.ok(pane === undefined || pane < z + 5.94, `Siding filled window opening at Rowhouse ${id}`);
   }
@@ -96,24 +97,87 @@ for (let i = 0; i < houseBounds.length; i++) {
   // window meets an interior wall several feet behind its glazing.
   const bayX = i % 2 === 0 ? -.13 * w : .13 * w;
   const depths = [];
+  if (id === "09") {
+    // This address now has an open car portal into the full-depth maintenance hall.
+    // Shoot through the central opening into the real back wall, clear of the transverse lintel.
+    frontRay.far=13;
+    const portalBack=frontHit(shell,x+.67,y+4.35,z,6.18);
+    assert.ok(Math.abs(portalBack-(z-5.74))<.02,`East Junction car portal has no open sightline to its brick back: ${portalBack}`);
+    frontRay.far=1.2;
+    facadeRelief.push({id,min:+Math.min(...differences).toFixed(4),max:+Math.max(...differences).toFixed(4),portalDepthMetres:+(z+6-portalBack).toFixed(3)});
+    continue;
+  }
   frontRay.far = 3.1;
+  const upperGlazingZ = id === "05" ? 7.09 : id === "06" ? 5.915 : id === "07" ? 5.78 : 5.98;
   for (const [paneX, paneY, glazingZ] of [
-    [bayX, 2.65, 6.76], [.67, 5.13, 5.98], [.67, 7.79, 5.98],
+    [bayX, 2.65, 6.76], [.67, 5.13, upperGlazingZ], [.67, 7.79, upperGlazingZ],
   ]) {
     const backWall = frontHit(shell, x + paneX, y + paneY, z, 6.18);
-    const depth = (z + glazingZ) - backWall;
-    assert.ok(depth > 2.30 && depth < 3.22, `Rowhouse ${id} window lost its recessed room: ${depth}`);
+    const insetStudio = id === "07" && paneY > 3.68;
+    const paneFront = insetStudio
+      ? frontHit(node("Rowhouse_07_Glazing"), x + paneX, y + paneY, z, 6.18)
+      : z + glazingZ;
+    if (insetStudio) assert.ok(Math.abs(paneFront - z - glazingZ) < .012, "The studio door is physically recessed behind the timber jamb");
+    const depth = paneFront - backWall;
+    const atProjectingBay = glazingZ === 7.09;
+    assert.ok(atProjectingBay ? depth > 3.48 && depth < 3.64 : insetStudio ? depth > 2.18 && depth < 2.25 : depth > 2.30 && depth < 3.22,
+      `Rowhouse ${id} window lost its recessed room: ${depth}`);
     depths.push(+depth.toFixed(3));
   }
   frontRay.far = 1.2;
   facadeRelief.push({ id, min: +Math.min(...differences).toFixed(4),
     max: +Math.max(...differences).toFixed(4), roomDepthMetres: depths });
 }
+// Witness the actual stepped section and through-glass depth at the
+// workshop, measured in the same coordinates as its reserved stoop.
+const workshop = node("Rowhouse_05_Root");
+const workshopShell = node("Rowhouse_05_Shell");
+const workshopGlass = node("Rowhouse_05_Glazing");
+const workshopRay = new Raycaster();
+function workshopHit(mesh, at, direction) {
+  workshopRay.set(workshop.localToWorld(new Vector3(...at)), new Vector3(...direction));
+  const [hit] = workshopRay.intersectObject(mesh, false);
+  return hit && workshop.worldToLocal(hit.point);
+}
+for (const [x, z, lo, hi] of [[-4.07, 3, 14.44, 14.52], [0.64,-3,13.35,13.47], [3,3,10.72,10.90]]) {
+  const hit = workshopHit(workshopShell, [x,17,z], [0,-1,0]);
+  assert.ok(hit && hit.y > lo && hit.y < hi, `Missing workshop roof section at ${x},${z}: ${hit?.y}`);
+}
+const hoodHit = workshopHit(workshopShell, [-1.32,3.8,7.24], [0,-1,0]);
+assert.ok(hoodHit && hoodHit.y > 3.30 && hoodHit.y < 3.36, "Deep hood above the actual bay");
+for (const [x, y, glassZ, backingZ] of [[-3.25,11.72,5.945,3.8], [2.82,3.11,5.932,3.575]]) {
+  const glassHit = workshopHit(workshopGlass, [x,y,6.8], [0,0,-1]);
+  const opaqueHit = workshopHit(workshopShell, [x,y,6.8], [0,0,-1]);
+  assert.ok(glassHit && Math.abs(glassHit.z-glassZ)<.01, "Workshop aperture is visibly glazed");
+  assert.ok(opaqueHit && Math.abs(opaqueHit.z-backingZ)<.02, "Workshop glazing opens to a recessed interior");
+}
+// Sample what ships at the cable-facing end of the rear terrace. These
+// sections distinguish the working loft, open drying deck and its boiler room.
+function roofHit(id, surface, origin, direction) {
+  const house = node(`Rowhouse_${id}_Root`);
+  const ray = new Raycaster(house.localToWorld(new Vector3(...origin)), new Vector3(...direction));
+  const [hit] = ray.intersectObject(node(`Rowhouse_${id}_${surface}`), false);
+  return hit && house.worldToLocal(hit.point);
+}
+for (const [id, x, z, low, high] of [
+  ["10",1.1,0,12.96,13.04], ["10",1.1,4.8,11.14,11.24], ["10",1.1,5.74,10.17,10.32],
+  ["11",.53,-5.28,13.04,13.19], ["11",.53,-1.1,11.40,11.60], ["11",.53,4.7,9.25,9.31],
+]) {
+  const top = roofHit(id,"Shell",[x,16,z],[0,-1,0]);
+  assert.ok(top && top.y > low && top.y < high, `Rear roof ${id} section at ${x},${z}: ${top?.y}`);
+}
+const throughLoft = [-5.3,11.55,1.55];
+const loftPane = roofHit("10","Glazing",throughLoft,[1,0,0]);
+const beyondLoftPane = roofHit("10","Shell",throughLoft,[1,0,0]);
+assert.ok(loftPane && Math.abs(loftPane.x+4.427)<.012, "The cable-facing arched end is glazed");
+assert.ok(!beyondLoftPane || beyondLoftPane.x>loftPane.x+.5, "Cable passengers see into the sail loft");
 const fronts=houseBounds.slice(0,9),backs=houseBounds.slice(9);
 const alley=Math.min(...fronts.map(b=>b.min[2]))-Math.max(...backs.map(b=>b.max[2]));
 assert.ok(alley>=5,`Full rendered alley only ${alley}m`);
 for(const row of [fronts,backs])for(let i=1;i<row.length;i++)assert.ok(row[i].min[0]-row[i-1].max[0]>=.8,'Neighbouring roofs intersect');
-assert.ok(triangles<65000,`Architecture ${triangles} triangles`);assert.ok(primitives<=36,`Architecture ${primitives} draw primitives`);
+// Staggered 22 cm oak boards add explicit end joints across three floors.
+// Keep the complete kit bounded; payload and draw-call limits remain unchanged.
+assert.ok(triangles<69800,`Architecture ${triangles} triangles`);assert.ok(primitives<=36,`Architecture ${primitives} draw primitives`);
 assert.ok(bytes.length<1500000,`Compressed architecture is ${bytes.length} bytes`);
 // Test the delivered triangle surfaces, including cross-mesh conflicts. Work
 // per building so spatially separate footprints do not enter the pair scans.

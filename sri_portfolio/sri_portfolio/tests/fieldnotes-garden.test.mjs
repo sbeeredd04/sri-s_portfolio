@@ -1,7 +1,8 @@
+import {waterfrontFor,waterfrontStopList} from "../app/lib/waterfront-workshops.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import {
   fieldnotesArrival,
   fieldnotesBlocks,
@@ -15,6 +16,8 @@ import {
   fieldnotesColumnPoints,
   fieldnotesDeckHeight,
   fieldnotesDesk,
+  fieldnotesDeskLamp,
+  fieldnotesFolioPoint,
   fieldnotesExpectsPaving,
   fieldnotesMaterialNames,
   fieldnotesPathSamples,
@@ -86,13 +89,14 @@ test("the publishing garden stays on the level pad and the bridge height", () =>
 });
 
 test("future keeps the three rooms, the garden stops and writing access", () => {
+  const workshops=waterfrontStopList(waterfrontFor("future"));
   assert.deepEqual(
     placeStops.future.map((stop) => stop.id),
-    ["socials", "writing", "newsstand", "lookout", "collaborate"],
+    ["meet-papermaker", "wet-room", "paper-mill", "garden-overview", "socials", "writing", "binding", "field-album", "book-press", "chart", "newsstand", "broadside", "lookout", "collaborate", "meet-editorial-photographer", "meet-illustrator", "meet-book-designer", ...workshops.map(s=>s.id)],
   );
   assert.deepEqual(
-    placeStops.future.map((stop) => stop.content),
-    ["socials", "writing", "writing", "writing", "contact"],
+    placeStops.future.filter(stop => stop.content).map(({id, content}) => [id, content]),
+    [["socials", "socials"], ["writing", "writing"], ["newsstand", "writing"], ["lookout", "writing"], ["collaborate", "contact"]],
   );
   const writing = placeStops.future.find((stop) => stop.id === "writing");
   assert.equal(writing.content, "writing");
@@ -273,6 +277,50 @@ test("fieldnotes attributes stay finite", () => {
   material.dispose();
 });
 
+test("the open folio meets its reading surface, cradle, desktop and reserved footprint", () => {
+  for (const name of ["timber", "desk", "pages", "interiorWood"]) {
+    const geometry = built[name];
+    assert.equal(geometry.getAttribute("color").count, geometry.getAttribute("position").count, name);
+  }
+  built.pages.computeBoundingBox();
+  built.desk.computeBoundingBox();
+  const { min, max } = built.pages.boundingBox;
+  const { x, z, hx, hz, top } = fieldnotesDesk;
+  assert.ok(min.x > x - hx && max.x < x + hx);
+  assert.ok(min.z > z - hz && max.z < z + hz);
+  assert.ok(max.x < fieldnotesDeskLamp.base[0] - .09, "folio clears the desk lamp");
+  assert.ok(Math.abs(min.y - top) < 1e-6, "the cradle contacts the desktop");
+  assert.ok(max.y > top + .105 && max.y < top + .132, "open book geometry limits");
+  const deskBox = built.desk.boundingBox;
+  assert.ok(deskBox.min.x >= x-hx-.001 && deskBox.max.x <= x+hx+.001);
+  assert.ok(deskBox.min.z >= z-hz-.001 && deskBox.max.z <= z+hz+.001);
+  assert.ok(deskBox.min.z > fieldnotesChair.z + fieldnotesChair.front + .3);
+  const mat = new MeshBasicMaterial({side: DoubleSide});
+  const deskMesh = new Mesh(built.desk, mat);
+  const folioMesh = new Mesh(built.pages, mat);
+  const floor = new Mesh(built.interiorWood, mat);
+  const ray = new Raycaster(undefined, new Vector3(0,-1,0));
+  const hit = (mesh, x, z, start = 1) => {
+    ray.ray.origin.set(x, start, z);
+    return ray.intersectObject(mesh)[0]?.point.y;
+  };
+  for (const side of [-1, 1]) {
+    for (const u of [.21,.5,.75,.94]) for (const v of [.13,.46,.83]) {
+      const [px, py, pz] = fieldnotesFolioPoint(side,u,v);
+      assert.ok(Math.abs(hit(folioMesh,px,pz)-py)<.0016, "shared leaf coords match the actual page");
+      assert.ok(Math.abs(hit(deskMesh,px,pz)-top)<.001);
+    }
+    for (const end of [-1,1]) {
+      const px=x+side*.55, pz=z+end*.262;
+      assert.ok(Math.abs(hit(deskMesh,px,pz,.036)-hit(floor,px,pz,.036))<.001,
+        "each raked foot lands on the actual studio floor");
+    }
+  }
+  assert.ok(fieldnotesFolioPoint(1,.95,.92)[1] > fieldnotesFolioPoint(-1,.95,.92)[1]+.008,
+    "the right leaf has a differentiated lifting fore-edge");
+  mat.dispose();
+});
+
 test("destination walking starts stay on the visible paving and clear the camera boom", () => {
   const m = new MeshBasicMaterial();
   const objects = Object.values(built).map((g) => new Mesh(g, m));
@@ -331,17 +379,14 @@ test("furniture pads have front-facing tops and lounge seat height is human scal
   m.dispose();
 });
 
-test("flat studio roof drains gently and textured side walls have two-dimensional UVs", () => {
+test("the pitched slate and copings retain sloped faces and textured side walls keep two-dimensional UVs", () => {
   const normals = built.timber.getAttribute("normal");
-  assert.ok(
-    Array.from(
-      { length: normals.count },
-      (_, i) =>
-        normals.getY(i) > 0.99 &&
-        Math.abs(normals.getZ(i)) > 0.005 &&
-        Math.abs(normals.getZ(i)) < 0.015,
-    ).some(Boolean),
-  );
+  const slopes = Array.from({ length: normals.count }, (_, i) => i)
+    .filter((i) => normals.getY(i) > 0.7)
+    .map((i) => normals.getX(i));
+  assert.ok(slopes.some((x) => x > 0.25));
+  assert.ok(slopes.some((x) => x < -0.25));
+  assert.equal(built.timber.getAttribute("color").count, normals.count);
   for (const geometry of [built.stone, built.desk, built.chair]) {
     const p = geometry.getAttribute("position"),
       uv = geometry.getAttribute("uv"),

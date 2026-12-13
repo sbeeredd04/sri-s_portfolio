@@ -1,9 +1,27 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {islandOverviewFrame} from "../../lib/island-overview-frame.mjs";
+import {globeCenter,globeFrame,globeFov,globePoint} from "../../lib/globe-chart.mjs";
+import { surveyPressView } from "../../lib/out-there-survey-lodge.mjs";
+import { sceneryViews } from "../../lib/scenery-paint-site.mjs";
+import { residentCamera, residentInteriorDepth } from "../../lib/resident-visits.mjs";
+import { waterfrontCamera, waterfrontInteriorDepth, waterfrontSelection } from "../../lib/waterfront-workshops.mjs";
+import { woodlandViews } from "../../lib/out-there-fieldworks.mjs";
+import {studioFronts} from "../../lib/foundry-studio-fronts.mjs";
+import {quaySubjects} from "../../lib/foundry-sample-quay.mjs";
+import {foundryStudyByStop} from "../../lib/foundry-improvements.mjs";
+import {homeDockViews,sharedRideViews,transferQuayViews} from "../../lib/shared-improvement-visits.mjs";
+import { ferryDeckView, passengerFerry, launchSeatView, newVesselPose, pilotLaunch, sampleVesselPose } from "../../lib/launch-ride.mjs";
+import { dispatchView } from "../../lib/home-dispatch.mjs";
+import { newCablePose, sampleCableCar, cableWindowView, summitLaneIndex } from "../../lib/home-cables.mjs";
+import { chartView } from "../../lib/fieldnotes-chart-view.mjs";
+import { fieldnotesBindingView } from "../../lib/fieldnotes-binding-view.mjs";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import * as THREE from "three";
 import { streetStop } from "../../lib/street-view.mjs";
+import { beginBridgeWalk, bridgeEyeHeight, bridgeRouteBetween, sampleBridgeWalk } from "../../lib/bridge-walk.mjs";
+import { beginRowingWalk, sampleRowingWalk } from "../../lib/after-hours-rowing-walk.mjs";
 import { placeStops } from "../../lib/place-stops.mjs";
 import {
   studioArrival,
@@ -14,11 +32,22 @@ import {
   studioInteriorPolarLimits,
 } from "../../lib/studio-layout.mjs";
 import { cameraLimits } from "../../lib/camera-limits.mjs";
+import { createCameraGroundIndex, keepCameraAboveGround, exteriorOrbitMaxPolar } from "../../lib/camera-ground-clearance.mjs";
 import { courtViews } from "../../lib/court-layout.mjs";
 import { trailView } from "../../lib/valley-layout.mjs";
+import { outTherePhotoViews } from "../../lib/out-there-photo.mjs";
 import { outThereArrival, outThereStop } from "../../lib/out-there-site.mjs";
+import { workbenchOrbitLimits } from "../../lib/made-workbench.mjs";
 import { madeStop, madeSites, madeGalleryOrbitLimits } from "../../lib/made-campus-views.mjs";
+import { homeCrossingView } from "../../lib/home-crossing.mjs";
 import { homeArrival, homePromenade, homeHarbor } from "../../lib/home-site.mjs";
+import { photoCounterView } from "../../lib/home-photo-window.mjs";
+import { eastLandingView, eastTableView } from "../../lib/home-east-junction.mjs";
+import { windingHouseView } from "../../lib/home-winding.mjs";
+import { sailLoftView } from "../../lib/home-sail-loft.mjs";
+import { summitEntranceView } from "../../lib/home-summit-entrance.mjs";
+import { radarView } from "../../lib/home-harbor-radar.mjs";
+import { homeDockArrival, quayStudioView } from "../../lib/home-waterfront.mjs";
 import {
   afterHoursArrival,
   raisedContentPoint,
@@ -53,12 +82,15 @@ function arrivalShot(from, to, arrival) {
 
 export default function CameraRig({
   introBottom = 0,
+  tier,
   world,
   stop = "arrival",
   reset,
   animate,
   onArrive,
   residentClock,
+  cableWindow, launchView,
+  water,
 }) {
   const controls = useRef(),
     flight = useRef(null),
@@ -72,16 +104,10 @@ export default function CameraRig({
     lastRequest = useRef(null),
     exitDistance = useRef(75);
   const { camera, invalidate, size, gl, scene } = useThree();
-  const groundProbe = useMemo(
-    () => ({
-      ray: new THREE.Raycaster(),
-      origin: new THREE.Vector3(),
-      down: new THREE.Vector3(0, -1, 0),
-      name: null,
-      floor: -Infinity,
-    }),
-    [],
-  );
+  const vesselPose = useMemo(newVesselPose, []);
+  const cabinPose = useMemo(newCablePose, []);
+  const groundIndex = useMemo(() => createCameraGroundIndex(scene), [scene]);
+  const nextGroundRefresh = useRef(0);
   const scratch = useMemo(
     () => ({
       position: new THREE.Vector3(),
@@ -117,39 +143,15 @@ export default function CameraRig({
   const roaming = stop.startsWith("roam");
   const phone = size.width < 560;
   const portraitFrame = phone || size.width < size.height;
-  const mapNear = phone ? 590 : 330;
-  const mapFar = phone ? 770 : 555;
+  const mapFrame=globeFrame(size.width,size.height,introBottom);
+  const overviewFrame = useMemo(() => islandOverviewFrame(world,stop,size.width,size.height), [world,stop,size.width,size.height]);
+  const mapNear=mapFrame.distance*.84, mapFar=mapFrame.distance*1.28;
   const shortPhone = phone && size.height <= 730;
-  const globeTopGap = shortPhone ? 12 : 28;
-  const globeFooterSpace = shortPhone ? 122 : 145;
   const followingWanderer = world === "studio" && stop === "walk";
   const landscape = size.width >= 600 && size.height < 560;
-  const groundName = world === "trail"
-    ? "terrain"
-    : world === "studio" && ["arrival", "promenade"].includes(stop)
-      ? "Home_ContinuousHill"
-      : null;
-  function keepAboveGround(point) {
-    if (!groundName || point.y > WORLD_RADIUS + 48) return point;
-    if (
-      groundProbe.name === groundName &&
-      Math.hypot(point.x - groundProbe.origin.x, point.z - groundProbe.origin.z) < .14
-    ) {
-      point.y = Math.max(point.y, groundProbe.floor);
-      return point;
-    }
-    const ground = scene.getObjectByName(groundName);
-    if (!ground) return point;
-    groundProbe.name = groundName;
-    groundProbe.origin.set(point.x, WORLD_RADIUS + 80, point.z);
-    groundProbe.ray.set(groundProbe.origin, groundProbe.down);
-    const hit = groundProbe.ray.intersectObject(ground, true)[0];
-    groundProbe.floor = hit ? hit.point.y + .48 : -Infinity;
-    point.y = Math.max(point.y, groundProbe.floor);
-    return point;
-  }
+  const keepAboveGround = (point) => keepCameraAboveGround(point, groundIndex);
   const homeShot = world === "studio"
-    ? { arrival: homeArrival, promenade: homePromenade, harbor: homeHarbor }[stop]
+    ? { "winding-house": windingHouseView, "quay-studio": quayStudioView, "east-landing": eastLandingView, "east-junction": eastTableView, "summit-door": summitEntranceView, "sail-loft": sailLoftView, "print-window": photoCounterView, dispatch: dispatchView, radar: radarView, arrival: homeDockArrival, overview: homeArrival, promenade: homePromenade, harbor: homeHarbor, viaduct: homeCrossingView }[stop]
     : null;
   const interiorShot = world === "studio"
     ? { desk: studioDeskView, bookshelf: studioBookView }[stop]
@@ -157,6 +159,21 @@ export default function CameraRig({
   const gallerySite = world === "projects" && ["agentex", "gitcue", "mesa", "csdna", "soda"].includes(stop)
     ? madeSites.find(site => site.id === stop) : null;
   function constrainInteriorOrbit(c) {
+    if (world === "projects" && stop === "workbench" && focused.current === "projects" && !flight.current && !street && !roaming) {
+      const origin=worldPoint("projects",[0,0,0]);
+      const targetHeight=c.getTarget(scratch.target).sub(origin).dot(camera.up);
+      const limits=workbenchOrbitLimits(c.distance,targetHeight);
+      c.minDistance=limits.minDistance;c.maxDistance=limits.maxDistance;
+      c.minPolarAngle=limits.minPolar;c.maxPolarAngle=limits.maxPolar;
+      c.minAzimuthAngle=limits.minAzimuth;c.maxAzimuthAngle=limits.maxAzimuth;
+      const distance=THREE.MathUtils.clamp(c.distance,limits.minDistance,limits.maxDistance);
+      const polar=THREE.MathUtils.clamp(c.polarAngle,limits.minPolar,limits.maxPolar);
+      const azimuth=THREE.MathUtils.clamp(c.azimuthAngle,limits.minAzimuth,limits.maxAzimuth);
+      if(Math.abs(distance-c.distance)>.00001||Math.abs(polar-c.polarAngle)>.00001||Math.abs(azimuth-c.azimuthAngle)>.00001){
+        c.dollyTo(distance,false);c.rotateTo(azimuth,polar,false);c.update(0);invalidate();
+      }
+      return;
+    }
     if (gallerySite && focused.current === "projects" && !flight.current && !street && !roaming) {
       const origin = worldPoint("projects", gallerySite.center);
       const targetHeight = c.getTarget(scratch.target).sub(origin).dot(camera.up);
@@ -193,8 +210,47 @@ export default function CameraRig({
       invalidate();
     }
   }
-  const fieldOfView =
-    interiorShot
+  const photoShot = world === "trail" && (stop === "field-camera" || Object.hasOwn(outTherePhotoViews, stop));
+  const officerFrame=world==="studio" && stop==="meet-deck-officer" ? residentCamera(world,stop,portraitFrame) : null;
+  const rideDetail=world==="studio" ? sharedRideViews[stop] : null;
+  const movingRide=rideDetail?.ride || stop;
+  const onFerry = world === "studio" && (movingRide === "ferry-deck" || Boolean(officerFrame));
+  const onLaunch = world === "studio" && (movingRide === "pilot-launch" || onFerry);
+  const ridingCable = world === "studio" && movingRide === "cable-car";
+  const printWindowShot = world === "studio" && stop === "print-window";
+  const junctionView = homeShot === eastLandingView || homeShot === eastTableView;
+  const closeFar = tier !== "low" ? null
+    : (world==="projects" && quaySubjects[stop] ? (stop==="receiving-warehouse" ? 96 : 32) : null) ?? residentInteriorDepth(world,stop) ?? waterfrontInteriorDepth(world,stop) ?? (world==="projects" && ["calibration-bench","gauge-room","calibration-glaze"].includes(stop) ? 48 : world==="projects" && stop==="calibration-hall" ? 132 : null) ?? (world==="projects" && foundryStudyByStop[stop] ? 34
+    : stop === "sail-loft" && world === "studio" ? 85
+    : world === "trail" && stop === "bark-shelter" ? 14
+    : world === "trail" && (stop === "redwood-bough" || stop === "redwood-roots") ? 70
+    : world === "trail" && stop === "stone-overlook-rail" ? 34
+    : world === "trail" && stop === "stone-overlook" ? 105
+    : world === "trail" && ["redwood-grove","forestry-station","field-jetty"].includes(stop) ? 170
+    : null);
+  const ticketShot = world === "entertainment" && stop === "ticket-cart";
+  const exchangeShot = world === "projects" && ["water-landing","bridge-bearing","calibration-hall","calibration-glaze","gauge-room","calibration-bench","signal-yard","sample-quay","optics-counter","optics-seated","sample-launch"].includes(stop);
+  const rowingShot = world === "entertainment" && (stop === "rowing-gallery" || stop === "rowing-float");
+  const fixedPierShot = Boolean(rideDetail) || homeShot === windingHouseView || onLaunch || rowingShot || ticketShot || exchangeShot || junctionView || world === "studio" && (stop === "radar" || stop === "dispatch" || stop === "sail-loft");
+  const technicianShot = world === "projects" && stop === "technician";
+  const bookstallShot = world === "future" && stop === "broadside";
+  const readingWorkbench = world === "projects" && stop === "workbench-folio";
+  const aetherTableShot = world === "projects" && stop === "aether";
+  const aetherMonitorShot = world === "projects" && stop === "aether-monitor";
+  const aetherWindowShot = world === "projects" && stop === "aether-window";
+  const bindingShot = world === "future" && ["binding", "chart", "field-album"].includes(stop);
+  const readingCamera = stop === "chart" ? chartView : fieldnotesBindingView;
+  const streetFov = portraitFrame ? street?.portraitFov ?? street?.fov : street?.fov;
+  const transferShot=world==="studio"?homeDockViews[stop]:world==="projects"?(studioFronts[stop] || quaySubjects[stop] || transferQuayViews[stop] || foundryStudyByStop[stop]?.view):null;
+  const printView = world === "trail" && stop === "fern-press" ? surveyPressView : world === "entertainment" && sceneryViews[stop];
+  const printLens = printView && (portraitFrame ? printView.portrait : printView);
+  const workshopShot = officerFrame ? null : (printLens && {...printLens,position:raisedContentPoint(world,printLens.position),target:raisedContentPoint(world,printLens.target)}) || (transferShot && (portraitFrame?transferShot.portrait:transferShot)) || residentCamera(world,stop,portraitFrame) || waterfrontCamera(world,stop,portraitFrame);
+  const fieldOfView = world==="planet" ? globeFov : (rideDetail ? rideDetail.fov+(portraitFrame?11:0) : null) ?? officerFrame?.fov ?? workshopShot?.fov ?? streetFov ?? (
+    bookstallShot && shortPhone && !landscape ? 94 :
+    exchangeShot ? (portraitFrame ? placeStops.projects.find(s => s.id === stop).portrait.fov : placeStops.projects.find(s => s.id === stop).fov) :
+    rowingShot || ticketShot ? (portraitFrame ? placeStops.entertainment.find(s => s.id === stop).portrait.fov : placeStops.entertainment.find(s => s.id === stop).fov) :
+    onLaunch ? (launchView === "compass" ? (portraitFrame ? 55 : 37) : (portraitFrame ? 75 : 60)) :
+    ridingCable ? (portraitFrame ? 74 : 64) : bindingShot ? (portraitFrame ? readingCamera.portrait : readingCamera).fov : interiorShot
       ? (portraitFrame ? interiorShot.portrait : interiorShot).fov || 45
       : world === "future" && stop === "arrival"
       ? (portraitFrame ? fieldnotesArrival.portrait : fieldnotesArrival).fov
@@ -225,19 +281,45 @@ export default function CameraRig({
                             ?.portrait?.fov) || 60
               : landscape
                 ? 50
-                : placeStops[world]?.find((s) => s.id === stop)?.fov || 45;
+                : placeStops[world]?.find((s) => s.id === stop)?.fov || 45);
+  function lookFromVehicle(position, target) {
+    if (rideDetail) {
+      const pose=ridingCable?cabinPose:vesselPose;
+      if(ridingCable)sampleCableCar(summitLaneIndex,water.time.value,water.wind.value*15,pose);
+      else sampleVesselPose(onFerry?passengerFerry:pilotLaunch,water.time.value,water.wind.value*15,pose);
+      position.fromArray(rideDetail.position).applyQuaternion(pose.rotation).add(pose.position);
+      target.fromArray(rideDetail.target).applyQuaternion(pose.rotation).add(pose.position);
+      position.y+=WORLD_RADIUS;target.y+=WORLD_RADIUS;
+      return;
+    }
+    if (onLaunch) {
+      sampleVesselPose(onFerry ? passengerFerry : pilotLaunch, water.time.value, water.wind.value * 15, vesselPose);
+      if (onFerry) ferryDeckView(vesselPose, launchView, position, target,officerFrame);
+      else launchSeatView(vesselPose, launchView, position, target);
+      return;
+    }
+    sampleCableCar(summitLaneIndex, water.time.value, water.wind.value*15, cabinPose);
+    cableWindowView(cabinPose, cableWindow, position, target);
+  }
   function destination(id) {
+    if (overviewFrame && id === world) return {position:worldPoint(id,overviewFrame.position),target:worldPoint(id,overviewFrame.target),up:new THREE.Vector3(0,1,0)};
+    if (workshopShot && id === world) return {position:worldPoint(id,workshopShot.position),target:worldPoint(id,workshopShot.target),up:regions.find(r=>r.id===id).normal.clone()};
+    if (id === "studio" && (ridingCable || onLaunch)) {
+      const position = new THREE.Vector3(), target = new THREE.Vector3();
+      lookFromVehicle(position,target);
+      return {position,target,up:new THREE.Vector3(0,1,0)};
+    }
     if (street && id !== "planet") {
       if (street.worldPosition) {
         const up = new THREE.Vector3(...street.up);
         return {
           position: new THREE.Vector3(...street.worldPosition).addScaledVector(
             up,
-            1.68,
+            bridgeEyeHeight,
           ),
           target: new THREE.Vector3(...street.worldLook).addScaledVector(
             up,
-            1.68,
+            bridgeEyeHeight,
           ),
           up,
         };
@@ -274,20 +356,13 @@ export default function CameraRig({
         up: regions.find((r) => r.id === id).normal.clone(),
       };
     }
+    // A higher phone elevation opens the water channels between islands while
+    // retaining the complete cluster; moving closer clipped the outer shores.
     if (id === "planet") {
-      const target = new THREE.Vector3(4, WORLD_RADIUS + 4, 2);
       return {
-        position: target
-          .clone()
-          .add(
-            new THREE.Vector3(
-              portraitFrame ? 107 : 93,
-              phone ? 368 : 222,
-              phone ? 588 : 343,
-            ),
-          ),
-        target,
-        up: new THREE.Vector3(0, 1, 0),
+        position: new THREE.Vector3(.10,.94,.32).normalize().multiplyScalar(mapFrame.distance).add(globeCenter),
+        target: globeCenter.clone(),
+        up: new THREE.Vector3(0,1,0),
       };
     }
     const region = regions.find((r) => r.id === id);
@@ -368,7 +443,7 @@ export default function CameraRig({
     };
   }
 
-  function begin(id, immediate = false) {
+  function begin(id, immediate = false, previousStreet, onRowingStairs = false) {
     if (!controls.current) return;
     const to = destination(id);
     // Arriving at a new place from elsewhere plays as a short cinematic.
@@ -381,12 +456,14 @@ export default function CameraRig({
     controls.current.minDistance = 0.2;
     const limits = cameraLimits(destination("planet").position.length());
     controls.current.maxDistance = id === "planet" ? mapFar : limits.maxDistance;
-    camera.far = limits.far;
+    camera.far = closeFar ?? limits.far;
     camera.updateProjectionMatrix();
     controls.current.minAzimuthAngle = -Infinity;
     controls.current.maxAzimuthAngle = Infinity;
     controls.current.minPolarAngle = 0.04;
-    controls.current.maxPolarAngle = id === "planet" ? Math.PI / 2.15 : Math.PI - 0.04;
+    controls.current.maxPolarAngle = id === "planet"
+      ? Math.PI / 2.15
+      : interiorShot || gallerySite || street || photoShot || aetherMonitorShot ? Math.PI - 0.04 : exteriorOrbitMaxPolar;
     controls.current.setFocalOffset(0, 0, 0, false);
     if (immediate) {
       camera.up.copy(to.up);
@@ -397,12 +474,17 @@ export default function CameraRig({
         false,
       );
       controls.current.update(0);
-      controls.current.minDistance = id === "planet" ? mapNear : 3.2;
+      controls.current.minDistance = id === "planet" ? mapNear : workshopShot || street || bookstallShot || readingWorkbench || aetherTableShot || technicianShot || bindingShot || fixedPierShot || (world === "entertainment" && stop === "projector") ? .2 : 3.2;
       flight.current = null;
       constrainInteriorOrbit(controls.current);
     } else {
       const from = camera.position.clone();
+      const bridgeWalk = beginBridgeWalk(previousStreet, street, flight.current?.bridgeWalk,
+        camera.getWorldDirection(scratch.direction));
       flight.current = {
+        bridgeWalk,
+        rowingWalk: onRowingStairs ? beginRowingWalk(from,to.position,
+          controls.current.getTarget(new THREE.Vector3()),to.target,stop === "rowing-float") : null,
         from,
         to: to.position,
         fromTarget: controls.current.getTarget(new THREE.Vector3()),
@@ -419,7 +501,7 @@ export default function CameraRig({
     }
     invalidate();
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (roaming) {
       flight.current = null;
       lastRequest.current = null;
@@ -428,33 +510,41 @@ export default function CameraRig({
     // Drei creates its control after the parent effect. A missing ref is not
     // an initialized camera; wait for attachment before consuming navigation.
     if (!controlsReady || !controls.current) return;
-    camera.fov = fieldOfView;
-    camera.near = world === "planet" ? 2 : 0.22;
-    camera.far = cameraLimits(destination("planet").position.length()).far;
+    camera.fov = overviewFrame?.fov ?? fieldOfView;
+    camera.near = world === "planet" ? 2 : (onLaunch || rideDetail) ? .07 : .22;
+    camera.far = closeFar ?? cameraLimits(destination("planet").position.length()).far;
     camera.clearViewOffset();
-    if (street) {
+    const wideHeading = stop === "arrival" || (world === "future" && stop === "garden-overview");
+    if (world === "planet") {
+      camera.setViewOffset(size.width,size.height,mapFrame.offsetX,mapFrame.offsetY,size.width,size.height);
+    } else if (overviewFrame) {
+      camera.setViewOffset(size.width,size.height,overviewFrame.offsetX,overviewFrame.offsetY,size.width,size.height);
+    } else if (street || workshopShot || rideDetail || homeShot === windingHouseView || onLaunch || rowingShot || ticketShot || exchangeShot || junctionView || homeShot === summitEntranceView || homeShot === sailLoftView) {
       // Eye-level exploration keeps the optical center in the middle of the view.
+    } else if (readingWorkbench && !landscape) {
+      // Clear the printed lower edge above the stacked controls on a short phone.
+      const offset = phone
+        ? Math.min(54, Math.max(0, (730 - size.height) * .36)) - .025 * size.height
+        : Math.min(28, size.height * .035);
+      camera.setViewOffset(size.width, size.height, 0, offset, size.width, size.height);
     } else if (landscape) {
+      // The compact layout puts project exhibit controls on the right.
+      const showBesideExhibitControls = gallerySite && size.width <= 1000 && size.height <= 500;
       camera.setViewOffset(
         size.width,
         size.height,
-        -size.width * 0.15,
+        size.width * (showBesideExhibitControls ? 0.04 : -0.15),
         0,
         size.width,
         size.height,
       );
     } else if (size.width < 900) {
-      const start = introBottom + globeTopGap;
-      const room = Math.max(80, size.height - globeFooterSpace - start);
-      const offset =
-        world === "planet"
-          ? size.height / 2 - (start + room / 2)
-          : world === "projects" && stop === "keynote" && size.width < 560
+      const offset = world === "projects" && stop === "keynote" && size.width < 560
             ? -size.height * 0.1
             : world === "trail" && stop === "overlook" && size.width < 560
               ? size.height * 0.045
               : -size.height *
-                (stop !== "arrival" ? 0.025 : size.width < 560 ? 0.035 : 0.065);
+                (wideHeading ? size.width < 560 ? 0.035 : 0.065 : 0.025);
       camera.setViewOffset(
         size.width,
         size.height,
@@ -467,7 +557,7 @@ export default function CameraRig({
       camera.setViewOffset(
         size.width,
         size.height,
-        stop === "arrival" ? -size.width * 0.1 : 0,
+        wideHeading ? -size.width * 0.1 : 0,
         0,
         size.width,
         size.height,
@@ -482,20 +572,77 @@ export default function CameraRig({
         key.split(":").slice(1).join(":");
     const prior = lastRequest.current?.split(":");
     lastRequest.current = key;
-    const galleryStops = ["aether", "agentex", "gitcue", "mesa", "csdna", "soda"];
-    const cutInterior =
+    const previousStop = prior?.slice(4, -1).join(":");
+    // A responsive reflow changes the map projection in this frame. Keep
+    // the visitor's orbit angle and relative zoom while fitting the new box.
+    if (world === "planet" && prior?.[0] === world && prior[1] === String(reset) && previousStop === stop) {
+      if (flight.current) {
+        begin(world, true);
+      } else {
+        const oldFrame = globeFrame(Number(prior[2]), Number(prior[3]), Number(prior.at(-1)));
+        const orbit = controls.current;
+        const distance = orbit.distance * mapFrame.distance / oldFrame.distance;
+        orbit.minDistance = mapNear;
+        orbit.maxDistance = mapFar;
+        orbit.dollyTo(THREE.MathUtils.clamp(distance, mapNear, mapFar), false);
+        orbit.update(0);
+        invalidate();
+      }
+      return;
+    }
+    // Fit the newly available rectangle immediately when rotating a device.
+    // A flight from the former aspect can crop both ends of the island.
+    if (overviewFrame && prior?.[0] === world && previousStop === stop &&
+        (Number(prior[2]) !== size.width || Number(prior[3]) !== size.height)) {
+      begin(world, true);
+      return;
+    }
+    const galleryStops = [
+      "aether", "agentex", "gitcue", "mesa", "csdna", "soda", "workbench", "workbench-folio",
+      "hackathons", "prototype-bench", "hall-shore", "signal-yard",
+    ];
+    // The entrance and interior are separated by a façade. Blending between
+    // their camera targets can look through the wall during the move.
+    const cutAtThreshold =
+      (world === "projects" && ["water-landing","bridge-bearing"].includes(stop)) ||
+      (prior?.[0] === "projects" && ["water-landing","bridge-bearing"].includes(previousStop)) ||
+      (world === "entertainment" && ["record-archive","winding-room"].includes(stop)) ||
+      (prior?.[0] === "entertainment" && ["ticket-cart","record-archive","winding-room"].includes(previousStop)) ||
+      (prior?.[0] === "projects" && previousStop === "signal-yard") ||
+      (world === "projects" && stop === "agentex-entrance") ||
+      (prior?.[0] === "projects" && prior[4] === "agentex-entrance");
+    // The pier is below the dock and separated by real stairs. An exterior
+    // camera interpolation between these two independent viewpoints cuts
+    // through the treads before the guided promenade route begins.
+    const previousStreet = streetStop(prior?.[0], previousStop);
+    const enteringCrossing = (street?.crossing || street?.shoreWalk) && !bridgeRouteBetween(previousStreet, street);
+    const sameLanding = previousStreet?.crossing && previousStreet.crossing === street?.crossing &&
+      previousStreet.crossingT === street.crossingT;
+    const wasWorkshopWalk = previousStreet?.group === "workshop";
+    const cutAtWorkshopPier = (street?.group === "workshop" && !wasWorkshopWalk) ||
+      (world === "studio" && stop === "arrival" && wasWorkshopWalk);
+    const cutAtTrailOverview = world === "trail" && (Object.hasOwn(woodlandViews,stop) || Object.hasOwn(woodlandViews,previousStop) || ["island-overview","nurse-log","granite-shore","granite-ridge","survey-lodge"].includes(stop) || ["island-overview","nurse-log","granite-shore","granite-ridge","survey-lodge"].includes(previousStop));
+    const cutAtPhoto = photoShot || (prior?.[0] === "trail" && (previousStop === "field-camera" || Object.hasOwn(outTherePhotoViews, previousStop)));
+    const cutInterior = workshopShot || residentCamera(prior?.[0],previousStop,portraitFrame) || waterfrontSelection(prior?.[0],previousStop) || homeShot === summitEntranceView ||
+      cutAtThreshold || ridingCable || (prior?.[0] === "studio" && previousStop === "cable-car") || printWindowShot || fixedPierShot || bookstallShot || (prior?.[0] === "studio" && ["print-window","radar","pilot-launch","winding-house","dispatch","east-junction","east-landing"].includes(previousStop)) || technicianShot || (prior?.[0] === "projects" && previousStop === "technician") || aetherWindowShot || aetherMonitorShot || (prior?.[0] === "projects" && ["aether-window", "aether-monitor"].includes(previousStop)) || bindingShot || (prior?.[0] === "future" && ["binding", "chart", "broadside", "field-album"].includes(previousStop)) ||
       (world === "projects" && galleryStops.includes(stop)) ||
       (prior?.[0] === "projects" && galleryStops.includes(prior[4])) ||
       (world === "studio" && ["desk", "bookshelf"].includes(stop)) ||
       (prior?.[0] === "studio" && ["desk", "bookshelf"].includes(prior[4]));
-    if (!alreadyArrived)
-      begin(world, !initialized.current || !animate || cutInterior);
+    if (!alreadyArrived) {
+      const onRowingStairs = rowingShot && prior?.[0] === "entertainment" && previousStop !== stop &&
+        (previousStop === "rowing-float" || previousStop === "rowing-gallery");
+      begin(world, !initialized.current || !animate || (!onRowingStairs && (enteringCrossing || sameLanding || cutInterior || cutAtWorkshopPier || cutAtPhoto || cutAtTrailOverview)),
+        previousStreet,onRowingStairs);
+    }
     initialized.current = true;
   }, [
     world,
     stop,
     reset,
     introBottom,
+    closeFar,
+    fieldOfView,
     size.width,
     size.height,
     camera,
@@ -508,8 +655,9 @@ export default function CameraRig({
     const canvas = gl.domElement;
     let pointer = null;
     const look = (dx, dy) => {
-      flight.current = null;
-      const eye = destination(world).position;
+      const walk = flight.current?.bridgeWalk;
+      if (!walk) flight.current = null;
+      const eye = walk ? camera.position.clone() : destination(world).position;
       const up = street.up
         ? new THREE.Vector3(...street.up)
         : regions.find((r) => r.id === world).normal;
@@ -527,11 +675,9 @@ export default function CameraRig({
         0.22,
         Math.PI - 0.22,
       );
-      direction
-        .setFromSpherical(angles)
-        .applyQuaternion(frame)
-        .multiplyScalar(5)
-        .add(eye);
+      direction.setFromSpherical(angles).applyQuaternion(frame);
+      if (walk) walk.manualHeading = direction.clone();
+      direction.multiplyScalar(5).add(eye);
       controls.current.setLookAt(
         ...eye.toArray(),
         ...direction.toArray(),
@@ -575,9 +721,22 @@ export default function CameraRig({
     };
   }, [world, stop, gl, camera, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
+    // Authored islands mount progressively. Index their actual world matrices
+    // after loading, without traversing or raycasting every mesh every frame.
+    if (state.clock.elapsedTime >= nextGroundRefresh.current) {
+      groundIndex.refresh();
+      nextGroundRefresh.current = state.clock.elapsedTime + 0.75;
+    }
     const c = controls.current;
     if (!c) return;
+    if ((ridingCable || onLaunch) && !flight.current) {
+      lookFromVehicle(scratch.position,scratch.target);
+      c.setLookAt(scratch.position.x,scratch.position.y,scratch.position.z,
+        scratch.target.x,scratch.target.y,scratch.target.z,false);
+      c.update(0);
+      return;
+    }
     if (roaming) {
       camera.getWorldDirection(scratch.direction);
       scratch.target
@@ -594,38 +753,45 @@ export default function CameraRig({
     }
     if (flight.current) {
       const f = flight.current;
+      if ((f.bridgeWalk || f.rowingWalk) && !animate) return;
       f.elapsed += animate ? Math.min(delta, 0.05) : 3;
-      const t = Math.min(f.elapsed / (street ? 1.15 : f.duration), 1),
+      const t = Math.min(f.elapsed / (f.rowingWalk?.duration ?? f.bridgeWalk?.duration ?? (street ? 1.15 : f.duration)), 1),
         ease = f.arrival
           ? t * t * t * (t * (t * 6 - 15) + 10)
           : t * t * (3 - 2 * t);
-      scratch.rotation.identity().slerp(f.rotation, ease);
-      scratch.direction
-        .copy(f.from)
-        .normalize()
-        .applyQuaternion(scratch.rotation);
-      scratch.position
-        .copy(scratch.direction)
-        .multiplyScalar(
-          THREE.MathUtils.lerp(f.from.length(), f.to.length(), ease),
-        );
-      scratch.target.lerpVectors(f.fromTarget, f.target, ease);
-      if (f.arrival) {
-        // Climb over the curve of the world, then swing round the place as
-        // it comes into view and settle on the framed shot.
-        scratch.position.addScaledVector(
-          scratch.direction,
-          f.lift * Math.sin(Math.PI * ease) ** 1.3,
-        );
-        const swing =
-          f.swing * (1 - ease) ** 2 * THREE.MathUtils.smoothstep(t, 0.3, 0.65);
-        scratch.offset
-          .copy(scratch.position)
-          .sub(f.target)
-          .applyAxisAngle(f.up, swing);
-        scratch.position.copy(f.target).add(scratch.offset);
+      if (f.rowingWalk) {
+        sampleRowingWalk(f.rowingWalk, ease, scratch.position, scratch.target);
+      } else if (f.bridgeWalk) {
+        sampleBridgeWalk(f.bridgeWalk, ease, scratch.position, scratch.target);
+      } else {
+        scratch.rotation.identity().slerp(f.rotation, ease);
+        scratch.direction
+          .copy(f.from)
+          .normalize()
+          .applyQuaternion(scratch.rotation);
+        scratch.position
+          .copy(scratch.direction)
+          .multiplyScalar(
+            THREE.MathUtils.lerp(f.from.length(), f.to.length(), ease),
+          );
+        scratch.target.lerpVectors(f.fromTarget, f.target, ease);
+        if (f.arrival) {
+          // Climb over the curve of the world, then swing round the place as
+          // it comes into view and settle on the framed shot.
+          scratch.position.addScaledVector(
+            scratch.direction,
+            f.lift * Math.sin(Math.PI * ease) ** 1.3,
+          );
+          const swing =
+            f.swing * (1 - ease) ** 2 * THREE.MathUtils.smoothstep(t, 0.3, 0.65);
+          scratch.offset
+            .copy(scratch.position)
+            .sub(f.target)
+            .applyAxisAngle(f.up, swing);
+          scratch.position.copy(f.target).add(scratch.offset);
+        }
+        keepAboveGround(scratch.position);
       }
-      scratch.position.copy(keepAboveGround(safeCameraPoint(scratch.position)));
       camera.up.lerpVectors(f.fromUp, f.up, ease).normalize();
       c.updateCameraUp();
       c.setLookAt(
@@ -636,7 +802,7 @@ export default function CameraRig({
       c.update(0);
       if (t === 1) {
         flight.current = null;
-        c.minDistance = focused.current === "planet" ? mapNear : 3.2;
+        c.minDistance = focused.current === "planet" ? mapNear : workshopShot || rideDetail || street || bookstallShot || readingWorkbench ? .2 : 3.2;
         constrainInteriorOrbit(c);
       } else invalidate();
       return;
@@ -666,25 +832,30 @@ export default function CameraRig({
       c.update(0);
       return;
     }
-    const safe = keepAboveGround(safeCameraPoint(camera.position.clone()));
+    if (rowingShot) return;
+    if (focused.current === "planet") {
+      // At the close limit, descend to the district directly beneath the eye.
+      if (!c.active || c.distance > mapNear + .15) return;
+      const normal = scratch.direction.copy(camera.position).sub(globeCenter).normalize();
+      let destination = null, alignment = Math.cos(.42);
+      for (const region of regions) {
+        const facing = globePoint(region.center, scratch.position).sub(globeCenter).normalize().dot(normal);
+        if (facing > alignment) { destination = region; alignment = facing; }
+      }
+      if (destination) {
+        begin(destination.id);
+        onArrive?.(destination.id);
+      }
+      return;
+    }
+    const safe = keepAboveGround(scratch.position.copy(camera.position));
     if (safe.distanceToSquared(camera.position) > 0.0001) {
       c.setPosition(...safe.toArray(), false);
       c.update(0);
       invalidate();
     }
     if (!c.active) return;
-    if (focused.current === "planet" && camera.position.y < WORLD_RADIUS + 29) {
-      const nearest = [...regions].sort(
-        (a, b) =>
-          camera.position.distanceToSquared(a.center) -
-          camera.position.distanceToSquared(b.center),
-      )[0];
-      if (camera.position.distanceTo(nearest.center) < nearest.inner) {
-        begin(nearest.id);
-        onArrive?.(nearest.id);
-      }
-    } else if (
-      focused.current !== "planet" &&
+    if (
       c.distance > exitDistance.current
     ) {
       begin("planet");
@@ -694,7 +865,7 @@ export default function CameraRig({
   return roaming ? null : (
     <CameraControls
       ref={attachControls}
-      enabled={!followingWanderer && !street && !roaming}
+      enabled={!workshopShot && homeShot !== summitEntranceView && !ridingCable && !printWindowShot && !fixedPierShot && !technicianShot && !bookstallShot && !readingWorkbench && !aetherTableShot && !aetherMonitorShot && !aetherWindowShot && !bindingShot && !photoShot && !followingWanderer && !street && !roaming}
       makeDefault
       smoothTime={0.22}
       draggingSmoothTime={0.1}
@@ -716,13 +887,13 @@ export default function CameraRig({
         flight.current = null;
         if (controls.current)
           controls.current.minDistance =
-            focused.current === "planet" ? mapNear : 3.2;
+            focused.current === "planet" ? mapNear : (rideDetail || transferShot) ? .20 : 3.2;
       }}
       onControl={() => {
         flight.current = null;
         if (controls.current)
           controls.current.minDistance =
-            focused.current === "planet" ? mapNear : 3.2;
+            focused.current === "planet" ? mapNear : (rideDetail || transferShot) ? .20 : 3.2;
       }}
     />
   );

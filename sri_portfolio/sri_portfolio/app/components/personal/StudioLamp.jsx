@@ -1,9 +1,10 @@
 "use client";
 import * as THREE from "three";
+import { studioFloorLamp } from "../../lib/studio-layout.mjs";
 
 export default function StudioLamp({ night }) {
   return (
-    <group position={[1.98, 0, -2.2]}>
+    <group position={studioFloorLamp.position}>
       <mesh position={[0, 0.045, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.215, 0.24, 0.065, 48]} />
         <meshStandardMaterial
@@ -20,7 +21,7 @@ export default function StudioLamp({ night }) {
           roughness={0.31}
         />
       </mesh>
-      <group position={[0, 2.8, 0]}>
+      <group position={studioFloorLamp.shade}>
         <mesh castShadow>
           <cylinderGeometry args={[0.078, 0.36, 0.35, 48, 1, true]} />
           <meshStandardMaterial
@@ -57,7 +58,7 @@ export default function StudioLamp({ night }) {
             roughness={0.35}
           />
         </mesh>
-        <mesh position={[0, -0.095, 0]}>
+        <mesh position={studioFloorLamp.bulbOffset}>
           <sphereGeometry args={[0.057, 24, 16]} />
           <meshStandardMaterial
             color="#f7e6c9"

@@ -37,6 +37,16 @@ kit.PALETTE.update(
         oakLeaf="73804E",
         oakLight="828F5B",
         oakTrunk="82705A",
+        oakBarkCore="6B5E52",
+        oakBarkLight="817161",
+        oakBarkShade="504942",
+        oakUnder="596544",
+        oakCanopy="798653",
+        oakCool="849271", oakShadow="455844",
+        oakSun="87935E",
+        bankOlive="788451",
+        bankShade="5E7247",
+        bankSage="899768",
         scrubDark="526044",
         scrub="697850",
         scrubTip="899365",
@@ -375,6 +385,18 @@ def path(name, points, width, y=None, tone="walk"):
             p, q, r, s = map(lambda v: P(*v), (a[j], a[j + 1], b[j + 1], b[j]))
             m.face((p, r, q), tone)
             m.face((p, s, r), tone)
+    if name == "Home_SummitDoorWalk":
+        # Carry the raised stone apron to grade along its visible perimeter.
+        def foot(p):
+            return P(p[0], ground(p[0], p[2]) - 0.008, p[2])
+
+        for a, b in zip(rows, rows[1:]):
+            for j in (0, 2):
+                u, v = (b[j], a[j]) if j == 0 else (a[j], b[j])
+                m.face((P(*u), P(*v), foot(v), foot(u)), "mortar")
+        for row in (rows[0], list(reversed(rows[-1]))):
+            for u, v in zip(row, row[1:]):
+                m.face((P(*u), P(*v), foot(v), foot(u)), "mortar")
     obj(m, name)
     if name in {
         "Home_HarborPromenade",
@@ -455,6 +477,9 @@ def harbor():
             1.65,
             r["ground"] + 0.023,
         )
+        if "photoApron" in r:
+            a = r["photoApron"]
+            path(a["name"], [[a["centerX"],a["start"]],[a["centerX"],a["end"]]],a["width"],a["height"])
     m = Mesh()
     masonry = Mesh()
     # A battered dressed stone edge follows the harbor's changing curve.
@@ -571,60 +596,70 @@ def harbor():
     obj(lamps, "Home_HarborPromenadeLamps")
 
 
+def tapered_limb(mesh, sections, sides=7, ground_base=False, caps=(True,True)):
+    rings = []
+    bark = ["oakBarkCore", "oakBarkLight", "oakBarkCore", "oakBarkShade"]
+    for i, (point, radius) in enumerate(sections):
+        axis = (sections[min(i + 1, len(sections) - 1)][0] - sections[max(0, i - 1)][0]).normalized()
+        across = axis.cross(Vector((0, 1, 0))).normalized()
+        along = axis.cross(across).normalized()
+        ring = []
+        for j in range(sides):
+            angle = j * math.tau / sides
+            reach = radius * (1 + .11 * math.sin(j * 2.4))
+            p = point + reach * (across * math.cos(angle) + along * math.sin(angle))
+            if ground_base and i == 0:
+                p.z = ground(p.x, -p.y) - .075
+            ring.append(p)
+        rings.append(ring)
+    if caps[0]:mesh.face(tuple(reversed(rings[0])), "oakBarkShade")
+    for lower, upper in zip(rings, rings[1:]):
+        for j in range(sides):
+            k = (j + 1) % sides
+            mesh.face((lower[j], lower[k], upper[k], upper[j]), bark[j % len(bark)])
+    if caps[1]:mesh.face(rings[-1], "oakBarkCore")
+    return rings[0]
+
+
+def shrub_lobe(mesh, center, radii, seed):
+    # Closed, low evergreen growth with a broad shoulder and rounded crown.
+    # Three staggered lobes overlap below their waist to hide the forks.
+    rx, rz, height = radii
+    rings = []
+    sides = 6
+    for row, (level, spread) in enumerate([(-.86,.62),(-.32,1),(.35,.92),(.84,.54)]):
+        ring = []
+        for j in range(sides):
+            phase = j * math.tau / sides + seed
+            radius = spread * (1 + .12 * math.sin(seed * 2 + j * 2.3))
+            angle = phase + .09 * math.sin(j + row * 1.4)
+            ring.append(center + Vector((rx * math.cos(angle) * radius,
+                                         rz * math.sin(angle) * radius,
+                                         height * (level + .08 * math.sin(phase * 2 + row)))))
+        rings.append(ring)
+    shade, leaf, light = [kit.color(tone) for tone in ("bankShade", "bankOlive", "bankSage")]
+    def paint(vertices, tone):
+        mesh.face(vertices, "bankOlive")
+        mesh.colors[-1] = tone
+
+    paint(tuple(reversed(rings[0])), shade)
+    for row, (lower, upper) in enumerate(zip(rings, rings[1:])):
+        for j in range(sides):
+            k = (j + 1) % sides
+            exposure = .5 + .5 * math.cos((j + .5) * math.tau / sides + seed + .8)
+            tone = mix(shade, leaf, .30 + exposure * .32) if row == 0 else mix(leaf, light, (row - 1) * .27 + exposure * .38)
+            paint((lower[j], lower[k], upper[k], upper[j]), tone)
+    apex = center + Vector((rx * .12 * math.cos(seed), rz * .16 * math.sin(seed), height))
+    for j in range(sides):
+        paint((rings[-1][j], rings[-1][(j + 1) % sides], apex), mix(leaf, light, .62))
+
+
 def oak(x, z, h, i):
-    y = ground(x, z)
-    m = Mesh()
-    r = 0.19 * h
-    tr = Vector(P(x, y - 0.06, z))
-    crown = tr + Vector((0.20 * math.sin(i), 0.28 * math.cos(i), h * 0.78))
-    m.rod(tr, tr.lerp(crown, 0.62), r * 0.24, "oakTrunk", 8)
-    m.rod(tr.lerp(crown, 0.55), crown, r * 0.135, "oakTrunk", 7)
-    for j in range(5):
-        a = j * math.tau / 5 + i * 0.48
-        pos = crown + Vector(
-            (r * (.74+.27*math.sin(i*.71+j)) * math.cos(a), r * (.70+.22*math.cos(i*.43+j)) * math.sin(a), r * 0.23 * math.sin(j + i))
-        )
-        fork=tr.lerp(crown,.42)+Vector((r*.22*math.cos(a),r*.22*math.sin(a),0))
-        elbow=tr.lerp(crown,.62)+Vector((r*.54*math.cos(a),r*.48*math.sin(a),r*.07*math.sin(j)))
-        m.rod(fork, elbow, r*.095, "oakTrunk", 6)
-        m.rod(elbow, pos, r*.055, "oakTrunk", 5)
-        rings = []
-        for l, (zz, w) in enumerate(
-            [(-0.58, 0.43), (-0.25, 0.9), (0.24, 0.76), (0.58, 0.38)]
-        ):
-            rings.append(
-                [
-                    pos
-                    + Vector(
-                        (
-                            math.cos(k * math.tau / 7)
-                            * r
-                            * w
-                            * (.95+.26*math.sin(i*.61+j*.82))
-                            * (0.9 + 0.13 * math.sin(j + k)),
-                            math.sin(k * math.tau / 7) * r * w * (.95+.21*math.cos(i*.72+j*.57)),
-                            r * zz,
-                        )
-                    )
-                    for k in range(7)
-                ]
-            )
-        for aa, bb in zip(rings, rings[1:]):
-            for k in range(7):
-                m.face(
-                    (aa[k], aa[(k + 1) % 7], bb[(k + 1) % 7], bb[k]),
-                    "oakLight" if (j + k) % 4 == 0 else "oakLeaf",
-                )
-        m.face(rings[-1], "oakLight")
-    obj(m, f"Home_LiveOak_{i:02}")
-    OAKS.append(
-        dict(
-            name=f"Home_LiveOak_{i:02}",
-            center=[x, y, z],
-            crownRadius=r * 1.73,
-            top=y + h * 0.9,
-        )
-    )
+    import sys
+    if str(Path(__file__).parent) not in sys.path:sys.path.insert(0,str(Path(__file__).parent))
+    from home_coast_oaks import build_oak
+    oak_material=bpy.data.materials.get("Home_CoastOakBarkAndLeaf") or kit.palette_material("Home_CoastOakBarkAndLeaf",.86)
+    OAKS.append(build_oak(x,z,h,i,ground,tapered_limb,kit.color,oak_material,ROOT,PATHS))
 
 
 def rectangle(bounds):
@@ -647,6 +682,7 @@ def hillside_dressing():
     rng=random.Random(397)
     meshes={name:Mesh() for name in ["CoastalUnderstory","FlowerDrifts","BranchedShrubs","SlopeLeafMats"]}
     roots={name:[] for name in meshes}
+    distant={name:Mesh() for name in ("CoastalUnderstory","BranchedShrubs")}
     summit=ARCH["summitBounds"]
     boxes=[[summit["min"][0]-.25,summit["min"][2]-.25,summit["max"][0]+.25,summit["max"][2]+.25]]
     for house in ARCH["reservations"]:
@@ -655,13 +691,18 @@ def hillside_dressing():
         # gardens remain plantable, while the entire stair stays clear.
         x0,z0,x1,z1=house["boundsXZ"]
         boxes.append([x0,z0,x1,z1-9.12+7.08])
-        boxes.extend(house[key] for key in ("stoopXZ","frontApproachXZ") if key in house)
+        boxes.extend(house[key] for key in ("stoopXZ","frontApproachXZ","annexXZ") if key in house)
     boxes.extend([[x-1.1,49.05,x+1.1,50.4] for x in [-20,16,30]])
     PLANT_RESERVATIONS.extend(rectangle(b) for b in boxes)
     PLANT_RESERVATIONS.extend(poly for path in PATHS for poly in path["footprints"])
     # Also reserve the immediate trunk collars. Larger crowns naturally shade
     # the low understory without excluding an entire circular lawn.
-    PLANT_RESERVATIONS.extend(rectangle([o["center"][0]-.4,o["center"][2]-.4,o["center"][0]+.4,o["center"][2]+.4]) for o in OAKS)
+    for oak in OAKS:
+        x, _, z = oak["center"]
+        radius = max(.4, oak["collarRadius"])
+        PLANT_RESERVATIONS.append(rectangle([x-radius,z-radius,x+radius,z+radius]))
+    studio=next(house for house in ARCH["reservations"] if house["name"]=="Rowhouse_07")
+    studio_west,_,studio_east,studio_stoop=studio["boundsXZ"]
     cells={}
     def keys(poly):
         xs=[p[0] for p in poly];zs=[p[1] for p in poly]
@@ -671,7 +712,8 @@ def hillside_dressing():
     # Interlocking contour bands make a wooded slope, leaving open grass
     # windows between colonies and clear, flower-lined approaches.
     banks=[(-34,-27,19,17),(-28,-10,20,14),(-8,-3,18,9),(17,-5,22,12),
-           (33,-20,18,20),(45,-1,12,25),(-49,4,10,22),(0,-47,30,10)]
+           (33,-20,18,20),(45,-1,12,25),(-49,4,10,22),(0,-47,30,10),
+           (-3,-14,16,8),(20,-11,17,9)]
     # Deterministic clustered dart throwing: spatial bins accelerate rejection,
     # but positions never come from a grid. Variable separation lets colonies
     # overlap organically rather than resolving into cultivated rows.
@@ -697,8 +739,20 @@ def hillside_dressing():
         if not (bank<edge or housing or trail_band):continue
         # Keep irregular gaps in the broad outer banks, never in the
         # narrow house gardens or summit-trail edging.
-        if not housing and not trail_band and math.sin(x*.19+zz*.09)+math.cos(zz*.23-x*.11)>1.30:continue
-        form="FlowerDrifts" if housing or (trail_band and trail_distance<3.8) else "BranchedShrubs" if math.sin(x*.18-zz*.14)>.56 else "CoastalUnderstory"
+        central_bank=-14 < x < 30 and -22 < zz < -7
+        gap_threshold=1.58 if central_bank else 1.30
+        if not housing and not trail_band and math.sin(x*.19+zz*.09)+math.cos(zz*.23-x*.11)>gap_threshold:continue
+        # Taller evergreen pockets sit next to the house; a lower flower
+        # edge continues toward the walk. The approach reservation still
+        # clips the complete shrub envelope on both sides of every stair.
+        facade_bank = housing and (36.65 < zz < 38.9 or 14.65 < zz < 16.9)
+        facade_shrub = facade_bank and math.sin(x * .54 + zz * .13) > -.16
+        if facade_shrub:
+            form = "BranchedShrubs"
+        elif housing or (trail_band and trail_distance < 3.8):
+            form = "FlowerDrifts"
+        else:
+            form = "BranchedShrubs" if math.sin(x * .18 - zz * .14) > .56 else "CoastalUnderstory"
         scale=(.90+rng.random()*.18) if housing else (1.45+rng.random()*.45)
         radius=(.58 if form=="BranchedShrubs" else .43)*scale
         separation=(.46+rng.random()*.13) if housing else (.65+rng.random()*.25)
@@ -755,9 +809,28 @@ def hillside_dressing():
                 width=across*rng.uniform(.30,.55)
                 def mat_point(along,cross,raise_y):return point(tx*(u+along)+nx*(v+cross),tz*(u+along)+nz*(v+cross),raise_y)
                 a=mat_point(0,0,.015);b=mat_point(sign*length*.48,-width,.05);c=mat_point(sign*length*.48,width,.05)
-                ridge=mat_point(sign*length*.53,0,.11);tip=mat_point(sign*length,0,.045)
+                ridge=mat_point(sign*length*.53,0,.16);tip=mat_point(sign*length,0,.052)
                 for tri,tone in [([a,b,ridge],"leafDeep"),([a,ridge,c],"leafOlive"),([b,tip,ridge],"leafSage"),([ridge,tip,c],"leafOlive")]:m.face(tri,tone)
-        if form=="FlowerDrifts":
+        studio_edge=studio_west<x<studio_east and studio_stoop-2.1<zz<studio_stoop+1.70
+        if form=="FlowerDrifts" and studio_edge:
+            # Sea grasses continue the terrace planting on either side of
+            # this one stoop. Each fine blade arches beyond its basal fan.
+            for j in range(6):
+                angle=j*2.399+seed*.54
+                dx,dz=math.cos(angle),math.sin(angle)
+                length=(.29+.07*math.sin(seed+j))*scale
+                width=(.019+.012*(j%2))*scale
+                rise=h*(.69+.24*math.cos(seed*.72+j))
+                a=point(0,0,.018)
+                left=point(dx*length*.39-dz*width,dz*length*.39+dx*width,rise*.79)
+                right=point(dx*length*.39+dz*width,dz*length*.39-dx*width,rise*.75)
+                crest=point(dx*length*.66,dz*length*.66,rise)
+                tip=point(dx*length,dz*length,rise*.65)
+                m.face([a,left,crest],"leafSage")
+                m.face([a,crest,right],"leafDeep")
+                m.face([left,tip,crest],"leafSage")
+                m.face([right,crest,tip],"leafOlive")
+        elif form=="FlowerDrifts":
             poppy=math.sin(x*.16+zz*.22)>.0 or trail_band
             for j in range(3):
                 a=j*2.399+seed*.27;dx,dz=math.cos(a)*.22*scale,math.sin(a)*.22*scale
@@ -765,24 +838,61 @@ def hillside_dressing():
                 rod(m,(x,y+.02,zz),(x+dx,stem_y,zz+dz),.012,"flowerStem",4)
                 for k in range(5):
                     aa=k*math.tau/5+a;bb=(k+1)*math.tau/5+a
-                    petal_radius=(.13 if poppy else .075)*min(scale,1.4);lift=.07 if poppy else .16
+                    petal_radius=(.16 if poppy else .09)*min(scale,1.4);lift=.07 if poppy else .16
                     m.face([P(x+dx,stem_y-.025,zz+dz),P(x+dx+petal_radius*math.cos(aa),stem_y+lift,zz+dz+petal_radius*math.sin(aa)),P(x+dx+petal_radius*math.cos(bb),stem_y+lift,zz+dz+petal_radius*math.sin(bb))],("poppyLight" if k%3==0 else "poppy") if poppy else "lavender")
         if form=="BranchedShrubs":
-            for j in range(4):
-                a=j*2.399+seed*.27;dx,dz=math.cos(a)*.25*scale,math.sin(a)*.25*scale
-                top=ground(x+dx,zz+dz)+h*(.75+.2*rng.random())
-                rod(m,(x,y+.015,zz),(x+dx,top-.10,zz+dz),.022,"oakTrunk",5)
-                for k in range(6):
-                    aa=k*2.399+a;length=(.23+rng.random()*.09)*scale
-                    root=P(x+dx,top-.17,zz+dz);ridge=P(x+dx+math.cos(aa)*length*.6,top+.045,zz+dz+math.sin(aa)*length*.6)
-                    left=P(x+dx+math.cos(aa-.5)*length*.65,top-.04,zz+dz+math.sin(aa-.5)*length*.65)
-                    right=P(x+dx+math.cos(aa+.5)*length*.65,top-.04,zz+dz+math.sin(aa+.5)*length*.65)
-                    tip=P(x+dx+math.cos(aa)*length,top+.015,zz+dz+math.sin(aa)*length)
-                    for tri,tone in [([root,left,ridge],"leafDeep"),([root,ridge,right],"leafOlive"),([ridge,left,tip],"leafSage"),([ridge,tip,right],"leafOlive")]:m.face(tri,tone)
+            # Rounded main mass with two unequal satellite lobes. The
+            # foliage starts close to grade and broadens before it crests.
+            variation = .87 + .15 * math.sin(seed * .79)
+            for j, (offset, width, vertical) in enumerate([
+                (.06,.37,.36), (.20,.27,.23), (.24,.24,.19), (0,0,0),
+            ]):
+                a=j*2.399+seed*.27
+                dx,dz=math.cos(a)*offset*scale,math.sin(a)*offset*scale
+                rng.random()
+                irregularity = .88 + sum(rng.random() for _ in range(6)) * .037
+                if j == 3:continue
+                depth=vertical*min(scale,1.35)*variation*irregularity
+                center=ground(x+dx,zz+dz)+depth*.80
+                spread=width*scale*irregularity
+                if j == 0:rod(m,(x,y+.015,zz),(x+dx,center,zz+dz),.023,"oakTrunk",5)
+                shrub_lobe(m, Vector(P(x+dx,center,zz+dz)),
+                           (spread,spread*(.83+.13*math.sin(a)),depth),a)
+        # Both distance layers use the original plants, palette and terrain.
+        # The distant leaf folds and closed shrubs keep an opaque silhouette
+        # without encoding every separate stem and lobe across the bay.
+        if form=="CoastalUnderstory":
+            far=distant[form]
+            for j in range(3):
+                a=j*math.tau/3+seed*.61
+                dx,dz=math.cos(a),math.sin(a)
+                reach=(.36+.037*math.sin(seed+j))*scale
+                span=.11*scale
+                base=point(0,0,.013)
+                tip=point(dx*reach,dz*reach,h*.39)
+                left=point(dx*reach*.43-dz*span,dz*reach*.43+dx*span,h*.30)
+                right=point(dx*reach*.43+dz*span,dz*reach*.43-dx*span,h*.57)
+                far.face([base,left,right],"leafOlive")
+                far.face([left,tip,right],"leafSage" if j%2 else "leafDeep")
+        if form=="BranchedShrubs":
+            far=distant[form]
+            lower=[];crown=[]
+            for j in range(5):
+                a=j*math.tau/5+seed*.37
+                r=(.40+.055*math.sin(j*2.4+seed))*scale
+                dx,dz=r*math.cos(a),r*math.sin(a)
+                lower.append(point(dx*.73,dz*.73,.018))
+                crown.append(point(dx,dz,h*(.34+.072*math.sin(j*1.7+seed))))
+            hood=point(.046*math.cos(seed),.046*math.sin(seed),h*.69)
+            for j in range(5):
+                k=(j+1)%5
+                far.face([lower[j],lower[k],crown[k],crown[j]],"leafDeep" if j%3 else "leafOlive")
+                far.face([crown[j],crown[k],hood],"leafOlive" if j%3 else "leafSage")
         roots[form].append([round(x,4),round(y+.015,4),round(zz,4)])
         PLANTING.append(dict(center=[x,y,zz],radius=radius,form=form))
     for name,m in meshes.items():
         tree=obj(m,"Home_"+name);tree["plantRoots"]=roots[name]
+    for name,m in distant.items():obj(m,"Home_"+name+"_Distant")
     # Keep loader/debug semantic names, without preserving the old pyramids.
     for name in ["Home_HillsideCoastalScrub","Home_HillsideSandstone","Home_PaintedLadiesStoopGardens"]:kit.empty(name,ROOT)
 
@@ -801,7 +911,8 @@ def main():
         y=lambda t, x, z: trail_profile(x, z)[1] + 0.058,
         tone="trail",
     )
-    path("Home_SummitDoorWalk", [[0, -31.5], [0, -29.16]], 1.8,
+    # Hide the last 2cm of the stone apron under the existing north slab.
+    path("Home_SummitDoorWalk", [[0, -31.5], [0, -28.98]], 1.8,
          lambda t, x, z: ground(x, z) + .10)
     for i, (x, z, h) in enumerate(
         [
@@ -812,19 +923,19 @@ def main():
             (-41, -41, 8.4),
             (-30, -47, 9.1),
             (-18, -52, 7.8),
-            (-6, -50, 8.7),
+            (-8, -4, 6.4),
             (9, -48, 7.9),
             (23, -40, 8.7),
             (32, -34, 9.7),
             (42, -32, 8.3),
-            (43, -24, 9),
+            (6, -4, 7.3),
             (33, -18, 7.5),
             (49, -14, 7.2),
             (45, -3, 7.4),
             (37, 2, 6.4),
             (53, 6, 7.3),
             (54, 17, 6),
-            (58, 24, 4.8),
+            (13, -12, 5.2),
             (53, 34, 4.6),
             (-51, 1, 6),
             (-51, 12, 5.8),
@@ -836,7 +947,7 @@ def main():
             (23, -8, 6.7),
             (33, -9, 6.3),
             (-58, 40, 3.9),
-            (54, 48, 4.3),
+            (-15, -6, 7.1),
         ]
     ):
         oak(x, z, h, i)
@@ -856,6 +967,10 @@ def main():
         "Home_ArrivalTarget": [0, 15, 9],
     }.items():
         anchor(n, p)
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from home_bluff import finish_home_bluff
+    finish_home_bluff(bpy.data.objects["Home_ContinuousHill"],PLANTING,PLANT_RESERVATIONS,OAKS,ANCHORS)
     for f in (OUT, STATS, SOURCE):
         f.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0

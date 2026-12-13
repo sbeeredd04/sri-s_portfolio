@@ -741,3 +741,195 @@ test("rapid interaction bursts are bounded while semantic cues still win", (t) =
   assert.equal(engine.effectsCompressor.threshold.value, -20);
   assert.ok(engine.effectsCompressor.knee.value > 10);
 });
+
+const streetFrame = {
+  dt: 1 / 60,
+  view: "walk",
+  x: 1.7,
+  z: 3,
+  yaw: 0,
+  speed: 1.5,
+  distance: 0.025,
+  phase: 0,
+  ride: false,
+  tramZ: -5,
+  paused: false,
+};
+
+test("Night Line rotates the surf with the camera, responds to wind and closes the glass at the desk", (t) => {
+  const ctx = context();
+  ctx.sampleRate = 48000;
+  ctx.createStereoPanner = () =>
+    Object.assign(new Node(), { pan: new Param() });
+  const engine = new SoundEngine(ctx, {
+    place: "studio",
+    preferences: sensoryDefaults,
+    weather: { wind: 2, rain: 0 },
+  });
+  t.after(() => engine.destroy(true));
+  assert.equal(engine.coast, undefined);
+  engine.drive(streetFrame);
+  const coast = engine.coast;
+  assert.ok(coast.surf.pan.value < 0 && coast.breeze.pan.value < 0);
+  const breeze = coast.breeze.level.value;
+  assert.equal(coast.fan.level.value, 0);
+  assert.equal(coast.window.frequency.value, 16500);
+  ctx.currentTime += 0.2;
+  engine.weatherState = { wind: 14, rain: 1 };
+  engine.drive({ ...streetFrame, yaw: Math.PI });
+  assert.ok(coast.surf.pan.value > 0 && coast.breeze.pan.value > 0);
+  assert.ok(coast.breeze.level.value > breeze * 3);
+  engine.drive({ ...streetFrame, view: "studio", x: 7.7, z: -8.5, speed: 0 });
+  const desk = coast.fan.level.value;
+  assert.ok(desk > 0);
+  assert.equal(coast.window.frequency.value, 880);
+  assert.ok(engine.exterior.gain.value < 0.4);
+  ctx.currentTime += 0.2;
+  engine.drive({ ...streetFrame, view: "studio", x: 14, z: -12, speed: 0 });
+  assert.ok(coast.fan.level.value < desk * 0.25);
+  engine.drive({ ...streetFrame, view: "home", speed: 0 });
+  assert.equal(coast.fan.level.value, 0);
+  assert.equal(engine.exterior.gain.value, 1);
+  assert.equal(
+    ctx.sources.length,
+    4,
+    "continuous layers are shared across rooms",
+  );
+  engine.destroy(true);
+  assert.ok(ctx.sources.every((s) => s.stopped && s.disconnected));
+  assert.ok(engine.owned.every((n) => n.disconnected));
+});
+
+test("Skinned contacts trigger damp stone, real indoor travel triggers wood, and blocked travel stays quiet", (t) => {
+  const ctx = context();
+  const engine = new SoundEngine(ctx, {
+    place: "studio",
+    preferences: sensoryDefaults,
+    weather: { rain: 0.73 },
+  });
+  t.after(() => engine.destroy(true));
+  engine.drive({ ...streetFrame, phase: 0.49 });
+  const layers = ctx.sources.length;
+  engine.drive({ ...streetFrame, phase: 0.51 });
+  assert.equal(ctx.oscillators.length, 1);
+  assert.equal(ctx.oscillators[0].frequency.value, 66);
+  assert.equal(ctx.sources.length, layers + 2, "sole and wet grit");
+  for (const phase of [0.73, 0.83, 0.95, 0.01]) {
+    ctx.currentTime += 0.1;
+    engine.drive({ ...streetFrame, phase, distance: 0 });
+  }
+  assert.equal(ctx.oscillators.length, 1);
+  for (let i = 0; i < 20; i++) {
+    ctx.currentTime += streetFrame.dt;
+    engine.drive({ ...streetFrame, view: "studio" });
+  }
+  assert.equal(ctx.oscillators.length, 2);
+  assert.equal(ctx.oscillators.at(-1).frequency.value, 119);
+  assert.equal(
+    ctx.sources.length,
+    layers + 3,
+    "dry floorboards even during rain",
+  );
+  engine.drive({ ...streetFrame, view: "studio", distance: 7 });
+  assert.equal(
+    ctx.oscillators.length,
+    2,
+    "a teleport cannot generate footsteps",
+  );
+});
+
+test("The harbor bell has its own lower partials and observes the music and effects controls", (t) => {
+  const ctx = context();
+  const engine = new SoundEngine(ctx, {
+    place: "planet",
+    preferences: { ...sensoryDefaults },
+  });
+  t.after(() => engine.destroy(true));
+  ctx.currentTime += 1;
+  engine.cue("harbor-bell");
+  assert.deepEqual(
+    ctx.oscillators.map((o) => o.frequency.value),
+    [294, 585, 703, 880, 1234],
+  );
+  ctx.currentTime += 1;
+  engine.focus.music = true;
+  engine.cue("harbor-bell");
+  ctx.currentTime += 1;
+  engine.focus.music = false;
+  engine.preferences.effects = false;
+  engine.cue("harbor-bell");
+  assert.equal(ctx.oscillators.length, 5);
+});
+
+test("Cable sound follows rail travel with one boarding bell and no phantom replay on resume", (t) => {
+  const ctx = context();
+  const engine = new SoundEngine(ctx, {
+    place: "studio",
+    preferences: sensoryDefaults,
+  });
+  t.after(() => engine.destroy(true));
+  engine.drive(streetFrame);
+  const ride = { ...streetFrame, ride: true, speed: 0, distance: 0, dt: 0.05 };
+  engine.drive(ride);
+  assert.equal(
+    ctx.oscillators.length,
+    6,
+    "two strikes with three bell overtones each",
+  );
+  const layers = ctx.sources.length;
+  for (let i = 1; i <= 20; i++) {
+    ctx.currentTime += ride.dt;
+    engine.drive({ ...ride, tramZ: ride.tramZ - i * 0.2 });
+  }
+  const coast = engine.coast;
+  assert.ok(coast.rails.level.value > 0);
+  assert.equal(
+    ctx.sources.length,
+    layers + 2,
+    "one pair of rail joint transients",
+  );
+  engine.drive({ ...ride, paused: true, tramZ: -9 });
+  assert.equal(coast.motion.gain.value, 0);
+  assert.equal(coast.sea.gain.value, 0);
+  ctx.currentTime += 5;
+  engine.drive({ ...ride, tramZ: -9 });
+  assert.equal(ctx.oscillators.length, 6);
+  assert.equal(coast.rails.level.value, 0);
+  engine.drive(streetFrame);
+  assert.equal(coast.car.gain.value, 0);
+  assert.ok(coast.motion.gain.value > 0);
+  engine.focus.music = true;
+  engine.mix();
+  assert.equal(coast.motion.gain.value, 0);
+  assert.equal(coast.room.gain.value, 0);
+  engine.drive(ride);
+  assert.equal(
+    ctx.oscillators.length,
+    6,
+    "the foreground track keeps priority",
+  );
+});
+
+test("Spatial playback respects saved mute, separate effects and atmosphere levels, and hidden-tab suspension", async (t) => {
+  const ctx = context();
+  const engine = new SoundEngine(ctx, {
+    place: "studio",
+    preferences: { ...sensoryDefaults, enabled: false },
+  });
+  t.after(() => engine.destroy(true));
+  engine.drive(streetFrame);
+  assert.equal(engine.coast, undefined);
+  engine.preferences = { ...sensoryDefaults, effects: false };
+  engine.drive({ ...streetFrame, ride: true });
+  assert.equal(ctx.oscillators.length, 0);
+  assert.ok(engine.coast.sea.gain.value > 0);
+  engine.preferences = { ...sensoryDefaults, environmentLevel: 0 };
+  engine.mix();
+  assert.equal(engine.coast.sea.gain.value, 0);
+  assert.equal(engine.coast.room.gain.value, 0);
+  assert.equal(engine.coast.motion.gain.value, 1);
+  await engine.setHidden(true);
+  assert.equal(engine.coast.motion.gain.value, 0);
+  await engine.setHidden(false);
+  assert.equal(engine.coast.motion.gain.value, 1);
+});

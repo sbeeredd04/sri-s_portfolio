@@ -295,7 +295,7 @@ function DistrictCrowd({ animate }) {
     [tier],
   );
   return (
-    <Crowd
+    <Crowd district="foundry"
       agents={agents}
       ground={ground}
       animate={animate}

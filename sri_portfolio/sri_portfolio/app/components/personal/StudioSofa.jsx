@@ -1,21 +1,19 @@
 "use client";
-import { Suspense } from "react";
-import { studioSurfaces } from "../../lib/studio-layout.mjs";
-import { Model } from "./ModelInstances";
+import { useEffect, useMemo } from "react";
+import { buildStudioSofa, studioSofa } from "../../lib/studio-sofa.mjs";
 
-// Scanned CC0 leather sofa (Poly Haven), fitted to the shared collision
-// volumes in studio-layout so physics props rest on the visible cushions.
-const { sofa } = studioSurfaces;
+// Hand-shaped linen cushions and warm timber share the world's polygon
+// language. Geometry is also consumed by the full-width circulation audit.
 export default function StudioSofa() {
+  const { geometries } = useMemo(buildStudioSofa, []);
+  useEffect(() => () => Object.values(geometries).forEach(g => g.dispose()), [geometries]);
   return (
-    <Suspense fallback={null}>
-      <Model
-        src="/models/sofa-leather.glb"
-        position={[sofa.position[0], 0, sofa.position[2]]}
-        rotation={-Math.PI / 2}
-        scale={1.12}
-        envMapIntensity={1.2}
-      />
-    </Suspense>
+    <group name="HomeReadingSofa">
+      {Object.entries(geometries).map(([name, geometry]) => (
+        <mesh key={name} name={`HomeReadingSofa_${name}`} geometry={geometry} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors flatShading {...studioSofa.materials[name]} />
+        </mesh>
+      ))}
+    </group>
   );
 }

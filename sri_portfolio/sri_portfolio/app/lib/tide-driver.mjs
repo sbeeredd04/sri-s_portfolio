@@ -1,0 +1,592 @@
+import {
+  AnimationMixer,
+  AnimationClip,
+  MathUtils,
+  Vector2,
+  Vector3,
+  Raycaster,
+  Plane,
+} from "three";
+import { islands, survey, globalPoint, localPoint } from "./tide-survey.mjs";
+import {
+  arrival,
+  plans,
+  districts,
+  walls,
+  rails,
+  nearest,
+  onDeck,
+} from "./tide-plan.mjs";
+import { stops, stopAt, closest } from "./tide-stops.mjs";
+import { gardens } from "./tide-gardens.mjs";
+import { walkingRoute, locationOf } from "./tide-tour.mjs";
+import { move } from "./line-driver.mjs";
+import { makeWalk, boom, clamp } from "./night-walk.mjs";
+const { damp, lerp, smoothstep } = MathUtils;
+const vec = (i, a) => new Vector3(...globalPoint(i, a));
+const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+// Reserve another 13 cm for the near plane and projecting door trims.
+// These bounds only shorten the lens boom, never the walkable floor.
+const cameraWalls = walls.map(([l, r, b, f]) => [
+  l - 0.13,
+  r + 0.13,
+  b - 0.13,
+  f + 0.13,
+]);
+const ground = new Plane(new Vector3(0, 1, 0), 0);
+
+export function tideDriver({
+  R,
+  assets,
+  avatar,
+  shadow,
+  camera,
+  ctl,
+  stick,
+  gl,
+}) {
+  const motor = makeWalk(R, false, { walls, rails });
+  const mixer = new AnimationMixer(avatar);
+  const play = (name) =>
+    mixer.clipAction(AnimationClip.findByName(assets.animations, name)).play();
+  const idle = play("Idle"),
+    walk = play("Walk").setEffectiveWeight(0);
+  const stride = avatar.getObjectByName("NightWalker").userData.metresPerSecond;
+  const ray = new Raycaster(),
+    pointer = new Vector2(),
+    point = new Vector3();
+  const eye = new Vector3(),
+    target = new Vector3();
+  let place = survey[ctl.place],
+    p = arrival(place),
+    mode = ctl.mode,
+    elapsed = 0,
+    sequence = -1,
+    progress = ctl.progress;
+  let mapAngle = 0,
+    inspectX = 0,
+    inspectY = 0,
+    zoom = 1;
+  let lastRange,
+    stop,
+    lastNear,
+    lastZone,
+    lastPlace,
+    cinematic = 1,
+    tucked = false,
+    looking = false,
+    transition = 0;
+  let route = [],
+    guide,
+    previousDistance = -1,
+    idleTime = 0,
+    gazeDelay = 0;
+  const resetGuide = () => {
+    route = [];
+    guide = null;
+    ctl.trail = null;
+    p.target = null;
+  };
+  function takeControl() {
+    if (!guide && !ctl.guide) return;
+    resetGuide();
+    ctl.detour?.();
+  }
+  function setView(command) {
+    resetGuide();
+    const { id, view, reset } = command;
+    if (view === "walk" && mode === "desk" && !reset) {
+      // A forward step from a fixed desk view should lead into the aisle.
+      // Preserve intentional free look, backing up and normal inspector exits.
+      const leaveDesk =
+        stop.id === "desk" &&
+        !inspectX &&
+        !inspectY &&
+        (["w", "arrowup"].some((k) => ctl.held.has(k) || ctl.taps.has(k)) ||
+          stick.current.d > 0.06);
+      p.yaw += leaveDesk ? Math.PI : inspectX;
+      p.angle = p.yaw + Math.PI;
+      p.range = 4.55;
+      p.pitch = clamp(p.pitch + inspectY, -1.15, 1.24);
+    }
+    lastNear = lastRange = undefined;
+    stop = stopAt(id, command.stop);
+    if (reset || place.id !== id) p = arrival(survey[id]);
+    place = survey[id];
+    mode = view;
+    if (mode === "desk") {
+      const [x, z] = stop.stand;
+      [p.x, , p.z] = globalPoint(place, [x, 0, z]);
+      p.yaw =
+        place.yaw +
+        Math.atan2(stop.eye[0] - stop.target[0], stop.eye[2] - stop.target[2]);
+      p.angle = p.yaw + Math.PI;
+      p.pitch = 0.12;
+    }
+    inspectX = inspectY = mapAngle = 0;
+    zoom = 1;
+    p.target = null;
+    p.vx = p.vz = p.speed = 0;
+    cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
+    tucked = looking = false;
+    gazeDelay = 0;
+    transition = 1;
+  }
+  ctl.center = () => {
+    inspectX = inspectY = 0;
+    zoom = 1;
+    if (mode === "walk") {
+      p.yaw = place.yaw;
+      p.pitch = 0.095;
+      cinematic = 0;
+    }
+  };
+  ctl.look = (dx, dy) => {
+    if (mode === "world") mapAngle -= dx * 0.005;
+    if (mode === "desk") {
+      inspectX -= dx * 0.0052;
+      inspectY = clamp(inspectY + dy * 0.0038, -1.4, 1.4);
+    }
+    if (mode === "walk") {
+      if (!dx && !dy) return;
+      takeControl();
+      p.yaw -= dx * 0.004;
+      p.pitch = clamp(p.pitch + dy * 0.0038, -1.3, 1.32);
+      p.target = null;
+      gazeDelay = 1.6;
+      looking = true;
+    }
+  };
+  ctl.zoom = (amount) => {
+    zoom = clamp(zoom * Math.exp(amount * 0.0008), 0.62, 1.36);
+  };
+  ctl.tap = (x, y) => {
+    if (mode === "world") return;
+    takeControl();
+    const box = gl.domElement.getBoundingClientRect();
+    pointer.set(
+      (2 * (x - box.left)) / box.width - 1,
+      1 - (2 * (y - box.top)) / box.height,
+    );
+    ray.setFromCamera(pointer, camera);
+    if (mode === "desk") {
+      if (place.id === "home" && stop.id === "desk") {
+        const k = plans.home.screens.findIndex(
+          (a) => ray.ray.distanceToPoint(point.set(...a)) < 0.389,
+        );
+        if (k >= 0) ctl.select(k);
+      } else ctl.select();
+      return;
+    }
+    const hit = stops[place.id].find((s) => {
+      const focus = vec(place, s.target);
+      return (
+        focus.distanceTo(camera.position) < 17 &&
+        ray.ray.distanceToPoint(focus) < (s.id === "desk" ? 1.2 : 0.94)
+      );
+    });
+    if (hit) return ctl.focusDesk(hit.id);
+    if (
+      !ray.ray.intersectPlane(ground, point) ||
+      point.distanceTo(camera.position) > 60
+    )
+      return;
+    const landing = nearest(point);
+    const [u, , v] = localPoint(landing, point.toArray());
+    const [l, r, b, f] = (Math.abs(u) >= 38 ? gardens : districts)[landing.id]
+      .bounds;
+    if (
+      onDeck(point.x, point.z) ||
+      (u > l && u < r && v > b && v < f) ||
+      (Math.abs(u) < 12 && Math.abs(v) < 8)
+    )
+      p.target = point.clone();
+  };
+  function closeUp(i, k = 0, data = stops[i.id][0]) {
+    const main = data.id === "desk",
+      home = i.id === "home" && main;
+    eye.copy(vec(i, data.eye));
+    target.copy(vec(i, data.target));
+    const narrow = clamp((1.08 - camera.aspect) * 1.5, 0, 1);
+    if (home) {
+      eye.x += narrow * 1.05;
+      eye.y += narrow * 0.12;
+      target.y += 0.07;
+    }
+    eye.lerp(
+      target,
+      -k * (main ? 0.96 : 0.32) - (home ? 0 : narrow * (main ? 0.42 : 0.105)),
+    );
+    eye.y += k * 0.18;
+    const across = new Vector3()
+      .subVectors(target, eye)
+      .normalize()
+      .cross(camera.up);
+    eye.addScaledVector(across, -k * 0.48);
+
+    const wide = home
+      ? 0.8
+      : main
+        ? 0.968
+        : data.id === "cinema"
+          ? 0.91
+          : data.id === "systems"
+            ? 0.87
+            : 0.811;
+    return clamp(
+      MathUtils.radToDeg(
+        2 * Math.atan(wide / Math.max(main ? 0.735 : 0.61, camera.aspect)),
+      ) * zoom,
+      43,
+      main ? 104 : 112,
+    );
+  }
+  // Each take follows the centre of the actual entrance, then lifts over the
+  // handrail. Blend the two elevated shots over open water for a continuous cut.
+  const spanEye = new Vector3(),
+    spanAim = new Vector3();
+  function shore(i, t) {
+    const f = closeUp(i, 0.44 * smoothstep(t, 0, 0.28));
+    const door = smoothstep(t, 0.09, 0.57);
+    const rise = smoothstep(t, 0.56, 1);
+    const wide = clamp(1.25 - camera.aspect, 0, 0.86);
+    eye.lerp(vec(i, [0, 1.95, 11.85]), door);
+    // Turn into the aisle before the threshold, clear of the fixed glazing.
+    if (i.id === "home") eye.x *= 1 - smoothstep(t, 0.09, 0.39);
+    target.lerp(vec(i, [0, 1.54, 1.6]), door);
+    eye.lerp(vec(i, [-3 * i.wing, 16 + wide * 10, 33 + wide * 22]), rise);
+    target.lerp(vec(i, [10 * i.wing, 1.8, 2.9]), rise);
+    return lerp(f, clamp(62 / camera.aspect, 50, 77), smoothstep(t, 0, 1));
+  }
+  function scrollShot(value) {
+    const j = Math.floor(value),
+      t = value - j,
+      i = islands[Math.min(3, j)],
+      next = islands[Math.min(3, j + 1)];
+    place = t < 0.5 ? i : next;
+    if (j === 3) return closeUp(i, smoothstep(t, 0, 0.4) * 0.56);
+    if (t <= 0.34) return shore(i, t / 0.34);
+    if (t >= 0.66) return shore(next, (1 - t) / 0.34);
+    shore(i, 1);
+    spanEye.copy(eye);
+    spanAim.copy(target);
+    const f = shore(next, 1),
+      blend = smoothstep(t, 0.34, 0.66);
+    eye.lerp(spanEye, 1 - blend);
+    eye.y += 8 * Math.sin(blend * Math.PI);
+    target.lerp(spanAim, 1 - blend);
+    return f;
+  }
+  function frame(delta, props) {
+    const dt = props.paused || !props.active ? 0 : Math.min(0.095, delta);
+    if (!props.still) elapsed += dt;
+    if (sequence !== ctl.sequence) {
+      sequence = ctl.sequence;
+      setView(ctl);
+    }
+    let fov = 58;
+    avatar.visible = shadow.visible = false;
+    let zone = "landing";
+    if (!props.explore) {
+      progress = props.still
+        ? Math.round(ctl.progress)
+        : damp(progress, ctl.progress, 12, dt);
+      fov = scrollShot(progress);
+    } else if (mode === "world") {
+      const portrait = clamp((1.3 - camera.aspect) * 1.6, 0, 1);
+      const fit = Math.max(1, 0.96 / camera.aspect);
+      const r = lerp(72, 23, portrait) * zoom;
+      eye.set(
+        -15 + Math.sin(mapAngle) * r,
+        Math.min(395, lerp(201, 172, portrait) * fit * zoom),
+        lerp(17, 7, portrait) + Math.cos(mapAngle) * r,
+      );
+      target.set(-15, 0, lerp(17, 7, portrait));
+      fov = 58;
+    } else if (mode === "desk") {
+      transition = props.still ? 0 : damp(transition, 0, 5.25, dt);
+      fov = closeUp(place, transition * 0.34, stop);
+      if (stop.id === "vista" && ctl.item === 1) {
+        // Centre the two crowns together. Portrait's lower reading sheet
+        // shifts the optical axis up, so aim higher to keep sky above them.
+        const mobile = gl.domElement.clientWidth <= 760;
+        const portrait = mobile && camera.aspect < 1;
+        const short = gl.domElement.clientWidth / camera.aspect < 560;
+        eye.set(47, 5.8, 6);
+        target.set(mobile ? 46.8 : 48.2, portrait ? 45 : short ? 42 : 38, -66);
+        const span = (mobile ? 0.32 : 0.47) / camera.aspect;
+        fov =
+          clamp(
+            MathUtils.radToDeg(2 * Math.atan(span)),
+            portrait ? 56 : 47,
+            98,
+          ) * zoom;
+      }
+      if (stop.id === "lookout" && ctl.item > 0) {
+        const gate = ctl.item === 1;
+        // A separate lens above the open channel clears the music pavilion.
+        eye.set(...(gate ? [-79, 10, -3] : [36, 41, 42]));
+        target.set(...(gate ? [-154, 2, 10] : [-38, 0, 6]));
+
+        fov = clamp(
+          MathUtils.radToDeg(
+            2 * Math.atan((gate ? 0.82 : 0.9) / camera.aspect),
+          ) * zoom,
+          37,
+          105,
+        );
+      }
+      // Rotate the optical axis about a fixed eye. Preserve the full yaw on exit.
+      if (inspectX || inspectY) {
+        const axis = point.subVectors(eye, target);
+        const yaw = Math.atan2(axis.x, axis.z) + inspectX;
+        const pitch = clamp(
+          Math.atan2(axis.y, Math.hypot(axis.x, axis.z)) + inspectY,
+          -1.44,
+          1.44,
+        );
+        target.set(
+          eye.x - Math.sin(yaw),
+          eye.y - Math.tan(pitch),
+          eye.z - Math.cos(yaw),
+        );
+      }
+    } else {
+      if (ctl.guide && ctl.guide !== guide && dt > 0) {
+        guide = ctl.guide;
+        route = walkingRoute(p, locationOf(guide.place, guide));
+        previousDistance = -1;
+        idleTime = gazeDelay = 0;
+        if (!route.length) {
+          resetGuide();
+          ctl.detour?.();
+        }
+      }
+      if (
+        guide &&
+        (!ctl.guide ||
+          ctl.held.size ||
+          ctl.taps.size ||
+          Math.hypot(stick.current.x, stick.current.d) > 0.06)
+      )
+        takeControl();
+      if (guide && dt > 0) {
+        while (
+          route.length &&
+          Math.hypot(route[0].x - p.x, route[0].z - p.z) < 0.225
+        )
+          route.shift();
+        if (route.length) {
+          p.target = route[0];
+          ctl.trail = route;
+          const remaining = Math.ceil(
+            route.reduce((sum, q, j) => {
+              const prev = route[j - 1] || p;
+              return sum + Math.hypot(q.x - prev.x, q.z - prev.z);
+            }, 0),
+          );
+          if (remaining !== previousDistance) {
+            ctl.remaining?.(remaining);
+            previousDistance = remaining;
+          }
+          idleTime = p.speed < 0.04 ? idleTime + dt : 0;
+          if (idleTime > 0.82) {
+            resetGuide();
+            ctl.detour?.();
+          }
+        } else {
+          const dest = guide;
+          resetGuide();
+          ctl.arrived?.(dest);
+        }
+      }
+      move(p, ctl, stick.current, dt, motor);
+      transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
+      place = nearest(p);
+      const [x, , z] = localPoint(place, [p.x, 0, p.z]);
+      const nearestStop = closest(place.id, x, z);
+      const key = place.id + "/" + nearestStop.stop.id;
+      const metres = Math.round(nearestStop.distance);
+      if (metres !== lastRange) {
+        lastRange = metres;
+        ctl.distance?.(metres);
+      }
+      if (key !== lastNear) {
+        lastNear = key;
+        ctl.nearby?.(nearestStop.stop.id);
+      }
+      if (x * place.wing >= 38) zone = "garden";
+      else if (z < 8) zone = "inside";
+      else if (x * place.wing < -12 || z > 13.55) zone = "bridge";
+      if (p.speed > 0.08 || looking)
+        cinematic = damp(cinematic, 0, looking ? 9 : 3, dt);
+      gazeDelay = Math.max(0, gazeDelay - dt);
+      if (guide) p.pitch = damp(p.pitch, 0.135, 5, dt);
+      if (p.target && p.speed > 0.2 && !gazeDelay) {
+        // Look half a second ahead through corners. The capsule still visits
+        // every waypoint, but the lens eases into the next heading early.
+        let heading = p.angle - Math.PI;
+        if (guide) {
+          let x = p.x,
+            z = p.z,
+            left = 1.8;
+          for (const q of route) {
+            const length = Math.hypot(q.x - x, q.z - z);
+            if (!length) continue;
+            const fraction = Math.min(1, left / length);
+            x = lerp(x, q.x, fraction);
+            z = lerp(z, q.z, fraction);
+            left -= length;
+            if (left <= 0) break;
+          }
+          heading = Math.atan2(p.x - x, p.z - z);
+        }
+        const next = turn(p.yaw, heading, 1 - Math.exp(-dt * 5));
+        p.yaw += clamp(next - p.yaw, -Math.PI * dt, Math.PI * dt);
+      }
+      const small = clamp((1.22 - camera.aspect) * 1.6, 0, 1);
+      const dx = Math.sin(p.yaw),
+        dz = Math.cos(p.yaw);
+      const desired =
+        (4.74 +
+          small * 0.88 +
+          cinematic * (place.id === "foundry" ? 1.62 : 0.54) +
+          transition * 1.2 * cinematic) *
+        zoom;
+      // Sweep the actual shoulder offset through the jamb, including the
+      // lateral part of the opening shot. Retract immediately, ease back out.
+      const range = damp(p.range, desired, 9, dt);
+      const radius = range * Math.cos(p.pitch);
+      const shoulder =
+        clamp((range - 1.32) * 0.43, 0, 1) * cinematic * (1 - small * 0.75);
+      const side = (2.74 + transition * 0.68) * shoulder;
+      const ex = dx * radius + dz * side;
+      const ez = dz * radius - dx * side;
+      const reach = Math.hypot(ex, ez);
+      const safe = boom(
+        p.x,
+        p.z,
+        ex / reach,
+        ez / reach,
+        reach,
+        0,
+        cameraWalls,
+      );
+      const fraction = safe / reach;
+      p.range = Math.max(0.05, range * fraction);
+      // Separate enter/exit distances avoid flickering beside wall corners.
+      tucked = safe < (tucked ? 1.64 : 1.32);
+      const first =
+        ctl.firstPerson || tucked || p.pitch < -0.22 || p.pitch > 0.86;
+      const offset = first ? 0 : shoulder * fraction;
+      // Keep the third-person eye above the rails and below the transoms.
+      const height =
+        1.48 + p.range * Math.sin(p.pitch) + transition * 0.6 * cinematic;
+      eye.set(
+        p.x + (first ? 0 : ex * fraction),
+        first ? 1.59 : clamp(height, 1.34, 2.94),
+        p.z + (first ? 0 : ez * fraction),
+      );
+      target.set(
+        p.x - dx * 5 - dz * offset * 1.82,
+        (first ? 1.59 : 1.48) -
+          5 * Math.tan(p.pitch) +
+          (place.id === "foundry" ? 0.68 : 0.12) * cinematic,
+        p.z - dz * 5 + dx * offset * 1.82,
+      );
+      fov = first
+        ? clamp(lerp(70, 87, small) * zoom, 42, 104)
+        : lerp(55 + cinematic * 3, 77, small) +
+          10 * (1 - smoothstep(safe, 1.32, 3));
+      avatar.visible = shadow.visible = !first;
+      avatar.position.set(p.x, 0, p.z);
+      avatar.rotation.y = p.angle;
+      shadow.position.set(p.x, 0.012, p.z);
+      const blend = damp(walk.weight, p.speed > 0.035 ? 1 : 0, 19, dt);
+      idle.setEffectiveWeight(1 - blend);
+      walk.setEffectiveWeight(blend).setEffectiveTimeScale(p.speed / stride);
+      if (!props.still || p.speed > 0 || blend > 0.001) mixer.update(dt);
+    }
+    if (lastPlace !== place || zone !== lastZone) {
+      lastZone = zone;
+      lastPlace = place;
+      ctl.location(place.id, zone);
+    }
+    // Reserve space on the left for notes, maintaining the lens axis.
+    const inset =
+      mode === "desk" && gl.domElement.clientWidth > 760 && !ctl.hidden
+        ? Math.min(0.16, 153 / gl.domElement.clientWidth)
+        : 0;
+    const lift =
+      mode === "desk" &&
+      gl.domElement.clientWidth <= 760 &&
+      camera.aspect < 1 &&
+      !ctl.hidden
+        ? 0.122 / camera.aspect
+        : 0;
+    if (
+      (inset || lift) &&
+      (camera.view?.offsetX !== -inset ||
+        camera.view?.offsetY !== lift ||
+        !camera.view?.enabled ||
+        camera.view?.fullHeight !== 1 / camera.aspect)
+    ) {
+      camera.setViewOffset(
+        1,
+        1 / camera.aspect,
+        -inset,
+        lift,
+        1,
+        1 / camera.aspect,
+      );
+    } else if (!inset && !lift && camera.view?.enabled)
+      camera.clearViewOffset();
+    camera.position.copy(eye);
+    camera.lookAt(target);
+    if (Math.abs(fov - camera.fov) > 0.001) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    camera.updateMatrixWorld();
+    if (mode === "world")
+      for (const i of islands) {
+        const pin = ctl.pins[i.id];
+        if (!pin) continue;
+        point.set(i.x, 6, i.z).project(camera);
+        const margin = i.id === "after-hours" ? 72 : 62;
+        pin.style.left =
+          "clamp(" +
+          margin +
+          "px," +
+          (point.x + 1) * 50 +
+          "%,calc(100% - " +
+          margin +
+          "px))";
+        pin.style.top = (1 - point.y) * 50 + "%";
+      }
+    props.drive?.({
+      dt,
+      view: mode === "desk" ? "studio" : mode,
+      speed: p.speed,
+      distance: p.speed * dt,
+      phase: walk.time / walk.getClip().duration,
+      ride: false,
+      tramZ: 0,
+      x: eye.x,
+      z: eye.z,
+      yaw: p.yaw,
+      paused: !props.active || props.paused,
+    });
+    return { elapsed, place, body: p };
+  }
+  return {
+    frame,
+    dispose() {
+      ctl.look = ctl.tap = ctl.zoom = ctl.center = null;
+      resetGuide();
+      mixer.stopAllAction();
+      mixer.uncacheRoot(avatar);
+      motor.free();
+    },
+  };
+}

@@ -1,25 +1,34 @@
 // Shared first-view resources. Warm the browser cache during the introduction,
 // without decoding models or starting GPU work on the animation's main thread.
 export const startupAssets = [
-  "/materials/grass/color.webp",
-  "/materials/grass/normal.webp",
-  "/materials/grass/arm.webp",
+  "/station-materials/grass/color.webp",
+  "/station-materials/grass/normal.webp",
+  "/station-materials/grass/arm.webp",
   "/atmosphere/cloud-noise-64.bin",
-  "/materials/walnut-albedo.webp",
+  "/station-materials/walnut-albedo.webp",
   "/models/compact/tree-small-broadleaf.glb",
   "/models/compact/tree-broadleaf.glb",
   "/models/compact/tree-pine-dense.glb",
   "/models/compact/tree-fir.glb",
 ];
 
-export function startupAssetsForTier(tier) {
+// Home and Foundry render their vegetation and ground from authored island
+// models. Other districts retain their own tree and PBR texture loaders.
+const authoredIslandAssets = startupAssets.filter(
+  (url) => !url.startsWith("/models/compact/") && !url.startsWith("/station-materials/grass/"),
+);
+
+export function startupAssetsForTier(tier, entryBiome) {
+  const assets = entryBiome === "studio" || entryBiome === "projects"
+    ? authoredIslandAssets
+    : startupAssets;
   return tier === "low"
-    ? startupAssets.map((url) =>
-        url.startsWith("/materials/grass/")
-          ? url.replace("/materials/", "/materials/mobile/")
+    ? assets.map((url) =>
+        url.startsWith("/station-materials/grass/")
+          ? url.replace("/station-materials/", "/station-materials/mobile/")
           : url,
       )
-    : startupAssets;
+    : assets;
 }
 
 const compactModels = new Set(
@@ -60,4 +69,16 @@ export function createAssetPreloader({
         Array.from({ length: Math.min(3, assets.length) }, worker),
       );
     })());
+}
+
+export function createEntrancePreloader(options = {}) {
+  const preloaders = new Map();
+  return (tier, entryBiome) => {
+    const assets = startupAssetsForTier(tier, entryBiome);
+    const key = assets.join("\n");
+    if (!preloaders.has(key)) {
+      preloaders.set(key, createAssetPreloader({ ...options, assets }));
+    }
+    return preloaders.get(key)();
+  };
 }

@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Box, Rods } from "./ScenePrimitives";
+import { Box, Boxes, Rods } from "./ScenePrimitives";
 import { useRoomTexture } from "./RoomMaterials";
 import { Sign } from "./StreetFurniture";
 
@@ -62,7 +62,7 @@ export function WoodFloor({ width = 10, depth = 7.5, y = 0.13 }) {
   );
 }
 
-export function Upholstery({ position, rotation, size, color, radius = 0.1 }) {
+export function Upholstery({ name, position, rotation, size, color, radius = 0.1 }) {
   const fabric = useRoomTexture("fabric", 9);
   const geometry = useMemo(
     () =>
@@ -75,7 +75,7 @@ export function Upholstery({ position, rotation, size, color, radius = 0.1 }) {
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <mesh
+    <mesh name={name}
       geometry={geometry}
       position={position}
       rotation={rotation}
@@ -230,6 +230,11 @@ export function LoungeChair({ position, rotation }) {
   );
 }
 
+const crateTimber = [
+  { position:[0,.10,0], size:[1.16,.12,.68], radius:.018 },
+  ...[-1,1].map(side=>({position:[side*.55,.32,0],size:[.06,.52,.68],radius:.018})),
+  ...[0,1,2].map(i=>({position:[0,.20+i*.14,.32],size:[1.1,.095,.05],radius:.015})),
+];
 export function RecordCrate({ position, onOpen }) {
   const wood = useRoomTexture("walnut");
   return (
@@ -240,33 +245,7 @@ export function RecordCrate({ position, onOpen }) {
         onOpen("music");
       }}
     >
-      <Box
-        position={[0, 0.1, 0]}
-        size={[1.16, 0.12, 0.68]}
-        color="#bca28b"
-        map={wood}
-        radius={0.018}
-      />
-      {[-1, 1].map((side) => (
-        <Box
-          key={side}
-          position={[side * 0.55, 0.32, 0]}
-          size={[0.06, 0.52, 0.68]}
-          color="#bca28b"
-          map={wood}
-          radius={0.018}
-        />
-      ))}
-      {[0, 1, 2].map((i) => (
-        <Box
-          key={i}
-          position={[0, 0.2 + i * 0.14, 0.32]}
-          size={[1.1, 0.095, 0.05]}
-          color="#bca28b"
-          map={wood}
-          radius={0.015}
-        />
-      ))}
+      <Boxes items={crateTimber} color="#bca28b" map={wood}/>
       {["v4", "Fred again..", "Tollywood"].map((title, i) => (
         <group
           key={title}

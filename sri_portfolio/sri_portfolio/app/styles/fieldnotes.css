@@ -346,6 +346,27 @@
   font-size: 15px;
   line-height: 1.7;
 }
+.fn-archive {
+  scroll-margin-top: 6rem;
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+.window-content .fn-archive h3 {
+  font: 400 clamp(32px, 4vw, 48px)/1.1 var(--font-instrument), var(--font-serif);
+  color: var(--fn-ink);
+  margin: 0;
+}
+.fn-archive blockquote {
+  margin: 24px 0 0;
+  border-left: 2px solid var(--fn-moss);
+  padding-left: clamp(16px, 3vw, 32px);
+}
+.window-content .fn-archive blockquote p {
+  margin: 0 0 0.85em;
+  max-width: 60ch;
+  color: var(--fn-ink);
+  font: 400 clamp(18px, 2vw, 21px)/1.55 var(--font-serif);
+}
 /* Opening a note: the page turns from the spine. */
 .fn-page-turn {
   position: fixed;

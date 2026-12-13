@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { allProjects, projectCollections, toolkit } from "../../json/personal";
+import { allProjects, toolkit } from "../../json/personal";
 import { projectId } from "../../lib/project-library.mjs";
 import {
   logoCredit,
@@ -33,15 +33,9 @@ const evidence = {
     category: /computer vision/i,
   },
 };
-const shelves = new Set(
-  projectCollections
-    .filter((g) => ["drafts", "references"].includes(g.id))
-    .flatMap((g) => g.items),
-);
 const practices = "The way I work";
 
 export function usesTool(project, tool) {
-  if (shelves.has(project)) return false;
   const rule = evidence[tool] || { stack: [tool] };
   return (
     rule.stack.some((s) => project.stack?.includes(s)) ||

@@ -324,7 +324,7 @@ function CityCrowd({ animate }) {
   const agents = useMemo(() => sfCrowd(tier), [tier]);
   return (
     <Suspense fallback={null}>
-      <Crowd
+      <Crowd district="home"
         agents={agents}
         ground={cityGround}
         animate={animate}

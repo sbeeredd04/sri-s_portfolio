@@ -45,6 +45,22 @@ export const externalFieldnotes = [
 
 export const fieldnotes = [];
 
+// The earlier site's public Blog carousel, ff595f64:app/json/blogs.json, #4.
+// October is the month it entered the portfolio. Keep this selection separate
+// from current articles, article URLs and publication dates.
+export const writingArchive = {
+  id: "archive",
+  month: "2025-10",
+  dateLabel: "October 2025",
+  title: "How I Power Up My Day",
+  excerpts: [
+    "Every morning, I open up Stoic. It’s a beautiful, calming app for journaling, planning your day, and thinking a bit about how to live well and feel good.",
+    "After planning, I copy-paste my thoughts and goals into Notion so I can use those ideas for my task list.",
+    "While I’m working or planning, I hit play on Endel. It’s an app that creates personalized background sound—so chill and perfect for focus. The sounds help me feel calm, less stressed, and ready to work.",
+    "When I finish each task from my Notion list, I just check it off in SyncTasks. There’s something so satisfying about seeing things DONE.",
+  ],
+};
+
 export function isPublishedFieldnote(note) {
   return Boolean(
     note &&
@@ -134,3 +150,9 @@ export const fieldnotePreview = {
     },
   ],
 };
+
+const frontPage = publishedFieldnotes[0] || externalFieldnotes[0];
+export const bookstallArticle = frontPage ? {
+  title: frontPage.title, summary: frontPage.summary, href: frontPage.href || `/fieldnotes/${frontPage.slug}`,
+  byline: frontPage.dateLabel || frontPage.publishedAt, external: Boolean(frontPage.href),
+} : null;

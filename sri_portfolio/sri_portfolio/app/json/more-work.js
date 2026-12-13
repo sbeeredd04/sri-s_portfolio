@@ -40,15 +40,6 @@ export const mobileProjects = [
       },
     ],
   },
-  {
-    id: "ios-101",
-    name: "Learning SwiftUI",
-    category: "LEARNING PROJECT",
-    description:
-      "An iOS learning workspace built around Scrumdinger: meeting timers, participants, and history. Part of getting comfortable with native interfaces.",
-    url: "https://github.com/sbeeredd04/iOS-101",
-    stack: ["Swift", "SwiftUI"],
-  },
 ];
 export const hackathonProjects = [
   {

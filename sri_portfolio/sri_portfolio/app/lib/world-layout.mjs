@@ -6,6 +6,8 @@ import { carvedTrailHeight, valleyFloorWeight } from "./valley-layout.mjs";
 // sits about 34 m away from a walker instead of 22 m, and each biome's level
 // floor is large enough for a district rather than a vignette.
 export const WORLD_RADIUS = 450;
+export const bayCapRadius = 255;
+export const bayShoulderRadius = 495;
 // Five islands share the upper sea plane of the invented globe. Their local
 // metre frames stay literal; only the bay placements change.
 const up = new Vector3(0, 1, 0);
@@ -25,7 +27,7 @@ export const regions = [
     inner: 65,
     outer: 86,
   },
-  { id: "projects", label: "Made", offset: [9, 0, 72], inner: 61, outer: 78 },
+  { id: "projects", label: "Foundry", offset: [9, 0, 72], inner: 61, outer: 78 },
   {
     id: "entertainment",
     label: "After hours",
@@ -97,7 +99,7 @@ export function listeningShoreHeight(x, z) {
 export function planetRadiusAt(normal) {
   if (normal.y < 0.55) return WORLD_RADIUS;
   const d = (WORLD_RADIUS * Math.hypot(normal.x, normal.z)) / normal.y;
-  const cap = 1 - MathUtils.smoothstep(d, 255, 495);
+  const cap = 1 - MathUtils.smoothstep(d, bayCapRadius, bayShoulderRadius);
   return MathUtils.lerp(WORLD_RADIUS, WORLD_RADIUS / normal.y, cap);
 }
 
@@ -106,7 +108,7 @@ export function surfaceHeight(id, x, z) {
   const r = regions.find((r) => r.id === id);
   const px = r.center.x + x,
     pz = r.center.z + z;
-  if (Math.hypot(px, pz) <= 255) return 0;
+  if (Math.hypot(px, pz) <= bayCapRadius) return 0;
   let y =
     Math.sqrt(Math.max(0, WORLD_RADIUS ** 2 - px ** 2 - pz ** 2)) -
     WORLD_RADIUS;

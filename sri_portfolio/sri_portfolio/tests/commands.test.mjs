@@ -78,7 +78,8 @@ test("eggs reports progress and completions suggest", () => {
 });
 
 test("scenic stops keep explicit legacy access without being suggested", () => {
-  assert.deepEqual(completions("go harbor"), []);
+  assert.deepEqual(completions("go harbor"), ["go harbor bridge"]);
+  assert.deepEqual(runCommand("go harbor bridge").action, { type: "stop", biome: "studio", stop: "viaduct" });
   assert.deepEqual(completions("go red span"), []);
   assert.deepEqual(runCommand("go harbor").action, { type: "stop", biome: "studio", stop: "harbor" });
   assert.deepEqual(runCommand("go bay").action, { type: "stop", biome: "projects", stop: "bay" });

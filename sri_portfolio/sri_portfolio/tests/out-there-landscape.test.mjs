@@ -5,7 +5,7 @@ import { shippedModel } from './helpers/authored-model.mjs';
 import { walkingRoutes, pathSample, pathHalfWidth } from '../app/lib/world-paths.mjs';
 import { regions, WORLD_RADIUS } from '../app/lib/world-layout.mjs';
 import { readFile } from 'node:fs/promises';
-const {scene,animations}=await shippedModel('/models/islands/out-there-refined.glb');
+const {scene,animations}=await shippedModel('/models/islands/out-there-original.glb');
 const groups=new Map();
 scene.traverse(mesh=>{
  if(!mesh.isMesh)return;
@@ -35,10 +35,10 @@ test('all waterfall vertices stay in front of final granite and land in the lake
   for(const r of rock){const hit=ray.intersectTriangle(r.a,r.b,r.c,false,new Vector3());if(hit)assert(p.z-hit.z>.06,'water penetrates sculpted rock');}
   lowest=Math.min(lowest,p.y);probes++;
  }
- assert(probes>600);assert(Math.abs(lowest-3.89)<.06);assert.equal(animations.length,22);
+ assert(probes>600);assert(Math.abs(lowest-3.89)<.06);assert(animations.some(clip=>clip.name==="Gull_lake_circuit"));
 });
 test('actual bank and ledge foliage clears full authored paths and external bridge approaches',async()=>{
- const audit=JSON.parse(await readFile(new URL('../app/lib/out-there-refined-walk-profiles.json',import.meta.url)));
+ const audit=JSON.parse(await readFile(new URL('../app/lib/out-there-original-walk-profiles.json',import.meta.url)));
  const points=audit.profiles.flatMap(p=>p.points.map(s=>[...s.position,s.rawPavingHalfWidth??s.halfWidth+.3])).filter(p=>p[1]!==null);
  const region=regions.find(r=>r.id==='trail');let external=0;
  for(const route of walkingRoutes.filter(r=>r.from==='trail'||r.to==='trail')){
@@ -83,9 +83,9 @@ test('irregular planting pockets support roots on actual granite without continu
  }
 });
 
-test('reshaped granite clears full-width enabled trails and every external approach segment',async()=>{
+test('reshaped granite and cypress clear full-width enabled trails and every external approach segment',async()=>{
  const {outThereWalks}=await import('../app/lib/out-there-walk-runtime.mjs');
- const audit=JSON.parse(await readFile(new URL('../app/lib/out-there-refined-walk-profiles.json',import.meta.url)));
+ const audit=JSON.parse(await readFile(new URL('../app/lib/out-there-original-walk-profiles.json',import.meta.url)));
  const enabled=new Set(outThereWalks.map(w=>w.id));
  const routes=audit.profiles.filter(p=>enabled.has(p.id)).map(p=>p.points.map(q=>[...q.position,q.rawPavingHalfWidth]));
  for(const p of audit.profiles.filter(p=>enabled.has(p.id)))assert(p.usable,`${p.id} lost its clearance`);
@@ -97,7 +97,7 @@ test('reshaped granite clears full-width enabled trails and every external appro
    if(x>=-55&&x<=75&&z>=-55&&z<=72)points.push([x,p.y-WORLD_RADIUS,z,pathHalfWidth(route,t)+.15]);
   }routes.push(points);
  }
- const rock=groups.get('rock').map(t=>({t,minX:Math.min(t.a.x,t.b.x,t.c.x),maxX:Math.max(t.a.x,t.b.x,t.c.x),minZ:Math.min(t.a.z,t.b.z,t.c.z),maxZ:Math.max(t.a.z,t.b.z,t.c.z)}));
+ const obstacles=[...groups.get('rock'),...groups.get('trail_shore_cypress')].map(t=>({t,minX:Math.min(t.a.x,t.b.x,t.c.x),maxX:Math.max(t.a.x,t.b.x,t.c.x),minZ:Math.min(t.a.z,t.b.z,t.c.z),maxZ:Math.max(t.a.z,t.b.z,t.c.z)}));
  function clip(poly,outline){let result=poly;for(let i=0;i<outline.length&&result.length;i++){
   const a=outline[i],b=outline[(i+1)%outline.length],side=p=>(b[0]-a[0])*(p[2]-a[2])-(b[2]-a[2])*(p[0]-a[0]),input=result;result=[];
   for(let j=0;j<input.length;j++){const p=input[j],q=input[(j+1)%input.length],sp=side(p),sq=side(q);if(sp>=-1e-9)result.push(p);if((sp>=0)!==(sq>=0)){const t=sp/(sp-sq);result.push(p.map((v,k)=>v+(q[k]-v)*t));}}
@@ -108,13 +108,41 @@ test('reshaped granite clears full-width enabled trails and every external appro
   const nx=-dz/len,nz=dx/len,half=Math.max(a[3],b[3]);
   const outline=[[a[0]+nx*half,0,a[2]+nz*half],[a[0]-nx*half,0,a[2]-nz*half],[b[0]-nx*half,0,b[2]-nz*half],[b[0]+nx*half,0,b[2]+nz*half]];
   const minX=Math.min(...outline.map(p=>p[0])),maxX=Math.max(...outline.map(p=>p[0])),minZ=Math.min(...outline.map(p=>p[2])),maxZ=Math.max(...outline.map(p=>p[2]));
-  for(const q of rock){if(q.maxX<minX||q.minX>maxX||q.maxZ<minZ||q.minZ>maxZ)continue;
+  for(const q of obstacles){if(q.maxX<minX||q.minX>maxX||q.maxZ<minZ||q.minZ>maxZ)continue;
    const polygon=clip([q.t.a.toArray(),q.t.b.toArray(),q.t.c.toArray()],outline);if(!polygon.length)continue;
    const offsets=polygon.map(p=>p[1]-(a[1]+(b[1]-a[1])*((p[0]-a[0])*dx+(p[2]-a[2])*dz)/(len*len)));
-   assert(!(Math.max(...offsets)>.23&&Math.min(...offsets)<2.1),`granite blocks full-width route section ${a} -> ${b}`);
+   assert(!(Math.max(...offsets)>.23&&Math.min(...offsets)<2.1),`scenery blocks full-width route section ${a} -> ${b}`);
   }sections++;
  }
  const expectedSections=routes.reduce((sum,r)=>sum+r.slice(1).filter((p,i)=>Math.hypot(p[0]-r[i][0],p[2]-r[i][2])>=1e-7).length,0);
  assert.equal(sections,expectedSections,'every nondegenerate route section must be audited');
  assert.equal(routes.length,outThereWalks.length+walkingRoutes.filter(r=>r.from==='trail'||r.to==='trail').length);
+});
+
+test('the shoreline cypress preserves the original lake and new photographer sightlines', async () => {
+ const {outTherePhotoViews}=await import('../app/lib/out-there-photo.mjs');
+ const {outThereStop}=await import('../app/lib/out-there-site.mjs');
+ const tree=groups.get('trail_shore_cypress');
+ assert(tree.length>=900 && tree.length<=1850);
+ const eyes=[outTherePhotoViews['photo-wide'].position,outThereStop('lake').position,
+  outThereStop('lake').portrait.position];
+ const subjects=[[0,25,0],[2,26,1],[-1,16,9.6],[-.9,11,9.9],[-.9,7,10.4]];
+ function unobstructed(eye,target) {
+  const ray=new Ray(eye,target.clone().sub(eye).normalize());
+  const distance=target.distanceToSquared(eye),hit=new Vector3();
+  return tree.every(t=>!ray.intersectTriangle(t.a,t.b,t.c,false,hit)||
+    hit.distanceToSquared(eye)>distance);
+ }
+ for(const eye of eyes)for(const point of subjects)
+  assert(unobstructed(new Vector3(...eye),new Vector3(...point)),
+   `cypress obscures the photographed subject ${point} from ${eye}`);
+ // The measured roof surface, rather than just its centre, should be
+ // visible through the opening above the waterfall.
+ const roofVertices=new Map();
+ for(const {a,b,c} of groups.get('lookout_roof'))for(const v of [a,b,c])
+  roofVertices.set(v.toArray().map(x=>x.toFixed(4)).join(','),v);
+ const photographer=new Vector3(...eyes[0]);
+ assert(roofVertices.size>80);
+ for(const point of roofVertices.values())
+  assert(unobstructed(photographer,point),'the tree occludes part of the gazebo silhouette');
 });

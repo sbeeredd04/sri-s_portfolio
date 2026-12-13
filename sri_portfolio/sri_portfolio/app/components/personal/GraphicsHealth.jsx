@@ -10,7 +10,7 @@ export function GraphicsGate({ children, onUnavailable }) {
   useEffect(() => {
     const available = supportsWebGL2(() => document.createElement("canvas"));
     setSupported(available);
-    if (!available) onUnavailable();
+    if (!available) onUnavailable(new Error("WebGL 2 context unavailable"));
   }, [onUnavailable]);
   return supported ? children : null;
 }
@@ -19,7 +19,7 @@ export default function GraphicsHealth({ onUnavailable }) {
   useEffect(() => {
     const lost = (event) => {
       event.preventDefault();
-      onUnavailable();
+      onUnavailable(new Error(event.statusMessage || "World canvas lost its WebGL context"));
     };
     gl.domElement.addEventListener("webglcontextlost", lost);
     return () => gl.domElement.removeEventListener("webglcontextlost", lost);

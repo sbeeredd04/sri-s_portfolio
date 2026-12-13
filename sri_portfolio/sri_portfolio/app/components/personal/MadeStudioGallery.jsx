@@ -10,6 +10,30 @@ import {
 import { projectExhibits } from "../../lib/project-exhibits.mjs";
 import InteractiveProjectExhibit from "./InteractiveProjectExhibit";
 import { Sign } from "./StreetFurniture";
+import AgentexInterior from "./AgentexInterior";
+
+function finishAgentexFloor(shader) {
+  shader.vertexShader = `varying vec3 vGalleryMetres;\n${shader.vertexShader}`.replace(
+    "#include <begin_vertex>", "#include <begin_vertex>\n vGalleryMetres = position;",
+  );
+  shader.fragmentShader = `varying vec3 vGalleryMetres;\n${shader.fragmentShader}`.replace(
+    "#include <color_fragment>", `
+      #include <color_fragment>
+      vec2 metres = vGalleryMetres.xz;
+      float row = floor((metres.x + .032) / .155);
+      float along = metres.y + .54 * mod(row, 4.);
+      vec2 uv = vec2((metres.x + .032) / .155, along / 2.18);
+      vec2 edge = abs(fract(uv + .5) - .5);
+      vec2 aa = max(fwidth(uv), vec2(.0002));
+      vec2 seams = 1. - smoothstep(vec2(.009, .001), vec2(.009, .001) + aa, edge);
+      float board = fract(sin(dot(floor(uv), vec2(31.4, 16.7))) * 1682.9);
+      float grain = sin(metres.x * 465. + sin(metres.y * 5.4 + row) * 2.2)
+        * cos(metres.y * 1.9 + row) * (1. - smoothstep(.003, .016, fwidth(metres.x)));
+      float finish = 1. + (board - .5) * .11 + grain * .045 - max(seams.x, seams.y) * .17;
+      diffuseColor.rgb *= mix(1., finish, 1. - step(.205, vGalleryMetres.y));
+    `,
+  );
+}
 
 function paragraph(ctx, text, x, y, width, lineHeight) {
   let line = "";
@@ -89,6 +113,7 @@ export default function MadeStudioGallery({
   onChange,
   onHover,
   onProjectOpen,
+  websiteActive = false,
 }) {
   const built = useMemo(() => buildMadeGallery(site), [site]);
   const layout = madeGalleryLayout(site),
@@ -107,13 +132,15 @@ export default function MadeStudioGallery({
     onHover?.(`Read ${story.name}`, e, "pointer");
   };
   return (
-    <group position={site.center} rotation={[0, site.yaw, 0]}>
+    <group name={"Foundry_"+site.id+"_Gallery"} position={site.center} rotation={[0, site.yaw, 0]}>
+      <group name={"GalleryFurniture_"+site.id}>
       {["wood", "metal", "paper"].map((key) => (
         <mesh key={key} geometry={built[key]} castShadow receiveShadow>
           <meshStandardMaterial
             vertexColors
             roughness={key === "metal" ? 0.43 : 0.83}
             metalness={key === "metal" ? 0.4 : 0}
+            onBeforeCompile={key === "wood" && site.id === "agentex" ? finishAgentexFloor : undefined}
           />
         </mesh>
       ))}
@@ -124,12 +151,14 @@ export default function MadeStudioGallery({
           emissiveIntensity={night ? 1.1 : 0.12}
         />
       </mesh>
+      </group>
       <Sign
         title={story.name}
         subtitle={story.purpose}
         position={layout.identity}
         size={[3.4, 0.58]}
-        background="#263b32"
+        fascia={site.id === "agentex"}
+        background={site.id === "agentex" ? "#663629" : "#263b32"}
         foreground="#eee0c4"
         secondary="#cabda1"
         accent={story.accent}
@@ -137,6 +166,7 @@ export default function MadeStudioGallery({
         onPointerMove={hover}
         onPointerOut={(e) => onHover?.("", e)}
       />
+      <group name={"GalleryExhibit_"+site.id}>
       <mesh
         position={[layout.board[0], layout.board[1], layout.board[2] + 0.011]}
         onClick={open}
@@ -149,10 +179,16 @@ export default function MadeStudioGallery({
       <group position={layout.exhibit}>
         <InteractiveProjectExhibit
           id={site.id}
+          websiteActive={websiteActive}
           value={value}
           onChange={onChange}
           onHover={onHover}
+          finish={site.id === "agentex" ? "editorial" : undefined}
         />
+      </group>
+      {site.id === "agentex" && (
+        <AgentexInterior {...{ night, value, onProjectOpen, onHover }} />
+      )}
       </group>
     </group>
   );

@@ -9,7 +9,7 @@ const pageLines = Array.from({ length: 10 }, (_, i) => ({
   size: [0.006, 1.01, 0.0015],
   radius: 0,
 }));
-function coverArtwork(book) {
+export function notebookCoverCanvas(book) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 704;
@@ -107,58 +107,26 @@ function coverArtwork(book) {
     text("REASON", 307, 435, 16, "#69717b", 600);
     text("What happens between", 52, 607, 25);
     text("one reply and the next?", 52, 644, 25);
-  } else {
-    box(133, 242, 246, 59, "#d8d4c6", 8);
-    text("words words words", 152, 280, 22);
-    line(
-      [
-        [256, 301],
-        [256, 332],
-        [109, 332],
-        [109, 358],
-      ],
-      "#9d927d",
-    );
-    line(
-      [
-        [256, 332],
-        [404, 332],
-        [404, 358],
-      ],
-      "#9d927d",
-    );
-    line(
-      [
-        [256, 332],
-        [256, 358],
-      ],
-      "#9d927d",
-    );
-    [69, 216, 364].forEach((x, i) => {
-      box(x, 363, 80, 72, ["#acbebf", "#c2b1ca", "#cbbc9e"][i]);
-      text("× " + (i + 2), x + 14, 407, 28);
-      line(
-        [
-          [x + 40, 445],
-          [x + 40, 478],
-          [256, 478],
-        ],
-        "#9d927d",
-      );
+  } else if (book.id === "psych") {
+    box(52, 246, 408, 299, "#faf8f0", 16);
+    box(79, 269, 232, 61, "#d6dfda");
+    text("A written note", 97, 306, 23);
+    box(155, 352, 276, 61, "#d8d0de");
+    text("Attach a file", 178, 390, 23);
+    box(79, 438, 254, 81, "#dfd9c6");
+    text("Audio", 99, 485, 22);
+    [12, 27, 17, 38, 22, 12].forEach((height, index) => {
+      const x = 185 + index * 18;
+      line([[x, 478 - height / 2], [x, 478 + height / 2]], "#526763", 5);
     });
-    line(
-      [
-        [256, 478],
-        [256, 500],
-      ],
-      "#9d927d",
-    );
-    box(166, 502, 180, 53, "#dfd9c6");
-    text("combine", 197, 537, 24);
-    text("Split. Count. Combine.", 52, 607, 25);
-    text("A first step into parallel work.", 52, 644, 23);
+    text("Messages, files and audio", 52, 614, 24);
+    text("in one conversation.", 52, 649, 24);
   }
-  const texture = new THREE.CanvasTexture(canvas);
+  return canvas;
+}
+
+export function coverArtwork(book) {
+  const texture = new THREE.CanvasTexture(notebookCoverCanvas(book));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;

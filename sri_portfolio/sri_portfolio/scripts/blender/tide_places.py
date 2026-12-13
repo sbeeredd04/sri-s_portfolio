@@ -1,0 +1,2023 @@
+"""Night Line's three public pavilions. Run from the app root with
+blender -b --factory-startup --python-exit-code 1 -P scripts/blender/tide_places.py
+
+Append -- foundry, -- fieldnotes or -- after-hours for one pavilion.
+Export uses the app's Node dependencies and python3 with Pillow and macOS
+supplemental fonts. The resulting GLBs include their typeset textures.
+
+All coordinates, including exported pivot locations, are in Three's Y-up frame.
+Each finish is joined into one batch. Each named appliance has its own local pivot.
+"""
+
+import json
+import random
+import subprocess
+import sys
+import tempfile
+from math import atan2, cos, exp, hypot, pi, sin, tau
+from pathlib import Path
+
+
+# Print the lettering once at export, instead of turning every glyph and
+# tick into triangles. The atlas is embedded as a single mipmapped WebP.
+def press(slug, destination):
+    from PIL import Image, ImageDraw, ImageFont
+
+    atlas = Image.new("RGB", (1536, 1024), "#151B22")
+    draw = ImageDraw.Draw(atlas)
+    rng = random.Random(41)
+    fonts = Path("/System/Library/Fonts/Supplemental")
+    mono, book, hand = "Courier New Bold", "Georgia", "Bradley Hand Bold"
+    ink, brick, paper, teal = "#2E363C", "#AB482E", "#F7E9C9", "#247268"
+    cyan, mint, amber, night = "#5BDFFF", "#B2F8E1", "#FFBE66", "#101E31"
+
+    def type_at(x, y, label, size, col, face="Arial Bold", anchor="lm"):
+        font = ImageFont.truetype(str(fonts / (face + ".ttf")), size)
+        draw.text((x, y), label, font=font, fill=col, anchor=anchor)
+
+    def spot(x, y, radius, col, outline=None, width=1):
+        draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius), col, outline=outline, width=width
+        )
+
+    def coast(left, top, width, height, seed):
+        # Three runs of ink and a circular reserve, as in a small relief print.
+        draw.rectangle((left, top, left + width, top + height), "#AFCFD1")
+        spot(
+            left + width * (0.26 + 0.17 * (seed % 3)), top + height * 0.33, height * 0.17, "#FFF5D3"
+        )
+        for k, tone in enumerate(["#7EA39A", "#467774", "#214843"]):
+            ridge = []
+            for i in range(65):
+                t = i / 64
+                f = (
+                    0.43
+                    + 0.169 * k
+                    + 0.127 * sin(t * 6 + seed + k)
+                    + 0.049 * cos(t * 19 + seed - 2 * k)
+                    + rng.uniform(-0.025, 0.025)
+                )
+                ridge.append((left + t * width, top + f * height))
+            draw.polygon(ridge + [(left + width, top + height), (left, top + height)], tone)
+
+    if slug in ("foundry", "fieldnotes"):
+        # Each side bends with its own leaf. Subject lines come from the public
+        # Fieldnotes index and the earlier portfolio blog, or the project catalog.
+        notes = (
+            [
+                (
+                    "Fieldnotes",
+                    "Things I make",
+                    ["When agents do", "more, what do", "engineers do?"],
+                    ["Context", "Coordination", "Review"],
+                ),
+                ("October 2025", "How I Power Up", ["Stoic", "Notion", "Endel", "SyncTasks"], []),
+            ]
+            if slug == "fieldnotes"
+            else [
+                (
+                    "Foundry",
+                    "Projects",
+                    ["Aether", "Agentex", "GitCue"],
+                    ["SimSim", "VoxelCV", "CSDNA"],
+                ),
+                ("Foundry", "Skills", ["React Flow", "TypeScript", "Python"], ["Swift", "Core ML"]),
+            ]
+        )
+        for j, (heading, title, lines, bullets) in enumerate(notes):
+            x = j * 512
+            draw.rectangle((x, 0, x + 511, 647), paper)
+            for i in range(54):
+                shade = int(244 - 51 * exp(-0.057 * i))
+                xx = x + (i if j else 511 - i)
+                draw.line((xx, 0, xx, 648), (shade, shade - 15, shade - 42))
+            for i in range(11):
+                y = 144 + 41 * i
+                draw.line((x + 46, y, x + 468, y), "#CEC9A9", 1)
+            type_at(x + 56, 66, heading.upper(), 22, brick, mono)
+            type_at(x + 56, 119, title, 42, teal, book)
+            if slug == "fieldnotes" and j:
+                type_at(x + 56, 160, "My Day", 40, teal, book)
+            for k, line in enumerate(lines):
+                type_at(x + 65, 205 + k * 42, line, 39, ink, hand)
+            if bullets:
+                for k, label in enumerate(bullets):
+                    y = 409 + 41 * k
+                    draw.rectangle((x + 70, y - 12, x + 91, y + 9), outline=brick, width=3)
+                    type_at(x + 108, y, label, 35, teal, hand)
+            else:
+                coast(x + 74, 391, 349, 149, 1)
+            draw.line((x + 48, 581, x + 464, 581), ink, 2)
+            type_at(x + 450, 607, f"0{j + 1}", 20, brick, mono, "rm")
+
+    if slug == "fieldnotes":
+        # Lens enamel, calibrated around the stepped optical barrel.
+        cx, cy = 1280, 256
+        for r, tone in [
+            (255, "#514E4D"),
+            (249, "#1A1C21"),
+            (235, "#33393D"),
+            (228, "#11141A"),
+            (186, "#494D52"),
+            (182, "#181922"),
+            (165, "#535C5D"),
+        ]:
+            spot(cx, cy, r, tone)
+        for i in range(100):
+            a = i * tau / 100
+            r = 221 if i % 5 == 0 else 231
+            draw.line([(cx + cos(a) * rr, cy + sin(a) * rr) for rr in (r, 242)], "#DAC7A3", 3)
+        type_at(cx, 54, "35 mm", 28, paper, "Arial Bold", "mm")
+        type_at(cx, 459, "1 : 2.8", 29, paper, "Arial Bold", "mm")
+        spot(cx - 200, cy, 8, brick)
+        for k, label in enumerate(["2.8", "4", "5.6", "8", "11", "16"]):
+            x = 1060 + k * 82
+            type_at(x, 562, label, 32, paper, mono, "mm")
+            draw.line((x, 586, x, 620), amber, 4)
+        draw.rectangle((0, 650, 555, 1023), paper)
+        coast(22, 687, 218, 287, 1)
+        type_at(266, 722, "FIELDNOTES", 34, ink)
+        for k, label in enumerate(["Things I make", "Details I notice", "Away from the desk"]):
+            type_at(266, 801 + k * 51, label, 26, teal, book)
+        draw.line((266, 757, 515, 757), brick, 2)
+        draw.rectangle((558, 651, 1535, 1023), "#24272B")
+        for i in range(6):
+            x, y = 573 + 321 * (i % 3), 662 + 181 * (i // 3)
+            coast(x, y, 305, 148, i + 2)
+            type_at(x + 4, y + 162, "0" + str(i + 1), 17, amber, mono)
+            for j in range(12):
+                draw.rectangle((x + 41 + 22 * j, y + 158, x + 52 + 22 * j, y + 165), paper)
+    elif slug == "foundry":
+        # Aether branches on the left. The right maps the same project
+        # records to skills and their actual repository names.
+        for i in range(2):
+            y = 650
+            x = i * 768
+            draw.rectangle((x, y, x + 767, y + 373), night)
+            for j in range(40):
+                for k in range(20):
+                    spot(x + 9 + j * 19, y + 10 + k * 18, 1, "#284766")
+            draw.line((x + 23, y + 75, x + 743, y + 75), "#395571", 2)
+            type_at(x + 26, y + 43, ["PROJECTS", "SKILLS"][i], 30, amber, mono)
+            type_at(x + 737, y + 43, ["Aether", "REPOSITORIES"][i], 30, mint, mono, "rm")
+        for j in range(3):
+            y = 779 + j * 79
+            pts = [(69, 857), (163, 857), (211, y), (302, y)]
+            draw.line(pts, cyan, 3)
+            for s in (-1, 1):
+                p = y + s * 19
+                draw.line(
+                    (
+                        (302, y),
+                        (380, y),
+                        (399, p),
+                        (491, p),
+                        (631, p),
+                        (645, p - s * 8),
+                        (699, p - s * 8),
+                    ),
+                    mint if s == 1 else "#508CCC",
+                    3,
+                )
+                for q in (491, 631):
+                    spot(q, p, 8, night, cyan, 3)
+                spot(702, p - s * 8, 5, amber)
+            spot(302, y, 16, night, cyan, 5)
+            spot(302, y, 5, mint)
+        spot(69, 857, 22, night, amber, 4)
+        spot(69, 857, 8, amber)
+        for i, (skill, repo) in enumerate(
+            [("React Flow", "Aether"), ("VS Code API", "auto-git"), ("Core ML", "SimSim")]
+        ):
+            y = 778 + i * 84
+            draw.rounded_rectangle((800, y - 28, 1016, y + 28), 10, "#1E3849", "#456875", 2)
+            type_at(907, y, skill, 26, mint, mono, "mm")
+            draw.line(
+                ((1016, y), (1090, y), (1111, y - 20), (1161, y - 20), (1181, y), (1237, y)),
+                cyan,
+                3,
+            )
+            spot(1132, y - 20, 6, amber)
+            draw.rounded_rectangle((1238, y - 29, 1497, y + 29), 10, "#183751", "#45809D", 2)
+            type_at(1367, y, repo, 27, "#FFF4CA", mono, "mm")
+    else:
+        # Two illuminated moving-coil gauges, distinct needles and a dial scale.
+        draw.rectangle((0, 0, 1535, 510), "#242831")
+        for j in range(2):
+            x = 240 + j * 391
+            draw.rounded_rectangle((x - 180, 49, x + 180, 291), 21, "#0C0E13", "#717176", 6)
+            draw.rounded_rectangle((x - 156, 69, x + 156, 269), 8, "#FFCC80", "#B57E49", 4)
+            for i in range(25):
+                a = (i / 24 - 0.5) * 1.42
+                tone = brick if i >= 20 else "#34251C"
+
+                def mark(r):
+                    return (x + r * sin(a), 318 - r * cos(a))
+
+                draw.line(
+                    [mark(178), mark(199 if i % 4 == 0 else 186)], tone, 4 if i % 4 == 0 else 2
+                )
+                if i % 4 == 0:
+                    type_at(
+                        *mark(213),
+                        ["20", "10", "7", "5", "3", "0", "+3"][i // 4],
+                        18,
+                        tone,
+                        mono,
+                        "mm",
+                    )
+            type_at(x, 223, "VU", 32, ink, book, "mm")
+            draw.line((x - 3, 267, x + 63 - j * 95, 111), ink, 4)
+            type_at(x, 316, ["LEFT", "RIGHT"][j], 20, paper, mono, "mm")
+        for i in range(37):
+            a = (i / 36 - 0.5) * 4.85
+            draw.line(
+                [(1144 + r * sin(a), 255 - r * cos(a)) for r in (164, 187 if i % 3 == 0 else 175)],
+                paper,
+                4,
+            )
+        type_at(1144, 424, "VOLUME", 24, paper, mono, "mm")
+        for i, t in enumerate(["POWER", "PHONO", "BASS", "TREBLE"]):
+            type_at(120 + 191 * i, 461, t, 18, paper, mono, "mm")
+        for i in range(2):
+            type_at(1428, 185 + i * 163, ["33", "45"][i], 27, paper, mono, "mm")
+        # The original v4 track, illustrated as a pressed sleeve.
+        draw.rectangle((0, 514, 509, 1023), "#462C4B")
+        for j in range(32):
+            pts = [
+                (
+                    28 + i * 5,
+                    199 + 514 + j * 7 + cos(i * 0.115 + j * 0.16) * 56 * sin(i * 0.046 + j * 0.125),
+                )
+                for i in range(91)
+            ]
+            draw.line(pts, ["#F4BB90", "#FFA495", "#FF7171", "#E4A5CB"][j // 8], 3)
+        type_at(38, 612, "v4", 109, paper, book)
+        type_at(31, 972, "SRI UJJWAL REDDY", 26, paper, mono)
+        draw.rectangle((515, 515, 1535, 1023), "#44372A")
+        for i in range(86):
+            r = 9 + i * 2.67
+            spot(776, 769, r, None, ["#482823", "#231B1A", "#A27351"][i % 3])
+        spot(776, 769, 185, "#F8BE79")
+        type_at(776, 782, "33", 146, ink, book, "mm")
+
+    # Sparse printing grain, distinct from physical scratches on the housing.
+    for i in range(38000):
+        p = (rng.randrange(atlas.width), rng.randrange(atlas.height))
+        delta = rng.randint(-19, 16)
+        atlas.putpixel(p, tuple(max(0, min(255, v + delta)) for v in atlas.getpixel(p)))
+    atlas.save(destination)
+
+
+if sys.argv[1:2] == ["--press"]:
+    press(*sys.argv[2:])
+    sys.exit(0)
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).parent))
+from build_home_architecture import APP, PALETTE, B, Mesh, R, palette_material
+
+survey = json.loads(
+    subprocess.check_output(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            "import {places,footprint,walls} from './app/lib/tide-places.mjs';console.log(JSON.stringify({places,footprint,walls}))",
+        ],
+        cwd=APP,
+    )
+)
+PALETTE.update(
+    midnight="10121F",
+    brass="D8A560",
+    iron="2D3642",
+    steel="A6B2BD",
+    ivory="F7EAD3",
+    white="FFFFFF",
+    orange="F47012",
+    safety="FFBC2E",
+    sky="65DDFF",
+    indigo="29537E",
+    charcoal="192635",
+    gold="FFD795",
+    oil="13171D",
+    walnut="955831",
+    peach="FFD2B3",
+    upholstery="7E2438",
+    claret="471C31",
+    scarlet="B8404D",
+    blush="E0908B",
+    plum="71303F",
+    violet="623957",
+    haze="D2CED4",
+    cedar="DFAD6F",
+    paper="F2DDBA",
+    latte="DDAF7E",
+    sandstone="D9CCB4",
+    kelp="275543",
+    birch="EEE0BC",
+    fresh="9FAE3D",
+    bracken="59814B",
+    olive="60754E",
+    glaze="4B9584",
+    coffee="451E13",
+    blue="437C8C",
+    mist="A7C6C8",
+    porcelain="FFDDBB",
+    moss="819458",
+    reef="2F6655",
+    lichen="BBC461",
+)
+
+
+def P(m, coords, c):
+    m.face([(x, -z, y) for x, y, z in coords], c)
+
+
+def bevel(m, x, y, z, w, h, d, r, c):
+    m.bevel_box((x, -z, y), (w, d, h), r, c)
+
+
+def box(m, x, y, z, w, h, d, c):
+    B(m, (x, y, z), (w, h, d), c)
+
+
+def slab(m, rect, y, h, c, r=0):
+    a, b, u, v = rect
+    if r:
+        bevel(m, (a + b) / 2, y, (u + v) / 2, b - a, h, v - u, r, c)
+    else:
+        box(m, (a + b) / 2, y, (u + v) / 2, b - a, h, v - u, c)
+
+
+def path(m, p, r, c, n=6):
+    pts = [Vector(a) for a in p]
+    u = (pts[1] - pts[0]).normalized().orthogonal().normalized()
+    rings = []
+    for i, v in enumerate(pts):
+        axis = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        w = axis.cross(u).normalized()
+        u = w.cross(axis).normalized()
+        rings.append([v + r * (u * cos(tau * j / n) + w * sin(tau * j / n)) for j in range(n)])
+    for a, b in zip(rings, rings[1:]):
+        for j in range(n):
+            P(m, [a[j - 1], a[j], b[j], b[j - 1]], c)
+    P(m, rings[0][::-1], c)
+    P(m, rings[-1], c)
+
+
+def lathe(m, x, y, z, profile, c, n=20, axis="y"):
+    def point(i, h, r):
+        a, b = r * cos(tau * i / n), r * sin(tau * i / n)
+        return (x + a, y + h, z + b) if axis == "y" else (x + a, y - b, z + h)
+
+    rings = [[point(i, h, r) for i in range(n)] for h, r in profile]
+    for a, b in zip(rings, rings[1:]):
+        for j in range(n):
+            P(m, [a[j - 1], b[j - 1], b[j], a[j]], c)
+    P(m, rings[0], c)
+    P(m, rings[-1][::-1], c)
+
+
+def disk(m, x, y, z, r, h, c, n=16, axis="y"):
+    lathe(m, x, y, z, [(0, r), (h, r)], c, n, axis)
+
+
+def orb(x, y, z, r):
+    lathe(
+        opal,
+        x,
+        y,
+        z,
+        [(r * sin(i * pi / 10), max(0.001, r * cos(i * pi / 10))) for i in range(-5, 6)],
+        "ivory",
+        14,
+    )
+
+
+def sheet(m, rows, c, flip=False):
+    for a, b in zip(rows, rows[1:]):
+        for k in range(1, len(a)):
+            pts = [a[k - 1], b[k - 1], b[k], a[k]]
+            P(m, pts[::-1] if flip else pts, c)
+
+
+def text(m, msg, x, y, z, w, h, c, up=False):
+    curve = bpy.data.curves.new("Letters", "FONT")
+    font = Path("/System/Library/Fonts/Supplemental/Arial.ttf")
+    if font.exists():
+        curve.font = bpy.data.fonts.load(str(font), check_existing=True)
+    curve.body = msg
+    curve.space_character = 1.27
+    curve.resolution_u = 2
+    obj = bpy.data.objects.new("Template", curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.update()
+    mesh = obj.to_mesh()
+    mid = Vector(obj.bound_box[0]).lerp(Vector(obj.bound_box[6]), 0.5)
+    pts = [
+        (
+            x + (v.co.x - mid.x) * w / obj.dimensions.x,
+            y + (v.co.y - mid.y) * h / obj.dimensions.y,
+            z,
+        )
+        for v in mesh.vertices
+    ]
+    if up:
+        pts = [(px, y, z - (py - y)) for px, py, pz in pts]
+    for f in mesh.polygons:
+        P(m, [pts[i] for i in f.vertices], c)
+    obj.to_mesh_clear()
+    bpy.data.objects.remove(obj, do_unlink=True)
+
+
+def decal(m, points, uv):
+    P(m, points, "white")
+    print_uv.setdefault(m, []).extend([(u / 1536, 1 - v / 1024) for u, v in uv])
+
+
+def label(m, points, rect):
+    """Points run from lower left to lower right, upper right, then upper left."""
+    x, y, w, h = rect
+    decal(m, points, [(x, y + h), (x + w, y + h), (x + w, y), (x, y)])
+
+
+def front(m, x, y, z, w, h, rect):
+    label(
+        m,
+        [(x + a * w / 2, y + b * h / 2, z) for a, b in [(-1, -1), (1, -1), (1, 1), (-1, 1)]],
+        rect,
+    )
+
+
+def make_scales(slug):
+    with tempfile.TemporaryDirectory() as temp:
+        plate = Path(temp) / (slug + " print.png")
+        subprocess.run(
+            ["python3", str(Path(__file__).resolve()), "--press", slug, str(plate)], check=True
+        )
+        image = bpy.data.images.load(str(plate))
+        image.pack()
+    return image
+
+
+def start(slug):
+    global \
+        steel, \
+        ink, \
+        metal, \
+        wood, \
+        opal, \
+        glass, \
+        stone, \
+        floor, \
+        lamp, \
+        blue, \
+        linen, \
+        leaf, \
+        wax, \
+        finishes, \
+        rand, \
+        items, \
+        pearl, \
+        ceramic, \
+        printed, \
+        print_uv, \
+        dials, \
+        hide
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    rand = random.Random(379)
+    items = survey["places"][slug]["blockers"][len(survey["walls"]) :]
+    steel, ink, metal, wood, opal, glass, stone, floor, lamp, blue, linen, leaf, wax = [
+        Mesh() for _ in range(13)
+    ]
+    pearl, ceramic = Mesh(), Mesh()
+    printed, dials, print_uv = Mesh(), Mesh(), {}
+    hide = Mesh()
+    finishes = [
+        (hide, "Milled grip", 0.61, 0.034, "blued", 0.074),
+        (printed, "Letterpress", 0.693, 0.01),
+        (dials, "Instrument scales", 0.302, 0.074),
+        (steel, "Etched skin", 0.286, 0.56, "blued", 2.38),
+        (pearl, "Nacre", 0.268, 0.316, "nacre", 1.21),
+        (ceramic, "Celadon", 0.223, 0.164, "celadon", 0.89),
+        (ink, "Black oxide", 0.37, 0.32),
+        (metal, "Spun brass", 0.27, 0.65),
+        (wood, "Glulam", 0.52, 0.018, "wood-table", 1.37),
+        (opal, "Warm opal", 0.27, 0.01, None, None, (1, 0.51, 0.203), 2.45),
+        (glass, "Insulated glass", 0.121, 0.18, None, None, None, None, 0.118),
+        (stone, "Mineral", 0.65, 0.02, "concrete", 2.8),
+        (floor, "Floor", 0.45, 0.025, "concrete" if slug == "foundry" else "wood-floor", 3.13),
+        (lamp, "Gilded type", 0.35, 0.25, None, None, (1, 0.49, 0.127), 0.84),
+        (blue, "Terminal phosphor", 0.32, 0.12, None, None, (0.092, 0.48, 1), 1.6),
+        (linen, "Soft goods", 0.82, 0.015),
+        (leaf, "Terra", 0.574, 0.067),
+        (wax, "Shellac", 0.28, 0.19),
+    ]
+    slab(floor, survey["footprint"], -0.119, 0.238, "wharfAsh" if slug == "foundry" else "sand")
+    slab(
+        stone,
+        [-11.97, 11.97, -7.97, 7.97],
+        -0.546,
+        0.86,
+        "graphite" if slug == "foundry" else "sandstone",
+        0.069,
+    )
+    for s in (-1, 1):
+        for z in (-6, 0, 6):
+            box(stone, s * 9.09, -3.336, z, 1.147, 4.78, 1.062, "wharfBasalt")
+            box(metal, s * 9.09, -1.216, z, 1.271, 0.312, 1.175, "iron")
+
+
+def glaze_sections(a, b, h, front=False):
+    x, z = a
+    u, v = b
+    width = hypot(x - u, z - v)
+    n = round(width / 1.77)
+    points = [(x + (u - x) * i / n, z + (v - z) * i / n) for i in range(n + 1)]
+    for j, ((a, b), (c, d)) in enumerate(zip(points, points[1:])):
+        P(glass, [(a, 0.17, b), (c, 0.17, d), (c, h, d), (a, h, b)], "mist")
+    for j, (a, b) in enumerate(points):
+        w = 0.124 if j and j < n else 0.196
+        box(ink, a, h / 2, b, w, h, w, "iron")
+        if front:
+            box(metal, a, h * 0.5, b + 0.057, 0.036, h, 0.026, "brass")
+    for y, height in [(0.115, 0.23), (h - 0.1, 0.2), (h * 0.734, 0.062)]:
+        box(
+            ink, (x + u) / 2, y, (z + v) / 2, abs(x - u) + 0.139, height, abs(z - v) + 0.139, "iron"
+        )
+
+
+def envelope(h, name, skin, material):
+    for s in [-1, 1]:
+        glaze_sections((s * 11.571, -7.665), (s * 11.571, 7.665), h)
+        glaze_sections((s * 2.113, 7.665), (s * 11.571, 7.665), h, True)
+        box(material, s * 2.206, h / 2, 7.659, 0.367, h, 0.439, skin)
+        box(lamp, s * 2.056, 1.956, 7.904, 0.032, 3.872, 0.035, "ivory")
+    glaze_sections((-11.575, -7.665), (11.575, -7.665), h)
+    box(material, 0, h - 0.82, 7.654, 4.725, 1.64, 0.514, skin)
+    box(opal, 0, h - 1.593, 7.96, 4.348, 0.033, 0.03, "ivory")
+    text(lamp, name, 0, h - 0.864, 7.929, 3.296, 0.375, "ivory")
+    for x in [-1.97, 1.97]:
+        for y in [h - 0.42, h - 1.3]:
+            disk(metal, x, y, 7.914, 0.032, 0.037, "brass", 8, "z")
+
+
+def truss(m, a, b, w, h, c):
+    start, end = Vector(a), Vector(b)
+    u = (end - start).normalized()
+    v = u.cross(Vector((0, 0, 1)) if abs(u.z) < 0.94 else Vector((1, 0, 0))).normalized() * (
+        h * 0.5
+    )
+    q = u.cross(v).normalized() * (w * 0.5)
+    rows = [[p + v + q, p - v + q, p - v - q, p + v - q] for p in (start, end)]
+    for k in range(4):
+        P(m, [rows[0][k - 1], rows[0][k], rows[1][k], rows[1][k - 1]], c)
+    P(m, rows[0][::-1], c)
+    P(m, rows[-1], c)
+
+
+def lampshade(x, y, z, r):
+    lathe(
+        metal, x, y, z, [(0, r), (0.026, r * 1.04), (0.8 * r, r * 0.37), (r, r * 0.307)], "iron", 24
+    )
+    disk(opal, x, y - 0.008, z, r * 0.926, 0.011, "ivory", 24)
+    disk(metal, x, y + 0.95 * r, z, r * 0.202, r * 0.23, "brass")
+
+
+def notebook(x, y, z, k):
+    bevel(ink, x, y + 0.012, z, 0.663 * k, 0.024, 0.413 * k, 0.008, "walnut")
+    for s in [-1, 1]:
+        lengths = [0.0, 0.032, 0.114, 0.231, 0.302]
+        h = [0.034, 0.048, 0.056, 0.051, 0.044]
+        for j in range(1, len(h)):
+            a, b = lengths[j - 1 : j + 1]
+            xa, xb = x + s * a * k, x + s * b * k
+            p, q = y + h[j - 1], y + h[j]
+            # A separate UV across each bend keeps the handwriting continuous.
+            xa, xb, p, q = (xa, xb, p, q) if s > 0 else (xb, xa, q, p)
+            margin = 508 / (0.302 * k)
+            left = 514 + (xa - x) * margin if s > 0 else 510 + (xa - x) * margin
+            label(
+                printed,
+                [
+                    (xa, p, z + 0.191 * k),
+                    (xb, q, z + 0.191 * k),
+                    (xb, q, z - 0.191 * k),
+                    (xa, p, z - 0.191 * k),
+                ],
+                (left, 3, (xb - xa) * margin, 641),
+            )
+            for end in [-1, 1]:
+                L = z + end * 0.191 * k
+                P(linen, [(xa, p, L), (xb, q, L), (xb, y + 0.023, L), (xa, y + 0.023, L)], "birch")
+        box(linen, x + s * 0.302 * k, y + 0.032, z, 0.008, 0.023, 0.381 * k, "paper")
+        for j in range(3):
+            box(
+                linen,
+                x + s * 0.302 * k,
+                y + 0.026 + j * 0.006,
+                z,
+                0.009,
+                0.0019,
+                0.379 * k,
+                "latte",
+            )
+    path(
+        metal,
+        [(x + 0.369 * k, y + 0.017, z - 0.173 * k), (x + 0.426 * k, y + 0.017, z + 0.123 * k)],
+        0.013,
+        "iron",
+    )
+    path(
+        metal,
+        [(x + 0.416 * k, y + 0.017, z + 0.071 * k), (x + 0.421 * k, y + 0.017, z + 0.102 * k)],
+        0.014,
+        "brass",
+    )
+
+
+def bench(frame, top, h, c):
+    a, b, u, v = items[0]
+    slab(top, items[0], h - 0.053, 0.106, c, 0.033)
+    for x in [a + 0.263, b - 0.263]:
+        for z in [u + 0.172, v - 0.172]:
+            box(
+                frame,
+                x,
+                h / 2 - 0.051,
+                z,
+                0.132,
+                h - 0.102,
+                0.132,
+                "iron" if frame == metal else "cedar",
+            )
+            box(metal, x, 0.044, z, 0.157, 0.088, 0.157, "graphite")
+        box(frame, x, 0.31, (u + v) / 2, 0.103, 0.091, v - u - 0.304, "brass")
+    box(frame, 0, 0.325, u + 0.182, b - a - 0.531, 0.193, 0.095, "walnut")
+    for x in [a + 0.58, b - 0.58]:
+        bevel(
+            frame,
+            x,
+            h - 0.39,
+            (u + v) / 2,
+            0.871,
+            0.544,
+            v - u - 0.3,
+            0.023,
+            "iron" if frame == metal else "walnut",
+        )
+        for i in range(4):
+            y = h - 0.192 - i * 0.128
+            box(frame, x, y, v - 0.147, 0.828, 0.119, 0.051, "steel" if frame == metal else "cedar")
+            box(ink, x, y, v - 0.099, 0.36, 0.028, 0.064, "iron")
+
+
+def foundry():
+    envelope(6.4, "FOUNDRY", "charcoal", steel)
+    # A pair of folded high roofs. The west rake continues past the curtain
+    # wall, forming the knife edge of each tooth above the heavy base.
+    for x0, x1, y0, y1 in [(-12.39, -3.78, 14.42, 8.11), (-3.72, 12.39, 16.03, 7.14)]:
+
+        def high(x):
+            return y0 + (x - x0) * (y1 - y0) / (x1 - x0)
+
+        top = [(x, high(x), z) for x, z in [(x0, -8.52), (x0, 8.52), (x1, 8.52), (x1, -8.52)]]
+        P(steel, top, "iron")
+        P(steel, [(x, y - 0.29, z) for x, y, z in top[::-1]], "charcoal")
+        for k in range(4):
+            a, b = top[k - 1], top[k]
+            P(steel, [a, b, (b[0], b[1] - 0.29, b[2]), (a[0], a[1] - 0.29, a[2])], "oil")
+        for i in range(17):
+            z = -8.46 + i * 1.054
+            truss(ink, (x0, y0 + 0.039, z), (x1, y1 + 0.039, z), 0.081, 0.081, "steel")
+        for s in (-1, 1):
+            z = 7.692 * s
+            P(glass, [(x0, 6.4, z), (x1, 6.4, z), (x1, y1 - 0.291, z), (x0, y0 - 0.291, z)], "blue")
+            truss(ink, (x0, y0 - 0.52, z), (x1, y1 - 0.52, z), 0.49, 0.5, "charcoal")
+            truss(
+                lamp,
+                (x0 + 0.12, y0 - 0.836, z - 0.11 * s),
+                (x1 - 0.18, y1 - 0.651, z - 0.11 * s),
+                0.071,
+                0.042,
+                "safety",
+            )
+            count = round((x1 - x0) / 0.737)
+            for i in range(count + 1):
+                x = x0 + i * (x1 - x0) / count
+                h = high(x) - 6.427
+                fin = 0.923 if i < count * 0.34 else 0.231
+                box(ink, x, 6.4 + h / 2, z + s * 0.196, 0.121, h, fin, "iron")
+            for i in range(1, 5):
+                y = 6.4 + 1.692 * i
+                if y > y0 - 0.362:
+                    break
+                x = min(x1, x0 + (x1 - x0) * (y - y0 + 0.307) / (y1 - y0))
+                box(ink, (x0 + x) * 0.5, y, z, x - x0, 0.046, 0.182, "iron")
+        for x in [x0, x1]:
+            box(steel, x, (6.4 + high(x)) * 0.5, 0, 0.2, high(x) - 6.4, 15.72, "charcoal")
+        for z in (-6.742, -2.2, 2.2, 6.742):
+            truss(ink, (x0, y0 - 0.51, z), (x1, y1 - 0.51, z), 0.197, 0.452, "iron")
+            truss(
+                opal,
+                (x0 + 0.383, high(x0 + 0.383) - 0.808, z),
+                (x1 - 0.361, high(x1 - 0.361) - 0.808, z),
+                0.102,
+                0.071,
+                "ivory",
+            )
+    for s in (-1, 1):
+        # Sloped buttresses stay above eye clearance over the open portal.
+        truss(steel, (-12.136, 14.1, 8.192 * s), (-7.92, 6.2, 8.192 * s), 0.638, 0.592, "iron")
+        truss(steel, (-3.591, 15.91, 8.238 * s), (4.216, 6.31, 8.238 * s), 0.807, 0.777, "charcoal")
+        truss(steel, (4.2, 6.31, 7.744 * s), (11.71, 0.934, 7.744 * s), 0.475, 0.686, "iron")
+        box(steel, 0, 6.314, s * 7.896, 24.137, 0.548, 0.763, "iron")
+        box(steel, s * 11.576, 6.327, 0, 0.765, 0.538, 15.812, "iron")
+        for i in range(5):
+            y = 0.587 + i * 1.175
+            box(steel, s * 10.107, y, 7.803, 3.281, 1.164, 0.149, "charcoal")
+            for x in (8.647, 11.593):
+                for h in [-0.442, 0.442]:
+                    disk(metal, x * s, y + h, 7.889, 0.032, 0.029, "steel", 6, "z")
+        box(ink, s * 3.486, 0.833, 7.798, 2.298, 0.472, 0.033, "charcoal")
+        for i in range(8):
+            x = s * (2.52 + i * 0.251)
+            truss(lamp, (x, 0.689, 7.826), (x + 0.128, 0.955, 7.826), 0.037, 0.116, "safety")
+        for x in [s * 2.396, s * 4.66]:
+            box(metal, x, 2.388, 7.811, 0.168, 4.776, 0.15, "steel")
+            for j in range(7):
+                box(ink, x, 0.489 + j * 0.57, 7.88, 0.232, 0.078, 0.079, "iron")
+    # Two-rail travelling crane, access ladder, trolley, reeved hoist block.
+    for support in items[-2:]:
+        left, right, u, v = support
+        x, z = (left + right) / 2, (u + v) / 2
+        slab(metal, support, 0.183, 0.366, "iron", 0.035)
+        box(steel, x, 2.794, z, 0.467, 5.588, 0.349, "orange")
+        for dx in [-0.173, 0.173]:
+            box(metal, x + dx, 2.728, z + 0.197, 0.052, 5.456, 0.097, "safety")
+        for i in range(16):
+            box(ink, x, 0.345 + i * 0.32, z + 0.21, 0.352, 0.031, 0.046, "iron")
+        box(steel, x, 5.765, 0, 0.451, 0.498, 14.071, "orange")
+        for j in range(-3, 4):
+            box(ink, x, 5.463, j * 2, 0.6, 0.163, 0.414, "iron")
+    box(ink, 0, 5.037, 4.939, 14.46, 0.644, 0.818, "orange")
+    box(lamp, 0, 4.729, 5.428, 14.11, 0.037, 0.041, "safety")
+    for dy in [-0.311, 0.316]:
+        box(metal, 0, 5.037 + dy, 4.939, 14.52, 0.086, 0.976, "safety")
+    for i in range(-9, 10):
+        box(metal, i * 0.767, 5.031, 5.37, 0.059, 0.577, 0.082, "orange")
+        box(ink, i * 0.767, 5.744, 5.303, 0.031, 0.736, 0.04, "iron")
+    for y in [5.733, 6.086]:
+        box(metal, 0, y, 5.303, 14.208, 0.039, 0.042, "safety")
+    bevel(ink, -3.6, 4.63, 4.936, 1.535, 0.431, 1.151, 0.044, "graphite")
+    for x in [-3.906, -3.29]:
+        disk(metal, x, 4.716, 5.455, 0.192, 0.142, "iron", 14, "z")
+        disk(metal, x, 4.716, 5.599, 0.081, 0.036, "brass", 10, "z")
+        R(ink, (x, 4.45, 4.96), (-3.601 + (x + 3.6) * 0.409, 3.472, 4.96), 0.027, "oil")
+    bevel(steel, -3.6, 3.361, 4.96, 0.482, 0.365, 0.265, 0.061, "safety")
+    path(
+        metal,
+        [
+            (-3.6, 3.214, 4.96),
+            (-3.6, 3.012, 4.96),
+            (-3.513, 2.914, 4.96),
+            (-3.377, 2.949, 4.96),
+            (-3.322, 3.087, 4.96),
+        ],
+        0.05,
+        "iron",
+    )
+    for z in [-5.39, -1.476, 2.471]:
+        box(ink, 0, 6.22, z, 23.284, 0.263, 0.286, "iron")
+        for x in [-8.64, -3.61, 3.61, 8.64]:
+            R(ink, (x, 6.231, z), (x, 4.927, z), 0.027, "iron")
+            lampshade(x, 4.671, z, 0.326)
+    # Guarded mill with a spindle and slatted bed on the opposite side.
+    slab(metal, items[1], 0.53, 1.06, "iron", 0.073)
+    for z in [-3.838, -1.811, 0.459]:
+        for i in range(8):
+            box(metal, -8.864, 1.089, z + (i - 3.5) * 0.195, 3.291, 0.078, 0.148, "steel")
+        bevel(steel, -10.123, 2.082, z, 0.649, 2.134, 1.827, 0.141, "ivory")
+        bevel(steel, -9.511, 2.894, z, 1.951, 0.497, 1.772, 0.086, "steel")
+        lathe(
+            metal,
+            -8.829,
+            1.374,
+            z,
+            [(0, 0.077), (0.214, 0.087), (0.367, 0.194), (0.734, 0.282), (1.292, 0.371)],
+            "iron",
+        )
+        disk(lamp, -8.829, 2.332, z, 0.351, 0.072, "safety")
+        box(glass, -7.29, 1.985, z, 0.047, 1.741, 1.934, "blue")
+        for dz in [-0.95, 0.95]:
+            box(ink, -7.285, 1.987, z + dz, 0.088, 1.748, 0.075, "iron")
+    slab(steel, items[2], 0.582, 1.164, "charcoal", 0.065)
+    for j in range(6):
+        z = -3.962 + j * 1.149
+        for k in range(5):
+            box(metal, 7.38, 0.151 + 0.192 * k, z, 0.05, 0.173, 1.094, "steel")
+            box(ink, 7.386, 0.17 + 0.192 * k, z, 0.068, 0.034, 0.66, "oil")
+        for x in (8.02, 9.075, 10.21):
+            lathe(
+                metal,
+                x,
+                1.165,
+                z,
+                [
+                    (0, 0.384),
+                    (0.1, 0.384),
+                    (0.11, 0.284),
+                    (0.364, 0.274),
+                    (0.474, 0.203),
+                    (0.552, 0.202),
+                ],
+                "iron",
+            )
+            for k in range(4):
+                disk(metal, x, 1.296 + k * 0.066, z, 0.299, 0.023, "brass")
+    # Prototype bench with twin live-blue diagrams and a tabletop walking rig.
+    bench(metal, steel, 0.921, "steel")
+    bevel(ink, 0, 0.933, -2.274, 1.9, 0.024, 0.991, 0.011, "oil")
+    for s in [-1, 1]:
+        x = s * 0.571
+        bevel(ink, x, 0.949, -2.99, 0.388, 0.051, 0.291, 0.021, "iron")
+        box(metal, x, 1.241, -3.037, 0.109, 0.55, 0.078, "iron")
+        bevel(ink, x, 1.628, -2.936, 1.117, 0.701, 0.102, 0.029, "midnight")
+        box(ink, x, 1.633, -2.881, 1.056, 0.623, 0.012, "charcoal")
+        front(dials, x, 1.633, -2.874, 1.055, 0.622, (4 if s < 0 else 772, 654, 759, 365))
+        disk(blue, x + 0.476, 1.299, -2.883, 0.005, 0.004, "sky", 12, "z")
+        for j in range(5):
+            box(ink, x + 0.28 + j * 0.023, 1.291, -2.881, 0.014, 0.008, 0.004, "iron")
+    # Servo housings, pivots and individual rubber pads meeting the work mat.
+    bevel(ink, 0, 1.215, -2.354, 0.659, 0.153, 0.381, 0.045, "iron")
+    bevel(linen, 0, 1.308, -2.354, 0.694, 0.082, 0.395, 0.039, "ivory")
+    for sx in [-1, 1]:
+        for sz in [-1, 1]:
+            a = (sx * 0.246, 1.244, -2.354 + sz * 0.184)
+            b = (sx * 0.383, 1.161, -2.354 + sz * 0.288)
+            c = (sx * 0.454, 0.976, -2.354 + sz * 0.336)
+            path(metal, [a, b], 0.045, "ivory", 8)
+            path(metal, [b, c], 0.034, "steel", 8)
+            for x, y, z in [a, b, c]:
+                disk(ink, x, y, z - 0.047, 0.053, 0.096, "iron", 12, "z")
+                disk(metal, x, y, z + 0.051, 0.023, 0.011, "brass", 10, "z")
+            disk(ink, c[0], 0.945, c[2], 0.061, 0.033, "oil")
+    for dx in [-0.117, 0.117]:
+        disk(blue, dx, 1.235, -2.162, 0.017, 0.014, "sky", 10, "z")
+    # Adjustable light.
+    disk(ink, -1.348, 0.922, -2.738, 0.19, 0.045, "oil")
+    path(
+        metal,
+        [(-1.348, 0.965, -2.738), (-1.769, 1.788, -2.738), (-1.124, 2.123, -2.59)],
+        0.034,
+        "iron",
+    )
+    lampshade(-1.124, 1.939, -2.59, 0.186)
+    notebook(-1.516, 0.922, -1.94, 0.96)
+    for j in range(6):
+        x = 1.199 + j * 0.163
+        disk(metal, x, 0.922, -2.292, 0.064, 0.151, "steel", 12)
+        disk(metal, x, 1.07, -2.292, 0.055, 0.038, "brass", 12)
+        disk(ink, x, 1.108, -2.292, 0.031, 0.003, "oil", 12)
+        R(metal, (x, 0.942, -2.134), (x, 0.942, -1.827), 0.011, "steel", 8)
+        R(ink, (x, 0.942, -1.896), (x, 0.942, -1.799), 0.021, "charcoal", 8)
+    for j in range(4):
+        bevel(ink, 1.602, 0.999 + j * 0.151, -2.814, 0.967, 0.146, 0.467, 0.018, "iron")
+        box(metal, 1.602, 1.012 + j * 0.151, -2.575, 0.233, 0.024, 0.017, "steel")
+
+
+def surface_maps(texture):
+    """Local ceramic tesserae, streaked enamel and hammered steel relief.
+    Synthesize tileable height and pigment together at the same physical scale."""
+    size = 256
+    rng = np.random.default_rng(7825)
+    y, x = np.mgrid[:size, :size] / size
+    grain = rng.normal(size=x.shape)
+    if texture == "nacre":
+        # Overlapping shell scales with cool mother-of-pearl iridescent variation.
+        u, v = x * 10, y * 10
+        u += (np.floor(v) % 2) * 0.5 + 0.046 * np.sin(6 * pi * y)
+        edge = np.minimum(0.5 - np.abs(u % 1 - 0.5), 0.5 - np.abs(v % 1 - 0.5))
+        variation = rng.normal(size=(10, 10))[
+            np.floor(v).astype(int) % 10, np.floor(u).astype(int) % 10
+        ]
+        grout = np.exp(-((edge * 19) ** 2))
+        height = 0.00009 * grain - 0.00071 * grout + 0.00048 * variation
+        bright = 0.827 + 0.037 * grain + 0.049 * variation - 0.225 * grout
+        layer = np.stack(
+            [bright + 0.07 * variation, bright - 0.069, bright - 0.059 - 0.082 * variation], axis=2
+        )
+    else:
+        # A few long rain marks cross the fine, shorter flecks of the glaze.
+        streaks = (
+            sum(
+                np.sin(tau * (x * rng.integers(5, 104) + y * rng.integers(1, 4))) for _ in range(16)
+            )
+            / 4
+        )
+        beads = np.zeros_like(x)
+        for i in range(140):
+            dx = (x - rng.random() + 0.5) % 1 - 0.5
+            dy = (y - rng.random() + 0.5) % 1 - 0.5
+            beads += np.exp(-((dx / 0.0039) ** 2 + (dy / 0.0054) ** 2))
+        height = grain * 0.000133 + streaks * 0.000224 + beads * 0.0013
+        luma = 0.621 + streaks * 0.071 + grain * 0.048 + beads * 0.201
+        tint = [0.812, 0.913, 1.0] if texture == "blued" else [0.967, 1.0, 0.821]
+        layer = luma[:, :, None] * tint
+    grad = [(np.roll(height, 1, i) - np.roll(height, -1, i)) * size * 0.5 for i in (1, 0)]
+    normals = np.dstack(grad + [np.ones_like(x)])
+    normals /= np.linalg.norm(normals, axis=2, keepdims=True)
+    maps = {}
+    for label, pixels in [("color", layer), ("normal", 0.5 + 0.5 * normals)]:
+        image = bpy.data.images.new(texture + " " + label, size, size, alpha=False)
+        if label == "normal":
+            image.colorspace_settings.name = "Non-Color"
+        rgba = np.dstack((np.clip(pixels, 0, 1), np.ones_like(x)))
+        image.pixels.foreach_set(rgba.astype(np.float32).ravel())
+        image.pack()
+        maps[label] = image
+    return maps
+
+
+def material(name, rough, metallicity, texture=None, scale=None, emit=None, strength=None, alpha=1):
+    mat = palette_material(name, rough, metallicity, alpha)
+    tree = mat.node_tree
+    bs = tree.nodes.get("Principled BSDF")
+    if emit:
+        bs.inputs["Emission Color"].default_value = (*emit, 1)
+        bs.inputs["Emission Strength"].default_value = strength
+    if texture:
+        made = surface_maps(texture) if texture in ["blued", "nacre", "celadon"] else None
+
+        def image(suffix):
+            src = (
+                made[suffix]
+                if made
+                else bpy.data.images.load(
+                    str(APP / "public/station-materials" / texture / (suffix + ".webp")),
+                    check_existing=True,
+                )
+            )
+            if suffix != "color":
+                src.colorspace_settings.name = "Non-Color"
+            tex = tree.nodes.new("ShaderNodeTexImage")
+            tex.image = src
+            return tex.outputs["Color"]
+
+        tree.links.new(image("color"), bs.inputs["Base Color"])
+        normal = tree.nodes.new("ShaderNodeNormalMap")
+        normal.inputs["Strength"].default_value = 0.58
+        tree.links.new(image("normal"), normal.inputs["Color"])
+        tree.links.new(normal.outputs[0], bs.inputs["Normal"])
+    if alpha < 1:
+        mat.surface_render_method = "BLENDED"
+    return mat
+
+
+def smooth_shell(data):
+    # The reflector is continuous across its seams. Keep hard edges at the
+    # brass trim but smooth the broad grazing highlights across adjoining tiles.
+    adjacent = {}
+    for f in data.polygons:
+        f.use_smooth = True
+        for j in f.vertices:
+            key = tuple(round(v, 4) for v in data.vertices[j].co)
+            adjacent.setdefault(key, []).append(f.normal.copy())
+    normals = []
+    for f in data.polygons:
+        for j in f.vertices:
+            key = tuple(round(v, 4) for v in data.vertices[j].co)
+            normals.append(
+                sum([n for n in adjacent[key] if n.dot(f.normal) > 0.55], Vector()).normalized()
+            )
+    data.normals_split_custom_set(normals)
+
+
+def export(slug):
+    press_image = make_scales(slug)
+    vertices = []
+    triangles = []
+    for m, *_ in finishes:
+        if m in [glass, lamp, opal, blue]:
+            continue
+        off = len(vertices)
+        vertices.extend(m.vertices)
+        triangles.extend([[idx + off for idx in f] for f in m.faces])
+    bvh = BVHTree.FromPolygons(vertices, triangles)
+    directions = [
+        Vector((cos(i * 2.4), sin(i * 2.4), 0.41 + (i * 0.293) % 1)).normalized() for i in range(8)
+    ]
+    total = 0
+    for m, *params in finishes:
+        if not m.faces:
+            continue
+        name = params[0]
+        obj = m.object(name, material(*params), None)
+        data = obj.data
+        data.calc_loop_triangles()
+        total += len(data.loop_triangles)
+        if m in [printed, dials]:
+            layer = data.uv_layers.new(name="Press")
+            assert len(layer.data) == len(print_uv[m])
+            for loop, uv in enumerate(print_uv[m]):
+                layer.data[loop].uv = uv
+            tree = data.materials[0].node_tree
+            bs = tree.nodes.get("Principled BSDF")
+            tex = tree.nodes.new("ShaderNodeTexImage")
+            tex.image = press_image
+            tree.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
+            if m is dials:
+                tree.links.new(tex.outputs["Color"], bs.inputs["Emission Color"])
+                bs.inputs["Emission Strength"].default_value = 1.05 if slug == "foundry" else 0.42
+            continue
+        if m in [glass, lamp, opal, blue]:
+            continue
+        scale = params[4] if len(params) > 4 else None
+        layer = data.uv_layers.new(name="Grain") if scale else None
+        attr = data.color_attributes["PaletteColor"]
+        cache = {}
+        for face, tone in zip(data.polygons, m.colors):
+            n = face.normal
+            axes = max(range(3), key=lambda j: abs(n[j]))
+            a, b = [(1, 2), (0, 2), (0, 1)][axes]
+            frame = n.to_track_quat("Z", "Y")
+            rays = [frame @ v for v in directions]
+            for loop, idx in zip(face.loop_indices, face.vertices):
+                p = data.vertices[idx].co
+                if scale:
+                    layer.data[loop].uv = (p[a] / scale, p[b] / scale)
+                key = (*p, *n)
+                if key not in cache:
+                    origin = p.lerp(face.center, 0.008) + n * 0.003
+                    paths = 0
+                    for ray in rays:
+                        d = bvh.ray_cast(origin, ray, 0.701)[3]
+                        if d is not None:
+                            paths += 1 - d / 0.701
+                    ao = max(0.17, 1 - 0.783 * paths / len(rays))
+                    # Warm spill from the perimeter reveals and the working light.
+                    warm = 0.119 + 0.33 * exp(
+                        -0.33 * (p.x * p.x + (p.y - 2.95) ** 2 + (p.z - 1.55) ** 2)
+                    )
+                    rise = (1.56 if scale else 1.05) * ao
+                    cache[key] = [
+                        rise * (1 + warm),
+                        rise * (1 + warm * 0.218),
+                        rise * (1 - warm * 0.34),
+                    ]
+                attr.data[loop].color = (*[min(1, cache[key][i] * tone[i]) for i in range(3)], 1)
+        if m in [pearl, ceramic, ink, metal, wax]:
+            smooth_shell(data)
+        if m == wax:
+            center = Vector((0.036, 3.531, 0.938))
+            for point in data.vertices:
+                point.co -= center
+            pivot = bpy.data.objects.new("Platter", None)
+            bpy.context.collection.objects.link(pivot)
+            pivot.location = center
+            obj.parent = pivot
+    dest = APP / "public/tide" / (slug + ".glb")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as folder:
+        src = Path(folder) / dest.name
+        bpy.ops.export_scene.gltf(
+            filepath=str(src),
+            export_format="GLB",
+            export_yup=True,
+            export_vertex_color="ACTIVE",
+            export_all_vertex_colors=True,
+            export_animations=False,
+            export_image_format="WEBP",
+            export_image_quality=84,
+        )
+        subprocess.run(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                """
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, prune, weld, meshopt } from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
+await MeshoptEncoder.ready;
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});
+const doc=await io.read(process.argv[1]);
+await doc.transform(weld(),dedup(),prune({keepAttributes:true}),meshopt({encoder:MeshoptEncoder,level:"high",quantizePosition:16}));
+await io.write(process.argv[2],doc);
+""",
+                str(src),
+                str(dest),
+            ],
+            cwd=APP,
+            check=True,
+        )
+    print(dest, total, "triangles", dest.stat().st_size, "bytes", flush=True)
+
+
+def run(slug, fn):
+    start(slug)
+    fn()
+    export(slug)
+
+
+def after_hours():
+    envelope(5.27, "AFTER HOURS", "walnut", wood)
+
+    def roof(x, z):
+        return (
+            5.398
+            + 0.864 * (0.5 + 0.5 * cos(0.289 * (x + 2) + 0.21 * z))
+            + 0.497 * (0.5 + 0.5 * cos(z * 0.517))
+        )
+
+    # One continuous lobed ceramic reflector with a clear, open aperture.
+    # The entrance bell is flared and the bore pinches around a timber throat.
+    def oculus(a, f, d):
+        inner = (4.062 + 4.135 * cos(a) + 0.673 * sin(a), 11.031 + 3.56 * sin(a) + 0.627 * cos(a))
+        outer = (0.363 + 11.947 * cos(a) + 1.02 * sin(a), 9.656 + 5.83 * sin(a) + 1.509 * cos(a))
+        x = inner[0] + (outer[0] - inner[0]) * f
+        y = inner[1] + (outer[1] - inner[1]) * f
+        z = 6.08 + 0.913 * cos(a) - 1.816 * sin(a) + d * (1 - 0.42 * cos(a))
+        # The ceramic feet bed into the upper roof course while leaving the
+        # concert shell's timber underside clear of the overhead reflector.
+        return (x, max(y, roof(x, z) + 0.102), z)
+
+    def rim(f, d):
+        return [oculus(tau * i / 96, f, d) for i in range(97)]
+
+    shell = [
+        (0, 0),
+        (0.028, 0.31),
+        (0.088, 0.6),
+        (0.19, 0.778),
+        (0.45, 0.865),
+        (0.67, 0.476),
+        (0.84, -0.53),
+        (0.95, -2.31),
+        (1, -5.85),
+        (0.985, -9.22),
+        (0.913, -10.91),
+        (0.825, -11.71),
+        (0.69, -11.95),
+        (0.541, -11.62),
+        (0.42, -10.96),
+        (0.295, -9.4),
+        (0.175, -6.723),
+        (0.085, -4.012),
+        (0.027, -1.37),
+        (0, 0),
+    ]
+    for j, (a, b) in enumerate(zip(shell, shell[1:])):
+        m = pearl if j < 14 else wood
+        sheet(m, [rim(*a), rim(*b)], "ivory" if j < 14 else "cedar")
+    path(metal, rim(0.032, 0.345), 0.091, "brass", 7)
+    path(lamp, rim(0.022, -1.228), 0.047, "porcelain", 6)
+    for f, d in [(0.11, -4.714), (0.156, -5.923), (0.244, -8.041)]:
+        path(lamp, rim(f, d), 0.023, "peach")
+
+    for mat, dy, c in [(pearl, 0.24, "ivory"), (wood, -0.153, "peach")]:
+        rows = []
+        for i in range(27):
+            x = -12.947 + i * 0.996
+            rows.append([(x, roof(x, z) + dy, z) for z in [-8.987 + k * 0.749 for k in range(25)]])
+        sheet(mat, rows, c, dy > 0)
+    # Transom panels beneath the wavy soffit keep the glass enclosure closed.
+    for s in [-1, 1]:
+        for horizontal in [False, True]:
+            width = 11.57 if horizontal else 7.66
+            edge = [
+                (-width + i * width / 12, 7.665 * s)
+                if horizontal
+                else (s * 11.571, -width + i * width / 12)
+                for i in range(25)
+            ]
+            sheet(
+                glass,
+                [[(x, 5.253, z) for x, z in edge], [(x, roof(x, z) - 0.14, z) for x, z in edge]],
+                "mist",
+            )
+            for x, z in edge[::2]:
+                R(ink, (x, 5.256, z), (x, roof(x, z) - 0.14, z), 0.04, "iron")
+            path(wood, [(x, roof(x, z) - 0.202, z) for x, z in edge], 0.094, "walnut")
+    for s in [-1, 1]:
+        for lateral in [True, False]:
+            coords = [
+                (s * 12.947, -8.987 + i * 0.749) if lateral else (-12.947 + i * 0.996, s * 8.987)
+                for i in range(25 if lateral else 27)
+            ]
+            sheet(
+                pearl,
+                [[(x, roof(x, z) + dy, z) for x, z in coords] for dy in [-0.17, 0.245]],
+                "ivory",
+            )
+            path(metal, [(x, roof(x, z) - 0.15, z) for x, z in coords], 0.039, "brass")
+    # Acoustic slats spiral out from the focal point beneath the shell.
+    for i in range(14):
+        pts = []
+        for j in range(26):
+            z = -7.698 + 0.609 * j
+            x = -10.97 + i * 1.688 + 0.457 * sin(i * 0.283 + 0.284 * z)
+            pts.append((x, roof(x, z) - 0.21, z))
+        path(wood, pts, 0.12, "walnut")
+        path(opal, [(x, y - 0.12, z) for x, y, z in pts], 0.021, "peach")
+    for s in [-1, 1]:
+        for i in range(12):
+            x = s * (6.9 + i * 0.382)
+            box(wood, x, 2.621, -7.514, 0.143, 5.241, 0.247, "walnut")
+        # Deep crescent banquettes open diagonally toward the stereo.
+        cx, cz = s * 6.237, 1.633
+        az = atan2(s * 6.23, 5.165)
+
+        def point(t, r, h):
+            return (cx + r * sin(az + t), h, cz + r * cos(az + t))
+
+        def curved(profile, c, m):
+            rings = [[point(-1.51 + i * 0.094375, r, y) for i in range(33)] for y, r in profile]
+            sheet(m, rings + [rings[0]], c)
+            for j in [0, -1]:
+                P(m, [r[j] for r in rings], c)
+
+        curved([(0.001, 0.596), (0.001, 1.03), (0.19, 1.103), (0.242, 0.623)], "brass", metal)
+        curved(
+            [
+                (0.129, 0.489),
+                (0.104, 1.08),
+                (0.247, 1.269),
+                (0.416, 1.252),
+                (0.471, 1.032),
+                (0.491, 0.547),
+                (0.416, 0.446),
+                (0.224, 0.435),
+            ],
+            "scarlet",
+            linen,
+        )
+        curved(
+            [
+                (0.205, 1.046),
+                (0.16, 1.294),
+                (0.34, 1.323),
+                (0.832, 1.327),
+                (0.979, 1.242),
+                (1.014, 1.082),
+                (0.882, 0.957),
+                (0.566, 0.95),
+            ],
+            "upholstery",
+            linen,
+        )
+        for j in range(9):
+            a = -1.494 + j * 0.371
+            path(
+                wood,
+                [
+                    point(a, r, y)
+                    for y, r in [
+                        (0.487, 0.949),
+                        (0.872, 0.946),
+                        (1.013, 1.086),
+                        (0.999, 1.22),
+                        (0.891, 1.315),
+                    ]
+                ],
+                0.008,
+                "claret",
+                4,
+            )
+        x, z = cx - 0.713 * sin(az), cz - 0.713 * cos(az)
+        lathe(
+            metal,
+            x,
+            0,
+            z,
+            [(0, 0.318), (0.044, 0.3), (0.1, 0.127), (0.491, 0.05), (0.507, 0.105)],
+            "brass",
+        )
+        disk(wood, x, 0.505, z, 0.417, 0.043, "walnut", 24)
+        disk(metal, x, 0.55, z, 0.115, 0.067, "brass")
+        orb(x, 0.747, z, 0.143)
+    # Console carcass with visible record spines and an open equipment shelf.
+    a, b, u, v = items[0]
+    slab(wood, items[0], 0.729, 0.091, "walnut", 0.028)
+    slab(wood, items[0], 0.137, 0.104, "walnut", 0.033)
+    for x in [-2.614, -1.491, 1.491, 2.614]:
+        box(wood, x, 0.421, -3.53, 0.103, 0.537, 1.242, "walnut")
+        disk(metal, x, 0, -3.2, 0.095, 0.094, "brass")
+        disk(metal, x, 0, -3.794, 0.095, 0.094, "brass")
+    box(wood, 0, 0.423, -4.083, 5.235, 0.554, 0.075, "walnut")
+    box(lamp, 0, 0.084, -2.909, 5.052, 0.016, 0.027, "gold")
+    for s in [-1, 1]:
+        for i in range(30):
+            box(
+                linen,
+                s * (1.579 + 0.032 * i),
+                0.412,
+                -3.219,
+                0.028,
+                0.445,
+                0.459,
+                rand.choice(["claret", "haze", "midnight", "peach", "iron", "sandstone"]),
+            )
+        x = s * 3.312
+        disk(metal, x, 0, -3.534, 0.297, 0.054, "brass", 24)
+        lathe(
+            wood,
+            x,
+            0.054,
+            -3.534,
+            [(0, 0.245), (0.09, 0.134), (0.714, 0.095), (0.789, 0.21)],
+            "walnut",
+        )
+        bevel(wood, x, 1.299, -3.532, 0.61, 0.937, 0.561, 0.125, "walnut")
+        bevel(linen, x, 1.299, -3.243, 0.542, 0.88, 0.063, 0.025, "ivory")
+        for r, y in [(0.198, 1.145), (0.103, 1.571)]:
+            lathe(
+                ink,
+                x,
+                y,
+                -3.22,
+                [
+                    (0, r),
+                    (r * 0.131, r),
+                    (r * 0.162, r * 0.827),
+                    (r * 0.023, r * 0.431),
+                    (r * 0.164, r * 0.309),
+                ],
+                "oil",
+                24,
+                "z",
+            )
+            disk(metal, x, y, -3.189, r * 0.246, 0.023, "brass", 16, "z")
+    for x in [-1.185, -0.589, 0.589, 1.185]:
+        bevel(wood, x, 0.423, -3.481, 0.57, 0.454, 1.058, 0.027, "walnut")
+    # Playback platter pivot, runout grooves, center label and polished spindle.
+    for x in [-0.367, 0.438]:
+        for z in [-3.795, -3.259]:
+            disk(metal, x, 0.775, z, 0.062, 0.057, "brass")
+    bevel(wood, 0.036, 0.872, -3.531, 1.029, 0.114, 0.742, 0.031, "walnut")
+    disk(metal, 0.036, 0.928, -3.531, 0.316, 0.079, "steel", 48)
+    disk(wax, 0.036, 1.008, -3.531, 0.304, 0.013, "oil", 64)
+    for r in [0.164, 0.192, 0.23, 0.271, 0.287]:
+        path(
+            wax,
+            [
+                (0.036 + r * cos(tau * j / 48), 1.022, -3.531 + r * sin(tau * j / 48))
+                for j in range(49)
+            ],
+            0.0017,
+            "graphite",
+            4,
+        )
+    disk(wax, 0.036, 1.023, -3.531, 0.105, 0.002, "scarlet", 32)
+    disk(wax, 0.036, 1.026, -3.531, 0.082, 0.002, "peach", 32)
+    disk(wax, 0.036, 1.029, -3.531, 0.017, 0.018, "brass")
+    text(wax, "v4", 0.036, 1.029, -3.584, 0.047, 0.034, "midnight", True)
+    text(wax, "SIDE A", 0.036, 1.029, -3.482, 0.065, 0.012, "plum", True)
+    for r in [0.098, 0.115, 0.127, 0.157, 0.214, 0.251, 0.29, 0.299]:
+        path(
+            wax,
+            [
+                (0.036 + r * cos(j * tau / 64), 1.0215, -3.531 + r * sin(j * tau / 64))
+                for j in range(65)
+            ],
+            0.00085,
+            "iron",
+            4,
+        )
+    for j in range(96):
+        a = j * tau / 96
+        disk(metal, 0.036 + 0.311 * cos(a), 0.966, -3.531 + 0.311 * sin(a), 0.007, 0.019, "iron", 5)
+    lathe(metal, 0.036, 0.934, -3.531, [(0, 0.318), (0.007, 0.318), (0.011, 0.314)], "iron", 64)
+    lathe(metal, 0.036, 0.991, -3.531, [(0, 0.316), (0.006, 0.318), (0.009, 0.316)], "brass", 64)
+    # Counterweight, control collar and a fine stylus resting in the outer groove.
+    path(ink, [(0.466, 1.114, -3.84), (0.451, 1.108, -3.781)], 0.035, "iron", 24)
+    disk(metal, 0.442, 1.09, -3.739, 0.042, 0.024, "steel", 24)
+    disk(ink, 0.442, 1.114, -3.739, 0.024, 0.008, "iron", 24)
+    disk(metal, 0.258, 1.022, -3.414, 0.003, 0.005, "brass", 8)
+    bevel(ink, 0.258, 1.034, -3.396, 0.063, 0.018, 0.011, 0.004, "scarlet")
+    for x in [-0.405, 0.472]:
+        for z in [-3.838, -3.222]:
+            disk(metal, x, 0.929, z, 0.011, 0.004, "steel", 10)
+            box(ink, x, 0.933, z, 0.013, 0.001, 0.002, "iron")
+    for x in [-0.402, -0.358]:
+        disk(metal, x, 0.929, -3.301, 0.016, 0.007, "steel", 18)
+        disk(ink, x, 0.936, -3.301, 0.012, 0.007, "oil", 18)
+    text(linen, "33    45", -0.38, 0.931, -3.256, 0.083, 0.017, "ivory", True)
+    disk(lamp, -0.402, 0.944, -3.301, 0.005, 0.002, "gold", 12)
+    disk(metal, -0.393, 0.928, -3.743, 0.047, 0.01, "steel", 24)
+    disk(ink, -0.393, 0.938, -3.743, 0.039, 0.017, "oil", 24)
+    label(
+        printed,
+        [
+            (x, 0.956, z)
+            for x, z in [(-0.417, -3.719), (-0.369, -3.719), (-0.369, -3.767), (-0.417, -3.767)]
+        ],
+        (640, 636, 270, 267),
+    )
+    lathe(
+        metal,
+        0.442,
+        0.924,
+        -3.739,
+        [(0, 0.061), (0.073, 0.06), (0.088, 0.031), (0.173, 0.034)],
+        "brass",
+    )
+    path(
+        metal,
+        [
+            (0.466, 1.114, -3.84),
+            (0.433, 1.102, -3.73),
+            (0.315, 1.062, -3.44),
+            (0.258, 1.058, -3.416),
+        ],
+        0.012,
+        "steel",
+        8,
+    )
+    bevel(ink, 0.258, 1.045, -3.414, 0.069, 0.038, 0.037, 0.005, "iron")
+    for i, z in enumerate([-3.267, -3.352]):
+        disk(metal, 0.463, 0.929, z, 0.032, 0.013, "steel", 24)
+        disk(ink, 0.463, 0.942, z, 0.028, 0.011, "iron", 24)
+        disk(lamp if i == 0 else metal, 0.463, 0.953, z, 0.008, 0.002, "gold", 12)
+    text(linen, "CUE", 0.463, 0.93, -3.418, 0.061, 0.016, "ivory", True)
+    # A small two-channel amplifier. The scales are inked beneath recessed
+    # glass and framed by a separate cast alloy lip. Raised knobs follow them.
+    bevel(ink, -0.978, 0.919, -3.514, 0.815, 0.286, 0.593, 0.017, "iron")
+    bevel(metal, -0.978, 0.919, -3.218, 0.806, 0.279, 0.036, 0.009, "steel")
+    front(dials, -0.978, 0.919, -3.198, 0.786, 0.26, (3, 4, 1529, 502))
+    for j in range(2):
+        x = -0.978 + (240 + 391 * j - 768) * 0.786 / 1529
+        for a in [-1, 1]:
+            box(metal, x + 0.093 * a, 0.965, -3.195, 0.005, 0.124, 0.009, "iron")
+            box(metal, x, 0.965 + 0.063 * a, -3.195, 0.19, 0.005, 0.009, "iron")
+        box(glass, x, 0.965, -3.195, 0.18, 0.119, 0.004, "peach")
+    for i in range(4):
+        x = -0.978 + (120 + 191 * i - 768) * 0.786 / 1529
+        disk(ink, x, 0.847, -3.199, 0.029, 0.012, "midnight", 24, "z")
+        disk(metal, x, 0.847, -3.187, 0.023, 0.027, "steel", 24, "z")
+        if i:
+            box(ink, x, 0.859, -3.159, 0.002, 0.013, 0.002, "iron")
+        else:
+            disk(lamp, x, 0.847, -3.159, 0.007, 0.002, "ivory", 12, "z")
+    x = -0.785
+    for r, z, d, m, c in [
+        (0.078, -3.199, 0.012, ink, "oil"),
+        (0.071, -3.187, 0.035, metal, "brass"),
+        (0.068, -3.152, 0.006, metal, "steel"),
+        (0.058, -3.146, 0.002, metal, "brass"),
+    ]:
+        disk(m, x, 0.919, z, r, d, c, 48, "z")
+    for j in range(48):
+        t = j * tau / 48
+        disk(
+            metal, x + 0.071 * cos(t), 0.919 + 0.071 * sin(t), -3.179, 0.002, 0.021, "iron", 4, "z"
+        )
+    R(ink, (x - 0.023, 0.947, -3.143), (x - 0.038, 0.966, -3.143), 0.002, "oil", 6)
+    for j in [-1, 1]:
+        y = 0.921 + j * 0.042
+        disk(metal, -0.666, y, -3.198, 0.009, 0.005, "iron", 18, "z")
+        disk(
+            lamp if j > 0 else ink,
+            -0.666,
+            y,
+            -3.193,
+            0.006,
+            0.003,
+            "gold" if j > 0 else "oil",
+            12,
+            "z",
+        )
+        for z in [-3.272, -3.755]:
+            cx = -0.978 + j * 0.362
+            disk(metal, cx, 1.062, z, 0.011, 0.002, "steel", 14)
+            box(ink, cx, 1.064, z, 0.015, 0.002, 0.002, "iron")
+    for i in range(22):
+        for j in (-1, 1):
+            x = -1.302 + 0.025 * i
+            z = -3.532 + 0.09 * j
+            box(metal, x, 1.061, z, 0.015, 0.004, 0.153, "steel")
+            box(ink, x, 1.063, z, 0.012, 0.003, 0.149, "oil")
+    # Fine flecks at the front corner where the finish has worn through.
+    for i in range(34):
+        x = -0.643 + rand.uniform(-0.105, 0.044)
+        box(metal, x, 1.059, -3.217, 0.003 + rand.random() * 0.008, 0.001, 0.005, "steel")
+    for i in range(3):
+        x = 1.226 + 0.01 * i
+        bevel(
+            linen,
+            x,
+            1.093,
+            -3.524 + 0.041 * i,
+            0.621,
+            0.637,
+            0.038,
+            0.013,
+            ["claret", "blush", "violet"][i],
+        )
+    front(printed, 1.246, 1.093, -3.421, 0.608, 0.625, (4, 518, 501, 501))
+    for x in [0.856, 1.58]:
+        lathe(
+            metal,
+            x,
+            0.775,
+            -3.467,
+            [(0, 0.066), (0.044, 0.065), (0.054, 0.024), (0.186, 0.021)],
+            "brass",
+        )
+    box(metal, 1.218, 0.818, -3.389, 0.858, 0.06, 0.08, "brass")
+
+
+def fieldnotes():
+    envelope(5.394, "FIELDNOTES", "cedar", wood)
+    # The overhanging reading gallery and sunken clerestory are carried
+    # on paired glulam knees rising from the full-height column capitals.
+    box(wood, 0, 5.641, 0, 24.947, 0.383, 17.409, "cedar")
+    box(ink, 0, 5.833, 0, 24.83, 0.071, 17.311, "charcoal")
+    # Archive cabinets on the upper gallery are visible through the curtain wall.
+    for s in [-1, 1]:
+        for i in range(4):
+            x = s * (1.237 + i * 2.346)
+            box(wood, x, 7.371, -3.94, 2.276, 3.013, 0.839, "walnut")
+            for shelf in range(4):
+                y = 6.02 + 0.71 * shelf
+                for j in range(9):
+                    h = 0.325 + 0.298 * (0.5 + 0.5 * sin(17 * i + 13 * j + 2 * shelf))
+                    box(
+                        linen,
+                        x - 0.967 + j * 0.242,
+                        y + h / 2,
+                        -3.42,
+                        0.224,
+                        h,
+                        0.244,
+                        ["olive", "cedar", "latte", "indigo", "sandstone"][(shelf * 2 + i + j) % 5],
+                    )
+                box(lamp, x, y + 0.622, -3.4, 2.139, 0.021, 0.072, "gold")
+            R(ink, (x, 10.893, 2.418), (x, 8.892, 2.418), 0.019, "iron")
+            lampshade(x, 8.542, 2.418, 0.346)
+    for s in [-1, 1]:
+        for j in range(6):
+            z = -7.52 + j * 3.008
+            box(wood, s * 11.447, 2.923, z, 0.228, 5.846, 0.317, "cedar")
+            for sign in [-1, 1]:
+                truss(
+                    wood,
+                    (s * 11.447, 3.585, z),
+                    (s * 11.447, 5.508, z + sign * 1.346),
+                    0.201,
+                    0.233,
+                    "cedar",
+                )
+        for j in range(7):
+            x = 2.471 + j * 1.519
+            box(wood, s * x, 8.21, 7.332, 0.173, 4.832, 0.199, "cedar")
+            box(metal, s * x, 6.19, 7.414, 0.105, 0.521, 0.096, "brass")
+        for j in range(3):
+            x = s * (2.416 + j * 4.11)
+            box(wood, x, 2.7, 7.569, 0.305, 5.4, 0.311, "cedar")
+            truss(wood, (x, 3.456, 7.562), (x + s * 1.551, 5.409, 7.562), 0.218, 0.315, "cedar")
+        # Emerald ceramic sun baffles with open edges and pinned joints.
+        for j in range(8):
+            for level in range(2):
+                x = s * ((2.789 if level == 0 else 7.109) + 0.529 * j)
+                y0 = 0.1 + level * 5.271
+                h = 5.762 if not level else 4.963 + 0.044 * j
+                for k in range(5):
+                    colors = ["glaze", "reef", "kelp", "glaze", "reef", "moss"]
+                    tint = colors[(3 * k + j + level) % len(colors)]
+                    lathe(
+                        ceramic,
+                        x,
+                        y0 + k * h / 5,
+                        7.793,
+                        [
+                            (0, 0.163),
+                            (0.057, 0.192),
+                            (h / 5 - 0.047, 0.183),
+                            (h / 5 - 0.017, 0.149),
+                        ],
+                        tint,
+                        10,
+                    )
+                    disk(metal, x, y0 + k * h / 5 - 0.024, 7.793, 0.171, 0.039, "brass", 10)
+        for i in range(6):
+            x = s * (0.877 + i * 1.83)
+            box(wood, x, 5.197, 0, 0.144, 0.267, 15.091, "cedar")
+            box(lamp, x, 5.043, 0, 0.048, 0.038, 13.81, "ivory")
+            for z in [-5.99, 4.902]:
+                R(ink, (x, 5.126, z), (x, 3.42, z), 0.015, "iron")
+                lampshade(x, 3.138, z, 0.283)
+
+    # The roof folds down to a central valley. Photovoltaic stripes and a
+    # planted parapet run around its edge and follow the same contour.
+    def canopy(x, z):
+        return 10.82 + 0.0113 * x * x + 0.415 * sin(z * 0.332 + x * 0.198)
+
+    for xsign in [-1, 1]:
+        for horizontal in [False, True]:
+            w = 11.633 if horizontal else 7.266
+            for j in range(15):
+                a, b = -w + j * 2 * w / 15, -w + (j + 1) * 2 * w / 15
+                x, z = (a, xsign * 7.265) if horizontal else (xsign * 11.632, a)
+                u, v = (b, xsign * 7.265) if horizontal else (xsign * 11.632, b)
+                P(
+                    glass,
+                    [(x, 5.853, z), (u, 5.853, v), (u, canopy(u, v), v), (x, canopy(x, z), z)],
+                    "mist",
+                )
+                box(
+                    ink,
+                    x,
+                    (5.822 + canopy(x, z)) / 2,
+                    z,
+                    0.101,
+                    canopy(x, z) - 5.822,
+                    0.101,
+                    "iron",
+                )
+            pts = [
+                (-12.43 + 24.86 * i / 36, xsign * 8.525)
+                if horizontal
+                else (xsign * 12.43, -8.525 + 17.05 * i / 36)
+                for i in range(37)
+            ]
+            sheet(
+                wood, [[(x, canopy(x, z) + h, z) for x, z in pts] for h in [-0.333, 0.217]], "cedar"
+            )
+            path(metal, [(x, canopy(x, z) + 0.228, z) for x, z in pts], 0.057, "brass")
+            # Upright and trailing clusters around the edge of the planted roof.
+            for j in range(48):
+                x, z = pts[rand.randrange(len(pts))]
+                x += rand.uniform(-0.082, 0.082)
+                y = canopy(x, z) + 0.192
+                for k in range(6):
+                    angle = k * 2.399
+                    h = rand.uniform(0.29, 0.767)
+                    d = Vector((cos(angle), 0, sin(angle)))
+                    p = Vector((x, y, z))
+                    e = Vector((-sin(angle), 0, cos(angle))) * 0.087
+                    mid = p + d * h * 0.38 + Vector((0, h * 0.424, 0))
+                    tip = p + d * h + Vector((0, h * rand.uniform(-0.448, 0.791), 0))
+                    c = rand.choice(["bracken", "moss", "fresh", "kelp", "lichen"])
+                    P(leaf, [p, mid - e, mid, tip], c)
+                    P(leaf, [p, mid + e, tip, mid + Vector((0, 0.047, 0))], c)
+    for h, m, c in [(-0.342, wood, "cedar"), (0.142, leaf, "moss")]:
+        sheet(
+            m,
+            [
+                [(x, canopy(x, z) + h, z) for x in [-12.44 + i * 1.244 for i in range(21)]]
+                for z in [-8.525 + j * 0.8525 for j in range(21)]
+            ],
+            c,
+        )
+    for s in [-1, 1]:
+        for j in range(7):
+            x = s * (1.674 + j * 1.379)
+            for k in range(7):
+                z = -5.779 + k * 1.922
+                coords = [
+                    (a, canopy(a, b) + 0.23, b)
+                    for a, b in [
+                        (x - 0.664, z - 0.898),
+                        (x - 0.664, z + 0.898),
+                        (x + 0.664, z + 0.898),
+                        (x + 0.664, z - 0.898),
+                    ]
+                ]
+                P(ink, coords, "indigo")
+                path(metal, coords + [coords[0]], 0.018, "steel", 4)
+    # Wall-attached library stacks, more compact copies on the upper gallery.
+    colors = [
+        "claret",
+        "sandstone",
+        "indigo",
+        "peach",
+        "blue",
+        "cedar",
+        "latte",
+        "plum",
+        "kelp",
+        "midnight",
+    ]
+    for index, rect in enumerate(items[1:5]):
+        a, b, u, v = rect
+        side = index < 2
+        sign = 1 if a > 0 else -1
+        length = (v - u) if side else (b - a)
+
+        def book(w, h, d, offset, y, depth, m, c):
+            if side:
+                box(m, (a + b) / 2 + sign * depth, y, u + offset, d, h, w, c)
+            else:
+                box(m, a + offset, y, (u + v) / 2 - depth, w, h, d, c)
+
+        for j in range(8):
+            y = 0.163 + j * 0.55
+            slab(wood, rect, y, 0.073, "walnut")
+            if j > 0:
+                book(length, 0.026, 0.047, length / 2, y - 0.054, -0.316, lamp, "gold")
+            if j == 7:
+                continue
+            for group in range(round(length / 1.5)):
+                width = length / round(length / 1.5)
+                start = 0.068 + group * width
+                for i in range(7):
+                    offset = start + (i + 0.5) * (width - 0.128) / 7
+                    h = rand.uniform(0.284, 0.419)
+                    w = (width - 0.142) / 7
+                    book(w, h, 0.34, offset, y + 0.037 + h / 2, -0.103, linen, rand.choice(colors))
+                    if rand.random() < 0.41:
+                        book(w - 0.021, 0.018, 0.012, offset, y + h * 0.84, -0.279, metal, "brass")
+        for j in range(round(length / 1.5) + 1):
+            edge = 0.034 + (length - 0.068) * j / round(length / 1.5)
+            book(0.069, 4.176, 0.622, edge, 2.088, 0, wood, "cedar")
+    for rect in items[5:]:
+        a, b, u, v = rect
+        x = (a + b) / 2
+        for direction in [-1, 1]:
+            for z in (u + 0.315, v - 0.345):
+                R(
+                    wood,
+                    (x + direction * 1.294, 0, z),
+                    (x + direction * 1.166, 0.689, z),
+                    0.075,
+                    "walnut",
+                    8,
+                )
+        slab(wood, rect, 0.764, 0.15, "cedar", 0.044)
+        notebook(x, 0.841, (u + v) * 0.5, 1.329)
+        disk(metal, x - 0.983, 0.839, v - 0.58, 0.131, 0.049, "brass")
+        orb(x - 0.983, 1.066, v - 0.58, 0.186)
+    bench(wood, wood, 0.83, "cedar")
+    notebook(0.008, 0.83, -2.918, 1.302)
+    # Rangefinder body, knurled controls, filter rings, optical elements.
+    bevel(hide, -0.827, 0.984, -3.127, 0.553, 0.303, 0.249, 0.029, "oil")
+    bevel(hide, -1.019, 0.979, -3.023, 0.151, 0.282, 0.156, 0.038, "graphite")
+    bevel(ink, -0.664, 1.166, -3.14, 0.168, 0.064, 0.176, 0.011, "oil")
+    for y, h in [(1.117, 0.039), (0.846, 0.032)]:
+        bevel(metal, -0.827, y, -3.127, 0.555, h, 0.253, 0.012, "steel")
+    bevel(metal, -0.664, 1.169, -3.052, 0.145, 0.062, 0.023, 0.009, "steel")
+    bevel(ink, -0.664, 1.169, -3.039, 0.126, 0.051, 0.008, 0.003, "midnight")
+    box(glass, -0.664, 1.169, -3.033, 0.113, 0.044, 0.006, "sky")
+    # Shoulder controls, strap eyelets and a ribbed shutter release.
+    for x in [-1.004, -0.864]:
+        disk(metal, x, 1.135, -3.142, 0.059, 0.03, "steel", 32)
+        disk(ink, x, 1.165, -3.142, 0.055, 0.012, "iron", 32)
+        for j in range(24):
+            a = j * tau / 24
+            disk(
+                metal, x + 0.059 * sin(a), 1.141, -3.142 + 0.059 * cos(a), 0.0023, 0.019, "iron", 4
+            )
+            if j % 3 == 0:
+                R(
+                    linen,
+                    (x + 0.034 * sin(a), 1.178, -3.142 + 0.034 * cos(a)),
+                    (x + 0.048 * sin(a), 1.178, -3.142 + 0.048 * cos(a)),
+                    0.002,
+                    "ivory",
+                    4,
+                )
+        disk(metal, x, 1.177, -3.142, 0.021, 0.004, "steel", 18)
+    disk(metal, -1.016, 1.111, -3.004, 0.042, 0.035, "steel", 24)
+    disk(ink, -1.016, 1.146, -3.004, 0.03, 0.012, "scarlet", 24)
+    for x in (-1.104, -0.551):
+        disk(metal, x, 1.058, -3.102, 0.018, 0.043, "steel", 12, "z")
+    text(metal, "35", -0.614, 1.06, -2.998, 0.046, 0.025, "steel")
+    disk(metal, -0.61, 0.982, -3.008, 0.02, 0.013, "steel", 20, "z")
+    disk(ink, -0.61, 0.982, -2.995, 0.014, 0.005, "scarlet", 16, "z")
+    x, y = -0.779, 0.992
+    for offset, r, depth, m, c in [
+        (0, 0.136, 0.069, metal, "steel"),
+        (0.025, 0.139, 0.018, metal, "iron"),
+        (0.068, 0.122, 0.181, ink, "oil"),
+        (0.156, 0.13, 0.016, metal, "brass"),
+        (0.231, 0.129, 0.015, metal, "steel"),
+        (0.246, 0.144, 0.052, ink, "graphite"),
+        (0.297, 0.137, 0.006, metal, "iron"),
+        (0.303, 0.094, 0.005, ink, "midnight"),
+    ]:
+        disk(m, x, y, -3.006 + offset, r, depth, c, 48, "z")
+    for j in range(52):
+        a = j * tau / 52
+        for r, z, d in [(0.122, -2.932, 0.074), (0.144, -2.752, 0.035)]:
+            disk(ink, x + r * sin(a), y + r * cos(a), z, 0.0037, d, "graphite", 5, "z")
+
+    # A wrap of engraved stops on the top half, with a single index triangle.
+    def barrel(a, z):
+        return (x + 0.1235 * sin(a), y + 0.1235 * cos(a), z)
+
+    for j in range(24):
+        a, b = (j - 12) * 0.081, (j - 11) * 0.081
+        label(
+            printed,
+            [barrel(a, -2.78), barrel(b, -2.78), barrel(b, -2.83), barrel(a, -2.83)],
+            (1028 + 21 * j, 529, 21, 102),
+        )
+    P(
+        linen,
+        [(x - 0.008, y + 0.132, -2.844), (x, y + 0.132, -2.836), (x + 0.008, y + 0.132, -2.844)],
+        "ivory",
+    )
+
+    def polar(r, a):
+        return (r * cos(a), r * sin(a))
+
+    # Recessed scale face, seven overlapping blades and convex coated element.
+    for j in range(64):
+        coords = [
+            polar(r, i * tau / 64)
+            for i, r in [(j, 0.093), (j, 0.136), (j + 1, 0.136), (j + 1, 0.093)]
+        ]
+        decal(
+            printed,
+            [(x + a, y + b, -2.701) for a, b in coords],
+            [(1280 + 1849 * a, 256 - 1849 * b) for a, b in coords],
+        )
+    disk(metal, x, y, -2.698, 0.087, 0.004, "steel", 48, "z")
+    disk(ink, x, y, -2.694, 0.083, 0.004, "oil", 48, "z")
+    for j in range(7):
+        a = j * tau / 7
+        blade = [
+            polar(radius, a + offset)
+            for radius, offset in [
+                (0.033, 0),
+                (0.08, 0.54),
+                (0.08, 0.989),
+                (0.08, 1.438),
+                (0.033, tau / 7),
+            ]
+        ]
+        P(
+            ink,
+            [(x + u, y + v, -2.689) for u, v in blade],
+            ["indigo", "iron", "charcoal", "iron", "indigo", "iron", "charcoal"][j],
+        )
+    lathe(
+        glass,
+        x,
+        y,
+        -2.689,
+        [(0, 0.082), (0.006, 0.069), (0.009, 0.044), (0.011, 0.017)],
+        "sky",
+        42,
+        "z",
+    )
+    for dx, dy, r in [(-0.034, 0.043, 0.008), (-0.021, 0.032, 0.003)]:
+        disk(linen, x + dx, y + dy, -2.682, r, 0.003, "mist", 12, "z")
+    path(
+        metal,
+        [
+            (x + 0.069 * cos(0.18 + j * 0.043), y + 0.069 * sin(0.18 + j * 0.043), -2.682)
+            for j in range(16)
+        ],
+        0.002,
+        "mist",
+        5,
+    )
+    path(
+        ink,
+        [
+            (-1.089, 1.038, -3.116),
+            (-1.23, 0.947, -3.05),
+            (-1.326, 0.845, -2.915),
+            (-1.42, 0.843, -2.786),
+            (-1.7, 0.843, -2.74),
+        ],
+        0.012,
+        "walnut",
+    )
+    # Contact sheet is a set of individual miniature drawings, not photographs.
+    box(linen, -0.772, 0.833, -2.593, 0.49, 0.006, 0.21, "ivory")
+    label(
+        printed,
+        [
+            (x, 0.837, z)
+            for x, z in [(-1.012, -2.493), (-0.532, -2.493), (-0.532, -2.693), (-1.012, -2.693)]
+        ],
+        (561, 654, 970, 366),
+    )
+
+    # Tilted page reader and desk lamp.
+    def reader(x, y, depth):
+        return (x, 0.862 + 0.962 * y, -3.365 - 0.273 * y + depth)
+
+    slab(wood, [0.752, 1.752, -3.71, -3.23], 0.853, 0.046, "walnut", 0.012)
+    for w, h, d, m, c in [(0.877, 0.586, 0, ink, "oil"), (0.818, 0.527, 0.012, linen, "ivory")]:
+        P(
+            m,
+            [
+                reader(1.243 + x, 0.315 + y, d)
+                for x, y in [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+            ],
+            c,
+        )
+    label(
+        printed,
+        [
+            reader(1.243 + x, 0.315 + y, 0.013)
+            for x, y in [(-0.408, -0.262), (0.408, -0.262), (0.408, 0.262), (-0.408, 0.262)]
+        ],
+        (3, 654, 549, 365),
+    )
+    # Thrown stoneware with a rolled lip, foot ring and a continuous C handle.
+    lathe(
+        ink,
+        0.694,
+        0.83,
+        -2.908,
+        [
+            (0, 0.076),
+            (0.009, 0.078),
+            (0.014, 0.089),
+            (0.022, 0.097),
+            (0.043, 0.102),
+            (0.171, 0.107),
+            (0.19, 0.109),
+            (0.197, 0.107),
+            (0.201, 0.103),
+            (0.201, 0.099),
+            (0.196, 0.095),
+            (0.16, 0.094),
+        ],
+        "glaze",
+        48,
+    )
+    for height, r in [(0.025, 0.099), (0.036, 0.102), (0.186, 0.1087)]:
+        path(
+            ink,
+            [
+                (0.694 + r * cos(j * tau / 48), 0.832 + height, -2.908 + r * sin(j * tau / 48))
+                for j in range(49)
+            ],
+            0.002,
+            "reef",
+            4,
+        )
+    disk(ink, 0.694, 1.004, -2.908, 0.096, 0.004, "walnut", 48)
+    disk(ink, 0.694, 1.007, -2.908, 0.089, 0.003, "coffee", 48)
+    path(
+        linen,
+        [
+            (0.694 + 0.086 * cos(0.23 + i * 0.059), 1.011, -2.908 + 0.086 * sin(0.23 + i * 0.059))
+            for i in range(17)
+        ],
+        0.002,
+        "latte",
+        6,
+    )
+    for i in range(7):
+        t = 1.32 + 0.064 * i
+        disk(
+            linen,
+            0.694 + 0.083 * cos(t),
+            1.010,
+            -2.908 + 0.083 * sin(t),
+            0.0014 + 0.0005 * (i % 4),
+            0.001,
+            "latte",
+            8,
+        )
+    curve = [(0.789, 0.99), (0.926, 1.052), (0.921, 0.892), (0.789, 0.873)]
+    handle = []
+    for i in range(27):
+        t = i / 26
+        v = sum(
+            (
+                Vector(pt) * w
+                for pt, w in zip(
+                    curve, [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3]
+                )
+            ),
+            Vector((0, 0)),
+        )
+        handle.append((v.x, v.y, -2.908))
+    path(ink, handle, 0.016, "glaze", 12)
+    disk(metal, 1.85, 0.832, -3.44, 0.185, 0.032, "brass")
+    path(
+        metal,
+        [(1.85, 0.867, -3.44), (1.85, 1.781, -3.44), (1.155, 1.781, -3.44), (1.155, 1.722, -3.44)],
+        0.017,
+        "brass",
+        8,
+    )
+    lampshade(1.155, 1.542, -3.44, 0.179)
+    for i in range(4):
+        bevel(linen, 1.387, 0.87 + i * 0.076, -2.9, 0.512, 0.074, 0.352, 0.012, colors[i])
+
+
+if __name__ == "__main__":
+    wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    for slug, fn in [
+        ("foundry", foundry),
+        ("after-hours", after_hours),
+        ("fieldnotes", fieldnotes),
+    ]:
+        if not wanted or slug in wanted:
+            run(slug, fn)

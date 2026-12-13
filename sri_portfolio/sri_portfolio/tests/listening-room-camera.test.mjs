@@ -62,7 +62,7 @@ test("portrait lens and sightlines remain inside the actual authored pavilion sh
   scene.updateMatrixWorld(true);
   const shell = [
     "AfterHours_Pavilion_DeckAndSkirt",
-    "AfterHours_Pavilion_DomeDisc",
+    "AfterHours_Pavilion_Archive",
     "AfterHours_Pavilion_MullionsAndEave",
     "AfterHours_Pavilion_SmokedGlass",
   ].map((name) => {

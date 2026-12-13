@@ -1,27 +1,41 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Box, Rod, Rods } from "./ScenePrimitives";
 import {
   Sign,
-  StreetLamp,
   BotanicalPlant,
   Bench,
   PavedWalks,
 } from "./StreetFurniture";
 import PaperPendant from "./PaperPendant";
+import PierListeningRoom from "./PierListeningRoom";
+import FittedSurface from "./FittedSurface";
+import AfterHoursRowing from "./AfterHoursRowing";
 import { useRoomTexture } from "./RoomMaterials";
 import { WoodFloor, LoungeChair, RecordCrate } from "./ListeningFurniture";
 import { Lake, Grove } from "./Landscape";
 import { surfaceHeight } from "../../lib/world-layout.mjs";
 import { shows } from "../../json/personal";
 import CinemaSeat from "./CinemaSeat";
+import PierCinemaSeats from "./PierCinemaSeats";
 import CinemaScreen from "./CinemaScreen";
+import WorkingShoreShop from "./WorkingShoreShop";
+import { sceneryDistantSource } from "../../lib/scenic-print-shop-source.mjs";
+import { sceneryShop } from "../../lib/scenery-paint-site.mjs";
 import CinemaGarden from "./CinemaGarden";
+import { stageSource,cutoffLampSource,filmWingSource } from "../../lib/cinema-stage-source.mjs";
+import ModelInstances from "./ModelInstances";
+import {filmWing} from "../../lib/cinema-film-wing.mjs";
+import boothOptics from "../../lib/cinema-booth-optics.json";
+import { afterHoursGlazing } from "./afterHoursGlazing.mjs";
+import { useGLTF } from "@react-three/drei";
 import Signpost from "./Signpost";
 import {
   cinemaOrigin,
+  cinemaPromenade,
+  cinemaApproachAccent,
   cinemaScreen,
   cinemaSeats,
   listeningHearth,
@@ -192,8 +206,19 @@ function Piano({ position }) {
   );
 }
 function Fireplace({ animate }) {
-  const flame = useRef(),
+  const flame = useRef(), logs = useRef(),
     time = useRef(0);
+  useLayoutEffect(() => {
+    const log = new THREE.Object3D();
+    log.rotation.set(Math.PI/2,0,.1);
+    for(let i=0;i<5;i++){
+      log.position.set(.75+(i%2)*.2,.12+Math.floor(i/2)*.19,.12);
+      log.updateMatrix();
+      logs.current.setMatrixAt(i,log.matrix);
+    }
+    logs.current.instanceMatrix.needsUpdate=true;
+    logs.current.computeBoundingSphere();
+  },[]);
   const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
   useFrame((_, dt) => {
     if (animate) time.current += Math.min(dt, 0.05);
@@ -235,26 +260,15 @@ function Fireplace({ animate }) {
         />
       </mesh>
 
-      {[0, 1, 2, 3, 4].map((i) => (
-        <mesh
-          key={i}
-          position={[
-            0.75 + (i % 2) * 0.2,
-            0.12 + Math.floor(i / 2) * 0.19,
-            0.12,
-          ]}
-          rotation={[Math.PI / 2, 0, 0.1]}
-          castShadow
-        >
-          <cylinderGeometry args={[0.09, 0.1, 0.7, 18]} />
-          <meshStandardMaterial color="#8b705c" roughness={0.94} />
-        </mesh>
-      ))}
+      <instancedMesh ref={logs} args={[undefined,undefined,5]} castShadow>
+        <cylinderGeometry args={[.09,.1,.7,18]}/>
+        <meshStandardMaterial color="#8b705c" roughness={.94}/>
+      </instancedMesh>
     </group>
   );
 }
 function ListeningHouse({
-  detailed,
+  fromPier, detailed,
   animate,
   night,
   onOpen,
@@ -365,7 +379,8 @@ function ListeningHouse({
         accent="#8ac8a5"
         {...listeningRoomSign}
       />
-      {detailed ? (
+      {detailed && <FittedSurface part="listening"/>}
+      {fromPier && detailed ? <PierListeningRoom {...{night,animate,onOpen,onHover,onCue}} hearth={<Fireplace animate={animate}/>} /> : detailed ? (
         <>
           <Box
             position={[-2, 0.55, -2.6]}
@@ -486,7 +501,166 @@ function ListeningHouse({
     </group>
   );
 }
-function Cinema({ channel, onChannelChange, onHover, night }) {
+// Side scattering from the optical port. Attenuate along the light path and
+// across the cone so the beam dissolves into the moist air above the walk.
+function HarborProjection() {
+  const {lens:[x,y,z],shaftLength:length}=boothOptics;
+  return <mesh position={[x,y,z+length/2]} rotation-x={Math.PI/2} scale={[1,1,.72]}>
+    <cylinderGeometry args={[.51,.079,length,24,1,true]}/>
+    <shaderMaterial transparent depthWrite={false} blending={THREE.AdditiveBlending}
+      vertexShader={`
+        varying vec3 radial,viewRay,axis;
+        varying float travel;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          radial=normalMatrix*vec3(position.x,0.,position.z);
+          axis=normalize(normalMatrix*vec3(0.,1.,0.));
+          viewRay=-p.xyz;
+          travel=uv.y;
+          gl_Position=projectionMatrix*p;
+        }`}
+      fragmentShader={`
+        varying vec3 radial,viewRay,axis;
+        varying float travel;
+        void main(){
+          vec3 ray=viewRay-axis*dot(viewRay,axis);
+          float core=clamp(dot(normalize(radial),ray/max(.001,length(ray))),0.,1.);
+          float intensity=pow(core,2.)*(1.-smoothstep(.035,.96,travel));
+          gl_FragColor=vec4(mix(vec3(.05,.26,.40),vec3(.29,.88,1.),core),.28*intensity);
+          #include <colorspace_fragment>
+        }`}/>
+  </mesh>;
+}
+function PictureHouse({ channel, onChannelChange, onHover, night, animate, seePier }) {
+  const { scene } = useGLTF(stageSource);
+  const {scene: wing}=useGLTF(filmWingSource);
+  const reelAngle=useRef(0);
+  const [projected, setProjected] = useState(channel);
+  const requested = useRef(channel);
+  const invalidate = useThree((state) => state.invalidate);
+  const house = useMemo(() => {
+    const model = scene.clone(true);
+    model.add(wing.clone(true));
+    const daylight={value:1};
+    const room=model.getObjectByName("Cinema_Proscenium");
+    room.updateMatrix();
+    const alloy=room.material.clone();
+    // Light the actual wood lining and reel faces under the recessed ceiling
+    // strip. The decode transform converts quantized geometry back to metres.
+    alloy.onBeforeCompile=shader=>{
+      shader.uniforms.roomDecode={value:room.matrix};
+      shader.uniforms.ceilingStrip={value:new THREE.Vector3(...boothOptics.lamp)};
+      shader.uniforms.boothDaylight=daylight;
+      shader.vertexShader="uniform mat4 roomDecode; uniform vec3 ceilingStrip; varying float boothIrradiance;\n"+shader.vertexShader.replace(
+        "#include <begin_vertex>",`#include <begin_vertex>
+          vec3 metres = (roomDecode * vec4(transformed,1.)).xyz;
+          vec3 delta = metres - ceilingStrip;
+          delta.x = max(abs(delta.x)-.20,0.);
+          float inside = step(-.47,metres.x)*step(metres.x,2.49)*step(4.15,metres.y)
+                         *step(metres.y,6.47)*step(-1.23,metres.z)*step(metres.z,-.13);
+          boothIrradiance = inside * clamp(-delta.y+.26,.12,1.)/(.72+dot(delta,delta));
+        `);
+      shader.fragmentShader="varying float boothIrradiance; uniform float boothDaylight;\n"+shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.8,.91,.35)*boothIrradiance*mix(1.2,.78,boothDaylight);
+        `);
+    };
+    room.material=alloy;
+    const rooms=model.getObjectByName("Cinema_RewindFurniture");
+    rooms.updateMatrix();
+    const interiors=rooms.material.clone();
+    interiors.onBeforeCompile=shader=>{
+      const suites=filmWing.editRooms;
+      shader.uniforms.suiteDecode={value:rooms.matrix};
+      shader.uniforms.colourBounds={value:new THREE.Vector4(...suites.colour)};
+      shader.uniforms.soundBounds={value:new THREE.Vector4(...suites.sound)};
+      shader.uniforms.suiteDaylight=daylight;
+      // The strip sits along the back wall. This local fill is inexpensive
+      // enough to keep the actual lined rooms visible on a phone.
+      shader.vertexShader="uniform mat4 suiteDecode; uniform vec4 colourBounds,soundBounds; varying float suiteWash;\n"+shader.vertexShader.replace(
+        "#include <begin_vertex>",`#include <begin_vertex>
+          vec3 p=(suiteDecode*vec4(transformed,1.)).xyz;
+          vec4 lot=p.x<soundBounds.x?colourBounds:soundBounds;
+          float inside=step(lot.x,p.x)*step(p.x,lot.y)*step(lot.z,p.z)*step(p.z,lot.w);
+          float ceiling=p.y>=10.68?13.98:(p.y>=7.46?10.68:(p.y>=4.14?7.46:4.14));
+          vec2 delta=vec2(p.y-ceiling+.44,p.z-lot.z-.55);
+          suiteWash=inside*(.22+.94/(1.+dot(delta,delta)*.52));
+        `);
+      shader.fragmentShader="uniform float suiteDaylight; varying float suiteWash;\n"+shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.53,.84,.42) * suiteWash * mix(1.0,.62,suiteDaylight);
+        `);
+    };
+    rooms.material=interiors;
+    const panes=["Cinema_ProjectionGlass","Cinema_LanternGlass"].map(name=>{
+      const surface=model.getObjectByName(name);
+      surface.material=afterHoursGlazing(surface.material,daylight,name==="Cinema_ProjectionGlass"?.19:.32);
+      return surface.material;
+    });
+    const [x,y,z]=filmWing.inspectionTable;
+    const rewinds=["Cinema_WindingSupply","Cinema_WindingTakeup"].map((name,i)=>{
+      const axle=new THREE.Group();
+      axle.position.set(x+(i===0?-.78:.77),y+1.34,z+.09);
+      model.add(axle);
+      axle.attach(model.getObjectByName(name));
+      return axle;
+    });
+    model.traverse(node => {
+      if (node.isMesh) { node.castShadow = !node.name.includes("Glass"); node.receiveShadow = true; }
+    });
+    const fanlight = model.getObjectByName("Cinema_Fanlight");
+    const glass = fanlight.material.clone();
+    glass.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;");
+    };
+    fanlight.material = glass;
+    model.getObjectByName("Cinema_LanternLight").material=glass;
+    return { model, alloy, interiors, glass, rewinds, daylight, panes, curtain: model.getObjectByName("Cinema_VelvetCurtain") };
+  }, [scene,wing]);
+  useEffect(() => () => {house.glass.dispose();house.alloy.dispose();house.interiors.dispose();house.panes.forEach(m=>m.dispose());}, [house]);
+  useLayoutEffect(() => {
+    house.glass.emissive.set("#ffffff");
+    house.glass.emissiveIntensity = night ? 1.42 : .97;
+    house.daylight.value=night?0:1;
+    invalidate();
+  }, [house, night, invalidate]);
+  useLayoutEffect(() => {
+    // Explicit show choices still work when motion is off. Pausing a
+    // performance holds its current curtain position until playback resumes.
+    if(requested.current!==channel)reelAngle.current+=Math.PI*1.6;
+    if (!animate && requested.current !== channel) {
+      house.rewinds.forEach(axle=>{axle.rotation.z=reelAngle.current;});
+      house.curtain.morphTargetInfluences[0] = 0;
+      setProjected(channel);
+    }
+    requested.current = channel;
+    invalidate();
+  }, [animate, channel, house, invalidate]);
+  useFrame((_, dt) => {
+    if (!animate) return;
+    const angle=house.rewinds[0].rotation.z;
+    if(Math.abs(reelAngle.current-angle)>.0001) {
+      const next=THREE.MathUtils.damp(angle,reelAngle.current,6,Math.min(dt,.07));
+      house.rewinds.forEach(axle=>{axle.rotation.z=next;});
+      invalidate();
+    }
+    const morph = house.curtain.morphTargetInfluences;
+    const closing = projected !== channel;
+    if (!closing && morph[0] === 0) return;
+    const step = Math.min(dt,.05) * (closing ? 3.2 : 2.0);
+    morph[0] = closing ? Math.min(1,morph[0]+step) : Math.max(0,morph[0]-step);
+    if (closing && morph[0] === 1) setProjected(channel);
+    invalidate();
+  });
+  return <>
+    <primitive object={house.model} dispose={null} />
+    {night && seePier && <HarborProjection/>}
+    <CinemaScreen channel={projected} position={cinemaScreen}
+      onNext={() => onChannelChange((channel + 1) % shows.length)} onHover={onHover} />
+  </>;
+}
+function Cinema({ channel, onChannelChange, onHover, night, animate, detailed, pierSeats, ticket,atTicket,onTicketVisit }) {
   return (
     <group position={cinemaOrigin}>
       <Box
@@ -495,55 +669,31 @@ function Cinema({ channel, onChannelChange, onHover, night }) {
         color="#4b4b58"
         radius={0.04}
       />
-      <Box
-        position={[0, 1.6, -0.58]}
-        size={[5.05, 3.2, 0.2]}
-        color="#202b39"
-        radius={0.045}
-      />
-      <Box
-        position={[0, 2, -0.38]}
-        size={[4.78, 2.48, 0.06]}
-        color="#111923"
-        radius={0.035}
-        metalness={0.55}
-        roughness={0.3}
-      />
-      <CinemaScreen
-        channel={channel}
-        position={cinemaScreen}
-        onNext={() => onChannelChange((channel + 1) % shows.length)}
-        onHover={onHover}
-      />
-      <Box
-        position={[0, 0.57, -0.18]}
-        size={[3.8, 0.18, 0.2]}
-        color="#27313d"
-        radius={0.04}
-      />
-      <Box
-        position={[0, 3.6, 0.1]}
-        size={[5.65, 0.12, 2.0]}
-        color="#625062"
-        radius={0.02}
-      />
-      <Rods
-        color="#475465"
-        segments={[-2.65, 2.65].map((x) => ({
-          from: [x, 0.12, 0.5],
-          to: [x, 3.58, 0.5],
-          radius: 0.035,
-        }))}
-      />
-      {cinemaSeats.map((seat, i) => (
+      <Suspense fallback={null}>
+        <PictureHouse {...{ channel, onChannelChange, onHover, night, animate }} seePier={detailed || pierSeats}/>
+      </Suspense>
+      {pierSeats ? <PierCinemaSeats/> : cinemaSeats.map((seat, i) => (
         <CinemaSeat key={i} {...seat} />
       ))}
-      <CinemaGarden night={night} />
+      <CinemaGarden night={night} animate={animate} detailed={detailed} title={shows[channel]} {...{ticket,atTicket,onTicketVisit}} />
     </group>
   );
 }
+function DistantPrintShop({onVisit}) {
+  const {scene}=useGLTF(sceneryDistantSource);
+  const shell=useMemo(()=>scene.clone(true),[scene]);
+  return <group position={sceneryShop.position} rotation-y={sceneryShop.yaw}
+    onClick={event=>{if(event.delta<=4){event.stopPropagation();onVisit();}}}>
+    <primitive object={shell} dispose={null}/>
+  </group>;
+}
+
+const pierLamps=cinemaPromenade.lamps.map(position=>({position}));
 export default function AfterHours({
-  detailed,
+  listeningFromPier = false, detailed,
+  atRowingFloat, squared, onRowingVisit, onTurnBlade,
+  ticket,atTicket,onTicketVisit,
+  atScenery,sceneryPainted,onSceneryVisit,onPaintScenery,
   animate,
   night,
   onContentOpen,
@@ -555,7 +705,12 @@ export default function AfterHours({
 }) {
   return (
     <group>
-      <PavedWalks biome="entertainment" paths={entertainmentPaths} />
+      {<Suspense fallback={null}>{detailed ? <WorkingShoreShop kind="scenery" active={atScenery} operated={sceneryPainted} animate={animate} night={night} onVisit={onSceneryVisit} onOperate={onPaintScenery}/> : <DistantPrintShop onVisit={onSceneryVisit}/>}</Suspense>}
+      {authoredCoast && <Suspense fallback={null}>
+        <AfterHoursRowing detailed={detailed} animate={animate} squared={squared}
+          atFloat={atRowingFloat} onVisit={onRowingVisit} onTurn={onTurnBlade} />
+      </Suspense>}
+      <PavedWalks biome="entertainment" paths={entertainmentPaths} accentAt={cinemaApproachAccent} />
       <Box
         position={[0, 0.075, 4.02]}
         size={[2, 0.05, 0.65]}
@@ -589,6 +744,7 @@ export default function AfterHours({
           );
         })}
       <ListeningHouse
+        fromPier={listeningFromPier}
         authoredCoast={authoredCoast}
         detailed={detailed}
         animate={animate}
@@ -598,19 +754,18 @@ export default function AfterHours({
         onCue={onCue}
       />
       <Cinema
+        pierSeats={listeningFromPier}
+        {...{ticket,atTicket,onTicketVisit}}
+        detailed={detailed}
+        animate={animate}
         channel={channel}
         onChannelChange={onChannelChange}
         onHover={onHover}
         night={night}
       />
-      {[
-        [-5.5, 0, 5.5],
-        [3.6, 0, 5.5],
-        [11.8, 0, 5.5],
-      ].map((p, i) => (
-        <StreetLamp key={i} position={p} night={night} />
-      ))}
-      <Bench position={[5.5, 0, 5.5]} />
+      <Suspense fallback={null}><ModelInstances src={cutoffLampSource} items={pierLamps}
+        glow={{match:/DockFootLamp/,color:"#ffdbab",intensity:night?1.28:.12}}/></Suspense>
+      <Bench position={cinemaPromenade.bench} rotation={[0, facingYaw(cinemaPromenade.bench, cinemaPromenade.viewingTarget), 0]} />
       <Signpost
         biome="entertainment"
         ground={(x, z) => surfaceHeight("entertainment", x, z)}

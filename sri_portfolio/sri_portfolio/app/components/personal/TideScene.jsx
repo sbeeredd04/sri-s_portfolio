@@ -1,0 +1,453 @@
+"use client";
+import {
+  use,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
+import R from "@dimforge/rapier3d-compat";
+import { haloMap } from "../../lib/line-street.mjs";
+import { weatherLight, bay } from "../../lib/line-bay.mjs";
+import { foilMotion } from "../../lib/tide-foil.mjs";
+import { entryDoors } from "../../lib/tide-entry.mjs";
+import { glaze } from "../../lib/tide-glass.mjs";
+import { wayfinding } from "../../lib/tide-trail.mjs";
+import { displays } from "../../lib/tide-displays.mjs";
+import { tideDriver } from "../../lib/tide-driver.mjs";
+import { islands, globalPoint } from "../../lib/tide-survey.mjs";
+import { paths } from "../../lib/tide-paths.mjs";
+import { moorings } from "../../lib/tide-moorings.mjs";
+
+import { harborMotion } from "../../lib/line-harbor.mjs";
+
+import {
+  EffectComposer,
+  N8AO,
+  Bloom,
+  ToneMapping,
+  Vignette,
+  BrightnessContrast,
+  HueSaturation,
+} from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+const physics = R.init();
+
+const models = [
+  "/tide/walker.glb",
+  "/tide/bay.glb",
+  ...islands.map((i) => "/tide/" + i.id + ".glb"),
+  ...islands.map((i) => "/tide/" + i.id + "-quarter.glb"),
+  "/tide/gardens.glb",
+  "/tide/foil.glb",
+];
+const textures = ["color", "normal", "arm"].map(
+  (k) => "/station-materials/wood-floor/" + k + ".webp",
+);
+const decode = (loader) => loader.setMeshoptDecoder(MeshoptDecoder);
+const directionFor = (sky, sun) => {
+  if (sky === "night") return new T.Vector3(-0.83, 0.28, -0.58).normalize();
+  if (sun)
+    return new T.Vector3(...sun).setY(Math.max(0.17, sun[1])).normalize();
+  return new T.Vector3(-0.95, sky === "day" ? 0.87 : 0.155, -0.54).normalize();
+};
+useLoader.preload(GLTFLoader, models, decode);
+useLoader.preload(T.TextureLoader, textures);
+useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
+
+function build(loaded, maps, small) {
+  const deck = paths(maps, small);
+  const water = bay(small, loaded[1].scene, true);
+  const root = new T.Group();
+  const mats = new Map(),
+    panes = new Set();
+  const [avatar, coast, ...buildings] = loaded.map(({ scene }, index) => {
+    const tree = index ? scene.clone() : clone(scene);
+    tree.traverse((o) => {
+      if (!o.isMesh) return;
+      if (
+        ["Optical glass", "Insulated glass"].includes(o.material.name) &&
+        !panes.has(o.material)
+      ) {
+        panes.add(o.material);
+        glaze(o.material, water.u);
+      }
+      o.castShadow =
+        !o.material.transparent &&
+        !/glass|opal|signal/i.test(o.material.name) &&
+        (index !== 1 || /gale|sedge|granite/i.test(o.material.name));
+      o.receiveShadow = true;
+      if (o.isSkinnedMesh) o.frustumCulled = false;
+      if (o.material.emissive?.getHex() && !mats.has(o.material))
+        mats.set(o.material, o.material.emissiveIntensity);
+    });
+    return tree;
+  });
+  const foil = foilMotion(buildings.pop(), water);
+  const gardens = buildings.pop();
+  root.add(gardens);
+  const exhibits = displays(),
+    trail = wayfinding();
+  root.add(trail.group);
+  root.add(foil.group, exhibits.group);
+  islands.forEach((i, j) => {
+    for (const model of [buildings[j], buildings[j + islands.length]]) {
+      model.position.set(i.x, 0, i.z);
+      model.rotation.y = i.yaw;
+    }
+  });
+  const entrance = entryDoors(buildings[0]);
+  const platter = buildings[2].getObjectByName("Platter");
+  const harbor = harborMotion(coast, water, moorings);
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(1.25, 1.38),
+    new T.MeshBasicMaterial({
+      map: haloMap(),
+      color: 0x070611,
+      transparent: true,
+      opacity: 0.98,
+      depthWrite: false,
+    }),
+  );
+  shadow.renderOrder = 3;
+  const sun = new T.DirectionalLight();
+  sun.castShadow = true;
+  sun.shadow.autoUpdate = false;
+  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -15,
+    right: 15,
+    top: 15,
+    bottom: -15,
+    near: 0.5,
+    far: 92,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.00015;
+  sun.shadow.normalBias = 0.021;
+  const hemi = new T.HemisphereLight();
+
+  shadow.rotation.x = -Math.PI / 2;
+  const spots = Array.from({ length: 4 }, () => new T.PointLight());
+  root.add(
+    avatar,
+    coast,
+    ...buildings,
+    water.sea,
+    water.dome,
+    water.effects,
+    deck.group,
+    shadow,
+    hemi,
+    sun,
+    sun.target,
+    ...spots,
+  );
+  let focused;
+  const dir = new T.Vector3();
+  return {
+    avatar,
+    exhibits,
+    trail,
+    foil,
+    coast,
+    root,
+    shadow,
+    sun,
+    deck,
+    water,
+    harbor,
+    entrance,
+    assets: loaded[0],
+    focus(i, time) {
+      if (platter) platter.rotation.y = -time * 3.49;
+      if (focused === i) return;
+      focused = i;
+      const home = i.id === "home";
+      const light = (j, pos, color, intensity, distance) => {
+        const bulb = spots[j];
+        bulb.position.set(...globalPoint(i, pos));
+        bulb.color.setHex(color);
+        bulb.distance = distance;
+        bulb.intensity = intensity;
+      };
+      light(
+        0,
+        home ? [-10.658, 1.342, -1.455] : [0, 2.3, -1.45],
+        0xffc778,
+        home ? 2.1 : 10,
+        home ? 3 : 6,
+      );
+      light(
+        1,
+        home ? [-2.3, 3.7, 0.2] : [-2, 3.2, 5.65],
+        i.id === "after-hours" ? 0xff977b : 0xffbc78,
+        24,
+        10,
+      );
+      for (const s of [-1, 1])
+        light(s === 1 ? 2 : 3, [s * 5.48, 0.56, 7.61], 0xffa458, 4.8, 5.2);
+      sun.target.position.set(...globalPoint(i, [0, 0, 5.55]));
+      sun.position.copy(sun.target.position).addScaledVector(dir, 49);
+      sun.shadow.needsUpdate = true;
+    },
+    relight(scene, sky, solar, weather, view) {
+      const l = weatherLight(sky, weather);
+      dir.copy(directionFor(sky, solar));
+      water.set(sky, dir, weather);
+      hemi.color.setHex(l.hemi);
+      hemi.groundColor.setHex(sky === "night" ? 0x655873 : 0xc79470);
+      hemi.intensity = l.fill * (sky === "dusk" ? 0.56 : 0.85);
+      if (sky === "dusk") {
+        water.u.cover.value = Math.max(0.29, water.u.cover.value);
+        water.u.upper.value.setHex(0x615f89);
+        water.u.horizon.value.lerp(new T.Color(0xffab75), 0.35);
+        water.u.cloud.value.lerp(new T.Color(0xff9c77), 0.32);
+      }
+      sun.color.setHex(l.beam);
+      sun.intensity = l.power * (sky === "dusk" ? 0.82 : 1);
+      for (const [m, power] of mats)
+        m.emissiveIntensity = power * (0.55 + 0.45 * l.lamp);
+      scene.environmentIntensity = l.ibl * (sky === "dusk" ? 0.95 : 1.38);
+      scene.fog = new T.FogExp2(
+        l.fog,
+        view === "world" ? 0.00058 : l.fogDensity * 0.74,
+      );
+      deck.pool.opacity = l.lamp * 0.68;
+      deck.film.material.uniforms.amount.value =
+        0.16 + 0.21 * l.lamp + 0.22 * weather.rain;
+      deck.film.userData.dirty = true;
+      focused = null;
+    },
+    dispose() {
+      exhibits.dispose();
+      trail.dispose();
+      foil.dispose();
+      entrance.dispose();
+      sun.shadow.dispose();
+      deck.dispose();
+      shadow.material.map.dispose();
+      shadow.material.dispose();
+      shadow.geometry.dispose();
+      avatar.traverse((o) => o.skeleton?.dispose());
+      water.dispose();
+      harbor.dispose();
+    },
+  };
+}
+function Harbor(props) {
+  const { ctl, stick } = props;
+  const loaded = useLoader(GLTFLoader, models, decode);
+  const maps = useLoader(T.TextureLoader, textures);
+  const env = useLoader(HDRLoader, "/hdri/sunset-sky.hdr");
+  use(physics);
+  const { gl, camera, scene, invalidate } = useThree();
+  const driver = useRef(null);
+  const meter = useRef({ seconds: 0, frames: 0, draws: 0, triangles: 0 });
+  const pass = useRef({
+    shadowAge: 0,
+    reflectionAge: 0,
+    rotation: new T.Quaternion(),
+    eye: new T.Vector3(),
+    actor: new T.Vector3(),
+  });
+  const setDpr = useThree((state) => state.setDpr);
+  const world = useMemo(
+    () => build(loaded, maps, gl.domElement.clientWidth < 570),
+    [loaded, maps, gl],
+  );
+  useLayoutEffect(() => {
+    scene.environment = env;
+    env.mapping = T.EquirectangularReflectionMapping;
+    gl.toneMappingExposure = 1.05;
+    gl.info.autoReset = false;
+    gl.shadowMap.type = T.PCFSoftShadowMap;
+    driver.current = tideDriver({
+      ...world,
+      R,
+      camera,
+      gl,
+      ctl,
+      stick,
+    });
+    const el = gl.domElement;
+    const failed = (e) => {
+      e.preventDefault();
+      ctl.fail();
+    };
+    el.addEventListener("webglcontextlost", failed);
+    gl.debug.onShaderError = (_gl, _program, vert, frag) => {
+      console.error(_gl.getShaderInfoLog(vert), _gl.getShaderInfoLog(frag));
+      ctl.fail();
+    };
+    return () => {
+      el.removeEventListener("webglcontextlost", failed);
+      driver.current.dispose();
+      driver.current = null;
+      scene.environment = null;
+      world.dispose();
+    };
+  }, [world, env, camera, gl, scene, ctl, stick]);
+  useLayoutEffect(() => {
+    world.relight(scene, props.sky, props.solar, props.weather, props.view);
+    invalidate();
+  }, [
+    scene,
+    world,
+    props.sky,
+    props.solar,
+    props.weather,
+    props.view,
+    invalidate,
+  ]);
+  useEffect(() => {
+    invalidate();
+  }, [props.view, props.paused, props.active, invalidate]);
+  useFrame((_, delta) => {
+    if (!driver.current) return;
+    const m = meter.current;
+    if (props.view !== m.view || !props.active || props.paused || delta > 0.2) {
+      m.frames = m.seconds = m.draws = m.triangles = 0;
+      m.view = props.view;
+    } else if (delta > 0) {
+      m.seconds += delta;
+      m.frames++;
+      m.draws += gl.info.render.calls;
+      m.triangles += gl.info.render.triangles;
+      if (m.seconds >= 2) {
+        const fps = Math.round(m.frames / m.seconds);
+        const dpr = gl.getPixelRatio();
+        const max = Math.min(
+          1.5,
+          Math.max(1, window.devicePixelRatio || 1),
+          Math.sqrt(
+            2600000 / (gl.domElement.clientWidth * gl.domElement.clientHeight),
+          ),
+        );
+        props.sample.current = {
+          fps,
+          draws: Math.round(m.draws / m.frames),
+          triangles: Math.round(m.triangles / m.frames),
+          dpr,
+          view: props.view,
+        };
+        const target = fps < 27 ? dpr - 0.16 : fps > 51 ? dpr + 0.09 : dpr;
+        const next = Math.max(0.8, Math.min(max, target));
+        if (Math.abs(next - dpr) > 0.03) setDpr(next);
+        m.frames = m.seconds = m.draws = m.triangles = 0;
+      }
+    }
+    gl.info.reset();
+    const { elapsed, place, body } = driver.current.frame(delta, props);
+    world.entrance.update(body, props.view, props.still);
+    world.trail.update(body, props.view === "walk" ? ctl.trail : null);
+    world.exhibits.update(
+      props.view === "desk" ? ctl.stop : undefined,
+      ctl.item || 0,
+    );
+    world.focus(place, elapsed);
+    const subject =
+      props.view === "desk" ? camera.position : world.avatar.position;
+    if (
+      (world.avatar.visible || props.view === "desk") &&
+      world.sun.target.position.distanceTo(subject) > 11
+    ) {
+      const offset = world.sun.position.clone().sub(world.sun.target.position);
+      world.sun.target.position.copy(subject).setY(0);
+      world.sun.position.copy(world.avatar.position).add(offset);
+      world.sun.shadow.needsUpdate = true;
+    }
+
+    const cache = pass.current;
+    cache.shadowAge += delta;
+    cache.reflectionAge += delta;
+    const changed =
+      cache.view !== props.view ||
+      cache.aspect !== camera.aspect ||
+      cache.place !== place;
+    const moving =
+      cache.actor.distanceToSquared(world.avatar.position) > 0.00001;
+    if (changed || moving || (world.avatar.visible && cache.shadowAge > 0.22)) {
+      world.sun.shadow.needsUpdate = true;
+      cache.shadowAge = 0;
+    }
+    const film = world.deck.film;
+    film.visible =
+      !["world", "desk"].includes(props.view) &&
+      (props.explore || camera.position.y > 2);
+    if (
+      changed ||
+      moving ||
+      cache.rotation.angleTo(camera.quaternion) > 0.025 ||
+      cache.eye.distanceToSquared(camera.position) > 0.025 ||
+      cache.reflectionAge > 0.32
+    ) {
+      film.userData.dirty = true;
+      cache.rotation.copy(camera.quaternion);
+      cache.eye.copy(camera.position);
+      cache.reflectionAge = 0;
+    }
+    cache.view = props.view;
+    cache.aspect = camera.aspect;
+    cache.place = place;
+    cache.actor.copy(world.avatar.position);
+    world.water.update(elapsed, camera, props.view, props.still);
+    world.harbor.update(elapsed, 0, props.still);
+    world.foil.update(elapsed);
+    if (!ctl.ready) ctl.done();
+  });
+  const night = props.sky === "night";
+  return (
+    <>
+      <primitive object={world.root} dispose={null} />
+
+      <EffectComposer multisampling={2} enableNormalPass={false}>
+        <N8AO
+          halfRes
+          quality="medium"
+          aoRadius={props.view === "walk" ? 0.84 : 0.36}
+          distanceFalloff={0.63}
+          intensity={2.45}
+          color="#110d1a"
+        />
+        <Bloom
+          mipmapBlur
+          luminanceThreshold={night ? 0.63 : 1.29}
+          luminanceSmoothing={0.32}
+          intensity={night ? 0.56 : 0.32}
+          radius={0.69}
+        />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <BrightnessContrast contrast={0.056} />
+        <HueSaturation saturation={0.014} />
+        <Vignette offset={0.32} darkness={0.28} eskil={false} />
+      </EffectComposer>
+    </>
+  );
+}
+export default function TideScene(props) {
+  return (
+    <Canvas
+      gl={{
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+      }}
+      shadows
+      dpr={[1, 1.5]}
+      camera={{ near: 0.045, far: 550 }}
+      frameloop={!props.active || props.paused ? "demand" : "always"}
+    >
+      <Suspense fallback={null}>
+        <Harbor {...props} />
+      </Suspense>
+    </Canvas>
+  );
+}

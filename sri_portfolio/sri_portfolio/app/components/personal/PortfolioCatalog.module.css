@@ -1,0 +1,323 @@
+.work {
+  --rule: #67594645;
+  --fern: #254d42;
+  border-top: 1px solid var(--rule);
+}
+.work,
+.projects,
+.collection,
+.collection h4 a {
+  scroll-margin-top: 1.75rem;
+}
+.work button {
+  font: inherit;
+  cursor: pointer;
+}
+.work button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.feature {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+}
+.feature .question .kicker,
+.legend,
+.draft > span {
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 720;
+  letter-spacing: 0.115em;
+}
+.feature .question .kicker {
+  color: var(--accent);
+  margin: 0 0 1.15rem;
+}
+.feature .question h2 {
+  max-width: 17ch;
+  margin: 0 0 1rem;
+  font: 500 clamp(2.15rem, 4.4vw, 3.95rem)/1.01 var(--font-serif);
+  letter-spacing: -0.041em;
+  text-wrap: balance;
+}
+.question p {
+  color: #51493f;
+}
+.actions {
+  display: flex;
+  gap: 0.25rem 1.2rem;
+  flex-wrap: wrap;
+  margin-top: 1.3rem;
+}
+.actions a,
+.link,
+.filters a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-height: 44px;
+  color: var(--fern);
+  font-weight: 720;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+.actions .primary {
+  background: var(--fern);
+  color: #fffdf3;
+  padding: 0.7rem 1.1rem;
+  border-radius: 2rem;
+  text-decoration: none;
+}
+.actions .primary:hover {
+  background: #15392e;
+}
+.sample {
+  min-width: 0;
+  padding: clamp(1.35rem, 3.2vw, 2.5rem);
+  color: #fdf5e8;
+  background: linear-gradient(125deg, #233e3a, #152826);
+  border: 1px solid #0c211f;
+  border-radius: 1.25rem;
+  box-shadow: 0 22px 40px -28px #14262180;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: #e6bc82;
+}
+.sample fieldset {
+  border: 0;
+  margin: 1.35rem 0 0;
+  min-width: 0;
+  padding: 0;
+}
+.sample legend {
+  font: 500 clamp(1.5rem, 2.1vw, 1.95rem)/1.1 var(--font-serif);
+  margin-bottom: 1rem;
+  padding: 0;
+}
+.sample label {
+  display: grid;
+  grid-template-columns: auto minmax(8rem, auto) 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3.6rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid #e2e5ce38;
+  cursor: pointer;
+}
+.sample label span {
+  color: #d5dad3;
+  font-size: 0.82rem;
+  text-align: right;
+}
+.sample code {
+  font:
+    500 0.91rem/1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.sample input {
+  margin: 0;
+  width: 1.16rem;
+  height: 1.16rem;
+  accent-color: #b4e3c6;
+  cursor: pointer;
+}
+.sample input:focus-visible {
+  outline: 3px solid #f4c986;
+}
+.sample label:has(input:checked) code {
+  color: #b4e3c6;
+}
+.draft {
+  padding: 1.1rem 1.3rem;
+  background: #0c1f1ec7;
+  border-radius: 0.68rem;
+  margin-top: 0.5rem;
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-height: 7.2rem;
+}
+.draft > span {
+  color: #e6bc82;
+  font-size: 0.68rem;
+}
+.projects {
+  border-top: 1px solid var(--rule);
+  padding-block: 2.25rem;
+}
+.heading,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem 1rem;
+  flex-wrap: wrap;
+}
+.heading {
+  justify-content: space-between;
+}
+.heading h2 {
+  display: flex;
+  gap: 0.7rem;
+  letter-spacing: -0.04em;
+}
+.heading small {
+  font: 600 1rem/1.2 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.filters {
+  gap: 0.32rem;
+  margin: 1.15rem 0 0.55rem;
+}
+.filters button {
+  min-height: 44px;
+  padding: 0 0.92rem;
+  border: 1px solid var(--rule);
+  border-radius: 2rem;
+  font-size: 0.86rem;
+  background: #fffdf680;
+  color: var(--ink);
+  font-weight: 620;
+}
+.filters button:hover {
+  border-color: var(--fern);
+}
+.filters button[aria-pressed="true"] {
+  background: var(--fern);
+  color: white;
+}
+.filters a {
+  margin-inline-start: 0.58rem;
+}
+.work .skill {
+  max-width: 75ch;
+  color: var(--fern);
+}
+.work .reset {
+  min-height: 44px;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  color: var(--fern);
+}
+.collection {
+  margin: 1.8rem 0 3rem;
+}
+.collection h3 {
+  font: 500 1.95rem/1.1 var(--font-serif);
+  letter-spacing: -0.022em;
+  margin: 0 0 1rem;
+}
+.collection ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2.65vw, 2.5rem);
+  row-gap: 1.4rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.collection li {
+  border-top: 1px solid var(--rule);
+  padding-top: 1.1rem;
+}
+.collection h4 {
+  margin: 0;
+}
+.collection h4 a {
+  display: block;
+  text-decoration: none;
+}
+.name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
+}
+.name svg {
+  color: var(--accent);
+}
+.art {
+  display: block;
+  position: relative;
+  aspect-ratio: 1.9;
+  overflow: hidden;
+  border-radius: 0.76rem;
+  margin-bottom: 1rem;
+  background: #eee5d6;
+}
+.art img {
+  object-fit: cover;
+}
+.collection h4 a:is(:focus-visible, :hover) .name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--fern);
+}
+.collection p {
+  font-size: 0.95rem;
+  color: #51493f;
+}
+.stack {
+  color: var(--muted-ink);
+  font-size: 0.79rem;
+  font-weight: 620;
+  line-height: 1.6;
+}
+.link {
+  font-size: 0.86rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art img {
+    transition: transform 0.45s;
+  }
+  .collection h4 a:is(:focus-visible, :hover) img {
+    transform: scale(1.05);
+  }
+}
+@media (max-width: 960px) {
+  .feature {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .feature .question h2 {
+    max-width: 24ch;
+  }
+  .collection ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .collection ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filters button {
+    padding-inline: 0.76rem;
+  }
+  .draft {
+    padding: 1rem;
+    min-height: 8.5rem;
+  }
+}
+@media (max-width: 520px) {
+  .sample label {
+    grid-template-columns: auto 1fr;
+    gap: 0.13rem 0.7rem;
+  }
+  .sample label span {
+    text-align: left;
+    grid-column: 2;
+  }
+  .sample input {
+    grid-row: 1 / 3;
+  }
+}

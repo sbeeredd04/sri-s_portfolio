@@ -86,6 +86,9 @@ export default function useSoundscape(
     },
     [pulse],
   );
+  const drive = useCallback((frame) => {
+    engine.current?.drive(frame);
+  }, []);
   const setPreference = useCallback(
     (key, value) => {
       const next = sensoryPreferences({ ...settings.current, [key]: value });
@@ -345,7 +348,13 @@ export default function useSoundscape(
   }, [destination, reading]);
   useEffect(() => {
     engine.current?.update({ weather: weatherRef.current });
-  }, [weather?.kind, weather?.rain]);
+  }, [
+    weather?.kind,
+    weather?.rain,
+    weather?.wind,
+    weather?.windDirection,
+    weather?.fog,
+  ]);
 
   const press = useCallback(
     (event) => {
@@ -414,6 +423,7 @@ export default function useSoundscape(
     introduction,
     disable,
     cue,
+    drive,
     press,
     setPreference,
   };

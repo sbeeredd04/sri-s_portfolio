@@ -102,6 +102,22 @@ test('flower drifts root on decoded terrain and form genuine human-scale plants'
  assert(stems>roots.length*6,'folded leaves and rooted stems retain volume rather than a flat dotted decal');
 });
 
+test('shell aggregate belongs to two planted pockets and stops before the wet room approach',()=>{
+ const mask=land.geometry.getAttribute('_wetbed'), p=land.geometry.getAttribute('position');
+ const point=new Vector3(), pockets=[0,0];
+ assert.equal(mask.count,p.count);
+ for(let i=0;i<p.count;i++){
+  const weight=mask.getX(i);
+  if(weight<.03)continue;
+  point.fromBufferAttribute(p,i).applyMatrix4(land.matrixWorld);
+  assert.ok(point.x>4.54 && point.x<12.43 && point.z>-11.15 && point.z< -3.05);
+  const north=point.z< -8.68, south=point.z> -6.24;
+  assert.ok(north||south,'gravel must stop before the wet-room slab and threshold');
+  if(weight>.88)pockets[north?0:1]++;
+ }
+ assert.ok(pockets.every(count=>count>70),'both beds retain their authored aggregate');
+});
+
 test('land and granite form one welded connected surface with matching coastline seams',()=>{
  const vertices=[],parents=[],grid=new Map(),epsilon=.006;
  const find=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i];}return i;};

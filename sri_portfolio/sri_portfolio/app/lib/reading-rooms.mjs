@@ -81,7 +81,7 @@ export function roomWorldHref(id, collection = "all", hash = "") {
     query.set("collection", "shows");
   const anchor =
     id === "work" && /^#project-[a-z0-9-]+$/.test(hash) ? hash : "";
-  return `/?${query}${anchor}`;
+  return `/simulation?${query}${anchor}`;
 }
 
 // A room's independent page returns to its physical place, so closing the

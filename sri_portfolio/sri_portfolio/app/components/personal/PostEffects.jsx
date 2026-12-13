@@ -15,9 +15,8 @@ import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import { useQuality } from "./Quality";
 
-// Film-like finishing for the whole world: contact occlusion grounds every
-// object, bloom lets practical lights and windows glow, AgX keeps highlights
-// from clipping to flat white, and a restrained grade separates the moods.
+// The neutral display transform preserves the painted pigments in both
+// renderer paths and compresses the highlights of glass and practicals.
 export default function PostEffects({ world, daylight }) {
   const quality = useQuality();
   const gl = useThree((s) => s.gl);
@@ -26,7 +25,7 @@ export default function PostEffects({ world, daylight }) {
     // The composer tone-maps its final pass; the renderer must stay linear.
     const previous = gl.toneMapping;
     gl.toneMapping =
-      quality.tier === "low" ? THREE.AgXToneMapping : THREE.NoToneMapping;
+      quality.tier === "low" ? THREE.NeutralToneMapping : THREE.NoToneMapping;
     invalidate();
     return () => {
       gl.toneMapping = previous;
@@ -59,10 +58,8 @@ export default function PostEffects({ world, daylight }) {
           radius={0.72}
         />
       )}
-      <ToneMapping mode={ToneMappingMode.AGX} />
-      {/* Grade after tone mapping: in scene-linear light a saturation or
-          contrast push drives saturated and near-black channels negative,
-          which AgX turns into black holes (bright yellow title art did). */}
+      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+      {/* Grade the display image after mapping HDR highlights. */}
       <HueSaturation saturation={night ? -0.02 : 0.04} />
       <BrightnessContrast
         brightness={night ? 0.02 : 0}

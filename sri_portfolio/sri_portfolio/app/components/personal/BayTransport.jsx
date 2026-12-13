@@ -1,27 +1,26 @@
 "use client";
-import { useMemo, useEffect, useRef } from 'react';
+import { Suspense, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { WORLD_RADIUS } from '../../lib/world-layout.mjs';
-import { seaHeight } from '../../lib/sea-motion.mjs';
-import { bayTraffic } from '../../lib/bay-traffic.mjs';
-import { homeCableLanes as lanes, homeCableSupports } from '../../lib/home-cables.mjs';
+import { wakeSurfaceHeight } from '../../lib/bay-water-state.mjs';
+import { compassCardBearing, pilotLaunch, newVesselPose, sampleVesselPose } from '../../lib/launch-ride.mjs';
+import { bayBearing, bayTraffic, vesselProgress } from '../../lib/bay-traffic.mjs';
+import PlateResident from "./PlateResident";
+import {deckOfficer} from "../../lib/resident-visits.mjs";
+import SharedTransitFittings from "./SharedTransitFittings";
+import HomeCableSupports from './HomeCableSupports';
+import { buildHomeCablePlatforms } from '../../lib/home-cable-platforms.mjs';
+import { finishHomePigment,useHomePigment } from './homeSurfacePigment';
+import MooredLaunch from './MooredLaunch';
+import { fitLaunchCompass } from './launchCompassFace.mjs';
+import { homeCableWireGeometry } from '../../lib/home-cable-supports.mjs';
+import { bayCraftSource, harborLaunchSource } from '../../lib/bay-craft-source.mjs';
+import { homeCableLanes as lanes, newCablePose, sampleCableCar, summitLaneIndex } from '../../lib/home-cables.mjs';
 
-const craft='/models/islands/bay-craft.glb?v=b9f86974607784b6';
-const ease=t=>t*t*(3-2*t);
-const shuttle=(t,period,offset)=>{
-  const k=(t/period+offset)%1;
-  return k<.5?ease(THREE.MathUtils.clamp((k-.03)/.44,0,1)):1-ease(THREE.MathUtils.clamp((k-.53)/.44,0,1));
-};
 function Cable({line,offset}){
-  const geometry=useMemo(()=>{
-    const points=Array.from({length:61},(_,i)=>{
-      const p=line.getPointAt(i/60),t=line.getTangentAt(i/60);
-      return p.add(new THREE.Vector3(t.z,0,-t.x).normalize().multiplyScalar(offset));
-    });
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),64,.026,4,false);
-  },[line,offset]);
+  const geometry=useMemo(()=>homeCableWireGeometry(line,offset),[line,offset]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   return <mesh geometry={geometry} raycast={()=>null}><meshStandardMaterial color="#71645a" roughness={.72}/></mesh>;
 }
@@ -35,6 +34,7 @@ void main() {
 const wakeFragment = `
 varying vec2 vUv;
 uniform float time;
+uniform float daylight;
 void main() {
   float distance = 1. - vUv.y;
   float side = abs(vUv.x - .5);
@@ -44,11 +44,12 @@ void main() {
   float foam = (1. - smoothstep(.04,.2,side)) * (1. - smoothstep(0.,.48,distance));
   float alpha = (rails*(.26+.74*pulse)*.53 + foam*.32)
     * (1. - smoothstep(.19,1.,distance)) * smoothstep(0.,.07,distance);
-  gl_FragColor = vec4(.66,.89,.86,alpha);
+  gl_FragColor = vec4(mix(vec3(.035,.066,.095),vec3(.64,.78,.76),daylight),alpha);
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
-function Wake({ vessel, clock, wind }) {
+function Wake({ vessel, clock }) {
   const [width, length, stern] = vessel.wake;
   const geometry = useMemo(() => {
     const g = new THREE.BufferGeometry(), positions = new Float32Array(33 * 6), uvs = [], indices = [];
@@ -59,13 +60,18 @@ function Wake({ vessel, clock, wind }) {
     g.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
     g.setIndex(indices);
+    // The wake follows an arc of this length behind the vessel. This sphere
+    // includes the outer strip even when the boat is turning across the screen.
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), stern + length + width / 2 + .1);
     return g;
-  }, []);
+  }, [width, length, stern]);
   const scratch = useMemo(() => ({ p:new THREE.Vector3(), d:new THREE.Vector3() }),[]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   useFrame(()=>{
     const time=clock.time.value, perimeter=vessel.line.getLength();
-    const head=vessel.phase+time*vessel.speed/perimeter;
+    const head=vesselProgress(vessel, time);
+    vessel.line.getPointAt(head, geometry.boundingSphere.center);
+    geometry.boundingSphere.center.y = wakeSurfaceHeight;
     const positions=geometry.attributes.position;
     for(let i=0;i<=32;i++) {
       const distance=stern+length*i/32;
@@ -75,59 +81,107 @@ function Wake({ vessel, clock, wind }) {
       for(let side=0;side<2;side++) {
         const offset=(side-.5)*width;
         const x=scratch.p.x+scratch.d.z*offset, z=scratch.p.z-scratch.d.x*offset;
-        positions.setXYZ(i*2+side,x,seaHeight(x,z,time,wind)+.035,z);
+        positions.setXYZ(i*2+side,x,wakeSurfaceHeight,z);
       }
     }
     positions.needsUpdate=true;
   });
-  return <mesh geometry={geometry} frustumCulled={false} raycast={()=>null}>
+  return <mesh geometry={geometry} raycast={()=>null}>
     <shaderMaterial uniforms={clock} vertexShader={wakeVertex} fragmentShader={wakeFragment} transparent depthWrite={false} side={THREE.DoubleSide}/>
   </mesh>;
 }
-export default function BayTransport({animate,wind=4}){
-  const {scene}=useGLTF(craft);
+function PilotBoat({ cardBearing, onCompass }) {
+  const { scene } = useGLTF(harborLaunchSource);
+  const boat = useMemo(() => scene.getObjectByName("HarborLaunch_Root").clone(true), [scene]);
+  const card = useMemo(() => boat.getObjectByName("Launch_CompassCard"), [boat]);
+  useLayoutEffect(() => fitLaunchCompass(boat), [boat]);
+  const hit = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => { card.rotation.y = cardBearing.current; });
+  function inspect(event) {
+    if (!onCompass || event.delta > 4) return;
+    // Only the first visible surface at the card or its brass rim is actionable.
+    card.worldToLocal(hit.copy(event.point));
+    if (Math.hypot(hit.x, hit.z) <= .16 && hit.y >= -.05 && hit.y <= .025) {
+      event.stopPropagation();
+      onCompass();
+    }
+  }
+  return <primitive object={boat} onClick={onCompass ? inspect : undefined}/>;
+}
+
+export default function BayTransport({ water, detailedLaunch, onCompass, headingReadout, ridingCable, ridingFerry, seatDown, officerClose }){
+
+  const {scene}=useGLTF(bayCraftSource);
   const assets = useMemo(() => [
     ...bayTraffic.map(({ root }) => root),
     ...lanes.map(() => "Gondola_Root"),
   ].map(name => scene.getObjectByName(name).clone(true)), [scene]);
+  const cars = useMemo(()=>assets.slice(bayTraffic.length).map(car=>[
+    car.getObjectByName("Gondola_RedShellAndHanger"),car.getObjectByName("Gondola_GlazedPanels")
+  ]),[assets]);
+  const timber=useHomePigment("home-car-floor",ridingCable);
+  useLayoutEffect(()=>{
+    const cabin=cars[summitLaneIndex][0],original=cabin.material;
+    const working=original.clone();finishHomePigment(working,timber);cabin.material=working;
+    return ()=>{cabin.material=original;working.dispose();};
+  },[cars,timber]);
+  const platforms=useMemo(buildHomeCablePlatforms,[]);
+  useEffect(()=>()=>platforms.dispose(),[platforms]);
   const refs = useRef([]);
-  const clock = useMemo(() => ({ time: { value: 0 } }), []);
-  const scratch = useMemo(() => ({ point: new THREE.Vector3(), direction: new THREE.Vector3() }), []);
-  useFrame((_, delta) => {
-    if (animate) clock.time.value += Math.min(.05, delta);
-    const t = clock.time.value;
-    bayTraffic.forEach(({ line, phase, speed, at, yaw }, i) => {
+  const cablePose = useMemo(newCablePose, []);
+  const clock = water;
+  const pose = useMemo(newVesselPose, []);
+  const cardBearing = useRef(0);
+  useFrame(() => {
+    const t = clock.time.value, wind = clock.wind.value * 15;
+    bayTraffic.forEach((vessel, i) => {
       const obj = refs.current[i];
       if (!obj) return;
-      if (line) {
-        const u = (phase + t * speed / line.getLength()) % 1;
-        line.getPointAt(u, scratch.point);
-        line.getTangentAt(u, scratch.direction);
-        obj.position.copy(scratch.point);
-        yaw = Math.atan2(scratch.direction.x, scratch.direction.z);
-      } else obj.position.set(...at);
-      obj.rotation.y = yaw;
-      const x=obj.position.x, z=obj.position.z;
-      const dx=Math.sin(yaw), dz=Math.cos(yaw);
-      const height=(sx,sz)=>seaHeight(sx,sz,t,wind);
-      obj.children[0].position.y = height(x,z);
-      obj.children[0].rotation.x = -(height(x+dx,z+dz)-height(x-dx,z-dz))*.5;
-      obj.children[0].rotation.z = (height(x+dz,z-dx)-height(x-dz,z+dx))*.5;
+      sampleVesselPose(vessel, t, wind, pose);
+      obj.position.copy(pose.position);
+      obj.quaternion.copy(pose.rotation);
+      if (vessel === pilotLaunch) {
+        if (detailedLaunch) cardBearing.current = compassCardBearing(pose.rotation);
+        if (headingReadout?.current) {
+          const degrees = bayBearing(pose.tangent.x, pose.tangent.z);
+          const label = String(degrees).padStart(3, "0") + "°";
+          if (headingReadout.current.textContent !== label) headingReadout.current.textContent = label;
+        }
+      }
     });
-    lanes.forEach(({line,offset,period,phase},i)=>{
-      const obj=refs.current[i + bayTraffic.length];if(!obj)return;
-      const u=shuttle(t,period,phase),p=line.getPointAt(u),d=line.getTangentAt(u);
-      p.add(new THREE.Vector3(d.z,0,-d.x).normalize().multiplyScalar(offset));
-      obj.position.copy(p);obj.position.y-=2.68;
-      obj.rotation.set(0,Math.atan2(d.x,d.z),Math.sin(t*.87+i)*Math.min(.034,wind*.003));
+    lanes.forEach((lane,i)=>{
+      const obj=refs.current[i + bayTraffic.length];
+      if (!obj) return;
+      sampleCableCar(i,t,wind,cablePose);
+      for(const panel of cars[i]){
+        const weights=panel.morphTargetInfluences;
+        weights[panel.morphTargetDictionary.HarborDoors]=cablePose.harborDoors;
+        weights[panel.morphTargetDictionary.SummitDoors]=cablePose.summitDoors;
+      }
+      obj.position.copy(cablePose.position);
+      obj.quaternion.copy(cablePose.rotation);
     });
-  });
+  }, -1);
   return <group position={[0,WORLD_RADIUS,0]}>
     {lanes.map(({line,offset},i)=><Cable key={i} {...{line,offset}}/>)}
-    {bayTraffic.filter(v=>v.wake&&v.line).map(v=><Wake key={v.id} vessel={v} clock={clock} wind={wind}/>)}
-    {assets.map((asset,i)=><group key={i} ref={o=>{refs.current[i]=o;}}><primitive object={asset}/></group>)}
-    {homeCableSupports.map(({name,point,ground,height})=><mesh key={name} position={[point.x,ground+height/2,point.z]} castShadow>
-      <cylinderGeometry args={[.15,.26,height,6]}/><meshStandardMaterial color="#8b6954" roughness={.9}/>
-    </mesh>)}
+    {bayTraffic.filter(v=>v.wake&&v.line).map(v=><Wake key={v.id} vessel={v} clock={clock}/>)}
+    {assets.map((asset,i) => <group key={i}
+      name={bayTraffic[i] === pilotLaunch ? "Station_Ride_pilot-launch" : bayTraffic[i]?.id === "ferry" ? "Station_Ride_ferry-deck" : i === bayTraffic.length + summitLaneIndex ? "Station_Ride_cable-car" : undefined}
+      ref={o => {refs.current[i]=o;}}>
+      {bayTraffic[i]?.id==="ferry" && <PlateResident district="shared" number={1} position={deckOfficer.feet}
+        rotation-y={deckOfficer.facing} detailed={officerClose} streamDistance={22} nearDistance={7}/>}
+      {detailedLaunch && (bayTraffic[i] === pilotLaunch || bayTraffic[i]?.id === "moored-launch") ? (
+        <Suspense fallback={<primitive object={asset}/>}>
+          {bayTraffic[i] === pilotLaunch ? <PilotBoat cardBearing={cardBearing} onCompass={onCompass}/> : <MooredLaunch/>}
+        </Suspense>
+      ) : <primitive object={asset}/>}
+      {((ridingCable && i===bayTraffic.length+summitLaneIndex) || (ridingFerry && bayTraffic[i]?.id==="ferry") || (detailedLaunch && bayTraffic[i]===pilotLaunch)) && <Suspense fallback={null}>
+        <SharedTransitFittings seatDown={seatDown} part={i>=bayTraffic.length?"SummitCabinFittings":bayTraffic[i]===pilotLaunch?"PilotLaunchFittings":"PassengerFerryFittings"}/>
+      </Suspense>}
+    </group>)}
+    <mesh name="Home_CableLandingDecks" geometry={platforms} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors roughness={.79} metalness={.13} side={THREE.DoubleSide}/>
+    </mesh>
+    <HomeCableSupports/>
   </group>;
 }

@@ -1,6 +1,7 @@
 // Shared vector strokes: arrows must never turn into platform emoji on iOS.
 export default function UiIcon({ name = "arrow", size = 16, className = "" }) {
   const paths = {
+    camera: "M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
     menu: "M4 6h16M4 12h16M4 18h16",
     close: "M6 6l12 12M18 6 6 18",
     search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
@@ -16,6 +17,8 @@ export default function UiIcon({ name = "arrow", size = 16, className = "" }) {
     chevronDown: "M5 9l7 7 7-7",
     arrow: "M5 19 19 5M5 5h14v14",
     replay: "M4 10a8 8 0 1 1 1 8M4 4v6h6",
+    pause: "M8 5v14M16 5v14",
+    play: "M7 4v16l12-8Z",
     sound: "M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4",
     muted: "M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4M3 3l18 18",
   };

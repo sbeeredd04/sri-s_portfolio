@@ -1,0 +1,3154 @@
+[
+  {
+    "index": 1,
+    "id": "home-01",
+    "district": "home",
+    "kind": "character",
+    "subject": "Harbor courier age 25, South Asian man, loose ink-black technical shell with a persimmon yoke, worn cream knit tee, cropped dark olive cargos, grey trail sneakers, wavy taper haircut, stocky build and an easy grin",
+    "source_job": "c03471a9-9e06-4c0f-b316-dfe892604d19",
+    "model": "gpt_image_2_6",
+    "prompt": "Harbor courier age 25, South Asian man, loose ink-black technical shell with a persimmon yoke, worn cream knit tee, cropped dark olive cargos, grey trail sneakers, wavy taper haircut, stocky build and an easy grin. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-01.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "34b041945776f8bc0cfed4ff7288815df0fd78620a34cf87d90f080a81a80c28"
+  },
+  {
+    "index": 2,
+    "id": "foundry-01",
+    "district": "foundry",
+    "kind": "character",
+    "subject": "Calibration engineer age 27, Black man with short tight coils and a mild dimple, tall lean build, cropped indigo technical overshirt with side-entry pockets, ecru rib tee, graphite tapered trousers, plum technical sneakers",
+    "source_job": "45fd85c8-957d-4336-9a43-3dfacd9b68e2",
+    "model": "gpt_image_2_6",
+    "prompt": "Calibration engineer age 27, Black man with short tight coils and a mild dimple, tall lean build, cropped indigo technical overshirt with side-entry pockets, ecru rib tee, graphite tapered trousers, plum technical sneakers. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-01.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "d7a8de96bc7193903a0a6ef048bba8cd00e54d63f3d7ff01d5805f66eb96e65a"
+  },
+  {
+    "index": 3,
+    "id": "after-hours-01",
+    "district": "after-hours",
+    "kind": "character",
+    "subject": "Record collector age 24, Filipino man with swept layered hair and a relaxed broad build, washed pistachio zip polo, striped burgundy undershirt, wide black cropped denim, chunky gumsole skate shoes and soft vinyl bag",
+    "source_job": "c4fcbdf0-4fc4-4708-8b99-5009085b9ddf",
+    "model": "gpt_image_2_6",
+    "prompt": "Edit this original fictional character sheet. Preserve exactly the same man's face, poses, skin, hair, garment colors, vinyl bag, composition, lighting, and harbor inserts. Only change the shoes in every view including sole and detail crops. Give them an original plain ecru canvas vamp and dark brown heel counter divided by a vertical straight seam, with a gum sole. Remove the wavy lateral stripe completely. Keep contemporary skate clothing. No brand names or identifying commercial marks. Original fictional person. Photographic production reference.",
+    "file": "after-hours/after-hours-01.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "269075fdd7707d4cdf9650f04aecf43d43936fa21183f7e104c09e7d2cbc34bf"
+  },
+  {
+    "index": 4,
+    "id": "out-there-01",
+    "district": "out-there",
+    "kind": "character",
+    "subject": "Trail surveyor age 28, Latino man, warm brown skin, dark curly short hair, strong rounded shoulders, lichen-green rain shell over a saffron grid fleece, dark tapered hiking trousers, muddy lightweight approach shoes",
+    "source_job": "57efcd83-f706-4ecf-b8fb-f4ad3a49b04b",
+    "model": "gpt_image_2_6",
+    "prompt": "Trail surveyor age 28, Latino man, warm brown skin, dark curly short hair, strong rounded shoulders, lichen-green rain shell over a saffron grid fleece, dark tapered hiking trousers, muddy lightweight approach shoes. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-01.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "48bbd52a8acae256f8e139a173ba7e30c301b4d47842cdda15966efb6d8dce6f"
+  },
+  {
+    "index": 5,
+    "id": "fieldnotes-01",
+    "district": "fieldnotes",
+    "kind": "character",
+    "subject": "Print studio assistant age 26, Arab man with warm olive skin, dense dark cropped waves and a small moustache, slender build, cerulean canvas overshirt over peach tee, generous cream carpenter pants and charcoal low-top sneakers",
+    "source_job": "f9a6e58c-32dd-4a0f-b5b1-e21b657d5cbf",
+    "model": "gpt_image_2_6",
+    "prompt": "Print studio assistant age 26, Arab man with warm olive skin, dense dark cropped waves and a small moustache, slender build, cerulean canvas overshirt over peach tee, generous cream carpenter pants and charcoal low-top sneakers. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-01.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "d9c0ff7d54a1c5fc9a3ef90e908589d820eb315aef7911c277480e898c34843f"
+  },
+  {
+    "index": 6,
+    "id": "home-02",
+    "district": "home",
+    "kind": "character",
+    "subject": "Night-shift noodle cook age 30, broad Filipino man with swept-back black hair, folded teal kitchen jacket, straight canvas trousers and clogs",
+    "source_job": "9e0611ae-eb76-4a94-9415-fa2b56554f9a",
+    "model": "gpt_image_2_6",
+    "prompt": "Night-shift noodle cook age 30, broad Filipino man with swept-back black hair, folded teal kitchen jacket, straight canvas trousers and clogs. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-02.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9b6550152784e44f6858e8f42b5311d8c33ba38a03beb5e7d26a881cc4310f46"
+  },
+  {
+    "index": 7,
+    "id": "foundry-02",
+    "district": "foundry",
+    "kind": "character",
+    "subject": "Young lab fabricator age 26, Latino man with cropped curls, cinnamon twill chore jacket, pale blue shirt, fatigue trousers and black ankle boots",
+    "source_job": "3953c4ef-0e75-4f6e-952b-8b52e2b803e2",
+    "model": "gpt_image_2_6",
+    "prompt": "Young lab fabricator age 26, Latino man with cropped curls, cinnamon twill chore jacket, pale blue shirt, fatigue trousers and black ankle boots. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-02.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "2c9856f79b46710398d36ea4b5be48836d1516d2912a90c9f83ce9a1bb435102"
+  },
+  {
+    "index": 8,
+    "id": "after-hours-02",
+    "district": "after-hours",
+    "kind": "character",
+    "subject": "Rink instructor age 23, Black man with short twists, orange warm-up shell, mesh practice vest, navy shorts and lace-up quad skates",
+    "source_job": "4de9dd70-0e84-4935-849e-8fee3c30b25a",
+    "model": "gpt_image_2_6",
+    "prompt": "Rink instructor age 23, Black man with short twists, orange warm-up shell, mesh practice vest, navy shorts and lace-up quad skates. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-02.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "216f3dbe90d7ea5e974ff7440aa88ef5da5f72e1ba7da0b988956b6d0dec9e05"
+  },
+  {
+    "index": 9,
+    "id": "out-there-02",
+    "district": "out-there",
+    "kind": "character",
+    "subject": "Birdwatcher age 26, lean Korean man, center-parted crop, bone windbreaker over crimson tee, dark trail shorts and grey hiking trainers",
+    "source_job": "c94767bc-c4e3-4a93-b9d4-e4964318335f",
+    "model": "gpt_image_2_6",
+    "prompt": "Birdwatcher age 26, lean Korean man, center-parted crop, bone windbreaker over crimson tee, dark trail shorts and grey hiking trainers. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-02.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "fc1c027bae60cda009c540d2f55e4709e38c25d9b7867d68d8737da4c044d911"
+  },
+  {
+    "index": 10,
+    "id": "fieldnotes-02",
+    "district": "fieldnotes",
+    "kind": "character",
+    "subject": "Editorial photographer age 29, Black man with close twist fade, boxy lilac shirt, black technical vest, loose olive trousers and leather sneakers",
+    "source_job": "d8e10c45-9766-4ddf-8581-6a53dae19229",
+    "model": "gpt_image_2_6",
+    "prompt": "Editorial photographer age 29, Black man with close twist fade, boxy lilac shirt, black technical vest, loose olive trousers and leather sneakers. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-02.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "d9426e712ab7abfd5cc01836b70b130be41f8fa23440031362cdf42e7634eb9b"
+  },
+  {
+    "index": 11,
+    "id": "home-03",
+    "district": "home",
+    "kind": "character",
+    "subject": "Young adult film photographer on errands, woman with freckled cheeks, quilted silver vest and a red camera strap",
+    "source_job": "24608203-7b72-4fab-ac44-64fa3e6c3724",
+    "model": "gpt_image_2_6",
+    "prompt": "Young adult film photographer on errands, woman with freckled cheeks, quilted silver vest and a red camera strap. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-03.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "65e2efdc03ea7070113c776da839d534b7a6a7617a5bf76c3c227af36dbc7647"
+  },
+  {
+    "index": 12,
+    "id": "foundry-03",
+    "district": "foundry",
+    "kind": "character",
+    "subject": "Systems engineer with a fitted mint headwrap, sleeveless reversible quilt and ceramic gauge case",
+    "source_job": "1ca53468-a887-42f1-95de-e53de60026ec",
+    "model": "gpt_image_2_6",
+    "prompt": "Systems engineer with a fitted mint headwrap, sleeveless reversible quilt and ceramic gauge case. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-03.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "50567b3f382a2750b8136878a788dfb7e096d77d07ba819eb591794a54f9e059"
+  },
+  {
+    "index": 13,
+    "id": "after-hours-03",
+    "district": "after-hours",
+    "kind": "character",
+    "subject": "Sound engineer in her late twenties with a shaved sidecut, moss overshirt and a battered cable bag",
+    "source_job": "cb08ed00-af51-4613-b9d1-5f528b0c444b",
+    "model": "gpt_image_2_6",
+    "prompt": "Sound engineer in her late twenties with a shaved sidecut, moss overshirt and a battered cable bag. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-03.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b80179dcc63ac67adac4a9271fe45360a935159b0b292ea9bd288f54c9268ce0"
+  },
+  {
+    "index": 14,
+    "id": "out-there-03",
+    "district": "out-there",
+    "kind": "character",
+    "subject": "Botanist with round glasses and a copper-brown braid, rolled granite canvas pants and a fold-out loupe",
+    "source_job": "2350ff9e-2789-4fbe-93a2-9e3e4ec16512",
+    "model": "gpt_image_2_6",
+    "prompt": "Botanist with round glasses and a copper-brown braid, rolled granite canvas pants and a fold-out loupe. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-03.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "879fbe1d73db223ce81cd5d1fa3c08ca72bc68b949e87720613dbb7d53fcef5f"
+  },
+  {
+    "index": 15,
+    "id": "fieldnotes-03",
+    "district": "fieldnotes",
+    "kind": "character",
+    "subject": "Illustrator with short crimson hair, ivory utility vest and wide-taper pants carrying a proof folder",
+    "source_job": "2fc44c22-6689-4898-9f6f-7013b03a3dd2",
+    "model": "gpt_image_2_6",
+    "prompt": "Illustrator with short crimson hair, ivory utility vest and wide-taper pants carrying a proof folder. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-03.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "bef46fa9c6a9f4af66414840668c64c10863347ac95ea83569cc6ef949580de4"
+  },
+  {
+    "index": 16,
+    "id": "home-04",
+    "district": "home",
+    "kind": "character",
+    "subject": "Bicycle mechanic with forearm tattoos and a petrol-blue overshirt; chain pulled tight",
+    "source_job": "c7c2e643-b751-461e-a1bc-7f0290d026ec",
+    "model": "gpt_image_2_6",
+    "prompt": "Bicycle mechanic with forearm tattoos and a petrol-blue overshirt; chain pulled tight. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-04.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b2f0c1f481c3d1b13664b964a60dc737ece059518277316f76b6cec4e0e29ade"
+  },
+  {
+    "index": 17,
+    "id": "foundry-04",
+    "district": "foundry",
+    "kind": "character",
+    "subject": "Finishing technician with a shaved head and one ear stud wearing washable navy knit and white shoes",
+    "source_job": "06b5241c-d4f0-4322-9908-aa7468ed1032",
+    "model": "gpt_image_2_6",
+    "prompt": "Finishing technician with a shaved head and one ear stud wearing washable navy knit and white shoes. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-04.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b9f94876b4a3dc61841afa833fce8c8a99ad40760e78979b9844ba03da0a9f91"
+  },
+  {
+    "index": 18,
+    "id": "after-hours-04",
+    "district": "after-hours",
+    "kind": "character",
+    "subject": "Weekend rower in a cerulean shell and rolled-up soft blue trousers carrying one oar",
+    "source_job": "f280e71e-6b56-4254-9ce8-a035cbcdfecb",
+    "model": "gpt_image_2_6",
+    "prompt": "Weekend rower in a cerulean shell and rolled-up soft blue trousers carrying one oar. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-04.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9625403d1eba32c3df491bede5c90ec2399c2dca57409674b93f21dc9b34d2bd"
+  },
+  {
+    "index": 19,
+    "id": "out-there-04",
+    "district": "out-there",
+    "kind": "character",
+    "subject": "Kayak paddler with a broad smile, hair tied up, muted blue drytop and worn flotation vest",
+    "source_job": "da0c0c64-d1bf-4287-85ac-fdb67524c38c",
+    "model": "gpt_image_2_6",
+    "prompt": "Kayak paddler with a broad smile, hair tied up, muted blue drytop and worn flotation vest. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-04.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "732fd7fc6a8292a2b939a06f0f9cbb79994fef12dc4d7a201a415fddf9debd96"
+  },
+  {
+    "index": 20,
+    "id": "fieldnotes-04",
+    "district": "fieldnotes",
+    "kind": "character",
+    "subject": "Young book designer with a curly bob, inked fingers and a moss-green knit sweater",
+    "source_job": "594fe15a-a6a2-451e-9399-fd6060d1adc7",
+    "model": "gpt_image_2_6",
+    "prompt": "Young book designer with a curly bob, inked fingers and a moss-green knit sweater. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-04.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "24af68364a220e211bd891a3fdd026020a49f730905283aca08bb3cb2da7fe80"
+  },
+  {
+    "index": 21,
+    "id": "home-05",
+    "district": "home",
+    "kind": "wardrobe",
+    "subject": "Padded courier shoulder strap and zipper garage",
+    "source_job": "97f16543-9423-4a01-9ec4-77e27793ad3b",
+    "model": "gpt_image_2_6",
+    "prompt": "Padded courier shoulder strap and zipper garage. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-05.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "4ecb50c85bcebc5042a720cfad3b282140fa79ebbab50c47e3981546422be8fa"
+  },
+  {
+    "index": 22,
+    "id": "foundry-05",
+    "district": "foundry",
+    "kind": "wardrobe",
+    "subject": "Split-back smock and pleated movement panel",
+    "source_job": "ba7a34b7-0d5c-4f75-8f7c-6cce326d07d2",
+    "model": "gpt_image_2_6",
+    "prompt": "Split-back smock and pleated movement panel. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-05.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "8ecfcc3d8d876f3a8214939ba3eed132169234a45a0adfeea82abf4b83ed3363"
+  },
+  {
+    "index": 23,
+    "id": "after-hours-05",
+    "district": "after-hours",
+    "kind": "wardrobe",
+    "subject": "Quad skate boot stitched tongue and toe stop",
+    "source_job": "e1e17ccb-2518-4deb-993e-1b0435649415",
+    "model": "gpt_image_2_6",
+    "prompt": "Quad skate boot stitched tongue and toe stop. Setting and art direction: a contemporary West Coast roller, record and cinema pier. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-05.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9020b89324ce2a05f218b4f91a24ed6e9dd1d8919d8c40fe871cc40bfaf01537"
+  },
+  {
+    "index": 24,
+    "id": "out-there-05",
+    "district": "out-there",
+    "kind": "wardrobe",
+    "subject": "Trail runner gaiter and cinch knot",
+    "source_job": "3556804e-f8c7-4f3b-8541-9bc13036066c",
+    "model": "gpt_image_2_6",
+    "prompt": "Trail runner gaiter and cinch knot. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-05.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "c535933c87f69b3434db5036b5d8f1ac29686c8f60c3744461095845d2b6747b"
+  },
+  {
+    "index": 25,
+    "id": "fieldnotes-05",
+    "district": "fieldnotes",
+    "kind": "wardrobe",
+    "subject": "Carpenter pants double knee with ink transfer",
+    "source_job": "c5bcbe29-ec2d-48ec-9d0d-501b88f9efed",
+    "model": "gpt_image_2_6",
+    "prompt": "Carpenter pants double knee with ink transfer. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-05.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "43ed46ab1fef3aed139928e100c027db36f1e3c7dc9dbf8a50e61d9d4acf582f"
+  },
+  {
+    "index": 26,
+    "id": "home-06",
+    "district": "home",
+    "kind": "wardrobe",
+    "subject": "Sling bag quick-release and stitched organizer pockets",
+    "source_job": "70bd53ea-b61a-4463-a90c-95a565e54b16",
+    "model": "gpt_image_2_6",
+    "prompt": "Sling bag quick-release and stitched organizer pockets. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-06.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b29a30849302cf7c211cd39b26c2e39b28e70a7c67e7b3f0fb8f594eba33a55f"
+  },
+  {
+    "index": 27,
+    "id": "foundry-06",
+    "district": "foundry",
+    "kind": "wardrobe",
+    "subject": "Folding lab glasses and soft temple arms",
+    "source_job": "271c3baa-5c35-4c5b-a40c-f147672b053d",
+    "model": "gpt_image_2_6",
+    "prompt": "Folding lab glasses and soft temple arms. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-06.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9e89db66cb606a3689e4921cf5538bbe40bcc0c4293ac01dc166e96aa1bba540"
+  },
+  {
+    "index": 28,
+    "id": "after-hours-06",
+    "district": "after-hours",
+    "kind": "wardrobe",
+    "subject": "Gusseted record tote stuffed with sleeves",
+    "source_job": "c15ebfb6-b493-4a82-9fe0-bae809fea855",
+    "model": "gpt_image_2_6",
+    "prompt": "Gusseted record tote stuffed with sleeves. Setting and art direction: a contemporary West Coast roller, record and cinema pier. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-06.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "0372c65f0ca7757f52570f388d340baac03a010fea38d405ab6e943783848d4e"
+  },
+  {
+    "index": 29,
+    "id": "out-there-06",
+    "district": "out-there",
+    "kind": "wardrobe",
+    "subject": "Worn survey sling pack divider",
+    "source_job": "a96b6b93-b044-4668-b89f-7f8c33170ae7",
+    "model": "gpt_image_2_6",
+    "prompt": "Worn survey sling pack divider. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-06.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "019443b1cb8ade516e09139d602970b631e2fabea5d191f779800da0bdf20686"
+  },
+  {
+    "index": 30,
+    "id": "fieldnotes-06",
+    "district": "fieldnotes",
+    "kind": "wardrobe",
+    "subject": "Apron waist tie thread and hardware",
+    "source_job": "2be01830-d43d-4280-ad6d-2d626c6292a0",
+    "model": "gpt_image_2_6",
+    "prompt": "Apron waist tie thread and hardware. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-06.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "c2a3951380bb2e58475d3e94845bb7bf4ede20a2bc4ace7527edbf5dc434f3d6"
+  },
+  {
+    "index": 31,
+    "id": "home-07",
+    "district": "home",
+    "kind": "wardrobe",
+    "subject": "Wet nylon stitched seam with reflective piping",
+    "source_job": "6c3ae06e-bd84-4b36-aa97-a1fe207d62e6",
+    "model": "gpt_image_2_6",
+    "prompt": "Wet nylon stitched seam with reflective piping. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-07.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e9bcb3b9e1a962fe6fd9a75275d8ab65ef5f547a552883baa5cd6652bc957dfb"
+  },
+  {
+    "index": 32,
+    "id": "foundry-07",
+    "district": "foundry",
+    "kind": "wardrobe",
+    "subject": "Anti-static wristband strap weave",
+    "source_job": "23a39e1b-95a9-49b5-9a1b-54e60a980a56",
+    "model": "gpt_image_2_6",
+    "prompt": "Anti-static wristband strap weave. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-07.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ae460cb0a64d5d82c142632d779cb7a4bae87642537978afb159e685a5a1151b"
+  },
+  {
+    "index": 33,
+    "id": "after-hours-07",
+    "district": "after-hours",
+    "kind": "wardrobe",
+    "subject": "Cropped denim hem over an original skate shoe",
+    "source_job": "c6232f87-e5ee-455c-b6e3-01113dd7e8ae",
+    "model": "gpt_image_2_6",
+    "prompt": "Edit this original wardrobe study, retaining the fit, frayed denim hem, fabric textures, color, camera angles and overall image layout. Redesign just the lateral shoe panel in all views: continuous plain tobacco canvas with a single straight heel seam, muted gum outsole, fully unmarked. Delete the curved side stripe. No brand names or identifying commercial marks. Original fictional person. Photographic production reference.",
+    "file": "after-hours/after-hours-07.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "c615a6f24355e119b8bdd54f5850b87b92dff656f1e831b70f5ecf3c3d944eb3"
+  },
+  {
+    "index": 34,
+    "id": "out-there-07",
+    "district": "out-there",
+    "kind": "wardrobe",
+    "subject": "Light fleece grid knit in raking light",
+    "source_job": "2f1fa8b4-d3f3-44c8-9e21-feaa45246dd1",
+    "model": "gpt_image_2_6",
+    "prompt": "Light fleece grid knit in raking light. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-07.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ce3b35a77e6ca5ec4928f9997f780d62d50abde45080b788540eb2e4a0ce73db"
+  },
+  {
+    "index": 35,
+    "id": "fieldnotes-07",
+    "district": "fieldnotes",
+    "kind": "wardrobe",
+    "subject": "Long cuff button and loose sleeve fold",
+    "source_job": "d23df140-8824-4307-9613-d3554b9f336f",
+    "model": "gpt_image_2_6",
+    "prompt": "Long cuff button and loose sleeve fold. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-07.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "59aefd7916482da7e1b63e437884212e6becafec3dd353908ba9132a223cd2f6"
+  },
+  {
+    "index": 36,
+    "id": "home-08",
+    "district": "home",
+    "kind": "wardrobe",
+    "subject": "Knitted rib cuff with thumb loop",
+    "source_job": "7bde60b2-7d5f-4fe1-85ee-eecca356d992",
+    "model": "gpt_image_2_6",
+    "prompt": "Knitted rib cuff with thumb loop. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-08.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "59bd37e5cbb05cf008c8d2fedbf0dcd64e2a3f982eb48f17e019e01583666d43"
+  },
+  {
+    "index": 37,
+    "id": "foundry-08",
+    "district": "foundry",
+    "kind": "wardrobe",
+    "subject": "Cuff snap and fabric mounting reinforcement",
+    "source_job": "68cbeedb-4ef4-495e-9e13-7119de2bc156",
+    "model": "gpt_image_2_6",
+    "prompt": "Cuff snap and fabric mounting reinforcement. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-08.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "1ec90d91d2460fc0a01aaa608504945b696b454fc2cb43fbe8edcff44594914e"
+  },
+  {
+    "index": 38,
+    "id": "after-hours-08",
+    "district": "after-hours",
+    "kind": "wardrobe",
+    "subject": "Raglan mesh practice jersey knit and side vent",
+    "source_job": "a1311ebf-327e-46c5-9969-db9efd143287",
+    "model": "gpt_image_2_6",
+    "prompt": "Raglan mesh practice jersey knit and side vent. Setting and art direction: a contemporary West Coast roller, record and cinema pier. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-08.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "446024bd861b26e7023440cb51ef7f90cfa2729f480fe92fea64905a2d440201"
+  },
+  {
+    "index": 39,
+    "id": "out-there-08",
+    "district": "out-there",
+    "kind": "wardrobe",
+    "subject": "Split hiking knee dart on waterproof trouser",
+    "source_job": "55da350c-6759-4b7a-8ba1-759b52379929",
+    "model": "gpt_image_2_6",
+    "prompt": "Split hiking knee dart on waterproof trouser. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-08.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "3db2b92bca69ed76722ec594b4d41c5a301956bfa02bd9644edde7155fcf1030"
+  },
+  {
+    "index": 40,
+    "id": "fieldnotes-08",
+    "district": "fieldnotes",
+    "kind": "wardrobe",
+    "subject": "Camera strap keeper with stitched reinforcement",
+    "source_job": "9f3e3f56-15b0-4235-bcb7-a5bc7604636e",
+    "model": "gpt_image_2_6",
+    "prompt": "Camera strap keeper with stitched reinforcement. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. An original garment detail reference, with a single overview and two close detail views for native mesh construction. Show stitching, material transition, scale and contact. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-08.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "093e1256db0d61bbb01720334f3fd08fd9f5d9da18458a7c1ddc0180280cd422"
+  },
+  {
+    "index": 41,
+    "id": "home-09",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Apartment shoes and umbrella tray by front door",
+    "source_job": "83732057-8d52-472f-994e-62448e8c957b",
+    "model": "gpt_image_2_6",
+    "prompt": "Apartment shoes and umbrella tray by front door. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-09.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "cad3790a4418d6799bd54a4466597d9c1f1287c9147563f9306b6ab999e2bedf"
+  },
+  {
+    "index": 42,
+    "id": "foundry-09",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Studio entry access turnstile with level bypass",
+    "source_job": "c3943816-d95f-4b08-8ffb-60b366746101",
+    "model": "gpt_image_2_6",
+    "prompt": "Studio entry access turnstile with level bypass. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-09.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "dabb426a65c5d7abaa3d9472ef606f1d43ef3eec6c95806840ddc0a160a8035f"
+  },
+  {
+    "index": 43,
+    "id": "after-hours-09",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Crate-digging listening station with hinged light",
+    "source_job": "64eeebd5-0cbb-4eb1-a423-806b14622edd",
+    "model": "gpt_image_2_6",
+    "prompt": "Crate-digging listening station with hinged light. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-09.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "36d93c4cae818fd5e427ae18721d958e06952accbae97771bdd14b5c091d86c9"
+  },
+  {
+    "index": 44,
+    "id": "out-there-09",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Duff mound with broken spool bark and cone scales",
+    "source_job": "7a5038a5-d1e0-4be4-8fba-a327cc793525",
+    "model": "gpt_image_2_6",
+    "prompt": "Duff mound with broken spool bark and cone scales. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-09.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a4a601e0eff92c4fb45c746b8537df4c97e1f2e2115cee7427da681e2574ff7e"
+  },
+  {
+    "index": 45,
+    "id": "fieldnotes-09",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Paste-up desk with register guides and bone folder",
+    "source_job": "2a82fa79-181a-400f-887d-b19323b781d1",
+    "model": "gpt_image_2_6",
+    "prompt": "Paste-up desk with register guides and bone folder. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-09.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "356ba2093d6f04aaf92881035fdb2164753d78b7fc94c37e05bb9a525cbb76d4"
+  },
+  {
+    "index": 46,
+    "id": "home-10",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Kitchen counter rice cooker, scoop and dish towel",
+    "source_job": "e781d137-964d-4ee4-a944-e51b1df482bc",
+    "model": "gpt_image_2_6",
+    "prompt": "Kitchen counter rice cooker, scoop and dish towel. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-10.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "8b25cd9f7fba6c3bab447562e6e5261c2d2638fdcbea8e4fb971834cdc5d72f2"
+  },
+  {
+    "index": 47,
+    "id": "foundry-10",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Project directory flip modules and tactile numerals",
+    "source_job": "b7e1bbc0-a238-46d0-8d5c-b1f9c3d92bcc",
+    "model": "gpt_image_2_6",
+    "prompt": "Project directory flip modules and tactile numerals. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-10.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "acaf241b05612e0168b9a13cbf62d94c05caae336ae8a7a0f2e4498154a48e43"
+  },
+  {
+    "index": 48,
+    "id": "after-hours-10",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Rink ticket hand stamp and used tickets",
+    "source_job": "fb39c474-57de-4fcd-95fe-fec1a93f3b18",
+    "model": "gpt_image_2_6",
+    "prompt": "Rink ticket hand stamp and used tickets. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-10.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9c998592edc9c0fbddca165ee33fb90b40ffc8e9843c2492299b571d88714683"
+  },
+  {
+    "index": 49,
+    "id": "out-there-10",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Cross section of a fallen buttress root",
+    "source_job": "288c7c4e-06b7-48e5-b797-6c8ca5e8d8c0",
+    "model": "gpt_image_2_6",
+    "prompt": "Cross section of a fallen buttress root. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-10.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "985df3b427ebd56298f6086c7e576cdcc8ac20dde27fdf087ccb9d911e5eefb6"
+  },
+  {
+    "index": 50,
+    "id": "fieldnotes-10",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Light table for selecting film contact strips",
+    "source_job": "874d7287-8660-4568-8ba5-e229205ac6d4",
+    "model": "gpt_image_2_6",
+    "prompt": "Light table for selecting film contact strips. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-10.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "be56210bda72063bf2e8fe660b5ffae11df99b5124d2453252741500283184b2"
+  },
+  {
+    "index": 51,
+    "id": "home-11",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Taped print wall over the family breakfast table",
+    "source_job": "b4b42756-a521-4883-b634-e45eb93e3e98",
+    "model": "gpt_image_2_6",
+    "prompt": "Taped print wall over the family breakfast table. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-11.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "09fd84f3a333a5c95e3edcc420c79f5e7f20f49efa22b9c800afa6501d5622c8"
+  },
+  {
+    "index": 52,
+    "id": "foundry-11",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Run-floor specimen carrier on recessed track",
+    "source_job": "59e8b145-9147-4d92-af17-8f860b201608",
+    "model": "gpt_image_2_6",
+    "prompt": "Run-floor specimen carrier on recessed track. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-11.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "5b9764a4674982c8bbe7480da0a9d420f9e1b48a7d169e480f4cdf70ad501c2d"
+  },
+  {
+    "index": 53,
+    "id": "after-hours-11",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Repair bench for wheel bearings and a toe stop",
+    "source_job": "1a95b8d6-2e9e-41da-aa86-a2d633286b8f",
+    "model": "gpt_image_2_6",
+    "prompt": "Repair bench for wheel bearings and a toe stop. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-11.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "687a819f2daf90777ac9d61d4cee77d67b02d989e7d6c2c7967cd2b2bc4b4108"
+  },
+  {
+    "index": 54,
+    "id": "out-there-11",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Downed log hosting tiny sword fern recruits",
+    "source_job": "139b2d23-2413-44dc-a2ab-fd34fb6ebe5f",
+    "model": "gpt_image_2_6",
+    "prompt": "Downed log hosting tiny sword fern recruits. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-11.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a28cf48ad34e9e77055c09d896b20a773efc97f4e53639b9a9ec3629b090f3ef"
+  },
+  {
+    "index": 55,
+    "id": "fieldnotes-11",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Drawer for metal sorts and thin brass rules",
+    "source_job": "550d2b44-6c56-4e81-aaa3-38c0913a33f2",
+    "model": "gpt_image_2_6",
+    "prompt": "Drawer for metal sorts and thin brass rules. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-11.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "c2cac173be8c31e9586e67abdd6a8c17ba6eb0529726dedb9feefcfb47ba6e5c"
+  },
+  {
+    "index": 56,
+    "id": "home-12",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Open bay window with a folded drying rack",
+    "source_job": "0b037f32-090e-40f6-944a-5688c38d9774",
+    "model": "gpt_image_2_6",
+    "prompt": "Open bay window with a folded drying rack. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-12.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b25f65b03f850c04c35e0a77b057370f55bb4ceb72d36beff512f8a37dc7bf8f"
+  },
+  {
+    "index": 57,
+    "id": "foundry-12",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Inspection optics head with focus helical and diopter",
+    "source_job": "fc60aefc-f10f-45e8-9820-f29554774b1b",
+    "model": "gpt_image_2_6",
+    "prompt": "Inspection optics head with focus helical and diopter. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-12.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "934897b95ae1f36207af09f9635a4551cb52cf32dc79e3a81d9682cec0a2c839"
+  },
+  {
+    "index": 58,
+    "id": "after-hours-12",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Projection room film rewind and leader bin",
+    "source_job": "ed84e272-77a2-4dec-bf3a-933e23bb45ca",
+    "model": "gpt_image_2_6",
+    "prompt": "Projection room film rewind and leader bin. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-12.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ee1292c7c57e2b7b3bb0a54ac18553f2de9338cea853f1321d45dcfbc625fe0a"
+  },
+  {
+    "index": 59,
+    "id": "out-there-12",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Runnel where sand washes over exposed roots",
+    "source_job": "07759b02-53dc-4ded-8061-0fff1fdfb6d8",
+    "model": "gpt_image_2_6",
+    "prompt": "Runnel where sand washes over exposed roots. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-12.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "6aa8d459f9e5e9771fb8ea6d1e6dfc4bbb7c7af5fa1e965438a1e8f7e2680cbc"
+  },
+  {
+    "index": 60,
+    "id": "fieldnotes-12",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Drying clips holding multiple thin proof sheets",
+    "source_job": "42b61a73-539c-4174-9901-12a3f4230950",
+    "model": "gpt_image_2_6",
+    "prompt": "Drying clips holding multiple thin proof sheets. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-12.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "97fd6615b954c034c2c21447d71ab9d8d3090dd27e3f2e4f18c70774d36c38d5"
+  },
+  {
+    "index": 61,
+    "id": "home-13",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Noodle kitchen service hatch and steam vent",
+    "source_job": "eabde7ce-b38a-468f-ad95-4c96dce8b405",
+    "model": "gpt_image_2_6",
+    "prompt": "Noodle kitchen service hatch and steam vent. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-13.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "47413f624914eb56bb07e10e2af664d177f861e0e8e201e8f576cfc49ada5af6"
+  },
+  {
+    "index": 62,
+    "id": "foundry-13",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Chip inspection tray with removable datum blocks",
+    "source_job": "7e105dfd-ac77-4ded-beb8-9ac9ae31f91c",
+    "model": "gpt_image_2_6",
+    "prompt": "Chip inspection tray with removable datum blocks. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-13.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b0fe2cc043efc166c4b2bd9367e1f2be4db793f44dcaf475dcc91a1223779f11"
+  },
+  {
+    "index": 63,
+    "id": "after-hours-13",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Portable PA speaker beside a shop entrance",
+    "source_job": "19ccd5d7-4c9c-400f-8d15-d36e4b11e913",
+    "model": "gpt_image_2_6",
+    "prompt": "Portable PA speaker beside a shop entrance. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-13.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "365fb1a029eef7a301aefdcd6cb5ff01a49681f44096c50b582f23281acdbd3a"
+  },
+  {
+    "index": 64,
+    "id": "out-there-13",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Tree cavity with layered fire scars",
+    "source_job": "681413f4-0742-4e3c-ba12-fb0ccc324255",
+    "model": "gpt_image_2_6",
+    "prompt": "Tree cavity with layered fire scars. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-13.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "8290e760ce305be8c855e20fabf0ffceab6e3e3d78a23dbb7f2b40027501faa4"
+  },
+  {
+    "index": 65,
+    "id": "fieldnotes-13",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Portable folding street newsstand shelf",
+    "source_job": "9b1869a2-024f-4f96-b5e1-29be0ab31539",
+    "model": "gpt_image_2_6",
+    "prompt": "Portable folding street newsstand shelf. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-13.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "100a1f12e1b50606b9af515a562dc04347967309754547e870aa3bf9e07fc806"
+  },
+  {
+    "index": 66,
+    "id": "home-14",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Fishmonger delivery cart with ice and bins",
+    "source_job": "b267b2b4-bdd8-4ba8-a8f1-4d9beeff541c",
+    "model": "gpt_image_2_6",
+    "prompt": "Fishmonger delivery cart with ice and bins. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-14.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e5f7e1aafeb64615007f6aea9948b3c3fb322816d5dc2a3a00c108d092fa82ea"
+  },
+  {
+    "index": 67,
+    "id": "foundry-14",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Test bench lamp with articulated joints",
+    "source_job": "7015e219-75be-4b03-8868-2db954a39411",
+    "model": "gpt_image_2_6",
+    "prompt": "Test bench lamp with articulated joints. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-14.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "01f582ec8e4a9585bd5d69d145190cf257d5c03e1b201e909d98c179c6bcffdf"
+  },
+  {
+    "index": 68,
+    "id": "after-hours-14",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Soft seating and headphone hook at a listening booth",
+    "source_job": "01f18fe5-c8fc-4812-80ed-757e1fd7a0a7",
+    "model": "gpt_image_2_6",
+    "prompt": "Soft seating and headphone hook at a listening booth. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-14.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "5f67283d18adabeb7c088e78c5fb9378e4c3fd982479e621f3bdba843b455ded"
+  },
+  {
+    "index": 69,
+    "id": "out-there-14",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Coastal huckleberry fruit and twig clusters",
+    "source_job": "51fdbeef-8146-4425-8d8f-723622770028",
+    "model": "gpt_image_2_6",
+    "prompt": "Coastal huckleberry fruit and twig clusters. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-14.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "571a333254b196c6ed06ba783f184c90c28f5f206b98a23e22062f549a879857"
+  },
+  {
+    "index": 70,
+    "id": "fieldnotes-14",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Two-color duplicator open drum and ink tube",
+    "source_job": "2b123edc-6c80-4e7a-bd35-a7dde703ef6f",
+    "model": "gpt_image_2_6",
+    "prompt": "Two-color duplicator open drum and ink tube. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-14.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "bc7db594983da8d22f6c50dc0090a87473dfc6071f41d60f339791dd69df7f87"
+  },
+  {
+    "index": 71,
+    "id": "home-15",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Pocket bicycle wheel truing stand",
+    "source_job": "b6969d5c-3b95-424f-b93b-28fe212882da",
+    "model": "gpt_image_2_6",
+    "prompt": "Pocket bicycle wheel truing stand. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-15.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a05193ab746d03f6328baed76ab3303308c77ac55cd2e2e12f226ad52cb77d59"
+  },
+  {
+    "index": 72,
+    "id": "foundry-15",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Open sample drawer with foam cutouts",
+    "source_job": "fbd691b8-a266-46e7-9881-2a0c92d47ca5",
+    "model": "gpt_image_2_6",
+    "prompt": "Open sample drawer with foam cutouts. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-15.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "c61425254bab28ca3c5002a3a0c4270d1ecf00cb6fd372efaf33e3d80cbac358"
+  },
+  {
+    "index": 73,
+    "id": "after-hours-15",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Court score drum and chair for line judge",
+    "source_job": "92283239-0df0-468e-a5db-d6794c7d8ebf",
+    "model": "gpt_image_2_6",
+    "prompt": "Court score drum and chair for line judge. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-15.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "6562a5a106f4c1f8fee070d9d8023d0a114e68c99688441fcafc67e25793071f"
+  },
+  {
+    "index": 74,
+    "id": "out-there-15",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Slender banana slug under curled bark",
+    "source_job": "1b6476dd-bda8-4b94-a273-9c357d669fd2",
+    "model": "gpt_image_2_6",
+    "prompt": "Slender banana slug under curled bark. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-15.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "2890390befe9927408413691406171efbcdcca94fc7dacae838d1d240493dddb"
+  },
+  {
+    "index": 75,
+    "id": "fieldnotes-15",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Book trimmer fence and lever arm",
+    "source_job": "a971a019-c136-495e-8b05-7c06012a4a62",
+    "model": "gpt_image_2_6",
+    "prompt": "Book trimmer fence and lever arm. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-15.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "7dbc047364cfd54979e725a937bdaef01650a3f4b73f61c099371061d99c8267"
+  },
+  {
+    "index": 76,
+    "id": "home-16",
+    "district": "home",
+    "kind": "assembly",
+    "subject": "Post room sorting slots and canvas sacks",
+    "source_job": "bc3594e9-48dc-4bc0-ac52-9359e6d82793",
+    "model": "gpt_image_2_6",
+    "prompt": "Post room sorting slots and canvas sacks. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-16.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "beab1873173057fb6d984ad311a201f3728183b172de766c274c78eec46e9123"
+  },
+  {
+    "index": 77,
+    "id": "foundry-16",
+    "district": "foundry",
+    "kind": "assembly",
+    "subject": "Ceramic gantry shoe and rail cross section",
+    "source_job": "0c01741a-e1cb-4c81-b79b-c1864e779464",
+    "model": "gpt_image_2_6",
+    "prompt": "Ceramic gantry shoe and rail cross section. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-16.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "30ba34514a1cfbba65989da39b1f87d3c0168fb196afae94f1d4b647b7d58380"
+  },
+  {
+    "index": 78,
+    "id": "after-hours-16",
+    "district": "after-hours",
+    "kind": "assembly",
+    "subject": "Floating rowing-store sling rack and cleat",
+    "source_job": "abaacf8a-bfa7-43f2-b9d3-c466fce1343c",
+    "model": "gpt_image_2_6",
+    "prompt": "Floating rowing-store sling rack and cleat. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-16.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "814b1e326f3e8f27ecbd1f130a2047978ebdf20f793fc969dbf2f7191d61f4a0"
+  },
+  {
+    "index": 79,
+    "id": "out-there-16",
+    "district": "out-there",
+    "kind": "assembly",
+    "subject": "Lichen colony on salt-fogged granitic rock",
+    "source_job": "b4bc2168-726f-4a94-8b59-ac856633b7e3",
+    "model": "gpt_image_2_6",
+    "prompt": "Lichen colony on salt-fogged granitic rock. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-16.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9128cc37faee22d0269fe76d34720f81b57ebfb02d092495ada9ca2128b901ff"
+  },
+  {
+    "index": 80,
+    "id": "fieldnotes-16",
+    "district": "fieldnotes",
+    "kind": "assembly",
+    "subject": "Soft-bound dummy book with a hand-sewn spine",
+    "source_job": "5c3e22e0-0512-44fd-8821-a9fc6c1f829e",
+    "model": "gpt_image_2_6",
+    "prompt": "Soft-bound dummy book with a hand-sewn spine. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Original workshop model reference. Show orthographic elevations plus one three-quarter cutaway close-up; show the moving parts and ground contact. Neutral flat background, generous negative space. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-16.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "724d2ec38f09e3e72e089e3f5bd35b230168452fc1e5e6ae49f774f96eb86771"
+  },
+  {
+    "index": 81,
+    "id": "home-17",
+    "district": "home",
+    "kind": "activity",
+    "subject": "Hillside switchback corner in fog with stoop conversations",
+    "source_job": "d7cb0a96-1a99-429d-9ba5-02c99ae8fbc7",
+    "model": "gpt_image_2_6",
+    "prompt": "Hillside switchback corner in fog with stoop conversations. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-17.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "f1153876064504cf29ebdcd7aea947090a5b2d28871a363a8d749d8e698a192e"
+  },
+  {
+    "index": 82,
+    "id": "foundry-17",
+    "district": "foundry",
+    "kind": "activity",
+    "subject": "Quay handover at shift change in marine fog",
+    "source_job": "ba225f32-5740-4328-a866-99e606f6b18e",
+    "model": "gpt_image_2_6",
+    "prompt": "Quay handover at shift change in marine fog. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-17.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "7bd67aca86708300b87f95ee4eb10e0d2e0ba312d23b7960ae7f0eb5136952b5"
+  },
+  {
+    "index": 83,
+    "id": "after-hours-17",
+    "district": "after-hours",
+    "kind": "activity",
+    "subject": "Skaters slowing to queue outside the record booth",
+    "source_job": "6aad57dc-17ce-4c1d-aaba-bc3c0d63a0b3",
+    "model": "gpt_image_2_6",
+    "prompt": "Skaters slowing to queue outside the record booth. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-17.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "b8ca86a36825253a019d27834ee2fbafeaba99ec98cf31722eafdacb945036c7"
+  },
+  {
+    "index": 84,
+    "id": "out-there-17",
+    "district": "out-there",
+    "kind": "activity",
+    "subject": "Fog breaking through a fern-filled notch",
+    "source_job": "b7fdf81e-b7a0-411d-b895-72d95a3a1680",
+    "model": "gpt_image_2_6",
+    "prompt": "Fog breaking through a fern-filled notch. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-17.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "031ea2fd877c6d97eb795ba7d7197ad1d8db7e82a3759b1e26e9a863a3bdc40d"
+  },
+  {
+    "index": 85,
+    "id": "fieldnotes-17",
+    "district": "fieldnotes",
+    "kind": "activity",
+    "subject": "Midday bookstall conversation across low shelves",
+    "source_job": "69fd69c8-87de-4833-96b4-475f5c3b3a17",
+    "model": "gpt_image_2_6",
+    "prompt": "Midday bookstall conversation across low shelves. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-17.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e007439790ff595708b4408c3c810d2c0503df390f8855890d0689e668da7396"
+  },
+  {
+    "index": 86,
+    "id": "home-18",
+    "district": "home",
+    "kind": "activity",
+    "subject": "Night noodle queue lit from a serving hatch",
+    "source_job": "d3919618-95a7-42e9-a618-c4bdeef2e14e",
+    "model": "gpt_image_2_6",
+    "prompt": "Night noodle queue lit from a serving hatch. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-18.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "2f142cd73f5861d937caef5f8101e4380b4ac3ea4f5ad825187722a4a07b7708"
+  },
+  {
+    "index": 87,
+    "id": "foundry-18",
+    "district": "foundry",
+    "kind": "activity",
+    "subject": "Late-night lab threshold with single lit demo",
+    "source_job": "147639ba-d6a1-4033-a71d-cf5b7b99fe7b",
+    "model": "gpt_image_2_6",
+    "prompt": "Late-night lab threshold with single lit demo. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-18.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "00e47f2a62e3dc94c05631e776bfaef0b9732284bf2adb7f739df6d67e65a8a4"
+  },
+  {
+    "index": 88,
+    "id": "after-hours-18",
+    "district": "after-hours",
+    "kind": "activity",
+    "subject": "Late matinee spill onto a low boardwalk",
+    "source_job": "dce8d301-810c-4d54-bf0a-67397b745216",
+    "model": "gpt_image_2_6",
+    "prompt": "Late matinee spill onto a low boardwalk. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-18.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "408e8bd52dec75bdd7353b3c9005387a118bf38495aeea36aee2e99d0f2959f1"
+  },
+  {
+    "index": 89,
+    "id": "out-there-18",
+    "district": "out-there",
+    "kind": "activity",
+    "subject": "Hands setting a survey pole in damp duff",
+    "source_job": "bb238cce-f3b5-4288-8143-f987698fea25",
+    "model": "gpt_image_2_6",
+    "prompt": "Hands setting a survey pole in damp duff. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-18.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a1956dae47cc1d748361c8588036735cdc5520d9374e908d4af1f592926e0f96"
+  },
+  {
+    "index": 90,
+    "id": "fieldnotes-18",
+    "district": "fieldnotes",
+    "kind": "activity",
+    "subject": "Printmaking partners checking second-color alignment",
+    "source_job": "bc9d38b2-0959-45ff-b469-f26126c84273",
+    "model": "gpt_image_2_6",
+    "prompt": "Printmaking partners checking second-color alignment. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-18.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "198289c9517ac3e96e9be73906939f2a6978989e13e53ea115f649676314ea91"
+  },
+  {
+    "index": 91,
+    "id": "home-19",
+    "district": "home",
+    "kind": "activity",
+    "subject": "Home kitchen evening sink and courtyard sightline",
+    "source_job": "a83f12f9-a5e4-4b2b-99f9-430ec25f3586",
+    "model": "gpt_image_2_6",
+    "prompt": "Home kitchen evening sink and courtyard sightline. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-19.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "d1bed8918a1b31e2dc1992f102c8457fd84e135f1a8e892ac4ea8bfc6d8ce374"
+  },
+  {
+    "index": 92,
+    "id": "foundry-19",
+    "district": "foundry",
+    "kind": "activity",
+    "subject": "Quiet sample circulation in clerestory workshop",
+    "source_job": "8ea1d1e7-dd04-4184-b631-01ee90f3035e",
+    "model": "gpt_image_2_6",
+    "prompt": "Quiet sample circulation in clerestory workshop. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-19.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a8074f4407ee531e344b81353303b3c8ab0df37c32b66d881dfdcb2bbc686601"
+  },
+  {
+    "index": 93,
+    "id": "after-hours-19",
+    "district": "after-hours",
+    "kind": "activity",
+    "subject": "Afternoon pickup game as seen from the bench",
+    "source_job": "bed77e16-f401-4376-9551-219cccade137",
+    "model": "gpt_image_2_6",
+    "prompt": "Afternoon pickup game as seen from the bench. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-19.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "0dd05d8ff6921dab21ff511def5d024a254d542b0e4b0bb5c8c50cf08f66eb23"
+  },
+  {
+    "index": 94,
+    "id": "out-there-19",
+    "district": "out-there",
+    "kind": "activity",
+    "subject": "View from a kayaker toward forested creek mouth",
+    "source_job": "65b5fecc-f118-4f3a-8ba3-93d48cb1f3db",
+    "model": "gpt_image_2_6",
+    "prompt": "View from a kayaker toward forested creek mouth. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-19.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ab558bdfb661567e097b48213618751aed8a849b680ebfbcb1728805f7b6c73a"
+  },
+  {
+    "index": 95,
+    "id": "fieldnotes-19",
+    "district": "fieldnotes",
+    "kind": "activity",
+    "subject": "Rain seen past an editorial office transom",
+    "source_job": "5542e5bb-c624-485b-a6b5-a97e2f1e6145",
+    "model": "gpt_image_2_6",
+    "prompt": "Rain seen past an editorial office transom. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-19.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "8bff6df596c82d71f60d6785beeb47eb51447fcfb4bf7c785d71f468ac18e014"
+  },
+  {
+    "index": 96,
+    "id": "home-20",
+    "district": "home",
+    "kind": "activity",
+    "subject": "Harbor bicycle courier coasting curbside",
+    "source_job": "65450d13-502c-4f25-b7d9-54216d8d77bd",
+    "model": "gpt_image_2_6",
+    "prompt": "Harbor bicycle courier coasting curbside. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-20.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ef4d63a990c30e5fbe80380a961c79d92dc8b84204469819a91cfb29d5c7fceb"
+  },
+  {
+    "index": 97,
+    "id": "foundry-20",
+    "district": "foundry",
+    "kind": "activity",
+    "subject": "Director and visitor comparing a proof under broad diffuse light",
+    "source_job": "882e8949-e9f2-4dd7-8242-e05a3021893b",
+    "model": "gpt_image_2_6",
+    "prompt": "Director and visitor comparing a proof under broad diffuse light. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-20.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "432c8b6c869127cf931e7cd0d2608587c56adf1fa8861b51cd897f5b7d685aa1"
+  },
+  {
+    "index": 98,
+    "id": "after-hours-20",
+    "district": "after-hours",
+    "kind": "activity",
+    "subject": "Projectionist rewinding with a lit exit behind",
+    "source_job": "ed6f9bd4-63f2-4110-ae3a-4de97e23ca69",
+    "model": "gpt_image_2_6",
+    "prompt": "Projectionist rewinding with a lit exit behind. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-20.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "cb8f659c08b9b7a72d0a0f7d80e3c6de2b034ec8fbda48db8e2cc5e9fbad2dcc"
+  },
+  {
+    "index": 99,
+    "id": "out-there-20",
+    "district": "out-there",
+    "kind": "activity",
+    "subject": "Trail lookout shared quietly with birdwatchers",
+    "source_job": "94fe0c45-d40b-4f94-81e1-b24adebf9dee",
+    "model": "gpt_image_2_6",
+    "prompt": "Trail lookout shared quietly with birdwatchers. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-20.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "315240af443005cd7ca45b82420ac232807416ab6ff6031c77dd207fa96c868a"
+  },
+  {
+    "index": 100,
+    "id": "fieldnotes-20",
+    "district": "fieldnotes",
+    "kind": "activity",
+    "subject": "Small reading after dark in a white oak book room",
+    "source_job": "8f839478-3010-4121-93ee-af2e3b9ce4e4",
+    "model": "gpt_image_2_6",
+    "prompt": "Small reading after dark in a white oak book room. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Cinematic eye-level environmental composition of this specific activity. Distinct people in contemporary clothing genuinely doing this work. Establish natural scale and a clear footpath; no graphic overlay. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-20.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "84c54041da256fd50fe00faa32e61d39ef5503f09ed623585f039578cc86d123"
+  },
+  {
+    "index": 101,
+    "id": "home-21",
+    "district": "home",
+    "kind": "texture",
+    "subject": "Wet basalt sett course with mortar variation",
+    "source_job": "146f99e7-37d7-426a-94ee-183686a6410c",
+    "model": "gpt_image_2_6",
+    "prompt": "Wet basalt sett course with mortar variation. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-21.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "5e7c230650a19620141ca081eb75d2d24556391c5d49b81e4835e734721efb31"
+  },
+  {
+    "index": 102,
+    "id": "foundry-21",
+    "district": "foundry",
+    "kind": "texture",
+    "subject": "Ceramic rainscreen lapped corner joint",
+    "source_job": "8037b2c3-7c5e-4019-aa1c-80c855fe9299",
+    "model": "gpt_image_2_6",
+    "prompt": "Ceramic rainscreen lapped corner joint. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-21.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "ef9692f1e85059fcc9018206515d8cb45bd9275fefc94d59eab63d8ff89b6a35"
+  },
+  {
+    "index": 103,
+    "id": "after-hours-21",
+    "district": "after-hours",
+    "kind": "texture",
+    "subject": "Sanded maple rink board seam",
+    "source_job": "fd19c490-78b1-479d-9427-ea2e838faece",
+    "model": "gpt_image_2_6",
+    "prompt": "Sanded maple rink board seam. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-21.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "b5faf017a09ac05235a3298501d3d8acf139735bab48891cb519182fc890dbf7"
+  },
+  {
+    "index": 104,
+    "id": "out-there-21",
+    "district": "out-there",
+    "kind": "texture",
+    "subject": "Douglas fir fissured outer bark square",
+    "source_job": "90955d60-dfaf-45e4-a035-54f9909633e8",
+    "model": "gpt_image_2_6",
+    "prompt": "Douglas fir fissured outer bark square. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-21.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "7cbe6a2666b7f188f00faa667fcfe3a6c4fa5c61db2ca8bc0af62be135425c51"
+  },
+  {
+    "index": 105,
+    "id": "fieldnotes-21",
+    "district": "fieldnotes",
+    "kind": "texture",
+    "subject": "Uncoated recycled warm-white paper fiber",
+    "source_job": "1919c954-9e94-419e-889a-d2d459b99eba",
+    "model": "gpt_image_2_6",
+    "prompt": "Uncoated recycled warm-white paper fiber. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-21.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "3c5f9a09af94ebb09b2e101de846cd29deadd27a9675a79eadf0dbd334c1ae4b"
+  },
+  {
+    "index": 106,
+    "id": "home-22",
+    "district": "home",
+    "kind": "texture",
+    "subject": "Painted cedar shingle end grain",
+    "source_job": "1dfb8dd0-37c8-4477-8077-79a40544661a",
+    "model": "gpt_image_2_6",
+    "prompt": "Painted cedar shingle end grain. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-22.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "62893d573f0b8fd3e8b2903154eb1d74636d8ca189108397b31cff66af103b16"
+  },
+  {
+    "index": 107,
+    "id": "foundry-22",
+    "district": "foundry",
+    "kind": "texture",
+    "subject": "Brushed aluminum anisotropic grain",
+    "source_job": "e340e9fd-e011-455a-9e2f-f64ba878421b",
+    "model": "gpt_image_2_6",
+    "prompt": "Brushed aluminum anisotropic grain. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-22.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "36618587648397b3f8cb7e60948b28db319668e9755b87102fb1493545b06302"
+  },
+  {
+    "index": 108,
+    "id": "after-hours-22",
+    "district": "after-hours",
+    "kind": "texture",
+    "subject": "Rubber skate brake wear",
+    "source_job": "69e1ffbb-833d-4422-8347-6a816255d52a",
+    "model": "gpt_image_2_6",
+    "prompt": "Rubber skate brake wear. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-22.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "24779690e2c30ef9b591edadb9c4f63bfa365c76d5371b3a55273c827f11f418"
+  },
+  {
+    "index": 109,
+    "id": "out-there-22",
+    "district": "out-there",
+    "kind": "texture",
+    "subject": "Soft moss canopy with fallen redwood needles",
+    "source_job": "39130cee-2544-489d-ae86-b4098b2c8aaf",
+    "model": "gpt_image_2_6",
+    "prompt": "Soft moss canopy with fallen redwood needles. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-22.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "a3dc011069ad369197d58b3ec2e7ec627353af4504c104f6c0af55392d81276b"
+  },
+  {
+    "index": 110,
+    "id": "fieldnotes-22",
+    "district": "fieldnotes",
+    "kind": "texture",
+    "subject": "Transparent blue overprint on apricot poster paper",
+    "source_job": "c4c95207-8e2e-40e2-a8d0-db53bba91d5b",
+    "model": "gpt_image_2_6",
+    "prompt": "Transparent blue overprint on apricot poster paper. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-22.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "3b984a25dd8f768a9bd27776e114c5b1dd06c6e47f05ddaab58efa339fd54d64"
+  },
+  {
+    "index": 111,
+    "id": "home-23",
+    "district": "home",
+    "kind": "texture",
+    "subject": "Aged nickel control-panel faceplate",
+    "source_job": "50cce0a9-df7c-4e9f-87dd-42a1e2971e3f",
+    "model": "gpt_image_2_6",
+    "prompt": "Aged nickel control-panel faceplate. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-23.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "44b4b8ef77f848bfef35ff4c771061d79aae4e03a29ee6ade49108b4ae7cb92a"
+  },
+  {
+    "index": 112,
+    "id": "foundry-23",
+    "district": "foundry",
+    "kind": "texture",
+    "subject": "Machined graphite face with recessed fasteners",
+    "source_job": "6a819ba7-be9f-4f2b-857d-79dc4dc78229",
+    "model": "gpt_image_2_6",
+    "prompt": "Machined graphite face with recessed fasteners. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-23.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "32d1ff18bba754ef083af0321287ad5ff50ffa711a237e46af37f23ce929e9c4"
+  },
+  {
+    "index": 113,
+    "id": "after-hours-23",
+    "district": "after-hours",
+    "kind": "texture",
+    "subject": "Boardwalk coarse end-grain mooring post",
+    "source_job": "4dbb4c90-0e30-496b-aa82-882748f45902",
+    "model": "gpt_image_2_6",
+    "prompt": "Boardwalk coarse end-grain mooring post. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-23.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "f3f4e1f6db9c3eb175968695bd8930575be760e10cb615a2f17fc8f82f118c31"
+  },
+  {
+    "index": 114,
+    "id": "out-there-23",
+    "district": "out-there",
+    "kind": "texture",
+    "subject": "Packed woodland soil darkened by a wet boot",
+    "source_job": "9f6191a9-33db-4cd8-a802-3bdfdefbcafc",
+    "model": "gpt_image_2_6",
+    "prompt": "Packed woodland soil darkened by a wet boot. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-23.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "3f7c9fb418a0b501e3d25cac6b56cfd7629ad34378ca21f1f078f0e18884e651"
+  },
+  {
+    "index": 115,
+    "id": "fieldnotes-23",
+    "district": "fieldnotes",
+    "kind": "texture",
+    "subject": "Linseed ink on an old steel roller",
+    "source_job": "544f98c7-aa14-4d46-8431-5d6eccdf195d",
+    "model": "gpt_image_2_6",
+    "prompt": "Linseed ink on an old steel roller. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-23.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "5f511981f8df1f69d277bfaf1b94bee63ecf001b5e164a1bbef56fc9a9b1db04"
+  },
+  {
+    "index": 116,
+    "id": "home-24",
+    "district": "home",
+    "kind": "texture",
+    "subject": "Cracked matte linoleum lobby check",
+    "source_job": "94083e72-9282-4c9f-93af-76d1085279fb",
+    "model": "gpt_image_2_6",
+    "prompt": "Cracked matte linoleum lobby check. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-24.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "1109da268b63c51af0b2c83f1626c7f9a3bfe033f0811eb13344658db5b77578"
+  },
+  {
+    "index": 117,
+    "id": "foundry-24",
+    "district": "foundry",
+    "kind": "texture",
+    "subject": "Grippy translucent pale lab floor surface",
+    "source_job": "375b40d7-7a9e-4192-8f0f-7c6cbb7942a7",
+    "model": "gpt_image_2_6",
+    "prompt": "Grippy translucent pale lab floor surface. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-24.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "9da0fe9c2a146bbcf36d8d45f9a9c4838d59d512b5785de1382df75db2fa88c0"
+  },
+  {
+    "index": 118,
+    "id": "after-hours-24",
+    "district": "after-hours",
+    "kind": "texture",
+    "subject": "Acoustic cork with pinholes",
+    "source_job": "10860761-ac1e-486d-b242-f91bdf034c97",
+    "model": "gpt_image_2_6",
+    "prompt": "Acoustic cork with pinholes. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-24.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "3de0e4b09e2230c85f6106fe2c00f4b50b8b93704108a5566cf98b35d0b6e614"
+  },
+  {
+    "index": 119,
+    "id": "out-there-24",
+    "district": "out-there",
+    "kind": "texture",
+    "subject": "Rough split alder end grain",
+    "source_job": "b72842a4-c460-4f22-8c31-42022e91e97f",
+    "model": "gpt_image_2_6",
+    "prompt": "Rough split alder end grain. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-24.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "24c9afd89cf35b1fd43a7e51d8da5915707d1c5baf7e33e39318b6fcad6727ee"
+  },
+  {
+    "index": 120,
+    "id": "fieldnotes-24",
+    "district": "fieldnotes",
+    "kind": "texture",
+    "subject": "Cork finish with editorial pinpricks",
+    "source_job": "128c3dff-2f67-4c8e-b2f1-493262f4f3e5",
+    "model": "gpt_image_2_6",
+    "prompt": "Cork finish with editorial pinpricks. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-24.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "2de20f2a43888077b2ea10d01754160e904cba598c89a39131b890afbd31103e"
+  },
+  {
+    "index": 121,
+    "id": "home-25",
+    "district": "home",
+    "kind": "texture",
+    "subject": "Faded indigo upholstery weave",
+    "source_job": "1dcd5f7a-0f5e-4781-aca3-83599878ad16",
+    "model": "gpt_image_2_6",
+    "prompt": "Faded indigo upholstery weave. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-25.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "5041b19ef0dab99e5fa369d186e411ed0bfe4df99fd4ff300310b125d57220cb"
+  },
+  {
+    "index": 122,
+    "id": "foundry-25",
+    "district": "foundry",
+    "kind": "texture",
+    "subject": "Anti-static worktop speckle",
+    "source_job": "97735b23-d8eb-453e-98b2-0d5943daa973",
+    "model": "gpt_image_2_6",
+    "prompt": "Anti-static worktop speckle. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-25.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "1f8c344e2c383b4e1ad03698f6ab73d74dd997482db7c74f8ec49320e9bd020a"
+  },
+  {
+    "index": 123,
+    "id": "after-hours-25",
+    "district": "after-hours",
+    "kind": "texture",
+    "subject": "Flocked cinema seat mohair",
+    "source_job": "a37121fb-effd-4284-85f4-e6ff3e1263f1",
+    "model": "gpt_image_2_6",
+    "prompt": "Flocked cinema seat mohair. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-25.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "ebf760592e1f6d1ffd72aca379dc01d77e14e7655d83a9025b96f857ed1c6ffa"
+  },
+  {
+    "index": 124,
+    "id": "out-there-25",
+    "district": "out-there",
+    "kind": "texture",
+    "subject": "Creek gravel with tan silt pockets",
+    "source_job": "3847e027-13fb-4ce8-bca0-7b2347ffd4c4",
+    "model": "gpt_image_2_6",
+    "prompt": "Creek gravel with tan silt pockets. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-25.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "d036273cf2384d2d0103b941606edbbf29d2c48e52e518b58bdd8dc904c49e7c"
+  },
+  {
+    "index": 125,
+    "id": "fieldnotes-25",
+    "district": "fieldnotes",
+    "kind": "texture",
+    "subject": "Matte pale terrazzo with sparse dark flecks",
+    "source_job": "1a848f6e-149c-410e-8a4d-243fff81c944",
+    "model": "gpt_image_2_6",
+    "prompt": "Matte pale terrazzo with sparse dark flecks. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-25.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "715a691ac954a4edea14d91a38f6263a1f8e5d03fece8793c5aad32f289dc5e6"
+  },
+  {
+    "index": 126,
+    "id": "home-26",
+    "district": "home",
+    "kind": "texture",
+    "subject": "Steam-softened kitchen tile glaze",
+    "source_job": "0c20c94f-05a8-4fe4-b635-ff3070a441a0",
+    "model": "gpt_image_2_6",
+    "prompt": "Steam-softened kitchen tile glaze. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-26.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "7997ee1a9ca148575b3bff7c4a3669b419c1e77c8d7b66576eb041558300f940"
+  },
+  {
+    "index": 127,
+    "id": "foundry-26",
+    "district": "foundry",
+    "kind": "texture",
+    "subject": "Quay paving tactile transverse bar pattern",
+    "source_job": "b4dfa994-3e59-43de-9e47-2f038058575b",
+    "model": "gpt_image_2_6",
+    "prompt": "Quay paving tactile transverse bar pattern. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-26.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "beeb715414b6377ba9573655bea469f62a793f455906788e72c745277dfacf53"
+  },
+  {
+    "index": 128,
+    "id": "after-hours-26",
+    "district": "after-hours",
+    "kind": "texture",
+    "subject": "Hand enamelled orange ticket-booth fascia",
+    "source_job": "99dd366a-0a84-479f-8024-1278f7994726",
+    "model": "gpt_image_2_6",
+    "prompt": "Hand enamelled orange ticket-booth fascia. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-26.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "5580a459942619bf8871d96cbb68342adeef31c611e12e765c94ce03492f5ec6"
+  },
+  {
+    "index": 129,
+    "id": "out-there-26",
+    "district": "out-there",
+    "kind": "texture",
+    "subject": "Leaf litter and flattened fern skeletons",
+    "source_job": "55a7385c-fd0c-4564-b074-009508d60003",
+    "model": "gpt_image_2_6",
+    "prompt": "Leaf litter and flattened fern skeletons. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-26.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "78f8cc9706b0e02c6b7acc26dca2ebbfb335a913b24aa86a6013979fee19cc4d"
+  },
+  {
+    "index": 130,
+    "id": "fieldnotes-26",
+    "district": "fieldnotes",
+    "kind": "texture",
+    "subject": "Bindery linen backed with paper",
+    "source_job": "46f4f468-f60b-4191-a185-f3d535d135dd",
+    "model": "gpt_image_2_6",
+    "prompt": "Bindery linen backed with paper. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-26.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "263c62d172e8e550f424d815c756b30b7f227bc57dd090e3a50517b25862a2cd"
+  },
+  {
+    "index": 131,
+    "id": "home-27",
+    "district": "home",
+    "kind": "interface",
+    "subject": "Timber expansion joint where pier meets alley",
+    "source_job": "47e4f548-ea8e-4dec-9522-a694d57a2e3f",
+    "model": "gpt_image_2_6",
+    "prompt": "Timber expansion joint where pier meets alley. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-27.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "afa7caef618ce20c163a5f5b923a3880b35cd311f02b4d1fdc48e1bf7ac46ab3"
+  },
+  {
+    "index": 132,
+    "id": "foundry-27",
+    "district": "foundry",
+    "kind": "interface",
+    "subject": "Cantilever inspection countertop with open underside",
+    "source_job": "3ce9ff08-dc97-426e-a069-73dd0e7fb73d",
+    "model": "gpt_image_2_6",
+    "prompt": "The counter edge in a futuristic ceramic precision workshop. Strong cantilevered pale graphite worktop, room under the lip, rounded ceramic edge and anodised brackets. One dominant finely crafted empty interior photograph plus isolated one-to-one hardware joinery details. Entire open floor below. Original high fidelity real-time-game prop and environment manufacturing reference. Object-only, unoccupied. Keep the ground area empty. No occupants, figures, pictograms, diagrams with people, loose chairs, vehicles, wheels, wheelchairs, text, accessibility symbols, captions, watermarks or real logos. Clean sculptural shapes, material scale, natural light, and physical contact shadows.",
+    "file": "foundry/foundry-27.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ab51da5416f85c2b686cf9a91a56d0f347b3f7f2951470566caa1469ad935829"
+  },
+  {
+    "index": 133,
+    "id": "after-hours-27",
+    "district": "after-hours",
+    "kind": "interface",
+    "subject": "Skating ramp and clear boardwalk passing lane",
+    "source_job": "c403ebce-fedf-4f12-a7b0-4a8ff2bc4db2",
+    "model": "gpt_image_2_6",
+    "prompt": "Empty roller skating pier in clear coastal evening light. Varnished plywood half pipe terminates alongside a generous flat timber boardwalk; layered ply, contrasting painted edge and machined coping. One wide composition and two corner material close-ups. Original high fidelity real-time-game prop and environment manufacturing reference. Object-only, unoccupied. Keep the ground area empty. No occupants, figures, pictograms, diagrams with people, loose chairs, vehicles, wheels, wheelchairs, text, accessibility symbols, captions, watermarks or real logos. Clean sculptural shapes, material scale, natural light, and physical contact shadows.",
+    "file": "after-hours/after-hours-27.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "f89b59f2f86d0dd753037ef8bbd2cc0af785b8c3f2e5c795819d182648559d46"
+  },
+  {
+    "index": 134,
+    "id": "out-there-27",
+    "district": "out-there",
+    "kind": "interface",
+    "subject": "Culvert outlet with step stones and mossy aprons",
+    "source_job": "27eb085c-789f-4068-be4e-1233c40842dd",
+    "model": "gpt_image_2_6",
+    "prompt": "Culvert outlet with step stones and mossy aprons. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-27.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "ca214de424fb60e5b85cada551941c89e496340603d6bde8e2655625b17701e7"
+  },
+  {
+    "index": 135,
+    "id": "fieldnotes-27",
+    "district": "fieldnotes",
+    "kind": "interface",
+    "subject": "Bookstall shelf reachable from seated height",
+    "source_job": "2cde6c4c-da68-462f-8eed-9261d5fa04ef",
+    "model": "gpt_image_2_6",
+    "prompt": "Bookstall shelf reachable from seated height. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-27.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "1873958012bf7b1b5dfa42932b7d908adba09bf3b1aef0e41d49c47adc29fa6b"
+  },
+  {
+    "index": 136,
+    "id": "home-28",
+    "district": "home",
+    "kind": "interface",
+    "subject": "Uphill stair nosing and clamp-on handrail",
+    "source_job": "a4efd468-a4af-4310-b0ce-bc43642d68d8",
+    "model": "gpt_image_2_6",
+    "prompt": "Uphill stair nosing and clamp-on handrail. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-28.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "1a6cc403bd4e535267b1258254a173d4e3ff57c2b112abd46cf91f613db19d7e"
+  },
+  {
+    "index": 137,
+    "id": "foundry-28",
+    "district": "foundry",
+    "kind": "interface",
+    "subject": "Run-floor track crossing with flush infill",
+    "source_job": "16ec0fd5-f53f-4d80-9732-572303f6e584",
+    "model": "gpt_image_2_6",
+    "prompt": "Run-floor track crossing with flush infill. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-28.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "041c1158e4bef07dcd72063fc75bca89ab9cef67fa48e30eb9d33e4ca55f1b5c"
+  },
+  {
+    "index": 138,
+    "id": "after-hours-28",
+    "district": "after-hours",
+    "kind": "interface",
+    "subject": "Record shop street door hinge and level sill",
+    "source_job": "870a35ec-cae4-4321-8694-971602e02e07",
+    "model": "gpt_image_2_6",
+    "prompt": "Record shop street door hinge and level sill. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-28.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "58d38d1adc360892b483f66af788bfcdcc204e43d4f11a824f5dd11f9b13613d"
+  },
+  {
+    "index": 139,
+    "id": "out-there-28",
+    "district": "out-there",
+    "kind": "interface",
+    "subject": "Woodland footbridge beam end on spread footing",
+    "source_job": "0bf9a183-08df-4051-8b12-369f321a6135",
+    "model": "gpt_image_2_6",
+    "prompt": "Woodland footbridge beam end on spread footing. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-28.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "0ee9e10600ba84da3e9e308b995cdf78212016968aec3d08131be66c1138fc88"
+  },
+  {
+    "index": 140,
+    "id": "fieldnotes-28",
+    "district": "fieldnotes",
+    "kind": "interface",
+    "subject": "Light table edge with removable loupe rest",
+    "source_job": "438e2b22-68ea-4eca-a789-9ee43ca87322",
+    "model": "gpt_image_2_6",
+    "prompt": "Light table edge with removable loupe rest. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-28.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "41efc05404427964a69e50d4a1728d569487b4cf843eed874a2e912e06cd85c3"
+  },
+  {
+    "index": 141,
+    "id": "home-29",
+    "district": "home",
+    "kind": "interface",
+    "subject": "Street-level catch basin and leaf screen",
+    "source_job": "b14152a4-163c-4f36-b060-dd74865f27ed",
+    "model": "gpt_image_2_6",
+    "prompt": "Street-level catch basin and leaf screen. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-29.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "68681292ab7227f9a2c12f6aa3ac6ca15600ca2cdff85e231ae152089d7c1f97"
+  },
+  {
+    "index": 142,
+    "id": "foundry-29",
+    "district": "foundry",
+    "kind": "interface",
+    "subject": "Counter stool footplate and non-slip floor contact",
+    "source_job": "cb9b9e03-59ad-4c52-af9a-439256c07e89",
+    "model": "gpt_image_2_6",
+    "prompt": "Counter stool footplate and non-slip floor contact. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-29.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a6b7f08468cdc4e8b733b57cb2c5a365adfaa483b0b3ec4e2ccc90b54c1160cb"
+  },
+  {
+    "index": 143,
+    "id": "after-hours-29",
+    "district": "after-hours",
+    "kind": "interface",
+    "subject": "Court fence post footing with clearance",
+    "source_job": "29fe5399-ec1a-4dfe-a617-9aa97d6965cf",
+    "model": "gpt_image_2_6",
+    "prompt": "Court fence post footing with clearance. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-29.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "1b877573fed5e01b784717c5cbd6b4790aef46b71e0c16eb33f98285d907111d"
+  },
+  {
+    "index": 144,
+    "id": "out-there-29",
+    "district": "out-there",
+    "kind": "interface",
+    "subject": "Overlook trail edge stone guide and dropoff",
+    "source_job": "d93f4d6d-ca04-47a5-b250-d523bda4edd6",
+    "model": "gpt_image_2_6",
+    "prompt": "Overlook trail edge stone guide and dropoff. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-29.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "65734c45a28862fb3b530a771865e422b58f022c38ec4668f4487932e55388a6"
+  },
+  {
+    "index": 145,
+    "id": "fieldnotes-29",
+    "district": "fieldnotes",
+    "kind": "interface",
+    "subject": "Press delivery tray and paper register gate",
+    "source_job": "b4c69420-2dba-4e84-b81e-fadaaf6a4042",
+    "model": "gpt_image_2_6",
+    "prompt": "Press delivery tray and paper register gate. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-29.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "6fefdcf073764676cf3744433819b05a2794b4522b9575510ea6796b4a1fbbb4"
+  },
+  {
+    "index": 146,
+    "id": "home-30",
+    "district": "home",
+    "kind": "interface",
+    "subject": "Working cable-sheave guard in cutaway",
+    "source_job": "6f6661d8-e251-4ac0-a186-d2d885eabcee",
+    "model": "gpt_image_2_6",
+    "prompt": "Working cable-sheave guard in cutaway. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-30.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "5d22fe659c87a3516208933b1ae7a9686ae201de81860dbf04d010c07bbf2a87"
+  },
+  {
+    "index": 147,
+    "id": "foundry-30",
+    "district": "foundry",
+    "kind": "interface",
+    "subject": "Specimen lift landing gate and sensor",
+    "source_job": "dfb49437-2c17-4d73-86e4-00167482ef73",
+    "model": "gpt_image_2_6",
+    "prompt": "Specimen lift landing gate and sensor. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-30.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "bd0cd810ade786fbad510e8e6651ae20706674c3bde25c1b1961978b19b025eb"
+  },
+  {
+    "index": 148,
+    "id": "after-hours-30",
+    "district": "after-hours",
+    "kind": "interface",
+    "subject": "Boardwalk stair contrast edge and landing",
+    "source_job": "342dcf90-d7ae-4d18-a258-24704587ebc3",
+    "model": "gpt_image_2_6",
+    "prompt": "Boardwalk stair contrast edge and landing. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-30.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "1b87454a2bc7662c04a3685b7157982ba6d199d6088e288f9f743e8f8c6b63b1"
+  },
+  {
+    "index": 149,
+    "id": "out-there-30",
+    "district": "out-there",
+    "kind": "interface",
+    "subject": "Redwood trail gate with a clear level threshold",
+    "source_job": "5ae8dfc2-8465-4fba-9bdd-49bf6ecc1281",
+    "model": "gpt_image_2_6",
+    "prompt": "A slender original timber swing gate on a level woodland trail. Wide opening and thick duff off the path. One empty landscape with the gate open. Two photographic hardware details: pivot pin and catch. Original high fidelity real-time-game prop and environment manufacturing reference. Object-only, unoccupied. Keep the ground area empty. No occupants, figures, pictograms, diagrams with people, loose chairs, vehicles, wheels, wheelchairs, text, accessibility symbols, captions, watermarks or real logos. Clean sculptural shapes, material scale, natural light, and physical contact shadows.",
+    "file": "out-there/out-there-30.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e699c5e184f9a63f4c91521a84417697417e758c4c6d8664cd80be462013f445"
+  },
+  {
+    "index": 150,
+    "id": "fieldnotes-30",
+    "district": "fieldnotes",
+    "kind": "interface",
+    "subject": "Book room entry with recessed mat and flush sill",
+    "source_job": "8e3e3cb7-5b08-4aa2-bb4f-df176262e46a",
+    "model": "gpt_image_2_6",
+    "prompt": "Book room entry with recessed mat and flush sill. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-30.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "dff88292a5ad18b96b61ee22d874a5e2cbf85e31b6b5ebee4f5575416fa93eaa"
+  },
+  {
+    "index": 151,
+    "id": "home-31",
+    "district": "home",
+    "kind": "interface",
+    "subject": "Cable-car bell pull and worn leather handle",
+    "source_job": "ed27c450-1782-42a4-ba79-65702843054f",
+    "model": "gpt_image_2_6",
+    "prompt": "Cable-car bell pull and worn leather handle. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-31.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "3dfe6c3fc67932f301fea3171335f0d5aeb901e25b8f9dbc4e0af64efb20434c"
+  },
+  {
+    "index": 152,
+    "id": "foundry-31",
+    "district": "foundry",
+    "kind": "interface",
+    "subject": "Bench service channel cable retainer",
+    "source_job": "ce61bf1b-0370-474b-977b-07a5639bb661",
+    "model": "gpt_image_2_6",
+    "prompt": "Bench service channel cable retainer. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-31.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "bbc370c18f264a6ed7dfd13d44fa0dc9881a2f70150b36cb3b61222d2e8cc764"
+  },
+  {
+    "index": 153,
+    "id": "after-hours-31",
+    "district": "after-hours",
+    "kind": "interface",
+    "subject": "Fold-up cinema seat hinge profile",
+    "source_job": "6a9b8aa2-a9b3-4257-951f-8572fc67a570",
+    "model": "gpt_image_2_6",
+    "prompt": "Fold-up cinema seat hinge profile. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-31.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "9538510fa32268bf5aee3bd46f83475f8577dd827f5c5a6ec685f83aa13107c6"
+  },
+  {
+    "index": 154,
+    "id": "out-there-31",
+    "district": "out-there",
+    "kind": "interface",
+    "subject": "Low pond rail with toe board",
+    "source_job": "6a9a9a7d-488f-415a-81b1-38dab7a27b22",
+    "model": "gpt_image_2_6",
+    "prompt": "A broad empty redwood dipping deck in Pacific forest with its low rail, bevelled toe board, copper bolted brackets and wet cedar. Main hero image is the empty deck against the pond. Two close photographs of timber joinery and bolt. Original high fidelity real-time-game prop and environment manufacturing reference. Object-only, unoccupied. Keep the ground area empty. No occupants, figures, pictograms, diagrams with people, loose chairs, vehicles, wheels, wheelchairs, text, accessibility symbols, captions, watermarks or real logos. Clean sculptural shapes, material scale, natural light, and physical contact shadows.",
+    "file": "out-there/out-there-31.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "a7830168d9e3585d1b662d85a2218395769938de47504fc252bd16e4b74cc2dc"
+  },
+  {
+    "index": 155,
+    "id": "fieldnotes-31",
+    "district": "fieldnotes",
+    "kind": "interface",
+    "subject": "Book press pivot and finger guard",
+    "source_job": "a9b7f038-dc02-4988-9feb-29e81f65a47c",
+    "model": "gpt_image_2_6",
+    "prompt": "A heavy tabletop bookbinder’s sheet press INSIDE a modern risograph workshop. The mechanism is a hinged cast-iron upper platen over flat sheets of ivory paper on a birch workbench. Focus on its solid hinge, shoulder pin, and transparent polycarbonate finger guard right beside the two platens. Isolated three-quarter machine photograph plus macro parts photographs. Neutral studio background, no exteriors, no gates, no fences. Original high fidelity real-time-game prop and environment manufacturing reference. Object-only, unoccupied. Keep the ground area empty. No occupants, figures, pictograms, diagrams with people, loose chairs, vehicles, wheels, wheelchairs, text, accessibility symbols, captions, watermarks or real logos. Clean sculptural shapes, material scale, natural light, and physical contact shadows.",
+    "file": "fieldnotes/fieldnotes-31.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "131c99e3a00c40209cc0b32477e12e22c64e51b0db7367f3fc657c3c6a181122"
+  },
+  {
+    "index": 156,
+    "id": "home-32",
+    "district": "home",
+    "kind": "interface",
+    "subject": "Fold-down seat pivot and walking clearance",
+    "source_job": "e7a7ae56-db32-4904-aba9-31f6864cdac8",
+    "model": "gpt_image_2_6",
+    "prompt": "Fold-down seat pivot and walking clearance. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-32.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "bd65880713f3e2be5955ea1848e668a55270886180e254e4fa60c95e273bd531"
+  },
+  {
+    "index": 157,
+    "id": "foundry-32",
+    "district": "foundry",
+    "kind": "interface",
+    "subject": "Door-on-grade threshold across rain channel",
+    "source_job": "9f565872-7334-4cd7-a58e-29ca3bc3c3f5",
+    "model": "gpt_image_2_6",
+    "prompt": "Door-on-grade threshold across rain channel. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-32.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "fcb1dcb2a7fb4ab1aea8003321d03fd012ceaef7231b1cdfb264eda087428622"
+  },
+  {
+    "index": 158,
+    "id": "after-hours-32",
+    "district": "after-hours",
+    "kind": "interface",
+    "subject": "Launch house rowlock mount and drip",
+    "source_job": "a6cfe3a2-c374-42fe-a408-dccdc2075430",
+    "model": "gpt_image_2_6",
+    "prompt": "Launch house rowlock mount and drip. Setting and art direction: a contemporary West Coast roller, record and cinema pier. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-32.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "d04a4c584bbe8bfa08b402ebcf0aada54f47ed62870c12ec8c611709c185076e"
+  },
+  {
+    "index": 159,
+    "id": "out-there-32",
+    "district": "out-there",
+    "kind": "interface",
+    "subject": "Blind turn tree root protected by low timber edging",
+    "source_job": "591d87e3-5960-4a76-b6ae-a618419e83ba",
+    "model": "gpt_image_2_6",
+    "prompt": "Blind turn tree root protected by low timber edging. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-32.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "94ecc24fc2dd66745e996ea034eb0f4e1bf8669918b6f0ed92dd76fda6b1e1f7"
+  },
+  {
+    "index": 160,
+    "id": "fieldnotes-32",
+    "district": "fieldnotes",
+    "kind": "interface",
+    "subject": "Book sewing frame footboard and winding nut",
+    "source_job": "44c8a2c8-b5be-4f12-bab1-df6c0d6370ad",
+    "model": "gpt_image_2_6",
+    "prompt": "Book sewing frame footboard and winding nut. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-32.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e9b476439cdf000aed0c3b086139475a3c3b69335895d497302b9a2ea9bd3f6d"
+  },
+  {
+    "index": 161,
+    "id": "home-33",
+    "district": "home",
+    "kind": "edition",
+    "subject": "Hand-printed harbor grocery wrapper",
+    "source_job": "2b554d29-5894-4ff3-a9b8-e8a973337251",
+    "model": "gpt_image_2_6",
+    "prompt": "Hand-printed harbor grocery wrapper. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-33.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "e1ffa43ce5fa31d57b4dcfbf2ef6b530e9d7c82c770e776f464f92378e833931"
+  },
+  {
+    "index": 162,
+    "id": "foundry-33",
+    "district": "foundry",
+    "kind": "edition",
+    "subject": "Abstract botanical calibration target on matte card",
+    "source_job": "8ac77339-d75a-4dcb-8537-daf3e6e45ef2",
+    "model": "gpt_image_2_6",
+    "prompt": "Abstract botanical calibration target on matte card. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-33.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "fd0db8fb3a366ce6dfbae4aaffd905bf1e9ed30fcfa249f736bd18d9a6cfb0f5"
+  },
+  {
+    "index": 163,
+    "id": "after-hours-33",
+    "district": "after-hours",
+    "kind": "edition",
+    "subject": "Original abstract small-label record B-side art",
+    "source_job": "b53a57e4-9071-49a1-9543-8437c8df0de3",
+    "model": "gpt_image_2_6",
+    "prompt": "Original abstract small-label record B-side art. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-33.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "0bf9e444a7f52ad25cb7d93d9384744b8dffa0014673455210f61390adb7020b"
+  },
+  {
+    "index": 164,
+    "id": "out-there-33",
+    "district": "out-there",
+    "kind": "edition",
+    "subject": "Blue cyanotype contact of a fictional fern frond",
+    "source_job": "b02e986a-e2a0-4bff-b8ce-2eaa44ef0d5f",
+    "model": "gpt_image_2_6",
+    "prompt": "Blue cyanotype contact of a fictional fern frond. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-33.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "14392aa9f952f5844357539972c86e181815159560fa07d9614540bc5748cfec"
+  },
+  {
+    "index": 165,
+    "id": "fieldnotes-33",
+    "district": "fieldnotes",
+    "kind": "edition",
+    "subject": "Original estuary foldout map with crop marks",
+    "source_job": "8e4dc7da-7b36-44d1-bfae-3f8d4e78fac8",
+    "model": "gpt_image_2_6",
+    "prompt": "Original estuary foldout map with crop marks. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-33.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "9c616a2369a3003fda75eafca4d64ddfa82215c4728f3d1b8bdaa68f2eb95832"
+  },
+  {
+    "index": 166,
+    "id": "home-34",
+    "district": "home",
+    "kind": "edition",
+    "subject": "Original hill-climb cycling route poster, invented map",
+    "source_job": "5c502364-cee3-44c8-8271-9cc5855cf43e",
+    "model": "gpt_image_2_6",
+    "prompt": "Original hill-climb cycling route poster, invented map. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-34.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "3a738eada8f676ca25c60152133badf7be86f83eaa289743f6d5e3471bbe088f"
+  },
+  {
+    "index": 167,
+    "id": "foundry-34",
+    "district": "foundry",
+    "kind": "edition",
+    "subject": "Original schematic poster of an invented feedback loop",
+    "source_job": "e55d5e58-0e67-487f-bf65-65532ac5973f",
+    "model": "gpt_image_2_6",
+    "prompt": "Original schematic poster of an invented feedback loop. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-34.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "e3365c987986b84d6d09d302eb03264cafef355da825b07c5009187cc58b9da0"
+  },
+  {
+    "index": 168,
+    "id": "after-hours-34",
+    "district": "after-hours",
+    "kind": "edition",
+    "subject": "Independent rink poster with graphic skater shadow",
+    "source_job": "ba1a7b9d-8504-4ded-a1d5-f982d8246d2e",
+    "model": "gpt_image_2_6",
+    "prompt": "Independent rink poster with graphic skater shadow. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-34.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "bf37b88e251de8aa227ae38bd01eb60c86645e5947e2b2848304b8609e5397b6"
+  },
+  {
+    "index": 169,
+    "id": "out-there-34",
+    "district": "out-there",
+    "kind": "edition",
+    "subject": "Notebook study of a nesting platform in silhouette",
+    "source_job": "e0379682-5d7f-4d1f-b2c1-b46653ce93a5",
+    "model": "gpt_image_2_6",
+    "prompt": "Notebook study of a nesting platform in silhouette. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-34.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "4b92e9919524668248ab357cfd7d87e74fe00fd60f39091f526ae391853059b2"
+  },
+  {
+    "index": 170,
+    "id": "fieldnotes-34",
+    "district": "fieldnotes",
+    "kind": "edition",
+    "subject": "Macro still life of printing ink on a palette knife",
+    "source_job": "f95544a6-c111-49f6-ad76-0d2fe0223c38",
+    "model": "gpt_image_2_6",
+    "prompt": "Macro still life of printing ink on a palette knife. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-34.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "3de56e035fb32e68334c0afc973fcac07328af9182e03f16ad4a9cbd6bf3eb9c"
+  },
+  {
+    "index": 171,
+    "id": "home-35",
+    "district": "home",
+    "kind": "edition",
+    "subject": "Photographic strip of fog moving over invented roofs",
+    "source_job": "096d43d6-7017-4381-a1b5-f0e12af3cbf0",
+    "model": "gpt_image_2_6",
+    "prompt": "Photographic strip of fog moving over invented roofs. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-35.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "7adf08568d1221caab3ca281184f30d4e1bec7a19ab8af8cbf19f71f2e11d310"
+  },
+  {
+    "index": 172,
+    "id": "foundry-35",
+    "district": "foundry",
+    "kind": "edition",
+    "subject": "Nonverbal sample routing pictogram study",
+    "source_job": "4244f06e-0b8f-4405-a7c7-0ad737f8e51b",
+    "model": "gpt_image_2_6",
+    "prompt": "Nonverbal sample routing pictogram study. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-35.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "0af04d7d1c77324fd8553f9acb40ae43c55b59999712de71957cee085b28be59"
+  },
+  {
+    "index": 173,
+    "id": "after-hours-35",
+    "district": "after-hours",
+    "kind": "edition",
+    "subject": "Two-color silent film lobby still, fictional scene",
+    "source_job": "533ef415-0cfe-44f7-a145-234c8480c847",
+    "model": "gpt_image_2_6",
+    "prompt": "Two-color silent film lobby still, fictional scene. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-35.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "fca6af3ab59ddd2607a0fb9cef3b35ba1b587ae4f26ee0eb22b7f6b0b9f4fbe3"
+  },
+  {
+    "index": 174,
+    "id": "out-there-35",
+    "district": "out-there",
+    "kind": "edition",
+    "subject": "Hand-drawn branch to leaf identification strip",
+    "source_job": "ae30495f-ecfb-414a-85b3-9774a74a13cb",
+    "model": "gpt_image_2_6",
+    "prompt": "Hand-drawn branch to leaf identification strip. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-35.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "248a08680339e91a2d6cf1ae94a087be469a417cc3c0b0c1fc90b35263c00188"
+  },
+  {
+    "index": 175,
+    "id": "fieldnotes-35",
+    "district": "fieldnotes",
+    "kind": "edition",
+    "subject": "Abstract photographic contact sheet of invented facade details",
+    "source_job": "37f40fce-4a87-4ef7-928b-b75173106436",
+    "model": "gpt_image_2_6",
+    "prompt": "Abstract photographic contact sheet of invented facade details. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-35.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "a32070461ea08e1689c8c55816abe4b0423a1403b7c47fbae6712e5304625c4f"
+  },
+  {
+    "index": 176,
+    "id": "home-36",
+    "district": "home",
+    "kind": "edition",
+    "subject": "Ceramic noodle bowl with cobalt maker’s mark",
+    "source_job": "e2cfd073-ad20-40ec-8db4-591e6f675406",
+    "model": "gpt_image_2_6",
+    "prompt": "Ceramic noodle bowl with cobalt maker’s mark. Setting and art direction: a maritime cyberpunk San Francisco hill neighborhood. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "home/home-36.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "cb7e87b207eec0a7fb99658f95085fa846c2a899b5dd8a8c05eedad4ed660d6d"
+  },
+  {
+    "index": 177,
+    "id": "foundry-36",
+    "district": "foundry",
+    "kind": "edition",
+    "subject": "Colored cutaway of an invented optical block",
+    "source_job": "847af82f-ec4b-4df8-b572-1fb59ed04af9",
+    "model": "gpt_image_2_6",
+    "prompt": "Colored cutaway of an invented optical block. Setting and art direction: a future-facing fine ceramic and graphite instrument quay. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "foundry/foundry-36.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "6dad9515be090e5427842ab465ad1586129a96dfa35e82935a86a6463e1a97dd"
+  },
+  {
+    "index": 178,
+    "id": "after-hours-36",
+    "district": "after-hours",
+    "kind": "edition",
+    "subject": "Original court pennant with angular gull emblem",
+    "source_job": "02db8063-7bb5-4ece-b6f6-94944aa5dd45",
+    "model": "gpt_image_2_6",
+    "prompt": "Original court pennant with angular gull emblem. Setting and art direction: a contemporary West Coast roller, record and cinema pier. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "after-hours/after-hours-36.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "c326b99a660af7f1842e381c2244f46361a2e0dcbe9daa18383c2dff838afe68"
+  },
+  {
+    "index": 179,
+    "id": "out-there-36",
+    "district": "out-there",
+    "kind": "edition",
+    "subject": "Four-color topographic creek map with contour lines",
+    "source_job": "92a80473-55c7-4588-9100-36eeaabe9033",
+    "model": "gpt_image_2_6",
+    "prompt": "Four-color topographic creek map with contour lines. Setting and art direction: wild wet coastal redwoods with living forest-floor ecology. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "out-there/out-there-36.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "205bac8c997213e5950914cd23ce72a42f2b2cedc17c374b4257f9c32937d6b4"
+  },
+  {
+    "index": 180,
+    "id": "fieldnotes-36",
+    "district": "fieldnotes",
+    "kind": "edition",
+    "subject": "Original risograph diagram of mirrored book signatures",
+    "source_job": "33d79843-5104-4acc-ad15-f39c54c6a4df",
+    "model": "gpt_image_2_6",
+    "prompt": "Original risograph diagram of mirrored book signatures. Setting and art direction: a contemporary Pacific editorial and risograph waterfront. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "fieldnotes/fieldnotes-36.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "9f53576ff93ffeccba343c1f7f0ce4c04c45f55821160d7c6364e302ae0041c2"
+  },
+  {
+    "index": 181,
+    "id": "shared-01",
+    "district": "shared",
+    "kind": "character",
+    "subject": "Ferry deck officer age 28, Indian man in minimal navy popover, sea-green patch pockets and black deck sneakers",
+    "source_job": "33250586-fda3-4f8a-86bf-855f09618e86",
+    "model": "gpt_image_2_6",
+    "prompt": "Ferry deck officer age 28, Indian man in minimal navy popover, sea-green patch pockets and black deck sneakers. Setting and art direction: a working common coastal transit system. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-01.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "12bcef3bcf3762f5aa33be5e9434261a3ee2417901c1b2c2eede76ecfae33c91"
+  },
+  {
+    "index": 182,
+    "id": "shared-02",
+    "district": "shared",
+    "kind": "character",
+    "subject": "Weekday passenger age 27, woman with dark coils, coral waterproof layer and crossed tote strap",
+    "source_job": "67c54f2d-363d-446e-8a0b-5e32705062d2",
+    "model": "gpt_image_2_6",
+    "prompt": "Weekday passenger age 27, woman with dark coils, coral waterproof layer and crossed tote strap. Setting and art direction: a working common coastal transit system. One fictional adult, contemporary style, convincing expressive face. Full front, full back and a large clean front head portrait in one sheet. Clearly show both shoes, hands, closures, back yoke and the same haircut and outfit. Neutral diffuse light on light backdrop; usable by a character artist. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-02.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e09eeb97351b5dd64e7618bcec81f9d7c5d5346184302c09e158d313957e6b75"
+  },
+  {
+    "index": 183,
+    "id": "shared-03",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Cable-car grip lever ratchet and bell assembly",
+    "source_job": "5f372728-81f0-40ce-b52d-0a2d5673fe44",
+    "model": "gpt_image_2_6",
+    "prompt": "Cable-car grip lever ratchet and bell assembly. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-03.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e18ee1e26ce04a5d80bbc25c45322db5687233823cd56bf18020c84a7a5df734"
+  },
+  {
+    "index": 184,
+    "id": "shared-04",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Cable-car truck bogie, sprung axle, flange and brake shoe",
+    "source_job": "fde3cd51-086c-4436-b6b3-2c9c468a537f",
+    "model": "gpt_image_2_6",
+    "prompt": "Cable-car truck bogie, sprung axle, flange and brake shoe. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-04.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "55d15a11c8d767db698f9e5a34af395a60cd9b29a9155d7cc35b89f67a8582b9"
+  },
+  {
+    "index": 185,
+    "id": "shared-05",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Cable car standing-room grab loop with brass pivots",
+    "source_job": "041a25ac-9c84-4377-8d8c-b0ab70942cbc",
+    "model": "gpt_image_2_6",
+    "prompt": "Cable car standing-room grab loop with brass pivots. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-05.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "d7a7776c6ab3d2299a62957275220dee95016c1643eab29526acdaa375d9d280"
+  },
+  {
+    "index": 186,
+    "id": "shared-06",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Cable-car platform threshold and boarding plate",
+    "source_job": "b17ba532-5ae0-4ed4-a0b5-184bcecd489e",
+    "model": "gpt_image_2_6",
+    "prompt": "Cable-car platform threshold and boarding plate. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-06.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "96c813d1b0e709fd9eee9a3999c7f7ece00bd211ba37fdbe549648c68e0ab4e4"
+  },
+  {
+    "index": 187,
+    "id": "shared-07",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Cable conduit inspection cover and girder cross section",
+    "source_job": "c68c31d6-1f66-403b-9041-fb59bc683573",
+    "model": "gpt_image_2_6",
+    "prompt": "Cable conduit inspection cover and girder cross section. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-07.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "53aac2727cc8e00eea44d2f0d9947ca8eddea0cbb4f10c4f388e1b74028dded6"
+  },
+  {
+    "index": 188,
+    "id": "shared-08",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Timber bridge expansion bearing and sliding seat",
+    "source_job": "015f960c-2547-46a1-b99d-d619d5552257",
+    "model": "gpt_image_2_6",
+    "prompt": "Show the underside of a contemporary pedestrian bridge. A heavy laminated timber beam sits on a sliding steel expansion bearing and stone corbel above clear tidal water. Show a clean view of the mechanical bearing carrying the timber plus two close photographic details of neoprene, anchor bolts and sliding metal surfaces. No deck above is shown, and there is no public signage. Original high fidelity real-time-game prop and environment manufacturing reference. Object-only, unoccupied. Keep the ground area empty. No occupants, figures, pictograms, diagrams with people, loose chairs, vehicles, wheels, wheelchairs, text, accessibility symbols, captions, watermarks or real logos. Clean sculptural shapes, material scale, natural light, and physical contact shadows.",
+    "file": "shared/shared-08.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "403aabaa97241ca02c07fb6a14d86f14e38d88571fea6a016a10adc541ed725e"
+  },
+  {
+    "index": 189,
+    "id": "shared-09",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Suspended walkway handrail cable exit fitting",
+    "source_job": "c41a4269-9c47-4dc2-afd6-066255720d21",
+    "model": "gpt_image_2_6",
+    "prompt": "Suspended walkway handrail cable exit fitting. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-09.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "20f7437c0b650318baa937a1b16ecbd617059b78c3d5a01479af563998a807c4"
+  },
+  {
+    "index": 190,
+    "id": "shared-10",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Two-point ferry boarding ramp hinge and handrail return",
+    "source_job": "3b832651-d17f-4a7e-869b-fc5d149c0d3a",
+    "model": "gpt_image_2_6",
+    "prompt": "Two-point ferry boarding ramp hinge and handrail return. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-10.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "693c348c33139ad500884a460fca486e62281a9289c386aaeff6b876f8841996"
+  },
+  {
+    "index": 191,
+    "id": "shared-11",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Harbor launch prop cage and stern rail",
+    "source_job": "4f771a36-acf0-4f3b-b20a-564cd5019551",
+    "model": "gpt_image_2_6",
+    "prompt": "Harbor launch prop cage and stern rail. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-11.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "18102e1ea4535846ddeb1bc6b32896567743069d080e6ae407c29d7114be9040"
+  },
+  {
+    "index": 192,
+    "id": "shared-12",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Small ship rub rail and braided fender lashing",
+    "source_job": "5ca5f4a2-17ae-4099-88d5-61b6345fc00a",
+    "model": "gpt_image_2_6",
+    "prompt": "Small ship rub rail and braided fender lashing. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-12.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "3f5fba1e9c50c1047e26087059b60940e592308313df2ba88c5525aad0eb977c"
+  },
+  {
+    "index": 193,
+    "id": "shared-13",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Boat helm control head and compass reflection hood",
+    "source_job": "43c908d4-6cc0-4b73-b231-4e2c2f0ea580",
+    "model": "gpt_image_2_6",
+    "prompt": "Boat helm control head and compass reflection hood. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-13.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "e554502bb233229177806f242d037def41cd156a0ea6fa2f8831b58b6f73db6b"
+  },
+  {
+    "index": 194,
+    "id": "shared-14",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Timber jetty piling cap with tide line",
+    "source_job": "99566175-f09d-48c6-a85e-eb3b0782a416",
+    "model": "gpt_image_2_6",
+    "prompt": "Timber jetty piling cap with tide line. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-14.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "429738048930e304abbc8810defb0e996d40e7ed0f9385f354ce2fc9273fa974"
+  },
+  {
+    "index": 195,
+    "id": "shared-15",
+    "district": "shared",
+    "kind": "texture",
+    "subject": "Wet grip tape for slopes and boarding ramps",
+    "source_job": "05982efe-8f7a-403a-af15-6df46f1776e5",
+    "model": "gpt_image_2_6",
+    "prompt": "Wet grip tape for slopes and boarding ramps. Setting and art direction: a working common coastal transit system. One seamless tileable physically plausible albedo, true square, overhead, flat unshadowed even light, full bleed, no labels, no collage, no object samples. Rich small-scale real material variation. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-15.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "1b5333080aa3e1f6ba1abbff19a720e86287ccde1c7e24b34ae576489adb860c"
+  },
+  {
+    "index": 196,
+    "id": "shared-16",
+    "district": "shared",
+    "kind": "interface",
+    "subject": "Day and evening dock navigation lamps in profile",
+    "source_job": "1afea22d-3458-4b74-bdef-b1fca1d37102",
+    "model": "gpt_image_2_6",
+    "prompt": "Day and evening dock navigation lamps in profile. Setting and art direction: a working common coastal transit system. Buildable detail sheet of this specific physical junction for original Blender game modeling. One installed view and two close sections. Show clear use, load bearing surfaces, edge treatments, scale and fasteners. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-16.webp",
+    "size": [
+      2048,
+      1360
+    ],
+    "sha256": "3613b857026e32271f7110147681f2db4f27fda8407e2baee6bb54b406c393fc"
+  },
+  {
+    "index": 197,
+    "id": "shared-17",
+    "district": "shared",
+    "kind": "edition",
+    "subject": "Fictional five-island transfer map designed to read at a stop",
+    "source_job": "1f85af7f-4825-46a1-85ee-c7ed1e9ec6b5",
+    "model": "gpt_image_2_6",
+    "prompt": "Fictional five-island transfer map designed to read at a stop. Setting and art direction: a working common coastal transit system. One beautifully art-directed original physical print design, full bleed single composition. Designed by a fictional resident, for use on a print surface inside a browser world. No captions or framing. Independent world design, no real people, logos, brands, copyrighted characters, private projects or legible lettering.",
+    "file": "shared/shared-17.webp",
+    "size": [
+      2048,
+      2048
+    ],
+    "sha256": "7ad7488c3d31d5926c402b88c126791c417dac4ee1db56d90dfd41cec1aa6304"
+  }
+]

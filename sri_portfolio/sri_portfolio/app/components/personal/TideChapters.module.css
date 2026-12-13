@@ -1,0 +1,643 @@
+.mark {
+  display: grid;
+  width: clamp(55px, 5.75vw, 96px);
+  align-items: center;
+  min-height: 44px;
+  margin-inline-start: -0.085em;
+}
+.mark svg:global(.personal-signature) {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: inherit;
+  overflow: visible;
+}
+.mark circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pages {
+  --inset: var(--edge);
+  --chart: clamp(72px, min(8.3vw, 13.8svh), 164px);
+  --footer: calc(var(--chart) + clamp(42px, 7svh, 82px));
+  grid-area: 1/1;
+  width: var(--split);
+  pointer-events: none;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 100%;
+}
+.pages::before {
+  content: "";
+  grid-area: 1/1;
+  align-self: start;
+  top: 0;
+  position: sticky;
+  height: var(--header);
+  background: linear-gradient(to bottom, var(--paper) 68%, transparent);
+  z-index: 1;
+}
+.story,
+.itinerary {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.page,
+.stop {
+  --pigment: #954624;
+  --heading: var(--font-instrument), var(--font-serif);
+  --size: min(9.44vw, 15.1svh);
+  --weight: 400;
+  --style: normal;
+  --spacing: -0.046em;
+}
+.page[data-island="foundry"],
+.stop[data-island="foundry"] {
+  --heading: var(--font-bricolage), var(--font-sans);
+  --size: min(8.19vw, 14svh);
+  --pigment: #125559;
+  --weight: 580;
+  --spacing: -0.064em;
+}
+.page[data-island="after-hours"],
+.stop[data-island="after-hours"] {
+  --heading: var(--font-fraunces), var(--font-serif);
+  --size: min(7.78vw, 11.5svh);
+  --pigment: #8c3439;
+  --weight: 420;
+  --style: italic;
+  --spacing: -0.064em;
+}
+.page[data-island="fieldnotes"],
+.stop[data-island="fieldnotes"] {
+  --heading: var(--font-newsreader), var(--font-serif);
+  --size: min(7.88vw, 14.5svh);
+  --weight: 440;
+  --pigment: #355d34;
+  --style: italic;
+  --spacing: -0.058em;
+}
+.page {
+  position: relative;
+  height: 100svh;
+  scroll-margin-top: -30px;
+  display: flex;
+  align-items: center;
+  padding: var(--header) var(--inset) var(--footer);
+}
+.copy {
+  pointer-events: auto;
+  width: 100%;
+}
+.index {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  text-transform: uppercase;
+  font: 670 clamp(10px, 0.83vw, 15px)/1 var(--font-sans);
+  letter-spacing: 0.19em;
+  color: var(--pigment);
+}
+.index i {
+  display: block;
+  background: currentColor;
+  width: 3.12em;
+  height: 1px;
+  opacity: 0.68;
+  transform-origin: left;
+}
+.index span {
+  font: 500 1.08em/1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.page h1,
+.page h2 {
+  font: var(--style) var(--weight) var(--size)/0.94 var(--heading);
+  letter-spacing: var(--spacing);
+  margin: clamp(16px, 3.16svh, 55px) 0 clamp(15px, 2.94svh, 51px) -0.034em;
+  color: #231711;
+  position: relative;
+}
+.page h1 {
+  margin-block-end: max(3.5svh, 0.37em);
+}
+.page h2 {
+  color: color-mix(in srgb, var(--pigment) 43%, #16110f);
+}
+.word {
+  display: block;
+  white-space: nowrap;
+}
+.glyph {
+  display: inline-block;
+  transform-origin: center bottom;
+  position: relative;
+}
+.page h1 .word:nth-child(2) {
+  font-style: italic;
+  letter-spacing: -0.033em;
+}
+.underline {
+  position: absolute;
+  display: block;
+  width: 1.7em;
+  height: auto;
+  bottom: -0.14em;
+  left: -0.01em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--pigment);
+  stroke-linecap: round;
+  stroke-width: 2.6;
+}
+.page p {
+  margin: 0;
+  max-width: 32ch;
+  font: 485 clamp(15px, min(1.33vw, 2.69svh), 25px)/1.51 var(--font-sans);
+  text-wrap: pretty;
+  letter-spacing: -0.018em;
+}
+.page h1 + p {
+  font-size: clamp(15px, min(1.7vw, 3.1svh), 31px);
+  text-wrap: balance;
+}
+.visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  min-height: 44px;
+  margin-top: clamp(12px, 2.77svh, 45px);
+  color: var(--pigment);
+  font-size: clamp(13px, min(1.25vw, 2.64svh), 22px);
+  font-weight: 665;
+  letter-spacing: -0.018em;
+}
+.compass {
+  width: 2.55em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: var(--corner);
+  flex-shrink: 0;
+}
+.compass svg {
+  width: 1.44em;
+  height: 1.44em;
+}
+.visit:is(:hover, :focus-visible) .compass {
+  background: var(--pigment);
+  color: var(--paper);
+  border-color: var(--pigment);
+}
+.contents {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: clamp(13px, 3.5svh, 46px);
+  column-gap: 7%;
+}
+.contents :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3em;
+  border: 0;
+  border-top: 1px solid #36291d30;
+  min-height: clamp(36px, 6.04svh, 64px);
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: 610 clamp(13px, min(1.2vw, 2.52svh), 21px)/1.26 var(--font-sans);
+  letter-spacing: -0.022em;
+  text-align: left;
+}
+.contents svg {
+  opacity: 0.61;
+}
+.contents :is(a, button):hover {
+  color: var(--pigment);
+  border-color: currentColor;
+}
+.itinerary {
+  z-index: 2;
+  --ink-progress: clamp(0, var(--journey, var(--stop)), 3);
+  position: sticky;
+  align-self: start;
+  top: calc(100svh - var(--footer));
+  height: var(--footer);
+  padding-inline: calc(var(--inset) * 0.6);
+  background: linear-gradient(to bottom, transparent, var(--paper) 15%);
+  color: var(--accent);
+  pointer-events: none;
+}
+.chart {
+  position: relative;
+  margin-top: 1.2svh;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.route {
+  width: 100%;
+  height: var(--chart);
+  position: absolute;
+  left: 0;
+  top: 0;
+  stroke-linecap: round;
+  stroke-width: 1.45;
+}
+.trace {
+  stroke-dasharray: var(--ink-progress) 4;
+}
+.nib {
+  stroke-width: 9;
+  stroke-dasharray: 0.0001 4;
+  stroke-dashoffset: calc(-1 * min(2.9999, var(--ink-progress)));
+}
+.stop {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  align-items: center;
+  text-align: center;
+  font: 540 clamp(12px, 1.06vw, 19px)/1 var(--font-sans);
+  color: #51463b;
+  white-space: nowrap;
+  letter-spacing: -0.025em;
+  padding-bottom: 9px;
+}
+.stop span {
+  margin-top: calc(var(--chart) * 0.915);
+}
+.stop svg {
+  position: absolute;
+  bottom: calc(100% - var(--chart) * 0.69);
+  height: calc(var(--chart) * 0.55);
+  width: 92%;
+  stroke-width: 1.66;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.stop:nth-child(odd) svg {
+  bottom: calc(100% - var(--chart) * 0.486);
+}
+.stop:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--pigment);
+  font-weight: 760;
+}
+.stop[aria-current] svg {
+  stroke-width: 2.14;
+}
+.stop:is(:hover, :focus-visible) svg {
+  translate: 0 -0.32em;
+}
+
+@media (max-width: 940px) {
+  .pages {
+    --inset: 2.8vw;
+  }
+  .contents {
+    column-gap: 4%;
+  }
+  .contents :is(button, a) {
+    font-size: 12.5px;
+  }
+  .stop {
+    font-size: 11px;
+  }
+}
+@media (max-width: 760px) and (min-height: 511px) {
+  .pages {
+    --chart: min(20.7vw, 8.4svh);
+    --footer: calc(var(--chart) + 4.75svh);
+    --inset: 6.6vw;
+    width: 100%;
+  }
+  .page {
+    padding-top: 50svh;
+  }
+  .page h1,
+  .page h2 {
+    font-size: min(15.8vw, 7.04svh);
+    margin-block: 1.86svh 1.25svh;
+  }
+  .page h1 {
+    margin-block-end: 2.3svh;
+  }
+  .page h2 .word {
+    display: inline;
+  }
+  .page .index {
+    font-size: 10px;
+  }
+  .page p,
+  .page h1 + p {
+    max-width: 48ch;
+    font-size: clamp(14px, 1.87svh, 20px);
+    line-height: 1.37;
+  }
+  .page h1 + p {
+    font-size: clamp(15px, 2.11svh, 23px);
+  }
+  .visit {
+    font-size: 14px;
+    min-height: 39px;
+    margin-top: 0.8svh;
+  }
+  .compass {
+    width: 2.21em;
+  }
+  .contents {
+    margin-top: 1svh;
+  }
+  .contents :is(button, a) {
+    font-size: 14px;
+    min-height: min(4.7svh, 44px);
+  }
+  .stop {
+    font-size: clamp(12px, 3.23vw, 16px);
+  }
+  .chart {
+    max-width: 510px;
+    margin-inline: auto;
+    margin-top: 0.53svh;
+  }
+}
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 727px) {
+  .pages {
+    --chart: 6.75svh;
+    --footer: calc(var(--chart) + 5.28svh);
+  }
+  .page h1,
+  .page h2 {
+    font-size: min(13.7vw, 6.5svh);
+    margin-block: 1.32svh 1svh;
+  }
+  .page h1 {
+    margin-block-end: 2.02svh;
+  }
+  .page p {
+    font-size: 13.5px;
+  }
+  .visit {
+    font-size: 13px;
+    min-height: 34px;
+    margin-top: 0.4svh;
+  }
+  .contents {
+    margin-top: 0.45svh;
+  }
+  .contents :is(button, a) {
+    font-size: 13px;
+    min-height: 4.95svh;
+  }
+}
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 596px) {
+  .page h1 .word {
+    display: inline;
+  }
+  .page h1 {
+    font-size: min(12.7vw, 7.4svh);
+  }
+  .page h2 {
+    font-size: 5.6svh;
+  }
+  .underline {
+    left: 3.1em;
+  }
+  .page p {
+    font-size: 13px;
+    line-height: 1.29;
+  }
+  .index {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 650px), (max-height: 510px) {
+  .pages {
+    --chart: 11svh;
+    --footer: calc(var(--chart) + 34px);
+  }
+  .page h1,
+  .page h2 {
+    font-size: min(7.5vw, 11svh);
+    margin-block: 2svh;
+  }
+  .page h1 {
+    margin-block-end: 3.15svh;
+  }
+  .page p,
+  .page h1 + p {
+    font-size: clamp(13px, 3.1svh, 17px);
+    line-height: 1.35;
+  }
+  .visit {
+    margin-top: 1.15svh;
+    min-height: 33px;
+    font-size: 13px;
+  }
+  .contents {
+    margin-top: 1.3svh;
+  }
+  .contents :is(button, a) {
+    min-height: 6.5svh;
+    font-size: 12.5px;
+  }
+  .chart {
+    margin-top: 0.4svh;
+  }
+  .stop {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) and (max-height: 510px) {
+  .pages {
+    width: 47%;
+    --inset: 3vw;
+  }
+  .page h1,
+  .page h2 {
+    font-size: min(8.1vw, 10.5svh);
+  }
+  .page h2 .word {
+    display: inline;
+  }
+  .stop {
+    font-size: 11px;
+  }
+}
+@media (max-height: 400px) {
+  .index,
+  .stop svg,
+  .route {
+    display: none;
+  }
+  .pages {
+    --footer: 33px;
+  }
+  .stop span {
+    margin-top: 5px;
+  }
+  .page {
+    padding-top: 54px;
+  }
+  .contents :is(button, a) {
+    min-height: 28px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Align the change of copy with the smaller reading window on phones.
+     At each exact chapter position this offset is zero. */
+  .copy {
+    --drift: clamp(-0.7, var(--journey, var(--ordinal)) - var(--ordinal), 0.7);
+    translate: 0 calc(24svh * var(--drift));
+  }
+  @media (max-width: 760px) and (min-height: 511px) {
+    .copy {
+      translate: 0 calc(56svh * var(--drift));
+    }
+  }
+  .mark :global(.signature-stroke) {
+    stroke-dasharray: 1;
+    animation: sign 0.86s cubic-bezier(0.55, 0.05, 0.32, 1) both;
+  }
+  .mark :global(.signature-i-dot) {
+    animation: dot 0.38s 0.53s both;
+  }
+  .mark :global(.signature-period) {
+    animation: period 0.58s 0.53s both;
+  }
+  .mark[data-loading="true"] :global(.signature-period) {
+    animation:
+      period 0.58s 0.53s both,
+      pulse 0.84s 1.15s alternate infinite;
+  }
+  .page[data-current="true"] .glyph {
+    animation: rise 0.61s var(--delay) cubic-bezier(0.19, 0.83, 0.24, 1)
+      backwards;
+  }
+  .page[data-current="true"][data-island="foundry"] .glyph {
+    animation-name: decode;
+    animation-duration: 0.29s;
+  }
+  .page[data-current="true"] .glyph[data-code]::before {
+    content: attr(data-code);
+    position: absolute;
+    inset: 0;
+    font: 470 0.63em/1.45 var(--font-mono);
+    color: var(--pigment);
+    animation: code 0.18s var(--delay) steps(2, end) both;
+  }
+  .page[data-current="true"][data-island="after-hours"] .glyph {
+    animation-name: play;
+  }
+  .page[data-current="true"][data-island="fieldnotes"] .glyph {
+    animation-name: print;
+  }
+  .page[data-current="true"] .underline path {
+    stroke-dasharray: 1;
+    animation: sign 0.68s cubic-bezier(0.31, 0.17, 0.24, 1) backwards;
+  }
+  .page[data-current="true"] .underline path {
+    animation-delay: 0.52s;
+  }
+  .page[data-current="true"] .index i {
+    animation: extend 0.65s ease-out backwards;
+  }
+  .itinerary,
+  .stop,
+  .compass,
+  .stop svg,
+  .contents svg,
+  .compass svg {
+    transition:
+      translate 0.43s cubic-bezier(0.22, 1, 0.31, 1),
+      color 0.54s,
+      border-radius 0.57s,
+      background-color 0.35s;
+  }
+  .contents :is(button, a):hover svg {
+    translate: 2px -2px;
+  }
+  .visit:hover svg {
+    translate: 2px 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: perspective(5em) translateY(0.46em) rotateX(-54deg) skewX(-12deg);
+  }
+}
+@keyframes play {
+  from {
+    opacity: 0.1;
+    transform: translateY(0.25em) rotate(-14deg) scale(0.74);
+  }
+  59% {
+    transform: translateY(-0.045em) rotate(2deg) scale(1.02);
+  }
+}
+@keyframes print {
+  from {
+    opacity: 0.3;
+    clip-path: inset(0 102% 0 0);
+    transform: skew(-11deg);
+  }
+  to {
+    clip-path: inset(-50%);
+  }
+}
+@keyframes decode {
+  from {
+    color: transparent;
+    transform: translateY(0.12em);
+  }
+}
+@keyframes code {
+  from {
+    opacity: 0.94;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes extend {
+  to {
+    transform: scaleX(1);
+  }
+  from {
+    transform: scaleX(0.48);
+  }
+}
+@keyframes sign {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dot {
+  from {
+    transform: translateY(-5px) scale(0.08);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+@keyframes period {
+  from {
+    transform: translate(-11px, -14px) scale(0.1);
+  }
+  70% {
+    transform: translateY(1px) scale(1.18, 0.89);
+  }
+}
+@keyframes pulse {
+  to {
+    transform: scale(0.68);
+    opacity: 0.55;
+  }
+}

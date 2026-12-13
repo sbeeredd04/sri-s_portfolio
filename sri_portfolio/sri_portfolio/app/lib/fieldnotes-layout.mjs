@@ -1,5 +1,7 @@
+import { CubicBezierCurve, Vector2 } from "three";
+import { binderyArcades, bookPress } from "./fieldnotes-bindery-site.mjs";
 import { regions } from "./world-layout.mjs";
-import { walkingRoutes, pathPose } from "./world-paths.mjs";
+import { walkingRoutes, pathPose, pathSample, pathHalfWidth } from "./world-paths.mjs";
 import { renderedSurfaceHeight } from "./terrain-geometry.mjs";
 
 // One publishing garden. Paths, furniture, cameras and paving share these metres.
@@ -13,6 +15,7 @@ export const fieldnotesRoute = {
   spurEnd: -3.72,
   spurWidth: 1.64,
   pavingStart: -7.88,
+  bookstallEnd: -7.65,
 };
 
 export const fieldnotesSpawn = [0, -7.2];
@@ -48,6 +51,25 @@ export const fieldnotesDesk = {
   hz: 0.34,
   top: 0.74,
 };
+
+// An open folio on the existing writing-table datum. u starts at the
+// gutter, v at the visitor-facing edge. The rear pitches toward the lamp.
+export const fieldnotesFolio = {
+  x: -2.27,
+  z: 3.43,
+  halfWidth: 0.28,
+  halfDepth: 0.205,
+};
+export function fieldnotesFolioPoint(side, u, v) {
+  const page = fieldnotesFolio;
+  const belly = Math.sin(Math.PI * u * 0.9) * 0.021;
+  const curl = (side > 0 ? 0.026 : 0.011) * u ** 5 * (0.25 + 0.75 * v ** 3);
+  return [
+    page.x + side * (0.004 + u * page.halfWidth),
+    fieldnotesDesk.top + 0.029 + 0.054 * v + belly + curl,
+    page.z + (2 * v - 1) * page.halfDepth - 0.008 * u ** 3 * v,
+  ];
+}
 
 export const fieldnotesChair = {
   x: -2.15,
@@ -127,6 +149,7 @@ export const fieldnotesPaths = [
   [[route.east, route.north], [route.east, route.south], route.loopWidth],
   [[route.east, route.south], [0, route.south], route.loopWidth],
   [[route.west, route.spurZ], [route.spurEnd, route.spurZ], route.spurWidth],
+  [[route.east, route.south], [route.east, route.bookstallEnd], route.loopWidth],
   // Out to the lookout bench at the sea edge.
   [[0, route.north], [0, fieldnotesLookoutZ - 1.6], 1.5],
 ];
@@ -206,6 +229,35 @@ export function onFieldnotesPath(x, z, margin = 0) {
 export function fieldnotesFootHeight(x, z) {
   if (onFieldnotesPath(x, z, 0.04)) return fieldnotesDeckHeight() + 0.004;
   return renderedSurfaceHeight("future", x, z) + 0.031;
+}
+
+export function fieldnotesBridgeEdge(side) {
+  const crossing = walkingRoutes.find((item) => item.to === "future");
+  const future = regions.find((region) => region.id === "future");
+  const point = pathSample(crossing, 1, side * pathHalfWidth(crossing, 1), .115)
+    .position.sub(future.center).applyQuaternion(future.rotation.clone().invert());
+  return [point.x, point.z];
+}
+
+// Turn only after reaching the garden. The east shoulder flares with the
+// pedestrian's heading so the full lane clears the skew timber bearing.
+export function fieldnotesEntryTurn() {
+  const left = new Vector2(...fieldnotesBridgeEdge(-1));
+  const right = new Vector2(...fieldnotesBridgeEdge(1));
+  const start = left.clone().lerp(right, .5);
+  const across = right.clone().sub(left).normalize();
+  const forward = new Vector2(-across.y, across.x);
+  const curve = new CubicBezierCurve(
+    start, start.clone().addScaledVector(forward, 1.0), new Vector2(0, -6.55), new Vector2(0, -5.65),
+  );
+  return Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16;
+    const center = curve.getPoint(t);
+    const tangent = curve.getTangent(t);
+    const halfWidth = (left.distanceTo(right) * (1 - t) + fieldnotesRoute.loopWidth * t) / 2;
+    const east = center.clone().addScaledVector(new Vector2(tangent.y, -tangent.x), halfWidth);
+    return { center: center.toArray(), east: east.toArray() };
+  });
 }
 
 // Match the oblique terminal bridge cross-section instead of a horizontal cap.
@@ -289,6 +341,16 @@ export function fieldnotesDisplayFrame() {
       hy: (y1 - y0) / 2,
     },
   };
+}
+
+// The proof hangs from the back of the directory. Its lower edge naturally
+// slopes away from the board. u runs right as seen from the reading terrace.
+export function fieldnotesProofPoint(u, v, relief = 0) {
+  const { panel } = fieldnotesDisplayFrame();
+  const back = panel.x - panel.hx;
+  const bottom = panel.y - panel.hy;
+  return [back - 0.075 + 0.038 * v - relief, bottom + 0.12 + 0.79 * v,
+    panel.z + (u - 0.5) * 1.16];
 }
 
 export function fieldnotesSignPoses() {
@@ -386,6 +448,10 @@ export function fieldnotesObstacles() {
       maxZ: fieldnotesReturn.z1,
     },
   ];
+  for(const row of binderyArcades)
+    for(const x of row.posts)boxes.push(footprint(x,row.z,0,.14,.14,.14));
+  boxes.push(footprint(bookPress.x,bookPress.z,0,.37,.255,.255));
+  boxes.push(footprint(bookPress.operator[0],bookPress.operator[2],Math.PI,.29,.14,.19));
   for (const seat of fieldnotesLounge)
     boxes.push(
       footprint(
@@ -447,9 +513,13 @@ export function fieldnotesBlocks(x, z, pad = 0.03) {
 }
 
 export const fieldnotesArrival = {
-  // Arrive at the inhabited publishing garden, with its coast as a frame.
-  // Phone uses a steeper, closer view so studio → lounge → kiosk stack in
-  // the clear middle of the screen rather than shrinking under the sky.
+  // From the paved turn, look along the occupied print shop toward the bay.
+  position: [3.70, 1.80, -4.42], target: [8.30, 1.60, -8.55], fov: 62,
+  // From the bend, the cypress and the working vat share the open shopfront.
+  portrait: { position: [3.65, 1.78, -3.97], target: [7.23, 1.85, -9.56], fov: 94 },
+};
+
+export const fieldnotesOverview = {
   position: [-27, 25, -40],
   target: [-7, 3, 5],
   fov: 48,
@@ -466,7 +536,7 @@ export const fieldnotesCameras = {
     position: [-2.25, 1.86, -2.1],
     target: [-2.45, 1.28, 3.5],
     fov: 46,
-    portrait: { position: [-3.4, 2.1, -2.5], target: [-2.2, 1.35, 3.25], fov: 57 },
+    portrait: { position: [-2.35, 1.93, -4.45], target: [-2.45, 1.38, 3.5], fov: 75 },
   },
   collaborate: {
     position: [-1.8, 3.1, -8.7],
@@ -478,7 +548,7 @@ export const fieldnotesCameras = {
 
 export const fieldnotesStreet = [
   { label: "The publishing garden", point: [0, -6.2], look: [-0.4, 1.2] },
-  { label: "Along the pavilion", point: [-6.35, -0.2], look: [-2.2, 2.5] },
+  { label: "Along the bindery", point: [-6.35, -0.2], look: [-2.2, 2.5] },
   { label: "A place to write", point: [-4.9, 0.95], look: [-2.15, 2.8] },
   { label: "Pull up a chair", point: [0.1, -4.7], look: [0.1, -2.12] },
   { label: "Say hello", point: [5.15, 0.4], look: [3.25, 0.4] },

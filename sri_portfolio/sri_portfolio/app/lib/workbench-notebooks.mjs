@@ -17,11 +17,18 @@ export const workbenchNotebooks = [
     turn: -0.025,
   },
   {
-    id: "threaded-wordcount",
-    name: "Word count",
-    line: "One problem. Smaller pieces.",
+    id: "psych",
+    name: "Psych",
+    line: "A conversation in several forms",
     color: "#b5a481",
     x: 1.16,
     turn: -0.06,
   },
 ];
+
+export function folioLeaves(project) {
+  return [
+    { title: "Project brief", body: project.description },
+    ...(project.story || []).filter(section => section.title && section.body),
+  ];
+}

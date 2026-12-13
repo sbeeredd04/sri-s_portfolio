@@ -156,6 +156,12 @@
   letter-spacing: 1.5px;
   text-transform: uppercase;
 }
+.narrative-heading > :is(button, a, select) {
+  pointer-events: auto;
+}
+.experience-shell .place-heading > .walk-here {
+  min-height: 44px;
+}
 .narrative-heading h1 {
   margin: 22px 0;
   font-size: clamp(42px, 4.2vw, 66px);
@@ -283,7 +289,7 @@
 }
 .experience-shell .place-exploration[data-bounded="true"] {
   top: auto;
-  max-height: var(--foundry-tools-height);
+  max-height: var(--place-tools-height);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -646,6 +652,23 @@
     inset 0 1px #f4f9ff14,
     0 6px 20px #03081350;
 }
+/* The smallest island spans less than its desktop label. Put the label
+   just offshore and keep its leader anchored to the book district. */
+.planet-label[data-district="future"] {
+  position: relative;
+  translate: 0 calc(50% + 23px);
+}
+.planet-label[data-district="future"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: 23px;
+  background: #e7f1f5;
+  box-shadow: 1px 0 1px #263d50;
+  pointer-events: none;
+}
 .planet-label-short {
   display: none;
 }
@@ -837,14 +860,23 @@
   position: absolute;
   right: 20px;
   bottom: 250px;
-  max-width: 270px;
-  padding: 12px;
+  max-width: min(270px, calc(100vw - 40px));
+  padding: 4px 10px;
   border-radius: 12px;
   background: #101927f2;
   border: 1px solid #8997b7;
   color: #eff4ff;
   font: 11px/1.7 monospace;
   pointer-events: none;
+}
+.render-diagnostics summary {
+  min-height: 36px;
+  align-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.render-diagnostics[open] {
+  padding-bottom: 12px;
 }
 .graphics-test-control {
   position: absolute;
@@ -1196,6 +1228,9 @@
   .place-exploration {
     bottom: 146px;
   }
+  .experience-shell:is([data-biome="studio"], [data-biome="court"], [data-biome="entertainment"], [data-biome="trail"]) .place-exploration {
+    bottom: 164px;
+  }
   .intro-heading {
     top: 22%;
   }
@@ -1299,23 +1334,25 @@
 .planet-label-number {
   display: none;
 }
-.planet-label.planet-label-compact {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  justify-content: center;
-  gap: 0;
-}
-.planet-label.planet-label-compact .planet-label-full,
-.planet-label.planet-label-compact .planet-label-short,
-.planet-label.planet-label-compact > span:last-child {
-  display: none;
-}
-.planet-label.planet-label-compact .planet-label-number {
-  display: inline;
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
+@media (max-width: 559px), (max-width: 899px) and (max-aspect-ratio: 11/10) {
+  .experience-shell .planet-label {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .experience-shell .planet-label .planet-label-full,
+  .experience-shell .planet-label .planet-label-short,
+  .experience-shell .planet-label > .ui-icon {
+    display: none;
+  }
+  .experience-shell .planet-label .planet-label-number {
+    display: inline;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+  }
 }
 @media (max-width: 560px) and (max-height: 730px) {
   .planet-label {
@@ -1746,13 +1783,14 @@
   :is(button, .app-action, summary):active:not([aria-disabled="true"]):not(
     :disabled
   ) {
-  scale: 0.976;
   filter: brightness(1.08);
 }
-@media (prefers-reduced-motion: reduce) {
-  .experience-shell :is(button, .app-action, summary):active {
-    scale: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .experience-shell :is(button, .app-action, summary):active:not([aria-disabled="true"]):not(:disabled) {
+    scale: 0.976;
   }
+}
+@media (prefers-reduced-motion: reduce) {
   .sensory-switch,
   .sensory-switch::after,
   .view-preferences summary span {
@@ -1780,11 +1818,11 @@
 }
 .experience-shell[data-biome="court"],
 .experience-shell[data-biome="entertainment"] {
-  --place-display: var(--font-fraunces), serif;
-  --place-display-weight: 600;
-  --place-display-style: italic;
-  --place-display-tracking: -0.01em;
-  --place-voice: var(--font-courier), monospace;
+  --place-display: var(--skin-display);
+  --place-display-weight: var(--skin-weight);
+  --place-display-style: var(--skin-italic);
+  --place-display-tracking: var(--skin-tracking);
+  --place-voice: var(--skin-label);
   --place-voice-tracking: 0.08em;
 }
 .experience-shell[data-biome="trail"] {
@@ -2287,4 +2325,31 @@
 .world-clock .light-preview-reset:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
+}
+
+.experience-shell .place-heading .studio-entry-action {
+  pointer-events: auto;
+  margin: 0 0 0.85rem 0.9rem;
+  min-height: 44px;
+}
+
+.experience-shell .arrival-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 12px 12px;
+  pointer-events: auto;
+}
+.experience-shell .arrival-actions button { min-height: 44px; }
+
+@media (max-width: 700px) {
+  .experience-shell .technician-actions {
+    flex-wrap: nowrap;
+  }
+  .experience-shell .place-heading .technician-actions button {
+    width: auto;
+    margin: 0;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
 }

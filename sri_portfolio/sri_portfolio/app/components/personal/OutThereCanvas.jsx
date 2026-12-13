@@ -128,7 +128,9 @@ export default function OutThereCanvas({
       <Suspense fallback={null}>
         <AuthoredOutThere
           {...{ animate, night, onJournalOpen }}
+          showWindfall={view === "trail" || view === "lake" || view === "waterfall"}
           focus={view === "island" ? null : outThereViews[view].target}
+          paintCliff
           reflectLake={view==="lake"||view==="waterfall"}
         />
         <Ready onReady={onReady} />

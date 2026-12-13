@@ -19,8 +19,10 @@ export function madeGalleryLayout(site) {
     board: [w / 2 - 1.85, 2.65, -d / 2 + 0.6],
     boardSize: [2.4, 2.55],
     identity:
-      site.id === "gitcue" ? [0, 8.25, d / 2 + 0.04] : [0, 3.85, d / 2 + 0.04],
-    fixture: [0, 3.65, -1],
+      site.id === "gitcue" ? [0, 8.25, d / 2 + 0.04]
+      : site.id === "agentex" ? [0, 4.18, d / 2 + 0.04]
+      : [0, 3.85, d / 2 + 0.04],
+    fixture: [0, 3.65, site.id === "csdna" ? 1.90 : -1],
     aisle: { minX: -2, maxX: 2, minZ: -0.8, maxZ: d / 2 },
   };
 }
@@ -51,13 +53,19 @@ export function buildMadeGallery(site) {
   const length = d - 0.82,
     count = Math.ceil((w - 0.82) / 0.32),
     width = (w - 0.82) / count;
-  for (let i = 0; i < count; i++)
-    box(
-      "wood",
-      [width - 0.004, 0.014, length],
-      [-(w - 0.82) / 2 + (i + 0.5) * width, 0.187, 0],
-      i % 3 ? "#936941" : "#a37950",
-    );
+  if (site.id === "agentex") {
+    // One continuous floor at the same walking level. The finish supplies the
+    // narrow board joints without modelling a separate solid for each board.
+    box("wood", [w - 0.82, 0.014, length], [0, 0.187, 0], "#a4805b");
+  } else {
+    for (let i = 0; i < count; i++)
+      box(
+        "wood",
+        [width - 0.004, 0.014, length],
+        [-(w - 0.82) / 2 + (i + 0.5) * width, 0.187, 0],
+        i % 3 ? "#936941" : "#a37950",
+      );
+  }
   const [bx, by, bz] = layout.bench;
   for (let i = 0; i < 4; i++)
     box(
@@ -105,12 +113,13 @@ export function buildMadeGallery(site) {
     box("light", [3.58, 0.012, 0.072], [0, ceiling - 0.038, -1], "#ffce91");
   } else {
     box("metal", [3.8, 0.08, 0.12], layout.fixture, "#463e31");
-    box("light", [3.62, 0.015, 0.09], [0, 3.6, -1], "#ffce91");
+    const [fx,fy,fz]=layout.fixture;
+    box("light", [3.62, 0.015, 0.09], [fx,fy-.05,fz], "#ffce91");
     for (const x of [-1.6, 1.6])
       box(
         "metal",
         [0.018, ceiling - 3.69, 0.018],
-        [x, (ceiling + 3.69) / 2, -1],
+        [fx+x, (ceiling + 3.69) / 2, fz],
         "#463e31",
       );
   }

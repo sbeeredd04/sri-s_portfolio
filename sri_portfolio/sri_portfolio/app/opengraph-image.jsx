@@ -1,64 +1,79 @@
 import { ImageResponse } from "next/og";
-export const alt = "Sri Ujjwal Reddy. A little world of my own.";
+
+export const alt =
+  "Harness engineering for AI agents. Sri Ujjwal Reddy, Founding Engineer at Offseason.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
 export default function Image() {
   return new ImageResponse(
     <div
       style={{
-        background: "linear-gradient(135deg, #0c1425, #253752)",
+        display: "flex",
         width: "100%",
         height: "100%",
-        display: "flex",
+        padding: "65px 76px",
         flexDirection: "column",
-        padding: "65px 80px",
-        color: "#edf3ff",
+        background: "#f7f2e7",
+        color: "#252338",
       }}
     >
       <div
         style={{
           display: "flex",
-          fontSize: 21,
-          letterSpacing: 3,
-          color: "#bbcee8",
+          alignItems: "center",
+          gap: 25,
+          paddingBottom: 23,
+          borderBottom: "2px dashed #b5a9bf",
         }}
       >
-        SRI UJJWAL REDDY
+        <span style={{ color: "#574180", fontSize: 46, fontWeight: 700, fontStyle: "italic", lineHeight: 1 }}>
+          sri.
+        </span>
+        <span style={{ fontSize: 32, fontWeight: 700 }}>Sri Ujjwal Reddy</span>
       </div>
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          fontSize: 100,
-          letterSpacing: -6,
-          lineHeight: 1.05,
-          marginTop: 65,
+          alignItems: "flex-start",
+          marginTop: 59,
+          fontSize: 84,
+          fontWeight: 700,
+          letterSpacing: -4,
+          lineHeight: 1.13,
         }}
       >
-        <span>A little world</span>
-        <span style={{ color: "#bdc9ed" }}>of my own.</span>
+        <span>Harness engineering</span>
+        <div style={{ display: "flex", position: "relative", color: "#574180" }}>
+          <span
+            style={{
+              position: "absolute",
+              left: 1,
+              right: -8,
+              bottom: 2,
+              height: 18,
+              background: "#e4d6f4",
+              transform: "rotate(-1.5deg)",
+            }}
+          />
+          <span style={{ position: "relative" }}>for AI agents.</span>
+        </div>
       </div>
       <div
         style={{
           display: "flex",
-          fontSize: 22,
-          marginTop: 55,
-          color: "#b4c7e4",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginTop: "auto",
+          paddingTop: 26,
+          borderTop: "2px dashed #b5a9bf",
+          fontSize: 28,
+          color: "#51495e",
         }}
       >
-        AI Engineering · Founding Engineer at Offseason
-      </div>
-      <div
-        style={{
-          display: "flex",
-          position: "absolute",
-          right: 85,
-          bottom: 65,
-          fontSize: 23,
-          color: "#c6d9f4",
-        }}
-      >
-        sriujjwalreddy.com ↗
+        <span>Founding Engineer at Offseason</span>
+        <span>sriujjwalreddy.com</span>
       </div>
     </div>,
     size,

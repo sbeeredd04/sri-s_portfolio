@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -13,6 +14,9 @@ module = importlib.util.spec_from_file_location(
 )
 kit = importlib.util.module_from_spec(module)
 module.loader.exec_module(kit)
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from build_harbor_launch import ANCHORS as LAUNCH_ANCHORS, make_launch
+
 Mesh = kit.Mesh
 kit.PALETTE.update(
     dict(
@@ -35,7 +39,7 @@ kit.PALETTE.update(
         sailShade="E1D1B8",
     )
 )
-OUT = APP / "public/models/islands/bay-craft.glb"
+OUT = Path(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else APP / "public/models/islands/bay-craft.glb"
 SOURCE = APP / "asset-src/authored/bay-craft/bay-craft.blend"
 STATS = APP / "asset-src/stats/bay-craft.json"
 
@@ -284,24 +288,7 @@ def sailboat():
 
 
 def harbor_launch():
-    root = kit.empty("Launch_Root", ROOT, units="metres", forward="+Z", pivot="waterline")
-    mesh = Mesh()
-    stations = [
-        (-2.50,.61,0,.05), (-2.30,.91,0,0), (-.4,1.04,0,0),
-        (1.11,.84,.055,.04), (2.02,.47,.16,.12), (2.62,.025,.30,.19),
-    ]
-    hull(mesh, stations, [(-.34,.39,.55),(-.10,.86,.21),(.06,.98,.08),
-                          (.38,1,0),(.49,.97,0)],
-         ["navyShade","redDeep","cream","cap","deck"])
-    soft_box(mesh,(0,.72,.43),(1.45,.48,1.64),.09,"cream")
-    soft_box(mesh,(0,1.07,.47),(1.32,.39,1.4),.08,"window")
-    soft_box(mesh,(0,1.31,.48),(1.60,.17,1.68),.08,"ivory")
-    soft_box(mesh,(0,.58,-1.65),(1.45,.18,.33),.05,"cap")
-    rail(mesh,[(-.55,.51,1.60),(0,.73,2.55),(.55,.51,1.60)],.28,.75)
-    rod(mesh,(0,1.38,.49),(0,1.91,.52),.025,"metal")
-    box(mesh,(0,1.92,.52),(.12,.08,.1),"amber")
-    mesh.object("Launch_ChinedHullAndCabin",MAT,root)
-    return root, {"Launch_WaterlineAnchor":[0,0,0]}
+    return make_launch(kit,ROOT,MAT,False), {"Launch_WaterlineAnchor":[0,0,0]}
 
 
 def gondola():
@@ -323,73 +310,241 @@ def gondola():
     def ring(y, scale):
         return [(x * scale, y, z * scale) for x, z in plan]
 
-    shell(frame, [ring(0.035, 0.83), ring(0.15, 1), ring(0.69, 1)], ["redDeep", "red"])
-    shell(frame, [ring(1.88, 1), ring(2.09, 1), ring(2.21, 0.87)], ["red", "redLight"])
+    # Hollow passenger well. A cap at sill height would run through the seats.
+    lower = [ring(.035,.83),ring(.145,1),ring(.765,1)]
+    def end_apertures(rings, tones):
+        # Both terminal end walls have an actual doorway to the footwell.
+        for k,(low,high) in enumerate(zip(rings,rings[1:])):
+            for i in range(8):
+                j=(i+1)%8
+                if i not in (1,5):
+                    face(frame,[low[i],low[j],high[j],high[i]],tones[k]);continue
+                z=low[i][2];zz=high[i][2]
+                for side in (-1,1):
+                    face(frame,[(side*.395,low[i][1],z),(side*abs(low[i][0]),low[i][1],z),
+                                (side*abs(high[i][0]),high[i][1],zz),(side*.395,high[i][1],zz)],tones[k])
+    end_apertures(lower,["redDeep","red"])
+    face(frame, lower[0], "redDeep")
+    end_apertures([ring(.77,.98),ring(.18,.98)], ["cream"])
+    face(frame,list(reversed(ring(.18,.98))),"metal")
+    for i in range(8):
+        a,b=plan[i],plan[(i+1)%8]
+        if i in (1,5):continue
+        face(frame,[(a[0],.765,a[1]),(a[0]*.98,.77,a[1]*.98),(b[0]*.98,.77,b[1]*.98),(b[0],.765,b[1])],"ochre")
+    deck_faces=[]
+    for j in range(8):
+        x=-.604+j*.151
+        deck_faces.append(len(frame.faces))
+        face(frame,[(x,.1812,-1.026),(x+.146,.1812,-1.026),(x+.146,.1812,1.026),(x,.1812,1.026)],
+             ("deck","cap","deck","ochre")[j%4])
+    # Flush footwell grates between the two timber seats.
+    for side in (-1,1):
+        for j in range(5):
+            box(frame,(side*.12,.184,.08+j*.055),(.17,.004,.013),"navyShade")
+
+    shell(frame, [ring(1.91, 1), ring(1.97, 1.022),ring(2.10, .99), ring(2.19, .87),ring(2.21,.73)], ["redDeep", "ivory","cream","cream"], close=False)
+    face(frame, ring(1.91, 1), "ivory")
+    face(frame, list(reversed(ring(2.21, .73))), "cream")
+    # The cream headliner carries the maintenance hatch below the cable hanger.
+    soft_box(frame, (0,1.897,0), (.66,.026,.85), .012, "cap")
+    soft_box(frame, (0,1.881,0), (.61,.017,.80), .008, "cream")
+    for x in (-.19,.19):
+        rod(frame, (x-.053,1.87,-.39),(x+.053,1.87,-.39), .012, "metal")
+    soft_box(frame, (0,1.865,.34), (.085,.016,.035), .006, "ochre")
     for i, (a, b) in enumerate(zip(plan, plan[1:] + plan[:1])):
         ax, az = a
         bx, bz = b
-        face(
-            glass,
-            [(ax, 0.7, az), (bx, 0.7, bz), (bx, 1.88, bz), (ax, 1.88, az)],
-            "glassCraft",
-        )
-        rod(frame, (ax, 0.64, az), (ax, 1.93, az), 0.041, "redDeep", 6)
-        rod(frame, (ax, 1.28, az), (bx, 1.28, bz), 0.022, "redDeep", 5)
-        if i in (1, 5):
-            rod(
-                frame,
-                ((ax + bx) * 0.5, 0.67, (az + bz) * 0.5),
-                ((ax + bx) * 0.5, 1.93, (az + bz) * 0.5),
-                0.027,
-                "redDeep",
-            )
+        if i in (1,5):
+            for hand in (-1,1):
+                face(glass,[(hand*.397,.77,az),(hand*.60,.77,az),(hand*.60,1.91,az),(hand*.397,1.91,az)],"glassCraft")
+                rod(frame,(hand*.404,.165,az),(hand*.404,1.91,az),.018,"metal")
+        else:
+            face(glass,[(ax,.77,az),(bx,.77,bz),(bx,1.91,bz),(ax,1.91,az)],"glassCraft")
+            rod(frame,(ax,.785,az),(bx,.785,bz),.017,"metal",6)
+        rod(frame,(ax,.64,az),(ax,1.93,az),.041,"redDeep",6)
+    # Opposed two-leaf doors fold into the little clear vestibules outside
+    # the bench ends. Each end has its own operating position on the line.
+    articulated=[]
+    for end in (-1,1):
+        z=end*1.091
+        soft_box(frame,(0,.155,z),(.79,.044,.082),.006,"metal")
+        box(frame,(0,1.865,z),(.80,.085,.08),"metal")
+        for hand in (-1,1):
+            start,glass_start=len(frame.vertices),len(glass.vertices)
+            centre=hand*.195
+            if hand==1:
+                box(frame,(.003,1.02,z),(.013,1.67,.031),"navyShade")
+            box(frame,(centre,.458,z),(.384,.56,.036),"red")
+            box(frame,(centre,.48,z+end*.022),(.305,.426,.014),"redDeep")
+            for rib in (-.112,0,.112):
+                box(frame,(centre+rib,.48,z+end*.036),(.015,.374,.015),"redLight")
+            for x in (hand*.016,hand*.377):
+                box(frame,(x,1.006,z),(.030,1.66,.038),"redDeep")
+            for y in (.20,.754,1.765):
+                box(frame,(centre,y,z),(.368,.042,.039),"ochre")
+            face(glass,[(hand*.034,.778,z),(hand*.36,.778,z),(hand*.36,1.741,z),(hand*.034,1.741,z)],"glassCraft")
+            for y in (1.02,1.28):
+                rod(frame,(hand*.084,y,z),(hand*.084,y,z-end*.063),.013,"metal")
+            rod(frame,(hand*.084,1.02,z-end*.063),(hand*.084,1.28,z-end*.063),.016,"ochre",7)
+            articulated.append((end,hand,range(start,len(frame.vertices)),range(glass_start,len(glass.vertices))))
+    # A short, enameled destination roll sits under each end header. Cast
+    # strokes read from the platform; the inside carries a reverse-facing plate.
+    lettering={"S":[(.95,.92),(.72,1),(.2,1),(0,.8),(.09,.59),(.84,.45),(1,.25),(.78,.02),(.18,0),(0,.10)],
+        "U":[(0,1),(0,.22),(.19,0),(.77,0),(1,.22),(1,1)],
+        "M":[(0,0),(0,1),(.50,.38),(1,1),(1,0)],"I":[(.5,0),(.5,1)],
+        "T":[(0,1),(1,1),(.5,1),(.5,0)],"H":[(0,0),(0,1),(0,.5),(1,.5),(1,1),(1,0)],
+        "A":[(0,0),(.43,1),(.61,1),(1,0),(.81,.43),(.18,.43)],
+        "R":[(0,0),(0,1),(.73,1),(.96,.84),(.9,.65),(.67,.53),(0,.53),(.51,.52),(1,0)],
+        "B":[(0,0),(0,1),(.73,1),(.9,.76),(.61,.52),(0,.52),(.69,.52),(.97,.31),(.79,0),(0,0)],
+        "O":[(0,.18),(0,.80),(.18,1),(.76,1),(1,.8),(1,.20),(.78,0),(.21,0),(0,.18)]}
+    for end,word in [(1,"SUMMIT"),(-1,"HARBOR")]:
+        box(frame,(0,1.839,end*1.089),(.91,.135,.072),"ochre")
+        for side in [1,-1]:
+            z=end*(1.089+side*.042)
+            box(frame,(0,1.839,z),(.874,.112,.009),"navy")
+            for j,c in enumerate(word):
+                base=(j-2.5)*.117-.046
+                pts=[((base+.094*u)*end*side,1.803+.071*v,z+side*end*.006) for u,v in lettering[c]]
+                # Flat enamel glyphs remain inexpensive at aerial distances.
+                for q,r in zip(pts,pts[1:]):
+                    dx,dy=r[0]-q[0],r[1]-q[1];norm=math.hypot(dx,dy)
+                    nx,ny=-dy*.004/norm,dx*.004/norm
+                    face(frame,[(q[0]+nx,q[1]+ny,q[2]),(r[0]+nx,r[1]+ny,r[2]),
+                                (r[0]-nx,r[1]-ny,r[2]),(q[0]-nx,q[1]-ny,q[2])],"ivory")
+    # Solid top rails carry three supple leather loops. Standing riders can
+    # reach the loops without crossing the seated passenger's city sightline.
+    for x in (-.48,.48):
+        rod(frame,(x,1.817,-.70),(x,1.817,.70),.016,"metal",8)
+        for z in (-.64,.61):
+            rod(frame,(x,1.817,z),(x,1.90,z),.014,"ochre",6)
+        for z in (-.42,.39):
+            pts=[(x,1.818,z),(x,1.75,z-.018),(x,1.661,z-.051),(x,1.632,z-.040),
+                 (x,1.627,z+.027),(x,1.654,z+.049),(x,1.747,z+.014),(x,1.818,z)]
+            for a,b in zip(pts,pts[1:]):rod(frame,a,b,.009,"cap",5)
     for x in (-0.53, 0.53):
-        soft_box(frame, (x, 0.69, 0), (0.36, 0.13, 1.32), 0.021, "cream")
-        rod(frame, (x, 0.58, -0.55), (x, 0.15, -0.55), 0.036, "metal")
-        rod(frame, (x, 0.58, 0.55), (x, 0.15, 0.55), 0.036, "metal")
-    rod(frame, (0, 2.18, 0), (0, 2.68, 0), 0.078, "metal", 8)
-    rod(frame, (0, 2.65, -0.24), (0, 2.65, 0.24), 0.058, "metal", 8)
-    frame.object("Gondola_RedShellAndHanger", MAT, root)
-    glass.object("Gondola_GlazedPanels", GLASS, root)
+        sign = 1 if x > 0 else -1
+        for j in range(4):
+            soft_box(frame,(x+(j-1.5)*.087,.607,0),(.081,.055,1.37),.011,("deck","ochre","deck","cap")[j])
+        for j in range(3):
+            soft_box(frame,(sign*(.69+.016*j),.705+j*.10,0),(.041,.085,1.37),.009,("cap","deck","ochre")[j])
+        for z in (-.53,.53):
+            rod(frame,(x,.585,z),(x,.18,z),.036,"metal")
+            rod(frame,(sign*.71,.585,z),(sign*.71,.83,z),.025,"metal")
+    # Forged triangular cheeks rise from two roof outriggers to the existing
+    # under-wire pivot. All moving metal stays below the guide's running face.
+    for x in (-.33,.33):
+        box(frame,(x,2.191,0),(.106,.075,.84),"metal")
+        for z in (-.34,.34):
+            rod(frame,(x,2.215,z),(x*.44,2.35,z*.54),.044,"metal",7)
+            rod(frame,(x*.44,2.35,z*.54),(0,2.505,z*.29),.041,"navyShade",7)
+    rod(frame,(-.105,2.43,0),(.105,2.43,0),.084,"redDeep",12)
+    rod(frame,(-.121,2.43,0),(.121,2.43,0),.034,"ochre",10)
+    rod(frame,(0,2.43,0),(0,2.60,0),.039,"metal",10)
+    # A cast belt line and a narrow cream stripe wrap the two long enamel
+    # side panels. Front and rear vestibules remain clear.
+    for x in (-.797,.797):
+        box(frame,(x,.619,0),(.014,.044,1.66),"ochre")
+        box(frame,(x,.554,0),(.014,.014,1.66),"cream")
+        for z in (-.55,-.33,.33,.55):
+            rod(frame,(x,.21,z),(x,.47,z),.009,"redLight",5)
+        # A vitreous-enamel medallion denotes the summit line on both sides.
+        for rx,ry,depth,tone in [(.167,.158,.015,"ochre"),(.144,.135,.020,"navy")]:
+            face(frame,[(x+math.copysign(depth,x),.407+ry*math.sin(j*math.tau/24),
+                         rx*math.cos(j*math.tau/24)) for j in range(24)],tone)
+        pts=[(x+math.copysign(.023,x),.322+.165*v,(.070-.14*u)*math.copysign(1,x)) for u,v in lettering["S"]]
+        for q,r in zip(pts,pts[1:]):
+            dy,dz=r[1]-q[1],r[2]-q[2];norm=math.hypot(dy,dz)
+            dy,dz=-dz*.006/norm,dy*.006/norm
+            face(frame,[(q[0],q[1]+dy,q[2]+dz),(r[0],r[1]+dy,r[2]+dz),
+                        (r[0],r[1]-dy,r[2]-dz),(q[0],q[1]-dy,q[2]-dz)],"ivory")
+    radius, shoe_y = .045, 2.617
+    for j in range(6):
+        a,b = [math.pi*(k/6-.5) for k in (j,j+1)]
+        for i in range(12):
+            q,r = [2*math.pi*k/12 for k in (i,i+1)]
+            def nose(lat, lng):
+                return (radius*math.cos(lat)*math.cos(lng),shoe_y+radius*math.sin(lat),radius*math.cos(lat)*math.sin(lng))
+            verts = [nose(a,q),nose(b,q),nose(b,r),nose(a,r)]
+            if j == 0: verts=verts[:3]
+            if j == 5: verts=[verts[0],verts[1],verts[3]]
+            face(frame,verts,"ochre")
+    solid=frame.object("Gondola_RedShellAndHanger",MAT,root)
+    clear=glass.object("Gondola_GlazedPanels",TRAM_GLASS,root)
+    floor_uv=solid.data.uv_layers.new(name="AisleBoards")
+    for f in deck_faces:
+        for j in solid.data.polygons[f].loop_indices:
+            x,minus_z,_=solid.data.vertices[solid.data.loops[j].vertex_index].co
+            floor_uv.data[j].uv=(3+x/1.17,-minus_z/1.17)
+    for obj,group_index in [(solid,2),(clear,3)]:
+        obj.shape_key_add(name="Transit")
+        for end,name in [(-1,"HarborDoors"),(1,"SummitDoors")]:
+            key=obj.shape_key_add(name=name)
+            for row in articulated:
+                if row[0]!=end:continue
+                hand=row[1];hinge=hand*.389;depth=end*1.091
+                # A stopped door swings inward, along the clear bench end.
+                angle=-hand*end*math.radians(86)
+                for j in row[group_index]:
+                    x,minus_z,y=key.data[j].co
+                    dx=x-hinge;dz=-minus_z-depth
+                    key.data[j].co=(hinge+math.cos(angle)*dx+math.sin(angle)*dz,
+                                  -(depth-math.sin(angle)*dx+math.cos(angle)*dz),y)
     return root, {
         "Gondola_FootprintAnchor": [0, 0, 0],
-        "Gondola_HangerAnchor": [0, 2.68, 0],
+        "Gondola_HangerAnchor": [0, 2.688, 0],
+        "Gondola_ShoeCentre": [0,2.617,0],
+        "Gondola_PassengerEye": [.53,1.41,.22],
+        "Gondola_PassengerSeat": [.53,.6345,.22],
     }
 
 
 def main():
-    global ROOT, MAT, WINDOW, GLASS
+    global ROOT, MAT, WINDOW, GLASS, TRAM_GLASS
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ROOT = kit.empty("BayCraft_Root", units="metres")
     MAT = kit.palette_material("BayCraft_MattePalette", 0.74)
     WINDOW = kit.palette_material("BayCraft_WindowPalette", 0.24, 0.1)
     GLASS = kit.palette_material("BayCraft_CabinGlassPalette", 0.2, 0, 0.46)
+    TRAM_GLASS = kit.palette_material("Gondola_ClearWindow", 0.17, 0, 0.075)
     anchors = {}
     for fn in (ferry, sailboat, harbor_launch, gondola):
         root, points = fn()
         for name, point in points.items():
             kit.empty(name, root, p(*point), role="runtimeAnchor")
             anchors[name] = point
-    for path in (OUT, SOURCE, STATS):
-        path.parent.mkdir(parents=True, exist_ok=True)
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE))
-    bpy.ops.export_scene.gltf(
-        filepath=str(OUT),
-        export_format="GLB",
-        export_yup=True,
-        export_vertex_color="ACTIVE",
-        export_attributes=True,
-        export_extras=True,
-        export_animations=False,
-        export_cameras=False,
-        export_lights=False,
-    )
+    near = make_launch(kit,None,MAT,True)
+    near_out = Path(sys.argv[sys.argv.index("--")+2]) if "--" in sys.argv and len(sys.argv)>sys.argv.index("--")+2 else OUT.with_name("harbor-launch.glb")
+    for path in (OUT,near_out,SOURCE,STATS):
+        path.parent.mkdir(parents=True,exist_ok=True)
+    bpy.context.preferences.filepaths.save_version=0
+    for island, path in [(ROOT,OUT),(near,near_out)]:
+        bpy.ops.object.select_all(action="DESELECT")
+        for part in [island,*island.children_recursive]:
+            part.select_set(True)
+        bpy.ops.export_scene.gltf(
+            filepath=str(path),export_format="GLB",export_yup=True,use_selection=True,
+            export_vertex_color="ACTIVE",export_attributes=True,export_extras=True,
+            export_animations=False,export_cameras=False,export_lights=False,
+        )
+    # Make the actual shipping atlas visible when the original is reopened in Blender.
+    arguments=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    if len(arguments)>2:
+        finish=MAT.copy();finish.name='Harbor launch timber, cloth and portrait'
+        tree=finish.node_tree
+        swatch=tree.nodes.new('ShaderNodeTexImage');swatch.image=bpy.data.images.load(arguments[2]);swatch.image.pack()
+        mixed=tree.nodes.new('ShaderNodeMixRGB');mixed.blend_type='MULTIPLY';mixed.inputs[0].default_value=1
+        tree.links.new(swatch.outputs['Color'],mixed.inputs[1])
+        tree.links.new(next(n for n in tree.nodes if n.type=='VERTEX_COLOR').outputs['Color'],mixed.inputs[2])
+        tree.links.new(mixed.outputs['Color'],tree.nodes.get('Principled BSDF').inputs['Base Color'])
+        for obj in near.children:
+            if obj.type=='MESH' and obj.data.materials[0]==MAT:obj.data.materials[0]=finish
+    bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE),compress=True)
     STATS.write_text(
         json.dumps(
             dict(
                 units="metres",
                 forward="+Z",
+                detailedLaunch=dict(anchors=LAUNCH_ANCHORS,root="HarborLaunch_Root"),
                 anchors=anchors,
                 roots=["Ferry_Root", "Sailboat_Root", "Launch_Root", "Gondola_Root"],
             ),

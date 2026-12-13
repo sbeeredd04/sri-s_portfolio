@@ -125,9 +125,8 @@ export const voices = {
   },
 
   // A cable-car bell: bright partials, struck two or three times.
-  bell(at) {
+  bell(at, destination = this.city, strikes = 2 + Math.round(Math.random())) {
     const { context } = this;
-    const strikes = 2 + Math.round(Math.random());
     for (let k = 0; k < strikes; k++)
       for (const [hz, level] of [
         [1180, 0.022],
@@ -142,7 +141,7 @@ export const voices = {
         gain.gain.setValueAtTime(0, start);
         gain.gain.linearRampToValueAtTime(level, start + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.1);
-        tone.connect(gain).connect(this.city);
+        tone.connect(gain).connect(destination);
         tone.start(start);
         tone.stop(start + 1.15);
         this.track(tone, [tone, gain]);

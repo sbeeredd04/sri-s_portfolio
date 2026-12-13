@@ -6,11 +6,30 @@ import {
   makeWalkNetwork,
   walkStart,
   advanceWalker,
+  nearestWalk,
   isWalkingInputTarget,
   WALK_SPEED,
+  RUN_SPEED,
 } from "../../lib/walk-network.mjs";
+import { freeWalkSurface, moveOnGround } from "../../lib/free-walk-surface.mjs";
 import SoftHuman from "./SoftHuman";
 import { useQuality } from "./Quality";
+import { agentexDoorFollow } from "../../lib/made-campus-views.mjs";
+import { worldPoint } from "../../lib/world-layout.mjs";
+
+const foundryCenter = worldPoint("projects", [0, 0, 0]);
+
+function trackAgentexDoor(camera, position) {
+  const { eye, focus } = agentexDoorFollow([
+    position.x - foundryCenter.x,
+    position.y - foundryCenter.y,
+    position.z - foundryCenter.z,
+  ]);
+  const target = worldPoint("projects", focus);
+  camera.position.copy(worldPoint("projects", eye));
+  camera.lookAt(target);
+  camera.userData.sriWalkFocus?.copy(target);
+}
 
 const contactVertex = `
 varying vec2 vUv;
@@ -38,6 +57,7 @@ const movementKeys = new Set([
   "arrowdown",
   "arrowleft",
   "arrowright",
+  "shift",
   "q",
   "e",
 ]);
@@ -52,13 +72,17 @@ export default function VisitorWalker({
 }) {
   const { camera, gl, invalidate, scene, size } = useThree();
   const { shadows } = useQuality();
-  const network = useMemo(() => makeWalkNetwork(roof), [roof]);
+  const network = useMemo(() => makeWalkNetwork(roof, entry), [roof, entry]);
+  const surface = useMemo(freeWalkSurface, []);
+  const survey = useRef({age:Infinity, at:new THREE.Vector3()});
   const state = useRef(null),
     avatar = useRef(),
     motion = useRef({ gait: 0, stride: 0, speed: 0 });
   const controls = useRef({
     keys: new Set(),
     cruise: false,
+    run: false,
+    stick: { x: 0, y: 0 },
     pitch: 0.46,
     heading: new THREE.Vector3(),
     pointer: null,
@@ -68,15 +92,16 @@ export default function VisitorWalker({
     lastCollision = useRef(0),
     blocked = useRef(0),
     cameraDistance = useRef(4);
-  const ray = useMemo(() => new THREE.Raycaster(), []),
-    colliders = useRef([]);
   const frame = useMemo(() => new THREE.Matrix4(), []);
   useEffect(() => {
     state.current = walkStart(world, roof, entry);
-    onStatus?.({ world, distance: 0, cruise: false, connection: null });
+    onStatus?.({ world, distance: 0, cruise: false, run: false, connection: null });
+    if(entry==="cinema-quay")controls.current.pitch=.25;
+    survey.current.age=Infinity;
     controls.current.heading.copy(state.current.forward);
     controls.current.keys.clear();
     controls.current.cruise = false;
+    controls.current.run = false;
     camera.fov = size.width < 560 ? 65 : 56;
     camera.near = 0.12;
     camera.clearViewOffset();
@@ -85,7 +110,7 @@ export default function VisitorWalker({
         size.width,
         size.height,
         0,
-        size.height * 0.16,
+        entry==="cinema-quay" ? -size.height*.085 : size.height*.16,
         size.width,
         size.height,
       );
@@ -97,7 +122,10 @@ export default function VisitorWalker({
       .addScaledVector(s.forward, roof ? -3 : -4.6);
     camera.up.copy(s.up);
     camera.lookAt(s.position.clone().addScaledVector(s.up, 1.2));
+    camera.userData.sriWalkFocus = s.position.clone().addScaledVector(s.up, 1.05);
+    if (entry === "agentex-entrance") trackAgentexDoor(camera, s.position);
     invalidate();
+    return () => { delete camera.userData.sriWalkFocus; };
     // Region updates while walking do not restart the visitor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roof]);
@@ -109,17 +137,18 @@ export default function VisitorWalker({
         size.width,
         size.height,
         0,
-        size.height * 0.16,
+        entry==="cinema-quay" ? -size.height*.085 : size.height*.16,
         size.width,
         size.height,
       );
     camera.updateProjectionMatrix();
     invalidate();
-  }, [size.width, size.height, camera, invalidate]);
+  }, [size.width, size.height, camera, invalidate, entry]);
   useEffect(() => {
     if (!enabled) {
       controls.current.keys.clear();
       controls.current.cruise = false;
+      controls.current.stick = { x: 0, y: 0 };
       state.current?.velocity.set(0, 0, 0);
       motion.current.stride = 0;
       onStatus?.({ cruise: false });
@@ -132,21 +161,11 @@ export default function VisitorWalker({
       c.keys.clear();
       c.cruise = false;
       c.pointer = null;
+      c.stick = { x: 0, y: 0 };
       onStatus?.({ cruise: false });
-    };
-    const tap = (key) => {
-      if (["a", "arrowleft", "q"].includes(key))
-        c.heading.applyAxisAngle(state.current.up, 0.18);
-      if (["d", "arrowright", "e"].includes(key))
-        c.heading.applyAxisAngle(state.current.up, -0.18);
-      if (["w", "arrowup", "s", "arrowdown"].includes(key))
-        state.current.velocity
-          .copy(c.heading)
-          .multiplyScalar(["s", "arrowdown"].includes(key) ? -2 : 2);
     };
     const down = (e) => {
       if (
-        !enabled ||
         isWalkingInputTarget(e.target) ||
         e.altKey ||
         e.ctrlKey ||
@@ -155,20 +174,24 @@ export default function VisitorWalker({
         return;
       const key = e.key.toLowerCase();
       if (e.target?.closest?.("nav,.journey-footer,.experience-header")) return;
+      if (key === "escape") {
+        e.preventDefault();
+        onExit?.();
+        return;
+      }
+      if (!enabled) return;
       if (movementKeys.has(key)) {
         e.preventDefault();
-        if (!e.repeat) tap(key);
         c.keys.add(key);
-        c.cruise = false;
+        if (key !== "shift") c.cruise = false;
         invalidate();
       }
       if (key === "r" && !e.repeat) {
         e.preventDefault();
         c.cruise = !c.cruise;
-        onStatus?.({ cruise: c.cruise });
+        onStatus?.({ cruise: c.cruise, run: c.run || c.keys.has("shift") });
         invalidate();
       }
-      if (key === "escape") onExit?.();
     };
     const up = (e) => c.keys.delete(e.key.toLowerCase());
     const interacting = (e) => {
@@ -179,18 +202,19 @@ export default function VisitorWalker({
         clear();
     };
     const command = (e) => {
-      const { key, down, toggle, turn } = e.detail || {};
+      const { key, down, toggle, turn, stick, toggleRun } = e.detail || {};
       if (!enabled) return;
       if (toggle) c.cruise = !c.cruise;
+      if (toggleRun) c.run = !c.run;
+      if (stick) { c.stick = stick; c.cruise = false; }
       if (key) {
         if (down) {
-          tap(key);
           c.keys.add(key);
           c.cruise = false;
         } else c.keys.delete(key);
       }
       if (turn) c.heading.applyAxisAngle(state.current.up, turn);
-      onStatus?.({ cruise: c.cruise });
+      onStatus?.({ cruise: c.cruise, run: c.run || c.keys.has("shift") });
       invalidate();
     };
     const pointerDown = (e) => {
@@ -250,28 +274,51 @@ export default function VisitorWalker({
     let location;
     if (enabled) {
       const turn =
-        (keys.has("a") || keys.has("arrowleft") || keys.has("q") ? 1 : 0) -
-        (keys.has("d") || keys.has("arrowright") || keys.has("e") ? 1 : 0);
+        Number(keys.has("q")) - Number(keys.has("e"));
       c.heading
         .addScaledVector(s.up, -c.heading.dot(s.up))
         .normalize()
         .applyAxisAngle(s.up, turn * dt * 2);
-      const drive =
+      const strafe = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + c.stick.x;
+      const drive = c.stick.y +
         (keys.has("w") || keys.has("arrowup") || c.cruise ? 1 : 0) -
         (keys.has("s") || keys.has("arrowdown") ? 1 : 0);
+      const guided = entry === "agentex-entrance" && c.cruise && !turn;
+      if (guided) {
+        const current = nearestWalk(s.position, network);
+        const index = network.indexOf(current.segment);
+        const target = network[Math.min(index + (current.t > 0.9 ? 1 : 0), network.length - 1)].b;
+        c.heading.copy(target).sub(s.position);
+        c.heading.addScaledVector(s.up, -c.heading.dot(s.up)).normalize();
+      }
+      const direction = c.heading.clone().multiplyScalar(drive);
+      direction.addScaledVector(new THREE.Vector3().crossVectors(c.heading, s.up), strafe);
+      if (direction.lengthSq() > 1) direction.normalize();
+      const running = keys.has("shift") || c.run;
       const before = s.position.clone();
-      location = advanceWalker(
-        s,
-        c.heading.clone().multiplyScalar(drive),
-        dt,
-        network,
-        roof ? 1.55 : WALK_SPEED,
-      );
+      const pace = roof ? (running ? 2.8 : 1.55) : running ? RUN_SPEED : WALK_SPEED;
+      const measured = survey.current;
+      measured.age += dt;
+      if (measured.age > .6 || measured.at.distanceToSquared(s.position)>1.4**2) {
+        surface.refresh(scene,s.position);
+        measured.at.copy(s.position);
+        measured.age=0;
+      }
+      // Guided travel keeps its audited stair and bridge profiles. Manual
+      // movement uses the actual ground, independent of the route centrelines.
+      const route = c.cruise ? nearestWalk(s.position,network) : null;
+      if (route && route.distance < route.segment.half**2) {
+        location=advanceWalker(s,direction,dt,network,pace);
+      } else {
+        const region=moveOnGround(s,direction,dt,pace,surface);
+        if(region) location={segment:{world:region}};
+        else if (s.position.distanceToSquared(before)>.000001) {
+          location=nearestWalk(s.position,network);
+        }
+      }
       const speed = before.distanceTo(s.position) / Math.max(dt, 0.001);
-      if (drive > 0 && !turn && speed > 0.2)
-        c.heading.lerp(s.forward, 1 - Math.exp(-dt * 2)).normalize();
       blocked.current = drive && speed < 0.06 ? blocked.current + dt : 0;
-      if (c.cruise && blocked.current > 0.5) {
+      if (c.cruise && (blocked.current > 0.5 || (guided && s.position.distanceTo(network.at(-1).b) < 0.15))) {
         c.cruise = false;
         onStatus?.({ cruise: false });
       }
@@ -299,50 +346,32 @@ export default function VisitorWalker({
     frame.makeBasis(right, s.up, forward);
     avatar.current.position.copy(s.position);
     avatar.current.quaternion.setFromRotationMatrix(frame);
-    const target = s.position.clone().addScaledVector(s.up, 1.05),
-      back = roof ? 3 : 4.1;
-    const desired = target
-      .clone()
-      .addScaledVector(c.heading, -back)
-      .addScaledVector(s.up, back * c.pitch);
-    // Shorten the camera boom before it enters any opaque rendered structure.
-    // The visitor is excluded; canopy cards remain colliders, not just trunks.
-    lastCollision.current += dt;
-    if (lastCollision.current > 0.1) {
-      lastCollision.current = 0;
-      colliders.current = [];
-      scene.traverseVisible((o) => {
-        if (!o.isMesh || o.userData.walker) return;
-        let parent = o;
-        while (parent) {
-          if (parent.userData.walker) return;
-          parent = parent.parent;
-        }
-        const m = o.material;
-        if (
-          !Array.isArray(m) &&
-          m &&
-          m.depthWrite !== false &&
-          (!m.transparent || m.alphaTest > 0)
-        )
-          colliders.current.push(o);
-      });
-      const direction = desired.clone().sub(target),
-        length = direction.length();
-      ray.set(target, direction.normalize());
-      ray.near = 0.15;
-      ray.far = length;
-      const hit = ray.intersectObjects(colliders.current, false)[0];
-      cameraDistance.current = hit
-        ? Math.max(0.7, hit.distance - 0.22)
-        : length;
+    if (entry === "agentex-entrance" && c.cruise) {
+      camera.up.copy(s.up);
+      trackAgentexDoor(camera, s.position);
+    } else {
+      const target = s.position.clone().addScaledVector(s.up, 1.05),
+        back = roof ? 3 : 4.1;
+      camera.userData.sriWalkFocus?.copy(target);
+      const desired = target
+        .clone()
+        .addScaledVector(c.heading, -back)
+        .addScaledVector(s.up, back * c.pitch);
+      // The boom uses the same solid geometry as the visitor. Needle cutouts
+      // have transparent holes and are never a reason to push the camera forward.
+      lastCollision.current += dt;
+      if (lastCollision.current > .1) {
+        lastCollision.current = 0;
+        cameraDistance.current=surface.cameraClearance(target,desired);
+      }
+      const boom = desired.sub(target);
+      boom.setLength(Math.min(boom.length(), cameraDistance.current));
+      const safe = target.clone().add(boom);
+      camera.position.lerp(safe, 1 - Math.exp(-dt * 12));
+      camera.up.copy(s.up);
+      if(entry==="cinema-quay")target.addScaledVector(c.heading,1.2).addScaledVector(s.up,.35);
+      camera.lookAt(target);
     }
-    const boom = desired.sub(target);
-    boom.setLength(Math.min(boom.length(), cameraDistance.current));
-    const safe = target.clone().add(boom);
-    camera.position.lerp(safe, 1 - Math.exp(-dt * 12));
-    camera.up.copy(s.up);
-    camera.lookAt(target);
     reported.current += dt;
     if (reported.current > 0.25) {
       reported.current = 0;
@@ -352,13 +381,14 @@ export default function VisitorWalker({
         world: next,
         distance: Math.floor(s.distance),
         cruise: c.cruise,
+        run: c.run || keys.has("shift"),
         connection: location?.segment.connection || null,
       });
     }
     if (enabled) invalidate();
   });
   return (
-    <group ref={avatar} userData={{ walker: true }}>
+    <group name="Station_LocalVisitor" ref={avatar} userData={{ walker: true }}>
       {!shadows && (
         <mesh position={[0, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.79, 1.08]} />

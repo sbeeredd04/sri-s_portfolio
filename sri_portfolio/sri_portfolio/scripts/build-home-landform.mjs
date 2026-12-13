@@ -44,7 +44,7 @@ if (!process.argv.includes("--verify-only")) {
   const doc = await io.read(fileURLToPath(glb));
   await doc.transform(
     weld(),
-    meshopt({ encoder: MeshoptEncoder, level: "medium", quantizePosition: 16 }),
+    meshopt({ encoder: MeshoptEncoder, level: "high", quantizePosition: 16, quantizeColor: 8 }),
   );
   await io.write(fileURLToPath(glb), doc);
 }
@@ -181,6 +181,32 @@ for (const name of ["Home_HillsideCoastalScrub", "Home_HillsideSandstone", "Home
     }
   });
 }
+// The photo apron occupies an empty corner of the lot envelope. At this
+// deliberate overlap, use the actual architecture under walking headroom.
+const photoLot = stats.reservations.find(({ photoApron }) => photoApron);
+const photoColliders = [];
+if (photoLot) {
+  const { scene: architectureScene } = await new Promise((resolve, reject) =>
+    loader.parse(
+      architecture.buffer.slice(architecture.byteOffset, architecture.byteOffset + architecture.byteLength),
+      "", resolve, reject,
+    ),
+  );
+  architectureScene.updateMatrixWorld(true);
+  architectureScene.getObjectByName(`${photoLot.name}_Root`).traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const { index, attributes: { position } } = mesh.geometry;
+    for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+      const pts = [0, 1, 2].map((j) => new Vector3()
+        .fromBufferAttribute(position, index ? index.getX(i + j) : i + j)
+        .applyMatrix4(mesh.matrixWorld));
+      const bounds = new Box3().setFromPoints(pts);
+      if (bounds.min.y < photoLot.photoApron.height + 2.20 && bounds.max.z > photoLot.photoApron.start - .1)
+        photoColliders.push([bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z]);
+    }
+  });
+  assert.ok(photoColliders.length > 0, "Photo apron must verify actual room and stair architecture");
+}
 for (const path of stats.paths) {
   const mesh = named(path.name),
     g = mesh.geometry,
@@ -197,7 +223,7 @@ for (const path of stats.paths) {
       ;
     // Probe the full rendered trail, including both edges and face interiors.
     // A centerline-only grade check cannot detect hovering path shoulders.
-    if (["Home_SummitTrail", "Home_SummitDoorWalk"].includes(path.name)) {
+    if (["Home_SummitTrail", "Home_SummitDoorWalk", photoLot?.photoApron.name].includes(path.name)) {
       const probes = [...tri, tri[0].clone().add(tri[1]).add(tri[2]).multiplyScalar(1/3)];
       for (const point of probes) {
         const ground = at(point.x, point.z);
@@ -209,8 +235,11 @@ for (const path of stats.paths) {
     }
     const footprint = tri.map((v) => [v.x, v.z]);
     projectedTriangles++;
-    for (const house of stats.reservations)
-      if (clips(footprint, house.boundsXZ)) collisions.add(house.name);
+    for (const house of stats.reservations) {
+      const rects = house === photoLot && path.name === photoLot.photoApron.name
+        ? photoColliders : [house.boundsXZ];
+      if (rects.some((rect) => clips(footprint, rect))) collisions.add(house.name);
+    }
     for (const oak of stats.oaks) {
       const [x, , z] = oak.center;
       if (clips(footprint, [x - 0.25, z - 0.25, x + 0.25, z + 0.25]))
@@ -227,17 +256,21 @@ const plantGrid=new Map(),cellSize=4;
 function cells(poly,fn){const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);for(let x=Math.floor(Math.min(...xs)/cellSize);x<=Math.floor(Math.max(...xs)/cellSize);x++)for(let z=Math.floor(Math.min(...zs)/cellSize);z<=Math.floor(Math.max(...zs)/cellSize);z++)fn(`${x},${z}`);}
 for(const polygon of stats.plantingReservations)cells(polygon,key=>{if(!plantGrid.has(key))plantGrid.set(key,[]);plantGrid.get(key).push(polygon);});
 function intersectsPolygons(a,b){for(const poly of [a,b])for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],dx=q[0]-p[0],dz=q[1]-p[1],len=Math.hypot(dx,dz);if(len<1e-8)continue;const project=points=>points.map(v=>(-dz*v[0]+dx*v[1])/len),aa=project(a),bb=project(b);if(Math.min(Math.max(...aa),Math.max(...bb))-Math.max(Math.min(...aa),Math.min(...bb))<=.022)return false;}return true;}
-let plantTriangles=0,plantRootSamples=0;
-for(const name of ["Home_CoastalUnderstory","Home_FlowerDrifts","Home_BranchedShrubs","Home_SlopeLeafMats"]){
+const nearPlantNames=["Home_CoastalUnderstory","Home_FlowerDrifts","Home_BranchedShrubs","Home_SlopeLeafMats"];
+const farPlantNames=["Home_CoastalUnderstory_Distant","Home_BranchedShrubs_Distant"];
+let plantTriangles=0,plantRootSamples=0,distantPlantTriangles=0;
+for(const name of [...nearPlantNames,...farPlantNames]){
   const mesh=named(name),p=mesh.geometry.attributes.position,index=mesh.geometry.index;
   for(let i=0;i<(index?.count??p.count);i+=3){
     const poly=[0,1,2].map(j=>{const v=new Vector3().fromBufferAttribute(p,index?index.getX(i+j):i+j).applyMatrix4(mesh.matrixWorld);return[v.x,v.z];});
     const candidates=new Set();cells(poly,key=>(plantGrid.get(key)??[]).forEach(q=>candidates.add(q)));
     for(const reserved of candidates)assert(!intersectsPolygons(poly,reserved),`${name}: foliage crosses complete reserved footprint ${JSON.stringify(poly)}`);
-    plantTriangles++;
+    if(farPlantNames.includes(name))distantPlantTriangles++;
+    else plantTriangles++;
   }
-  for(const [x,y,z] of mesh.userData.plantRoots){const terrainY=at(x,z);assert(terrainY!==undefined&&Math.abs(y-terrainY-.015)<.025,`${name}: unsupported root ${x},${y},${z}`);plantRootSamples++;}
+  for(const [x,y,z] of mesh.userData.plantRoots??[]){const terrainY=at(x,z);assert(terrainY!==undefined&&Math.abs(y-terrainY-.015)<.025,`${name}: unsupported root ${x},${y},${z}`);plantRootSamples++;}
 }
+assert(distantPlantTriangles<16000 && distantPlantTriangles>12000, "Distant planting mesh budget");
 const pathGrades = stats.paths.map(({ name, centerline }) => {
   const slopes = centerline.slice(1).map(([x, y, z], index) => {
     const [px, py, pz] = centerline[index];
@@ -256,7 +289,7 @@ Object.assign(stats, {
   bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },
   audit: {
     supportSamples,
-    plantTriangles, plantRootSamples, plantingReservations:stats.plantingReservations.length,
+    plantTriangles, distantPlantTriangles, plantRootSamples, plantingReservations:stats.plantingReservations.length,
     pathGrades,
     projectedTriangles,
     supportDefects,
@@ -282,6 +315,7 @@ const cameras = previous.slice(previous.indexOf("export const homeArrival"));
 const site = {
   landform: `/models/islands/home-landform.glb?v=${stats.sha256.slice(0,16)}`,
   architecture: `/models/islands/home-architecture.glb?v=${architectureStats.sha256.slice(0,16)}`,
+  waterfrontRoofHeight: Math.max(...architectureStats.houseBounds.map(house => house.max[1])),
   anchors: { ...stats.anchors, ...architectureStats.exportedAnchors },
   landscape:{forms:["Home_CoastalUnderstory","Home_FlowerDrifts","Home_BranchedShrubs","Home_SlopeLeafMats"], reservations:stats.plantingReservations.slice(0,stats.plantingReservations.length-stats.paths.reduce((sum,p)=>sum+p.footprints.length,0)-stats.oaks.length), plants:stats.planting.length},
   walks: stats.paths.map(({ name, centerline, width }) => ({ name, points: centerline, width })),

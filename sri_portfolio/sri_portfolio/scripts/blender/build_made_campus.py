@@ -3,13 +3,17 @@ Build via scripts/build-made-campus.mjs. All motion/interior content is dormant.
 """
 
 from __future__ import annotations
-import json, math, random, importlib.util
+import json, math, random, importlib.util, runpy
 from pathlib import Path
 import bpy
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 APP = Path(__file__).resolve().parents[2]
+HALL_LANDING=json.loads((APP/"app/lib/calibration-landing.json").read_text())
+HALL_BRIDGE=HALL_LANDING["bridge"]
+quay_garden=runpy.run_path(str(Path(__file__).with_name("foundry_approach_garden.py")))
+QUAY_COPING,QUAY_BED=quay_garden["quay_bed"](HALL_BRIDGE)
 spec = importlib.util.spec_from_file_location(
     "made_mesh_readonly", Path(__file__).with_name("build_made_studio.py")
 )
@@ -32,6 +36,12 @@ kit.PALETTE.update(
         "agentexCrown": "566258", "agentexRoofSoil": "535B48",
         "studioClay": "B87A61", "studioLimestone": "CDBEA6",
         "gardenSoil": "566544", "gardenMoss": "64734D", "gardenLoam": "6C694C",
+        "quayKerb":"9D9287","quayKerbShade":"84796C","quayKerbLip":"B4A69A",
+        "quayGranite":"81776D","quayGraniteLight":"8E8276","quayStem":"635746",
+        "quayHebe":"53634B","quaySage":"73806A","quayLeafTip":"839079",
+        "quaySedge":"858B6A","quaySedgeLight":"ABA888","quayMulch":"746A55",
+        "pierEnamel":"344550","pierBronze":"80674E","pierBronzeEdge":"AC9173",
+        "pierGasket":"263137","pierOpal":"F4DCAB",
         "shrubDeep": "3D5D3F", "shrubLight": "718951", "sageLeaf": "8D9B72",
         "paverWarm": "BCAA90", "paverLight": "BDAB91", "paverShade": "BBA98F", "flowerPink": "B96F95", "flowerGold": "CF9A52",
         "seawall": "BDB2A6",
@@ -55,6 +65,9 @@ kit.PALETTE.update(
 OUT = APP / "public/models/islands/made-campus.glb"
 SOURCE = APP / "asset-src/authored/made-campus/made-campus.blend"
 STATS = APP / "asset-src/stats/made-campus.json"
+QUAY_DRAIN = (-42.72, -28.35)
+QUAY_GRATE = (.34, .92)
+QUAY_PATHS = {"Made_OliveAllee","Made_WestBoardwalk","Made_L5ToAllee","Made_NorthLandingJoin"}
 L = 2.2
 random.seed(28)
 ANCHORS = {}
@@ -72,6 +85,23 @@ CREW_POSITIONS=[[-8,7],[-7,11],[-4,13],[-2,14],[1,14],[9,13],[11,8],[-9,2],
                 [-3,3],[2,9],[6,9],[-11,10],[10,10],[-9,16],[8,17],[13,4],[12,0],[-12,3]]
 LAVENDER_BEDS=[[-33,33,8,1],[-12,32,6,1],[18,33,7,1],[39,25,2,7],
                 [-14,24,3,.8],[-10,27,6,.8],[14,19,6,.8],[-36,-29,1.4,.7]]
+
+
+workshop = runpy.run_path(str(Path(__file__).with_name("foundry_workshop.py")),
+                         init_globals={"Mesh": Mesh, "PALETTE": kit.PALETTE})
+WORKSHOP = workshop["LAYOUT"]
+prototype_hall = runpy.run_path(str(Path(__file__).with_name("foundry_prototype_hall.py")),
+    init_globals={"Mesh": Mesh, "PALETTE": kit.PALETTE, "wall": wall, "frame": frame, "glass_quad": glass_quad})
+
+
+ferry_workrooms = runpy.run_path(str(Path(__file__).with_name("foundry_ferry_workrooms.py")),
+    init_globals={"PALETTE": kit.PALETTE, "wall": wall, "glass_quad": glass_quad})
+
+
+studio_envelopes = runpy.run_path(str(Path(__file__).with_name('foundry_studio_envelopes.py')))
+studio_envelopes['colors'](kit.PALETTE)
+
+EXCHANGE = json.loads((APP / "app/lib/foundry-project-exchange-layout.json").read_text())
 
 
 def inside_polygon(x,z,poly):
@@ -168,6 +198,9 @@ def route(name, points, width, tone="promenade", height=L + 0.012, owner=None):
             t = j / 6
             smooth.append((1 - t) ** 2 * p + 2 * (1 - t) * t * b + t * t * q)
     smooth.append(Vector(points[-1]))
+    if name == "Made_OliveAllee":
+        # Two ends of the flush granite bearing where timber meets the quay.
+        smooth.insert(1, smooth[0]+(smooth[1]-smooth[0]).normalized()*.68)
     m = Mesh()
     polys = []
     distance = [0]
@@ -180,10 +213,10 @@ def route(name, points, width, tone="promenade", height=L + 0.012, owner=None):
         ).normalized()
         n = Vector((-tangent.y, tangent.x)) * width / 2
         y = height
-        if owner and name.endswith("_Approach"):
+        if owner and (name.endswith("_Approach") or name == "Made_HallApproach"):
             y = height + (L + 0.013 - height) * distance[i] / distance[-1]
         edges.append((p + n, p - n, y))
-    for a, b in zip(edges, edges[1:]):
+    for section, (a, b) in enumerate(zip(edges, edges[1:])):
         poly = [list(a[0]), list(a[1]), list(b[1]), list(b[0])]
         polys.append(poly)
         coords = [
@@ -192,13 +225,29 @@ def route(name, points, width, tone="promenade", height=L + 0.012, owner=None):
             xyz((b[1].x, b[2], b[1].y)),
             xyz((b[0].x, b[2], b[0].y)),
         ]
-        m.face((coords[0], coords[2], coords[1]), tone)
-        m.face((coords[0], coords[3], coords[2]), tone)
+        bearing=name=="Made_OliveAllee" and section==0
+        top_tone="seawall" if bearing else tone
+        m.face((coords[0], coords[2], coords[1]), top_tone)
+        m.face((coords[0], coords[3], coords[2]), top_tone)
+        if bearing:
+            # Exposed bearing faces extend down to the surrounding yard.
+            for start,end in [(0,1),(0,3),(1,2)]:
+                ca,cb=coords[start],coords[end]
+                m.face((ca,cb,(cb[0],cb[1],L),(ca[0],ca[1],L)),"seawall")
         if owner and height > L + 0.025:
             for i, j in ((0, 3), (2, 1)):
                 ca, cb = coords[i], coords[j]
                 m.face((ca, (ca[0], ca[1], L), (cb[0], cb[1], L), cb), "concrete")
-    meshobj(m, name)
+    obj=meshobj(m, name)
+    if name in QUAY_PATHS:
+        # Metres down the real ribbon, normalized distance across it. The
+        # corners carry continuous stationing through each quadratic bend.
+        stations={(round(v.x,4),round(v.y,4)):(distance[i],across)
+                  for i,row in enumerate(edges) for v,across in zip(row[:2],(0,1))}
+        uv=obj.data.uv_layers.new(name="QuayStation")
+        for loop in obj.data.loops:
+            x,y,_=obj.data.vertices[loop.vertex_index].co
+            uv.data[loop.index].uv=stations[(round(x,4),round(-y,4))]
     PATHS.append(
         dict(
             name=name,
@@ -234,6 +283,42 @@ def lamp(name, x, z, height=4.2):
     atbox(m, (x, L + height - 0.18, z), (0.25, 0.32, 0.25), "warmLight")
     atbox(m, (x, L + height + 0.01, z), (0.34, 0.06, 0.34), "graphite")
     meshobj(m, name)
+
+
+def pier_turn_bollard(fixture):
+    """A downward-facing annular lens, sheltered inside a cast bronze hood."""
+    x,z = fixture["x"],fixture["z"]
+    m = Mesh()
+    # The original fixing pad stays keyed into the paving at this pier turn.
+    atbox(m,(x,L+.034,z),(.3,.068,.3),"pierEnamel")
+    for dx in [-.108,.108]:
+        for dz in [-.108,.108]:
+            atrod(m,(x+dx,L+.067,z+dz),(x+dx,L+.077,z+dz),.014,"pierBronzeEdge",6)
+    # Revolve the continuous section. Each tone faces away from the shaft,
+    # including the opal annulus and the exterior lip that recesses it.
+    profile = [
+        (.109,.068,"pierGasket"), (.109,.098,"pierEnamel"),
+        (.085,.121,"pierBronze"), (.074,.722,"pierEnamel"),
+        (.064,.771,"pierBronze"),
+        (fixture["opalInnerRadius"],fixture["opalInnerHeight"],"pierEnamel"),
+        (fixture["opalOuterRadius"],fixture["opalOuterHeight"],"pierOpal"),
+        (.125,.843,"pierGasket"), (.136,.826,"pierBronze"),
+        (.145,.832,"pierBronzeEdge"), (.145,.854,"pierBronze"),
+        (.127,.939,"pierEnamel"), (.078,.961,"pierBronze"),
+    ]
+    rings=[]
+    sides=fixture["sides"]
+    for radius,height,tone in profile:
+        ring=[(x+radius*math.cos(i*math.tau/sides), -z+radius*math.sin(i*math.tau/sides), L+height)
+              for i in range(sides)]
+        if rings:
+            prev=rings[-1]
+            for i in range(len(ring)):
+                j=(i+1)%len(ring)
+                m.face((prev[i],prev[j],ring[j],ring[i]),tone)
+        rings.append(ring)
+    m.face(rings[-1],"pierBronze")
+    meshobj(m,fixture["name"],mat=METAL)
 
 
 def bench(name, x, z, yaw=0):
@@ -375,6 +460,71 @@ def agentex_roof(shell, planting, width, depth, slab_top, height):
     planting.box((4.16, -1.43, slab_top + .08), (1.1, 1.6, .16), "agentexRoofSoil")
 
 
+def gitcue_workshop_roof(roof, glazing, width, depth, datum):
+    # Three northlight bays on the existing slab. The capped ends are brick,
+    # the steep faces are recessed glazing, and the long slopes shed rain.
+    x_min, x_max = -width / 2 + .42, width / 2 - .42
+    front, back = -depth / 2 + .35, depth / 2 - .35
+    bay = (x_max - x_min) / 3
+    low, high = datum + .15, datum + 1.85
+    for i in range(3):
+        start = x_min + i * bay
+        ridge = start + bay * .77
+        end = start + bay
+        roof.face([(start,front,low),(ridge,front,high),(ridge,back,high),(start,back,low)],
+                  "graphite")
+        roof.face([(start,front,low),(end,front,low),(ridge,front,high)], "studioClay")
+        roof.face([(end,back,low),(start,back,low),(ridge,back,high)], "studioClay")
+        roof.rod((ridge,front,high),(ridge,back,high),.055,"graphite",6)
+        glazing.face([(ridge,front+.12,high-.06),(end,front+.12,low+.06),
+                      (end,back-.12,low+.06),(ridge,back-.12,high-.06)],"glass")
+        for y in [front + j * (back - front) / 6 for j in range(7)]:
+            # Folded standing seams, open underneath where they touch the
+            # sloped roof. The short return sits proud of the northlight glass.
+            for a,az,b,bz,r in [(start,low,ridge,high,.027),(ridge,high,end,low,.044)]:
+                for edge in [-1,1]:
+                    roof.face([(a,y+edge*r,az+.014),(b,y+edge*r,bz+.014),
+                               (b,y,bz+r+.014),(a,y,az+r+.014)],"graphite")
+    roof.box((0,front-.07,datum+.09),(x_max-x_min,.16,.18),"studioClay")
+    roof.box((0,back+.07,datum+.09),(x_max-x_min,.16,.18),"studioClay")
+
+
+def agentex_receiving(shell, metal, face):
+    """Steel receiving shutter, counter and weather hood at the east pier."""
+    left, right = 4.12, 6.22
+    center = (left + right) / 2
+    # The dark sill recess and the shaded head sit behind the masonry plane.
+    shell.box((5.69, face + .45, 1.76), (1.06, .10, 2.06), "graphite")
+    spec = importlib.util.spec_from_file_location("foundry_shipwright", Path(__file__).with_name("foundry_shipwright.py"))
+    shipwright = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(shipwright)
+    shipwright.fit_out(shell, metal, face)
+    # Cast-in-place plinth projects 500 mm to meet a courier without steps.
+    shell.bevel_box((4.65, face - .18, .34), (1.06, .63, .68), .022, "concrete")
+    shell.bevel_box((4.65, face - .13, .68), (1.12, .74, .10), .012, "agentexStone")
+    metal.box((4.65, face - .491, .664), (1.05, .022, .046), "graphite")
+    # The corrugated panel sits on the visible track in its parked position.
+    metal.box((5.65, face + .16, 1.60), (1.16, .076, 1.71), "agentexBronze")
+    for x in (5.13, 5.27, 5.41, 5.55, 5.69, 5.83, 5.97, 6.11, 6.19):
+        metal.bevel_box((x, face + .111, 1.60), (.037, .033, 1.63), .008, "agentexBronze")
+    for z in (.78, 2.43):
+        metal.box((5.65, face + .097, z), (1.16, .045, .044), "graphite")
+    for x in (5.24, 6.07):
+        metal.box((x, face + .063, 2.49), (.075, .055, .22), "graphite")
+        metal.rod((x, face + .007, 2.56), (x, face + .084, 2.56), .063, "agentexStone", 10)
+    for x in (left + .065, right - .065):
+        metal.box((x, face + .132, 2.56), (.13, .27, .067), "graphite")
+    metal.box((center, face + .035, 2.56), (2.09, .063, .049), "graphite")
+    metal.rod((5.14, face + .018, 1.41), (5.14, face + .018, 1.64), .024, "agentexStone", 8)
+    for z in (1.43, 1.62):
+        metal.box((5.14, face + .057, z), (.044, .094, .045), "agentexStone")
+    # Thin deep hood with a drip edge and diagonal fixed supports.
+    metal.bevel_box((center, face - .261, 2.86), (2.23, .63, .079), .012, "graphite")
+    metal.box((center, face - .565, 2.81), (2.22, .025, .075), "graphite")
+    for x in (left - .031, right + .031):
+        metal.rod((x, face - .015, 2.58), (x, face - .511, 2.82), .022, "graphite", 8)
+
+
 def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
     g = group(
         name + "_Root",
@@ -397,8 +547,15 @@ def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
     tone=facade_tone
     s.bevel_box((0, 0, .09), (w,d,.18), .025, "concrete")
     fy=-d/2+.23
-    # Back wall is intentionally solid behind the runtime editorial board.
-    wall(s,(-w/2,w/2,f,wall_top),(0,d/2-.24,0),(1,0,0),(0,1,0),[],tone,depth=.48, interior="agentexLimewash" if agentex else "plaster")
+    if ident=="soda":
+        prototype_hall["community_lights"](s,t,gl,w,d,wall_top)
+    elif agentex:
+        ferry_workrooms["agentex"](s,t,gl,wall_top)
+    elif ident=="gitcue":
+        ferry_workrooms["gitcue"](s,t,gl,wall_top)
+    else:
+        # The editorial board occupies the rear of the other galleries.
+        wall(s,(-w/2,w/2,f,wall_top),(0,d/2-.24,0),(1,0,0),(0,1,0),[],tone,depth=.48, interior="agentexLimewash" if agentex else "plaster")
     # Side walls butt into the inside of the front/rear walls, rather than
     # capping over their coloured facade planes.
     # Inset side windows leave large warm plaster shoulders. Their sill and
@@ -453,12 +610,29 @@ def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
     else:
         holes=[(-openw/2,openw/2,f,3.5)]
         if h>7.6:holes.append((-openw/2,openw/2,5.2,roofz-.85))
-        wall(s,(-w/2,w/2,f,wall_top),(0,fy,0),(1,0,0),(0,-1,0),holes,tone,depth=.46,
+        openings = holes + [(4.12, 6.22, .73, 2.78)] if agentex else holes
+        wall(s,(-w/2,w/2,f,wall_top),(0,fy,0),(1,0,0),(0,-1,0),openings,tone,depth=.46,
              interior="agentexSidePlaster" if agentex else "plaster",
              reveal="agentexStone" if agentex else "concrete")
+        if agentex:
+            agentex_receiving(s, t, fy - .23)
         for x0,x1,bottom,top in holes:
             if agentex:
                 agentex_portal(t, gl, openw, fy, bottom, top, entrance=bottom < 1)
+                if bottom < 1:
+                    # Recess the bronze storefront behind a dressed stone portal.
+                    # The piers sit beyond the glazing jambs and the lintel
+                    # clears both the pedestrian opening and the project sign.
+                    face = fy - .23
+                    for side in (-1, 1):
+                        x = side * (openw / 2 + .21)
+                        s.bevel_box((x, face - .045, .36), (.50, .16, .36),
+                                    .022, "agentexStone")
+                        for lo, hi in ((.54, 1.48), (1.49, 2.43), (2.44, top)):
+                            s.bevel_box((x, face - .025, (lo + hi) / 2),
+                                        (.42, .13, hi - lo), .012, "agentexStone")
+                    s.bevel_box((0, face - .025, top + .10),
+                                (openw + .84, .14, .20), .018, "agentexStone")
                 continue
             # A heavy architectural surround gives a clear large-window frame.
             for xx in [x0-.13,x1+.13]:s.box((xx,fy-.29,(bottom+top)/2),(.26,.12,top-bottom+.40),"concrete")
@@ -482,9 +656,18 @@ def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
         if ident in ["mesa","soda"]:
             # A shallow lintel shades the door without extending its approach.
             s.bevel_box((0,-d/2-.09,4.50),(openw+.7,.18,.22),.025,"concrete")
-    s.bevel_box((0, 0, roofz - 0.1), (w, d, 0.2), 0.018, "concrete")
+    if ident=="soda":
+        prototype_hall["community_roof"](s,roof,gl,w,d,roofz)
+    elif ident=="csdna":
+        studio_envelopes["imaging_roof"](s,w,d,roofz)
+    elif ident=="mesa":
+        studio_envelopes["mesa_roof"](s,w,d,roofz)
+    else:
+        s.bevel_box((0, 0, roofz - 0.1), (w, d, 0.2), 0.018, "concrete")
     if agentex:
         agentex_roof(s, roof, w, d, roofz, h)
+    elif ident == "gitcue":
+        gitcue_workshop_roof(roof, gl, w, d, roofz)
     else:
         for xx in (-w / 2 + 0.12, w / 2 - 0.12):
             s.box((xx, 0, h - 0.3), (0.24, d, 0.6), "sandLight")
@@ -494,7 +677,7 @@ def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
             s.bevel_box((xx, 0, h + 0.015), (0.29, d, 0.04), 0.01, "concrete")
         for yy in (-d / 2 + 0.12, d / 2 - 0.12):
             s.bevel_box((0, yy, h + 0.015), (w - 0.48, 0.29, 0.04), 0.01, "concrete")
-        for xx in (-w * 0.22, w * 0.13):
+        for xx in (() if ident in ("mesa","csdna") else (-w * 0.22, w * 0.13)):
             roof.box((xx, 0.3, roofz + 0.08), (w * 0.25, d * 0.65, 0.16), "graphite")
             for k in range(6):
                 roof.bevel_box(
@@ -511,6 +694,7 @@ def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
                 "graphite",
             )
         roof.box((w * 0.32, -d * 0.13, roofz + 0.08), (1.1, 1.6, 0.16), "graphite")
+    studio_envelopes["fixed_studio"](s,t,roof,ident,w,d,roofz)
     for m, suffix, mat in [
         (s, "Architecture", MAT),
         (t, "MetalDetails", METAL),
@@ -601,7 +785,8 @@ def studio(name, ident, cx, cz, w, d, h, yaw, tone, kind):
         L + 0.185,
         ident,
     )
-    obstacle(ident, polyrect(cx, cz, w, d, yaw), "building", (L, L + h + 0.04))
+    top = roofz + 2.18 if ident == "soda" else roofz + 1.92 if ident == "gitcue" else 11.60 if ident == "agentex" else h + .04
+    obstacle(ident, polyrect(cx, cz, w, d, yaw), "building", (L, L + top))
     STUDIOS.append(
         dict(
             id=ident,
@@ -658,21 +843,39 @@ def plinth():
         j = (i + 1) % len(outline)
         for (ya, da, tone), (yb, db, _) in zip(profile, profile[1:]):
             a, b, c, d = setback(i, da), setback(j, da), setback(j, db), setback(i, db)
-            m.face(
-                [
-                    xyz((a.x, ya, a.y)),
-                    xyz((d.x, yb, d.y)),
-                    xyz((c.x, yb, c.y)),
-                    xyz((b.x, ya, b.y)),
-                ],
-                tone,
-            )
+            if outline[i][0] == outline[j][0] == -47.5 and ya == .25:
+                # Real penetration in the west quay wall, aligned with the catchpit.
+                _,cz=QUAY_DRAIN
+                span=outline[j][1]-outline[i][1]
+                uv=sorted((0,1,(cz-.14-outline[i][1])/span,(cz+.14-outline[i][1])/span))
+                levels=[ya,.75,1.00,yb]
+                def wallpoint(u,y):
+                    base=a.lerp(b,u);top=d.lerp(c,u)
+                    pt=base.lerp(top,(y-ya)/(yb-ya))
+                    # Use the actual surveyed station inside the sloping reveals.
+                    target_z=outline[i][1]+u*span if u not in (0,1) else pt.y
+                    return (pt.x,y,target_z)
+                for ui,(u,v) in enumerate(zip(uv,uv[1:])):
+                    for yi,(y,h) in enumerate(zip(levels,levels[1:])):
+                        if ui==1 and yi==1:continue
+                        m.face([xyz(wallpoint(u,y)),xyz(wallpoint(u,h)),
+                                xyz(wallpoint(v,h)),xyz(wallpoint(v,y))],tone)
+                lip=[wallpoint(u,y) for u,y in [(uv[1],.75),(uv[1],1.),(uv[2],1.),(uv[2],.75)]]
+                rear=[(x+.45,y+.022,z) for x,y,z in lip]
+                for k in range(4):
+                    j1=(k+1)%4
+                    m.face([xyz(lip[k]),xyz(lip[j1]),xyz(rear[j1]),xyz(rear[k])],"joint")
+            else:
+                m.face([xyz((a.x, ya, a.y)), xyz((d.x, yb, d.y)),
+                        xyz((c.x, yb, c.y)), xyz((b.x, ya, b.y))],tone)
         # The coping projects; fine dressed-stone joints follow the battered wall.
         n = max(1, int(math.dist(outline[i], outline[j]) / 3.6))
         for k in range(1, n):
             f = k / n
             a = setback(i, 0.202).lerp(setback(j, 0.202), f)
             b = setback(i, 0.125).lerp(setback(j, 0.125), f)
+            if outline[i][0] == outline[j][0] == -47.5 and abs(a.y-QUAY_DRAIN[1])<.19:
+                continue  # No vertical mortar bead across the outlet throat.
             atrod(m, (a.x, 0.3, a.y), (b.x, 1.99, b.y), 0.012, "joint", 4)
     meshobj(m, "Made_Platform95x80_SeawallCoping")
     route("Made_Promenade", [[-40, 37], [39, 37]], 6)
@@ -697,10 +900,12 @@ def plinth():
     route("Made_PlazaRing_E", [[20, -3], [20, 22], [0, 24]], 3, "limestone")
     # Studio approaches meet these circulation arms; no road passes through a shell.
     route("Made_NorthStudioWalk", [[-12, -14], [-2, -12], [12, -10]], 2.8, "limestone")
+    route("Made_AgentexReceivingApproach", [[-3.05, -18.50], [-3.05, -12.00]], 2.34,
+          "promenade", L + .034, "agentex")
     for a, b in [
         ([-40, 39.7], [-10, 39.7]),
         ([2, 39.7], [22, 39.7]),
-        ([39, 39.7], [42, 35.5]),
+        ([39, 39.7], [HALL_BRIDGE["southRailStart"], HALL_BRIDGE["south"]]),
     ]:
         q = Mesh()
         rail(q, (a[0], L, a[1]), (b[0], L, b[1]))
@@ -902,67 +1107,18 @@ def plaza():
 
 
 def hall_cube_pier():
-    # Hall follows shoreline; deep clerestory plus four actual ground-floor apertures.
-    g = group("Made_HackathonHall", (30, L, -30), stopId="hackathons")
-    s, t, gl = Mesh(), Mesh(), Mesh()
-    s.box((0, 0, 0.1), (24, 10, 0.2), "concrete")
-    wall(
-        s,
-        (-12, 12, 0.2, 5.5),
-        (0, -4.82, 0),
-        (1, 0, 0),
-        (0, -1, 0),
-        [(-10.5, -1, 0.2, 4.3), (1, 10.5, 0.2, 4.3)],
-        "timber",
-        depth=0.36,
-    )
-    for xx in (-11.82, 11.82):
-        wall(
-            s,
-            (-5, 5, 0.2, 5.5),
-            (xx, 0, 0),
-            (0, 1, 0),
-            (1, 0, 0),
-            [(-3.7, 3.7, 3.5, 5.2)],
-            "timber",
-            depth=0.36,
-        )
-    wall(
-        s,
-        (-12, 12, 0.2, 5.5),
-        (0, 4.82, 0),
-        (1, 0, 0),
-        (0, 1, 0),
-        [],
-        "timber",
-        depth=0.36,
-    )
-    for xx in (-11.7, -0.2, 11.7):
-        s.box((xx, -4.9, 2.8), (0.22, 0.22, 5.4), "graphite")
-    for a, b in [(-10.5, -1), (1, 10.5)]:
-        frame(t, a, b, -4.7, 0.2, 4.3)
-        for k in range(4):
-            aa = a + (b - a) * k / 4
-            bb = a + (b - a) * (k + 1) / 4
-            frame(t, aa, bb, -4.7, 0.2, 4.3)
-            glass_quad(gl, aa + 0.06, bb - 0.06, -4.7, 0.26, 4.24)
-    s.box((0, 0, 5.45), (24, 10, 0.22), "graphite")
-    s.box((0, 0, 6.08), (24.4, 10.4, 0.24), "graphite")
-    for yy in (-4.8, 4.8):
-        glass_quad(gl, -11.7, 11.7, yy, 5.56, 5.96)
-    for xx in range(-10, 12, 3):
-        t.box((xx, -4.82, 5.76), (0.06, 0.08, 0.44), "graphite")
-    for m, n, ma in [
-        (s, "Architecture", MAT),
-        (t, "Frame", METAL),
-        (gl, "ClerestoryGlazing", GLASS),
-    ]:
-        meshobj(m, "Made_Hall_" + n, g, ma)
-    obstacle("hackathons", polyrect(30, -30, 24.4, 10.4), "building", (L, L + 6.2))
+    hall_center=prototype_hall["PLAN"]["center"]
+    g=group("Made_HackathonHall", hall_center, stopId="hackathons")
+    s,t,gl,land,creek=[Mesh() for _ in range(5)]
+    prototype_hall["hall_build"](s,t,gl,land,creek)
+    for mesh,name,mat in [(s,"Architecture",MAT),(t,"Frame",METAL),(gl,"ClerestoryGlazing",GLASS),
+                          (land,"TerrainModel",MAT),(creek,"Watershed",MAT)]:
+        meshobj(mesh,"Made_Hall_"+name,g,mat)
+    obstacle("hackathons", polyrect(30, -30, 24.4, 10.4), "building", (L, L + 9.09))
     anchor("Made_HackathonsAnchor", [30, L + 0.2, -24.8])
     route(
         "Made_HallApproach",
-        [[25, -24.8], [25, -21]],
+        [[25, -25.025], [25, -21]],
         4,
         "limestone",
         L + 0.2,
@@ -1102,8 +1258,9 @@ def hall_cube_pier():
 
 
 def props():
-    for i, x in enumerate([-38, -28, -18, -8, 2, 12, 22, 32, 39]):
+    for i, x in enumerate([-38, -28, -18, -8, 2, 12, 22, 32]):
         lamp("Made_PromenadeLamp_" + str(i), x, 38.8)
+    pier_turn_bollard(HALL_LANDING["pierLamp"])
     for i, (x, z) in enumerate(
         [(-18, -9), (18, -9), (-17, 16.4), (18, 18), (-44, -33), (-40, -30)]
     ):
@@ -1153,52 +1310,8 @@ def props():
     meshobj(q, "Made_ToolsWallFiveBlankTiles")
     obstacle("tools", polyrect(-24, 14, 4.2, 0.5), "prop", (L, L + 2.6))
     anchor("Made_ToolsAnchor", [-24, L + 1.5, 14.2])
-    # Sparse static crew/onlookers establish person scale; no duplicated hero assets.
-    for i,(x,z) in enumerate(CREW_POSITIONS):
-        q = Mesh()
-        h = 1.72 + (i % 3) * 0.035
-        for side in (-1, 1):
-            # Bent limbs and tapered jacket create a readable human silhouette.
-            hip = (x + side * 0.09, L + 0.88, z)
-            knee = (x + side * 0.10, L + 0.48, z + (i % 2) * 0.025)
-            foot = (x + side * 0.12, L + 0.08, z - 0.025)
-            atrod(q, hip, knee, 0.075, "sand", 7)
-            atrod(q, knee, foot, 0.055, "sand", 7)
-            atbox(q, (foot[0], L + 0.05, z - 0.045), (0.13, 0.10, 0.23), "graphite")
-        rings = []
-        for yy, ww, dd in [
-            (0.84, 0.14, 0.10),
-            (1.03, 0.16, 0.12),
-            (1.33, 0.21, 0.12),
-            (1.40, 0.14, 0.09),
-        ]:
-            rings.append(
-                [
-                    xyz(
-                        (
-                            x + math.cos(k * math.tau / 8) * ww,
-                            L + yy,
-                            z + math.sin(k * math.tau / 8) * dd,
-                        )
-                    )
-                    for k in range(8)
-                ]
-            )
-        jacket = "graphite" if i % 3 else "sage"
-        for aa, bb in zip(rings, rings[1:]):
-            for k in range(8):
-                q.face((aa[k], aa[(k + 1) % 8], bb[(k + 1) % 8], bb[k]), jacket)
-        q.face(rings[-1], jacket)
-        atrod(q, (x, L + 1.4, z), (x, L + 1.50, z), 0.052, "sandLight", 7)
-        atrod(q, (x, L + 1.50, z), (x, L + h - 0.02, z), 0.105, "sandLight", 8)
-        for side in (-1, 1):
-            shoulder = (x + side * 0.20, L + 1.32, z)
-            elbow = (x + side * 0.27, L + 1.08, z - 0.04)
-            hand = (x + side * 0.27, L + 0.91, z - 0.10)
-            atrod(q, shoulder, elbow, 0.06, jacket, 7)
-            atrod(q, elbow, hand, 0.045, jacket, 7)
-            atrod(q, hand, (hand[0], hand[1] - 0.07, hand[2]), 0.04, "sandLight", 7)
-        meshobj(q, "Made_StaticCrew_" + str(i))
+    # Pedestrians and workshop staff use the shared animated adult. Their
+    # surveyed activity reservations remain in the campus clearance manifest.
     # One fractured low bluff tracks the E wall, rather than isolated pyramids.
     q = Mesh()
     sections = []
@@ -1218,11 +1331,33 @@ def props():
                 xyz((47.48, L + 0.008, z)),
             ]
         )
-    for i, (aa, bb) in enumerate(zip(sections, sections[1:])):
+    for i, (aa, bb) in enumerate(zip(sections[:8], sections[1:9])):
         for j in range(3):
             tones = ["rock", "rockWarm", "rockShade"]
             q.face((aa[j], bb[j + 1], bb[j]), tones[(i + j) % 3])
             q.face((aa[j], aa[j + 1], bb[j + 1]), tones[(i + j + 1) % 3])
+    # The last thirteen metres are the exposed shoulder seen from the
+    # instrument hall. Follow bedding planes worn to broad, low outcrops.
+    start=[Vector(p) for p in sections[8]]
+    last=[start[min(k//3,2)].lerp(start[min(k//3,2)+1],(k-min(k//3,2)*3)/3) for k in range(10)]
+    for row in range(1,25):
+        t=row/24
+        new=[]
+        for k in range(10):
+            v=k/9
+            x=43.13+4.34*v+.31*math.sin(t*5.3)*math.sin(v*math.pi)
+            z=12+13*t+.4*math.sin(v*math.pi)*math.sin(t*math.pi)
+            crown=math.sin(math.pi*v)**.72
+            height=(1.12+.32*math.cos((z-16)*.73)+.17*math.cos(9*v+z*.37))*crown
+            h=L+.012+height*(1-t**3)
+            p=Vector(xyz((x,h,z)))
+            if t<.2:
+                p=last[k].lerp(p,.38+t*2.)
+            new.append(p)
+        for k in range(9):
+            q.face((last[k],new[k+1],new[k]),"quayGranite")
+            q.face((last[k],last[k+1],new[k+1]),"quayGranite")
+        last=new
     meshobj(q, "Made_EastFacetedRockBluff")
 
 
@@ -1258,30 +1393,91 @@ def campus_gardens():
         [[-39,23],[-34,21.8],[-29,24],[-28.8,29.5],[-31,33.6],[-37.5,33.5],[-39.5,29]],
         [[-16,22],[-10,21.2],[-4.4,24],[-3.1,29.5],[-5,33.5],[-14,33.4],[-16.4,29]],
         [[12.5,24],[18,23.4],[25.8,25],[27,30.5],[24,33.5],[14,33.4],[11.8,29]],
-        [[35.5,20],[40,19.5],[42.5,24],[43,30],[40.2,33.5],[36.3,32.5]],
+        QUAY_BED,
         [[-18,2.8],[-13.3,4.3],[-12.8,9.3],[-18,11.5]],
         [[18,3],[13.1,4.9],[13.1,9.5],[18,11.7]],
     ])
     for x,z,w,d in LAVENDER_BEDS:shapes.append(polyrect(x,z,w+1.1,d+1.2))
+    # Keep the existing seeded campus placement sequence outside the rebuilt
+    # shoulder. Consume the former bed's plant draws without exporting them.
+    old_east=[[35.5,20],[40,19.5],[42.5,24],[43,30],[40.2,33.5],[36.3,32.5]]
+    candidate_shapes=[p for p in shapes if p is not QUAY_BED]+[old_east]
     # All constraints are in the same X/Z metre frame. CDT resolves their
     # intersections, so bed triangles end exactly at real paving boundaries.
+    gauge_apron=[[-1.88,-17.60],[1.26,-17.60],[1.26,-15.27],[-1.88,-15.27]]
+    b=HALL_BRIDGE
+    bridge_approach=[[b["west"],b["north"]],[b["east"],b["north"]],
+                     [b["east"],b["south"]],[b["west"],b["south"]]]
+    decks=[gauge_apron,WORKSHOP["pad"],EXCHANGE["pad"],bridge_approach]
     soil,ground=Mesh(),Mesh()
     bed_triangles=[];bed_area=0
-    for tri in constrained_triangles([CAMPUS_OUTLINE,*shapes,*reserved],2.4):
+    drain_x,drain_z=QUAY_DRAIN
+    drain_w,drain_l=QUAY_GRATE
+    catch=polyrect(drain_x,drain_z,drain_w,drain_l)
+    instruments=json.loads((APP/"app/lib/foundry-improvements-layout.json").read_text())
+    ox,_,oz=instruments["origin"]
+    wells=[]
+    for cx,cz,width,depth,drop in instruments["floorWells"].values():
+        boundary=polyrect(ox-cx,oz-cz,width,depth)
+        wells.append(boundary)
+        # Channel bedding and returns are permanent parts of the island.
+        ground.face([xyz((x,L-drop,z)) for x,z in reversed(boundary)],"graphite")
+        for j,(x,z) in enumerate(boundary):
+            nx,nz=boundary[(j+1)%4]
+            ground.face([xyz(p) for p in [(x,L,z),(x,L-drop,z),(nx,L-drop,nz),(nx,L,nz)]],"concrete")
+    for tri in constrained_triangles([CAMPUS_OUTLINE,*shapes,*reserved,catch,*wells,*decks],2.4):
         x,z=[sum(p[k] for p in tri)/3 for k in range(2)]
         if not inside_polygon(x,z,CAMPUS_OUTLINE):continue
-        garden=any(inside_polygon(x,z,p) for p in shapes) and not any(inside_polygon(x,z,p) for p in reserved)
+        if inside_polygon(x,z,catch) or any(inside_polygon(x,z,well) for well in wells):continue
+        garden=any(inside_polygon(x,z,p) for p in shapes) and not any(inside_polygon(x,z,pad) for pad in decks) and not any(inside_polygon(x,z,p) for p in reserved)
         mesh=soil if garden else ground
-        tone=(["gardenSoil","gardenMoss","gardenLoam"][(int(x*.18)+int(z*.14))%3]
+        tone=("quayMulch" if garden and inside_polygon(x,z,QUAY_BED) else
+              ["gardenSoil","gardenMoss","gardenLoam"][(int(x*.18)+int(z*.14))%3]
               if garden else "plinth")
         mesh.face([xyz((px,L,pz)) for px,pz in reversed(tri)],tone)
         if garden:
             bed_triangles.append(tri)
             a,b,c=tri;bed_area+=abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2
+    # Flush cast iron perimeter, heel-safe 10 mm clear slots, real open well.
+    # The outlet pipe runs below the boardwalk to the west wall.
+    x,z=QUAY_DRAIN
+    for i,a in enumerate(catch):
+        b=catch[(i+1)%4]
+        if abs(a[0]-(x-drain_w/2))<.001 and abs(b[0]-a[0])<.001:
+            # Open throat in the west wall of the catchpit. The sloping duct
+            # meets the actual scupper cut in the battered seawall.
+            west=a[0]
+            for za,zb,y0,y1 in [(z-drain_l/2,z-.14,L-.34,L),
+                (z+.14,z+drain_l/2,L-.34,L),(z-.14,z+.14,L-.09,L)]:
+                ground.face([xyz((west,y0,za)),xyz((west,y1,za)),
+                             xyz((west,y1,zb)),xyz((west,y0,zb))],"seawall")
+            mouth=[(west,L-.34,z-.14),(west,L-.09,z-.14),
+                   (west,L-.09,z+.14),(west,L-.34,z+.14)]
+            end=[(-47.5+.21-(h-.25)*.05+.45,h+.022,cz)
+                 for h,cz in [(.75,z-.14),(1.,z-.14),(1.,z+.14),(.75,z+.14)]]
+            for k in range(4):
+                j=(k+1)%4
+                ground.face([xyz(mouth[k]),xyz(mouth[j]),xyz(end[j]),xyz(end[k])],"joint")
+            continue
+        ground.face([xyz((a[0],L,a[1])),xyz((b[0],L,b[1])),
+                     xyz((b[0],L-.34,b[1])),xyz((a[0],L-.34,a[1]))],"seawall")
+    atbox(ground,(x,L-.345,z),(drain_w,.01,drain_l),"joint")
+    rail=.026
+    for sign in [-1,1]:
+        atbox(ground,(x+sign*(drain_w-rail)/2,L-.016,z),(rail,.032,drain_l),"graphite")
+        atbox(ground,(x,L-.016,z+sign*(drain_l-rail)/2),(drain_w-2*rail,.032,rail),"graphite")
+    pitch=(drain_l-2*rail)/29
+    for i in range(29):
+        atbox(ground,(x,L-.018,z-drain_l/2+rail+pitch*(i+.5)),
+              (drain_w-2*rail,.032,pitch-.010),"graphite")
     meshobj(ground,"Made_CampusGroundTop")
     meshobj(soil,"Made_GalleryGardenSoil")
-    forms={name:Mesh() for name in ["Groundcover","FlowerDrifts","WoodyShrubs"]}
+    forms={name:{} for name in ["Groundcover","FlowerDrifts","WoodyShrubs"]}
     counts={name:0 for name in forms}
+    cell_size=16
+    plant_sequence=0
+    # The service spur beside the receiving apron is now the gauge operator's
+    # deck. Preserve established planting silhouettes beyond this small pocket.
     rng=random.Random(734)
     # The ground masks define the composition; plants are tightly interwoven
     # within each mass instead of evenly scattering isolated rosettes.
@@ -1289,14 +1485,23 @@ def campus_gardens():
         for col in range(82):
             x=-44+col*1.08+(row%2)*.54+rng.uniform(-.14,.14)
             z=-35+row*.99+rng.uniform(-.13,.13)
-            if not inside_polygon(x,z,CAMPUS_OUTLINE) or not any(inside_polygon(x,z,p) for p in shapes):continue
+            if not inside_polygon(x,z,CAMPUS_OUTLINE) or not any(inside_polygon(x,z,p) for p in candidate_shapes):continue
             field=math.sin(x*.21+z*.12)+.55*math.cos(z*.29-x*.09)
             form="WoodyShrubs" if field>.85 else "FlowerDrifts" if field>-.6 else "Groundcover"
             radius=.83 if form=="WoodyShrubs" else .58
             footprint=polyrect(x,z,radius*2+.08,radius*2+.08)
             if any(overlap_polygon(footprint,p) for p in reserved):continue
             if not all(inside_polygon(px,pz,CAMPUS_OUTLINE) for px,pz in footprint):continue
-            mesh=forms[form];seed=len(GARDEN)
+            # Keep each whole plant in one bounded batch so the renderer
+            # can cull offscreen beds without thinning the street planting.
+            cell=(math.floor(x/cell_size),math.floor(z/cell_size))
+            if cell not in forms[form]:
+                forms[form][cell]=Mesh()
+            under_deck=any(overlap_polygon(footprint,pad) for pad in decks) or (
+                x>34 and 19<z<34 and (overlap_polygon(footprint,old_east) or overlap_polygon(footprint,QUAY_BED)))
+            mesh=Mesh() if under_deck else forms[form][cell]
+            seed=plant_sequence
+            plant_sequence+=1
             h=.31+rng.random()*.17 if form=="Groundcover" else .55+rng.random()*.32
             if form=="WoodyShrubs":h=.95+rng.random()*.38
             if form!="WoodyShrubs":
@@ -1333,13 +1538,25 @@ def campus_gardens():
                         right=xyz((px+math.cos(a+.45)*length*.66,top,pz+math.sin(a+.45)*length*.66))
                         tip=xyz((px+math.cos(a)*length,top+.04,pz+math.sin(a)*length))
                         for points,tone in [([root,left,ridge],"shrubDeep"),([root,ridge,right],"leaf"),([ridge,left,tip],"shrubDeep"),([ridge,tip,right],"shrubLight")]:mesh.face(points,tone)
+            if under_deck:continue
             counts[form]+=1
             GARDEN.append(dict(center=[round(x,4),round(z,4)],footprint=footprint,height=round(h+.16,3),form=form))
-    for name,mesh in forms.items():meshobj(mesh,"Made_Garden"+name)
+    for name,cells in forms.items():
+        parent=empty("Made_Garden"+name,ROOT)
+        for (col,row),mesh in sorted(cells.items()):
+            if mesh.faces:
+                meshobj(mesh,f"Made_Garden{name}_{col}_{row}",parent)
+    def clear_bed(x,z,r):
+        bound=polyrect(x,z,r*2,r*2)
+        return all(inside_polygon(px,pz,QUAY_BED) for px,pz in bound) and not any(
+            overlap_polygon(bound,p) for p in reserved+decks)
+    approach=Mesh()
+    quay_garden["plant_quay"](approach,QUAY_COPING,clear_bed,xyz,L)
+    meshobj(approach,"Made_ReceivingQuayGarden")
     # Retain the old semantic name as a group rather than duplicate geometry.
     empty("Made_GalleryGardenLeavesFlowers",ROOT,role="threeDistinctPlantForms")
     LANDSCAPE.update(bedAreaMetres2=round(bed_area,2),forms=counts,plazaOutline=PLAZA_OUTLINE,
-                     bedShapes=shapes,groundDatum=L,crewReservations=CREW_POSITIONS)
+                     bedShapes=shapes,groundDatum=L,crewReservations=CREW_POSITIONS,gaugeApron=gauge_apron)
 
 
 def make():
@@ -1392,6 +1609,7 @@ def make():
             reservationOnly=True,
         )
     )
+    workshop["build_workshop"](meshobj, atbox, atrod, xyz, METAL, GLASS)
     tower()
     plaza()
     hall_cube_pier()
@@ -1444,7 +1662,7 @@ def make():
         landscape=LANDSCAPE,
         renderedPaving=PATHS,
         externalAether=dict(
-            center=[-26, L, -14], yaw=math.pi / 4, size=[12, 8.4, 11], triangles=7138
+            center=[-26, L, -14], yaw=math.pi / 4, size=[12, 8.4, 11]
         ),
         knownLimitations=[
             "The six authored shells retain runtime-furnished gallery anchors; gallery content is supplied separately at runtime.",

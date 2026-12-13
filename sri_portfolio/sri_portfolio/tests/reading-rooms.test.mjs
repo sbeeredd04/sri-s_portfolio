@@ -57,19 +57,19 @@ test("standalone links preserve collection and safe project anchors", () => {
 test("world return links preserve collections and safe project anchors", () => {
   assert.equal(
     roomWorldHref("work", "mobile"),
-    "/?room=work&collection=mobile",
+    "/simulation?room=work&collection=mobile",
   );
   assert.equal(
     roomWorldHref("work", "all", "#project-safeside"),
-    "/?room=work#project-safeside",
+    "/simulation?room=work#project-safeside",
   );
   assert.equal(
     roomWorldHref("about", "mobile", "#project-safeside"),
-    "/?room=about",
+    "/simulation?room=about",
   );
   assert.equal(
     roomWorldHref("work", "one&two", "#<script>"),
-    "/?room=work&collection=one%26two",
+    "/simulation?room=work&collection=one%26two",
   );
 });
 
@@ -123,7 +123,7 @@ test("After-hours routes reject unsupported section values instead of carrying a
   for (const invalid of ['all', 'workbench', 'SHOWS', 'shows&room=work', '', null, undefined]) {
     assert.equal(entertainmentSection(invalid), 'music');
     assert.equal(roomPageHref('music', invalid), '/rooms/music');
-    assert.equal(roomWorldHref('music', invalid), '/?room=music');
+    assert.equal(roomWorldHref('music', invalid), '/simulation?room=music');
     assert.equal(roomWorldDestination('music', invalid).stop, 'listening');
   }
   // Switching tabs changes both link directions, not just the entry selection.

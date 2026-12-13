@@ -17,6 +17,7 @@ import { biomeSkins } from "../../lib/biome-skins.mjs";
 // Prepare alongside the intro. Entry is a single gesture after real readiness;
 // reading remains immediate while a cold scene prepares behind this surface.
 export default function WorldLoader({
+  portfolioHref,
   ready,
   onPreload,
   onPrepare,
@@ -314,9 +315,16 @@ export default function WorldLoader({
                   : loading.label}
           </span>
         </div>
-        <a className="entrance-story" href="/story" data-audio-control>
-          Read the story <UiIcon />
-        </a>
+        <nav className="entrance-links" aria-label="Alternatives to entering">
+          <a className="entrance-story" href="/story" data-audio-control>
+            Read the story <UiIcon />
+          </a>
+          {portfolioHref && (
+            <a className="entrance-story" href={portfolioHref} data-audio-control>
+              Back to portfolio
+            </a>
+          )}
+        </nav>
       </footer>
     </dialog>
   );

@@ -5,6 +5,7 @@ import {
   Vector3,
   SkinnedMesh,
   Skeleton,
+  Sphere,
   Float32BufferAttribute,
 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -100,6 +101,33 @@ export function adultRig(root) {
     if (node.isBone) bones[node.name] = node;
   });
   return bones;
+}
+
+// A few static frames share the moving crowd's VAT and instanced draw.
+export function seatedCrowdClips(model, seatHeight) {
+  const bones = adultRig(model);
+  const poses = [
+    { name: "WatchKnees", left: [-.121, .224, .365], right: [.125, .219, .378], lean: .09, turn: .055 },
+    { name: "WatchRally", left: [-.126, .226, .350], right: [.15, .47, .246], lean: .015, turn: -.17 },
+    { name: "WatchRelaxed", left: [-.095, .34, .19], right: [.132, .25, .31], lean: -.05, turn: .11 },
+  ];
+  return poses.map(({ name, left, right, lean, turn }) => ({
+    name,
+    source: "Idle",
+    frames: 1,
+    groundSoles: true,
+    pose: () => {
+      // Vary the upper body only so the shared hip and foot contacts stay put.
+      bones.Spine.rotateX(lean);
+      bones.Head.rotateY(turn);
+      const raise = ([x, y, z]) => [x, y + seatHeight, z];
+      applyAdultPose(model, bones, {
+        seated: true,
+        seatHeight,
+        pose: { left: raise(left), right: raise(right) },
+      });
+    },
+  }));
 }
 
 // Retain authored ball/racket contacts while lowering the adult into an
@@ -230,13 +258,15 @@ export function createAdultModel(scene, variation = 0, shirt) {
     );
     geometry.applyMatrix4(mesh.skeleton.boneInverses[0]);
     const tint = adultMaterialTint(mesh.name, variation, shirt);
-    for (let i = 0; i < colors.count; i++)
+    for (let i = 0; i < colors.count; i++) {
+      if (mesh.name === "Human_HeadAndNeck" && (colors.getX(i) > .77 || colors.getX(i) < .08)) continue;
       colors.setXYZ(
         i,
         colors.getX(i) * tint.r,
         colors.getY(i) * tint.g,
         colors.getZ(i) * tint.b,
       );
+    }
     return geometry;
   });
   const geometry = mergeGeometries(geometries, false);
@@ -255,7 +285,10 @@ export function createAdultModel(scene, variation = 0, shirt) {
   body.bind(skeleton, meshes[0].bindMatrix);
   body.castShadow = true;
   body.receiveShadow = true;
-  body.frustumCulled = false;
+  // Skin vertices are decoded to metres above. A fixed envelope includes
+  // walking, seated reaches, waving and the detailed coat in every pose.
+  // Three transforms it with the body for both camera and shadow culling.
+  body.boundingSphere = new Sphere(new Vector3(0, .9, 0), 2.1);
   meshes[0].parent.add(body);
   meshes.forEach((mesh) => mesh.removeFromParent());
   return {

@@ -6,15 +6,18 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, weld } from "@gltf-transform/functions";
+import { dedup, getBounds, meshopt, prune, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
-import { Box3, Color, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
+import { Box3, Color, Mesh, MeshBasicMaterial, Raycaster, Triangle, Vector3 } from "three";
+import { fieldnotesDistantData } from "./lib/fieldnotes-distant-data.mjs";
 import { buildFieldnotesGeometry } from "../app/lib/fieldnotes-geometry.mjs";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   fieldnotesArrival, fieldnotesBeds, fieldnotesCameras, fieldnotesDeckHeight,
-  fieldnotesObstacles, fieldnotesPaths, fieldnotesTerraces,
+  fieldnotesObstacles, fieldnotesPaths, fieldnotesRoute, fieldnotesTerraces,
 } from "../app/lib/fieldnotes-layout.mjs";
+import { paperMill, paperMillGround, paperMakerView, wetRoomView } from "../app/lib/paper-maker-site.mjs";
+import { paperMillSource } from "../app/lib/fieldnotes-paper-mill-source.mjs";
 import { newsstand, quarterViews, lanternPosts, lookout } from "../app/lib/fieldnotes-quarter.mjs";
 import { regions } from "../app/lib/world-layout.mjs";
 import { pathHalfWidth, pathPose, walkingRoutes } from "../app/lib/world-paths.mjs";
@@ -43,13 +46,17 @@ const layout = {
   deckY: fieldnotesDeckHeight(),
   obstacles: fieldnotesObstacles(),
   newsstand,
+  wetRoomPad: paperMillGround[0],
   groundSupports: [
+    ...paperMillGround,
+    // The accessible turning area has square paving corners beyond the spur centreline.
+    {x:fieldnotesRoute.east,z:fieldnotesRoute.bookstallEnd,width:fieldnotesRoute.loopWidth,depth:fieldnotesRoute.loopWidth},
     ...lanternPosts().map(([x,z])=>({x,z,width:.45,depth:.45})),
     {x:lookout.x,z:lookout.z,width:lookout.width+.3,depth:.7},
     {x:0,z:lookout.bench,width:2.5,depth:1},
     {x:-2.4,z:lookout.bench,width:.6,depth:.6},
   ],
-  cameras: [fieldnotesArrival, ...Object.values(fieldnotesCameras), ...quarterViews],
+  cameras: [fieldnotesArrival, ...Object.values(fieldnotesCameras), ...quarterViews, paperMakerView, wetRoomView],
   bridge,
 };
 
@@ -209,6 +216,7 @@ const rect=(x,z,w,d)=>[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
 const paving=new Mesh(buildFieldnotesGeometry().paving,new MeshBasicMaterial());
 paving.updateMatrixWorld();
 const reservations=[...trianglesOf(paving),...trianglesOf(spur)].map(t=>t.map(p=>[p.x,p.z]));
+reservations.push(...paperMillGround.map(t=>rect(t.x,t.z,t.width,t.depth)));
 reservations.push(...layout.terraces.map(t=>rect(t.x,t.z,t.width,t.depth)),rect(newsstand.x,newsstand.z,3.8,3.8));
 const grid=new Map(), cell=3;
 function cells(poly, visit) {
@@ -229,6 +237,29 @@ for(const mesh of vegetation.slice(0,2)) for(const tri of trianglesOf(mesh)) {
   for(const reserved of candidates) assert.ok(!overlap2(polygon,reserved),`Actual ${mesh.name} triangle intersects garden approach: ${JSON.stringify(polygon)}`);
 }
 
+// The waterfront tree grows between the bookstall and the mill. Include
+// the mill's complete export (roof overhang and dock) and the kiosk fascia.
+const shopIO = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({"meshopt.decoder": MeshoptDecoder});
+const millFile = url("public" + paperMillSource.split("?")[0]);
+const millDoc = await shopIO.read(fileURLToPath(millFile));
+const millBounds = getBounds(millDoc.getRoot().listScenes()[0]);
+const millBox = new Box3(new Vector3(...millBounds.min), new Vector3(...millBounds.max));
+const footprint = new Box3();
+const vertical = new Vector3(0, 1, 0);
+for (const x of [millBox.min.x, millBox.max.x])
+  for (const y of [millBox.min.y, millBox.max.y])
+    for (const z of [millBox.min.z, millBox.max.z])
+      footprint.expandByPoint(new Vector3(x, y, z).applyAxisAngle(vertical, paperMill.yaw)
+        .add(new Vector3(...paperMill.position)));
+const kiosk = new Box3().setFromCenterAndSize(new Vector3(newsstand.x, newsstand.ridge/2, newsstand.z),
+  new Vector3(newsstand.size[1]+.54, newsstand.ridge, newsstand.size[0]+.54));
+const checker = new Triangle();
+for (const tri of trianglesOf(vegetation[0])) {
+  checker.set(...tri);
+  assert.ok(!footprint.intersectsTriangle(checker), "Cypress intersects the wet room envelope");
+  assert.ok(!kiosk.intersectsTriangle(checker), "Cypress intersects the bookstall envelope");
+}
 let cameraRays = 0;
 for (const camera of layout.cameras) for (const pose of [camera, camera.portrait].filter(Boolean)) {
   const from = new Vector3(...pose.position);
@@ -250,11 +281,15 @@ Object.assign(stats, {
   toneChecks,
   geometryVerification: {
     loader: "Three GLTFLoader + MeshoptDecoder",
+    coastalDriftTriangles: node("Fieldnotes_CoastalDrifts").geometry.index.count / 3,
     plantingTriangles, fullFootprintReservations: reservations.length, localPathSamples: localSamples, westSpurSamples: spurSamples, bridgeSamples, pierSamples, cameraRays,
     minimumRenderedBridgeGapMetres: Number.isFinite(minBridgeGap) ? +minBridgeGap.toFixed(5) : null,
   },
 });
 await writeFile(statFile, JSON.stringify(stats, null, 2) + "\n");
+await writeFile(url("app/lib/fieldnotes-coast-source.mjs"),
+  `// Generated by scripts/build-fieldnotes-coast.mjs\nexport const fieldnotesCoastSource = "/models/islands/fieldnotes-coast.glb?v=${stats.sha256.slice(0,16)}";\n`);
+await writeFile(url("app/lib/fieldnotes-drift-data.mjs"), fieldnotesDistantData(stats));
 console.log(JSON.stringify({
   bytes: stats.bytes, triangles, draws, bounds: stats.bounds, geometry: stats.geometryVerification,
 }, null, 2));

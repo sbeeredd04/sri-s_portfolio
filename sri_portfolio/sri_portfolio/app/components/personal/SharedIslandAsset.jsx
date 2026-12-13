@@ -1,7 +1,19 @@
 "use client";
-import { useEffect, useMemo } from "react";
-import { useFrame } from "@react-three/fiber";
+import useIslandPaving from "./useIslandPaving";
+import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
+import { Vector3 } from "three";
+import { prepareIslandDistanceVariants, selectIslandDistanceVariants } from "../../lib/island-distance-variants.mjs";
+
+export function lightVertexPalette(material) {
+  material.emissive.set("#ffffff");
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;");
+  };
+  material.customProgramCacheKey = () => "listening-gallery-fixtures";
+}
 
 function homeStreetLampMaterial(original) {
   const material = original.clone();
@@ -21,13 +33,21 @@ function homeStreetLampMaterial(original) {
 
 export default function SharedIslandAsset({
   source,
+  children,
   onClick,
   onPointerMove,
   onPointerOut,
   configure,
+  batchStaticMeshes,
   night = false,
+  pavingDistrict,
+  detailVisibility,
+  distanceVariants,
+  nearDistance = false,
+  restoreDistance = 18,
 }) {
   const { scene } = useGLTF(source);
+  const invalidate = useThree((state) => state.invalidate);
   const asset = useMemo(() => {
     const root = scene.clone(true),
       materials = new Map(),
@@ -42,6 +62,9 @@ export default function SharedIslandAsset({
         m.opacity = m.name === "AfterHours_LowReflectionGlass" ? 0.18 : 0.27;
         m.depthWrite = false;
         m.roughness = 0.2;
+      }
+      if (m.name === "AfterHours_ArchiveRibbon") {
+        lightVertexPalette(m);
       }
       materials.set(original, m);
       return m;
@@ -59,23 +82,51 @@ export default function SharedIslandAsset({
       }
       for (const material of [o.material].flat()) configured.add(material);
     });
-    return { root, materials: [...new Set([...materials.values(), ...configured])] };
-  }, [scene, configure]);
-  useEffect(() => () => asset.materials.forEach((m) => m.dispose()), [asset]);
-  useFrame(() => {
+    return {
+      root,
+      materials: [...new Set([...materials.values(), ...configured])],
+      geometries: batchStaticMeshes?.(root) ?? [],
+      variants: distanceVariants ? prepareIslandDistanceVariants(root, distanceVariants) : [],
+      localCamera: new Vector3(),
+    };
+  }, [scene, configure, batchStaticMeshes, distanceVariants]);
+  useIslandPaving(asset.root, pavingDistrict);
+  useLayoutEffect(() => {
+    if (!detailVisibility) return;
+    for (const [name, visible] of Object.entries(detailVisibility)) {
+      const mesh = asset.root.getObjectByName(name);
+      if (mesh) mesh.visible = visible;
+    }
+    invalidate();
+  }, [asset, detailVisibility, invalidate]);
+  useLayoutEffect(() => {
+    if (asset.variants.length) invalidate();
+  }, [asset, nearDistance, invalidate]);
+  useEffect(() => () => {
+    asset.materials.forEach((material) => material.dispose());
+    asset.geometries.forEach((geometry) => geometry.dispose());
+  }, [asset]);
+  useFrame(({ camera }) => {
+    if (asset.variants.length) {
+      selectIslandDistanceVariants(asset.root, asset.variants, camera.position,
+        nearDistance, restoreDistance, asset.localCamera);
+    }
     for (const material of asset.materials) {
       if (material.name === "Home_PromenadeLensPalette") {
         material.emissiveIntensity = night ? 1.55 : 0;
+      } else if (material.name === "AfterHours_ArchiveRibbon") {
+        material.emissiveIntensity = night ? 2.5 : .46;
       } else if (/AmberEave/i.test(material.name)) {
         material.emissive.set("#ffb65b");
         material.emissiveIntensity = night ? 2.3 : 0.18;
       }
     }
   });
-  return (
+  return (<>
     <primitive
       object={asset.root}
       {...{ onClick, onPointerMove, onPointerOut }}
     />
-  );
+    {children?.(asset.root)}
+  </>);
 }

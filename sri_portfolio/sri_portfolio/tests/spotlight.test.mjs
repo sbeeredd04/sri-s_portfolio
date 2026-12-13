@@ -40,8 +40,9 @@ test("professional work leads; every reading page is searchable and every biome 
 });
 
 test("scenery is absent from discovery, while project reading leads its studio view", () => {
-  for (const stop of ["harbor", "bay", "demos", "lookout"])
+  for (const stop of ["harbor", "demos", "lookout"])
     assert.equal(spotlightEntries.some((entry) => entry.action?.stop === stop), false);
+  assert.ok(searchSpotlight("red span", "projects").some((entry) => entry.action?.stop === "bay"));
   for (const id of ["aether", "agentex", "gitcue", "mesa", "csdna", "soda"]) {
     const hits = searchSpotlight(id, "projects");
     assert.equal(hits[0].project, id);

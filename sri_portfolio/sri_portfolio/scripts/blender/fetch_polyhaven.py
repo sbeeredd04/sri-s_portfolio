@@ -147,6 +147,8 @@ def main() -> int:
         if args.only and args.only != kind:
             continue
         for entry in manifest[kind]:
+            if entry.get("authored_runtime"):
+                continue
             if args.ids and entry["id"] not in args.ids:
                 continue
             print(f"[{kind}] {entry['id']}")

@@ -39,7 +39,7 @@ export default function StoryPage() {
         ))}
       </main>
       <footer className="story-footer">
-        <a href="/">Back to my world</a>
+        <a href="/">Back to portfolio</a>
         <span>A work in progress. Like me.</span>
       </footer>
     </div>

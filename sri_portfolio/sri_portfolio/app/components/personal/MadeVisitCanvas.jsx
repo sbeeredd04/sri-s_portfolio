@@ -1,4 +1,5 @@
 "use client";
+import useDistrictPigment from "./useDistrictPigment";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -8,12 +9,13 @@ import {
   useGLTF,
 } from "@react-three/drei";
 import * as THREE from "three";
+import { aetherAsset } from "../../lib/made-aether-asset.mjs";
 import { drawExhibit } from "../../lib/exhibit-art.mjs";
 import { exhibitCanvas } from "../../lib/project-exhibits.mjs";
+import ProjectWebsiteMonitor from "./ProjectWebsiteMonitor";
 import GraphicsHealth from "./GraphicsHealth";
 import {
   aetherSite,
-  aetherPoint,
   aetherViews,
   aetherView,
   madeStage,
@@ -78,8 +80,8 @@ function Journey({ inside, reduced, hover, door, onBusy }) {
       size.width < 700,
     ).fov;
     camera.updateProjectionMatrix();
-    if (!inside && !journey.current) {
-      const v = aetherView("outside", size.width < 700),
+    if (!journey.current) {
+      const v = aetherView(inside ? "inside" : "outside", size.width < 700),
         target = new THREE.Vector3(...v.target);
       camera.position.set(...v.position);
       controls.current?.target.copy(target);
@@ -130,17 +132,46 @@ function Journey({ inside, reduced, hover, door, onBusy }) {
     <OrbitControls
       ref={controls}
       makeDefault
-      enabled={!journey.current}
+      enabled={!inside && !journey.current}
       enablePan={false}
-      minDistance={inside ? 2.5 : 10}
+      minDistance={inside ? .2 : 10}
       maxDistance={inside ? 8 : 75}
-      minPolarAngle={inside ? 1.3 : 0}
+      minPolarAngle={0}
       maxPolarAngle={inside ? 1.65 : 1.54}
-      minAzimuthAngle={inside ? aetherSite.yaw - 0.45 : -Infinity}
-      maxAzimuthAngle={inside ? aetherSite.yaw + 0.35 : Infinity}
+      minAzimuthAngle={-Infinity}
+      maxAzimuthAngle={Infinity}
     />
   );
 }
+function applyAetherExterior(shader) {
+  shader.vertexShader = `varying vec2 vAetherWall;
+varying float vAetherExterior;
+` + shader.vertexShader.replace("#include <begin_vertex>", `
+    #include <begin_vertex>
+    vAetherWall = position.xy;
+    vAetherExterior = step(.9, -normal.z) * step(-position.z, 5.54)
+      * (step(5.48, -position.z) + step(4.23, -position.z) * step(-position.z, 4.27));
+  `);
+  shader.fragmentShader = `varying vec2 vAetherWall;
+varying float vAetherExterior;
+` + shader.fragmentShader.replace("#include <color_fragment>", `
+    #include <color_fragment>
+    vec2 brick = vAetherWall / vec2(.42, .135);
+    vec2 pixel = fwidth(brick);
+    float course = floor(brick.y);
+    brick.x += mod(course, 2.0) * .5;
+    vec2 distanceToJoint = abs(fract(brick + .5) - .5);
+    vec2 joint = 1.0 - smoothstep(vec2(.027), vec2(.027) + pixel, distanceToJoint);
+    float detail = 1.0 - smoothstep(.10, .35, max(pixel.x, pixel.y));
+    float tint = .92 + .11 * sin(floor(brick.x) * 4.439 + course * 8.13);
+    vec3 firedClay = diffuseColor.rgb * vec3(1.04, .81, .67);
+    vec3 face = mix(firedClay, firedClay * (tint + .12 * max(joint.x, joint.y)), detail);
+    diffuseColor.rgb = mix(diffuseColor.rgb, face, vAetherExterior);
+  `);
+}
+
+const routeMeshes = { Aether_RoutePhoto: "explore", Aether_RouteRain: "belong" };
+
 export function AetherShowroom({
   door,
   onEnter,
@@ -149,10 +180,11 @@ export function AetherShowroom({
   onValue,
   fill = true,
   showExhibit = true,
+  websiteActive = false,
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const { scene, animations } = useGLTF(
-    "/models/islands/made-aether.glb?v=247f39c22c8ab7cb",
+    aetherAsset,
   );
   const screen = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -177,6 +209,7 @@ export function AetherShowroom({
   const model = useMemo(() => {
     const copy = scene.clone(true);
     const materials = new Map();
+    const routeMaterials = new Map();
     copy.traverse((node) => {
       if (!node.isMesh) return;
       node.castShadow = !/glass|glow|display/i.test(node.name);
@@ -198,6 +231,18 @@ export function AetherShowroom({
       node.material = Array.isArray(node.material)
         ? node.material.map(prepare)
         : prepare(node.material);
+      if (Object.hasOwn(routeMeshes, node.name)) {
+        const routeMaterial = node.material.clone();
+        materials.set(node, routeMaterial);
+        routeMaterials.set(routeMeshes[node.name], routeMaterial);
+        node.material = routeMaterial;
+      }
+      if (node.name === "Aether_Architecture") {
+        const exterior = node.material.clone();
+        exterior.onBeforeCompile = applyAetherExterior;
+        materials.set(node, exterior);
+        node.material = exterior;
+      }
     });
     const display = copy.getObjectByName("Aether_DisplayScreen");
     const screenMaterial = new THREE.MeshBasicMaterial({
@@ -205,8 +250,16 @@ export function AetherShowroom({
       toneMapped: false,
     });
     if (display?.isMesh) display.material = screenMaterial;
-    return { scene: copy, materials: [...materials.values(), screenMaterial] };
+    return { scene: copy, routeMaterials, materials: [...materials.values(), screenMaterial] };
   }, [scene, screen]);
+  useDistrictPigment(model.scene, "foundry", true);
+  useEffect(() => {
+    for (const [branch, material] of model.routeMaterials) {
+      material.emissive.set(branch === value ? "#efb14b" : "#000000");
+      material.emissiveIntensity = branch === value ? .65 : 0;
+    }
+    invalidate();
+  }, [model, value, invalidate]);
   const animation = useMemo(() => {
     const mixer = new THREE.AnimationMixer(model.scene);
     const clip = animations.find((c) => c.name === "OpenFacade");
@@ -214,6 +267,7 @@ export function AetherShowroom({
     return { mixer, clip };
   }, [model, animations]);
   const activeAction = useRef(null);
+  const appliedDoorTime = useRef(null);
   useEffect(() => {
     const action = animation.mixer.clipAction(animation.clip);
     action.setLoop(THREE.LoopOnce, 1);
@@ -221,6 +275,7 @@ export function AetherShowroom({
     action.play();
     action.paused = true;
     activeAction.current = action;
+    appliedDoorTime.current = null;
     onReady?.();
     return () => {
       animation.mixer.stopAllAction();
@@ -231,8 +286,11 @@ export function AetherShowroom({
   }, [model, animation, onReady]);
   useFrame(() => {
     if (!activeAction.current) return;
-    activeAction.current.time = door.current * animation.clip.duration;
+    const time = door.current * animation.clip.duration;
+    if (time === appliedDoorTime.current) return;
+    activeAction.current.time = time;
     animation.mixer.update(0);
+    appliedDoorTime.current = time;
   });
   return (
     <group position={aetherSite.center} rotation={[0, aetherSite.yaw, 0]}>
@@ -248,90 +306,18 @@ export function AetherShowroom({
       <primitive
         object={model.scene}
         onClick={(e) => {
-          if (/facade|door|panel/i.test(e.object.name)) {
+          const branch = routeMeshes[e.object.name];
+          if (branch && showExhibit && door.current > .95) {
+            e.stopPropagation();
+            onValue(branch);
+          } else if (/facade|door|panel/i.test(e.object.name)) {
             e.stopPropagation();
             onEnter();
           }
         }}
       />
-      {showExhibit && <BranchingThought value={value} onValue={onValue} />}
+      <ProjectWebsiteMonitor id="aether" websiteActive={websiteActive} />
     </group>
-  );
-}
-function BranchingThought({ value, onValue }) {
-  // One root, three first branches, nine second branches: the existing
-  // Aether narrative made spatial, driven by the same accessible choices.
-  const nodes = useMemo(() => {
-    const all = [{ p: [0, 0.15, 0], id: "question" }];
-    for (let i = 0; i < 3; i++) {
-      const a = (i * Math.PI * 2) / 3;
-      const parent = all.length;
-      all.push({
-        p: [Math.cos(a) * 0.28, 0.57, Math.sin(a) * 0.28],
-        id: "explore",
-        parent: 0,
-      });
-      for (let j = 0; j < 3; j++) {
-        const b = a + (j - 1) * 0.6;
-        all.push({
-          p: [Math.cos(b) * 0.5, 1.05, Math.sin(b) * 0.5],
-          id: "belong",
-          parent,
-        });
-      }
-    }
-    return all;
-  }, []);
-  return (
-    <group position={[2, 0.93, -2]} rotation={[0, Math.PI / 6, 0]}>
-      <mesh position={[0, 0.012, 0]}>
-        <cylinderGeometry args={[0.12, 0.12, 0.024, 12]} />
-        <meshStandardMaterial color="#aba99f" metalness={0.6} roughness={0.4} />
-      </mesh>
-      <BranchRod a={[0, 0.012, 0]} b={nodes[0].p} />
-      {nodes.map((node, i) => (
-        <group key={i}>
-          <mesh
-            position={node.p}
-            onClick={(e) => {
-              e.stopPropagation();
-              onValue(node.id);
-            }}
-          >
-            <sphereGeometry args={[i === 0 ? 0.1 : 0.065, 12, 8]} />
-            <meshStandardMaterial
-              color={value === node.id ? "#d99b42" : "#bcac7a"}
-              emissive={value === node.id ? "#a96c21" : "#342c18"}
-              emissiveIntensity={value === node.id ? 0.4 : 0.05}
-              roughness={0.3}
-              metalness={0.12}
-            />
-          </mesh>
-          {i > 0 && <BranchRod a={nodes[node.parent].p} b={node.p} />}
-        </group>
-      ))}
-    </group>
-  );
-}
-function BranchRod({ a, b }) {
-  const pose = useMemo(() => {
-    const start = new THREE.Vector3(...a),
-      end = new THREE.Vector3(...b),
-      d = end.clone().sub(start);
-    return {
-      position: start.add(end).multiplyScalar(0.5),
-      quaternion: new THREE.Quaternion().setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        d.clone().normalize(),
-      ),
-      length: d.length(),
-    };
-  }, [a, b]);
-  return (
-    <mesh position={pose.position} quaternion={pose.quaternion}>
-      <cylinderGeometry args={[0.007, 0.007, pose.length, 6]} />
-      <meshStandardMaterial color="#aba99f" metalness={0.6} roughness={0.4} />
-    </mesh>
   );
 }
 function Site() {

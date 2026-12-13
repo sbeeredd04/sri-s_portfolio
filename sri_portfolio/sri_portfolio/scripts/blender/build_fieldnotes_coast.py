@@ -10,6 +10,9 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from wet_room_garden import BEDS, gravel_edges, perennial
+
 APP = Path(__file__).resolve().parents[2]
 SOURCE = APP / "asset-src/authored/fieldnotes"
 STAT = APP / "asset-src/stats/fieldnotes-coast.json"
@@ -24,6 +27,10 @@ PALETTE = {
     "timber": "A97852", "timberEdge": "8B654B", "timberLight": "B68661",
     "blade": "C0673F", "bladeEdge": "AD593B", "cap": "9C6A4E",
     "amber": "FFB547", "slotDark": "6D4634",
+    "irisDeep": "51475D", "irisBlue": "7F7298", "pollen": "CFB27C",
+    "sedgeLight": "929774", "bladeGlaze": "708368", "bladeShade": "53674E",
+    "riverStone": "85837A", "edgeSteel": "504E46", "edgeSteelLight": "827F70",
+    "wetBed": "52604F", "grit": "867F6D",
 }
 # Artist-drawn coastline. The narrow inlet between the northern shoulders
 # reaches the existing bridge end at [0,-8]; no terrain lip spans its approach.
@@ -37,6 +44,14 @@ LAYOUT = None
 GROUND_SURFACE = None
 PIER_X, PIER_START, PIER_END = -23.0, 16.1, 32.1
 BLADE = (-18.4, 2.6)
+WET_ROOM_TREE = (5.06, -10.44)
+
+
+def root_bank(x, z):
+    # A raised pocket of earth in the lee of the intertidal shelf.
+    rx, rz = WET_ROOM_TREE
+    distance = math.hypot((x-rx)/1.47, (z-rz)/1.26)
+    return 1 - smooth(.24, 1, distance)
 
 
 def v(x,y,z):
@@ -77,6 +92,16 @@ def segment_distance(x,z,a,b):
     dx,dz=b[0]-a[0],b[1]-a[1]
     t=max(0,min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)))
     return math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)
+
+
+def wet_bed_weight(x,z):
+    if x<4.3 or x>12.8 or z< -11.4 or z> -2.9:
+        return 0.
+    for outline in BEDS:
+        d=min(segment_distance(x,z,p,outline[i-1]) for i,p in enumerate(outline))
+        if inside(x,z,outline): return .61+.39*smooth(0,.18,d)
+        if d<.25:return .61*(1-smooth(0,.25,d))
+    return 0.
 
 
 def previous_ground(x,z):
@@ -126,7 +151,7 @@ def yground(x,z):
     spur=min(segment_distance(x,z,a,b)-w/2 for a,b,w in LAYOUT["newPaths"])
     pier=rectangle_distance(x,z,PIER_X,15.0,4.0,6.5)
     preserve=1-smooth(.45,1.55,min(spur,pier))
-    return lerp(.015+rise,max(.015,previous_ground(x,z)),preserve)
+    return lerp(.015+rise,max(.015,previous_ground(x,z)),preserve) + .64*root_bank(x,z)
 
 
 def planted_y(x,z):
@@ -279,15 +304,36 @@ def build_land():
             z=12.8+row*.35
             if inside(x,z):
                 pts.append((x,z))
+    rx,rz = WET_ROOM_TREE
+    for r in (0, .40, .85, 1.22):
+        for i in range(1 if r == 0 else 12):
+            a = i*math.tau/12
+            p = (rx+1.12*r*math.cos(a), rz+.93*r*math.sin(a))
+            if inside(*p):
+                pts.append(p)
     edges=[(i,(i+1)%len(coast)) for i in range(len(coast))]
+    for garden in BEDS:
+        # The bed colour follows the edging through the existing ground.
+        for a,b in zip(garden,garden[1:]+garden[:1]):
+            steps=max(1,math.ceil(math.dist(a,b)/.20))
+            for i in range(steps):
+                x,z=lerp(a[0],b[0],i/steps),lerp(a[1],b[1],i/steps)
+                if inside(x,z): pts.append((x,z))
+        for i in range(math.floor(min(p[0] for p in garden)*4)-1, math.ceil(max(p[0] for p in garden)*4)+1):
+            for k in range(math.floor(min(p[1] for p in garden)*4)-1, math.ceil(max(p[1] for p in garden)*4)+1):
+                x,z=i*.25,k*.25
+                if inside(x,z) and wet_bed_weight(x,z)>0: pts.append((x,z))
     coords,_,faces,_,_,_=delaunay_2d_cdt([Vector(p) for p in pts],edges,[list(range(len(coast)))],1,1e-5)
     def top_color(x,z):
         # Larger patches of soil and moss give the flowers a planted setting;
         # the colour field is continuous across triangle boundaries.
         light=.38+.22*math.sin(x*.13+z*.07)+.13*math.cos(z*.29-x*.11)
         base=mix("meadow","meadowGold",light)
-        soil=.24+.16*math.sin(x*.43+z*.19)*math.cos(z*.27-x*.08)
-        return tuple(lerp(c,l,soil) for c,l in zip(base,linear("loam")))
+        soil=.24+.16*math.sin(x*.43+z*.19)*math.cos(z*.27-x*.08) + .53*root_bank(x,z)
+        meadow=tuple(lerp(c,l,soil) for c,l in zip(base,linear("loam")))
+        grit=mix("wetBed","grit",.48+.16*math.sin(x*5.3+z*3.8))
+        weight=wet_bed_weight(x,z)
+        return tuple(lerp(c,l,weight) for c,l in zip(meadow,grit))
     for face in faces:
         coords_=[coords[i] for i in face]
         x,z=(sum(p[j] for p in coords_)/len(coords_) for j in [0,1])
@@ -315,7 +361,20 @@ def build_land():
             (x+direction.x*toe*(.68+.17*math.cos(i*1.4)),sea+.13+.23*math.sin(i*1.9),z+direction.y*toe*(.68+.17*math.cos(i*1.4))),
             (x+direction.x*toe,sea-1.15,z+direction.y*toe),
         ]
-        sections.append([lip,*mids])
+        # The wet-room platform rests just above the tide. Keep its short
+        # rock apron continuous to the exposed shore shelf, even where that
+        # shelf is higher than the flattened platform at the authoring datum.
+        if 4 <= x <= 13 and z < -7:
+            px,py,pz=mids[0]
+            mids[0]=(px,max(py,sea+.065),pz)
+        # The wet-room recess is cut into rock, including the offshore face
+        # beyond the original terrain outline. Keep its floor clear at high tide.
+        pad = LAYOUT["wetRoomPad"]
+        def cut_under_slab(point):
+            px, py, pz = point
+            gap = rectangle_distance(px,pz,pad["x"],pad["z"],pad["width"],pad["depth"])
+            return (px,lerp(min(py,.045),py,smooth(.22,.90,gap)),pz)
+        sections.append([cut_under_slab(point) for point in [lip,*mids]])
     for i,a in enumerate(sections):
         b=sections[(i+1)%len(sections)]
         for j in range(3):
@@ -442,57 +501,147 @@ def drift(mesh,x,y,z,scale,kind,seed):
                   (.34+rng.random()*.28)*scale,seed+i)
 
 
-def cypress(mesh,x,z,height,lean,seed):
-    y=planted_y(x,z)-.055
-    m=height
-    trunk=[(x,y,z),(x-.035*m,y+.17*m,z+.025*m),(x+.06*lean*m,y+.34*m,z-.04*m),
-           (x+.22*lean*m,y+.51*m,z-.025*m),(x+.32*lean*m,y+.65*m,z+.03*m)]
-    # A single cross-section chain keeps the swept trunk continuous.
-    sides=9
-    rings=[]
-    for i,(tx,ty,tz) in enumerate(trunk):
-        ring=[]
-        radius=(.071-i*.012)*m
-        for j in range(sides):
-            angle=j*math.tau/sides
-            flare=1+.16*math.cos(angle*3+.4) if i==0 else 1
-            ring.append((tx+radius*flare*math.cos(angle),ty,tz+radius*flare*math.sin(angle)))
-        rings.append(ring)
-    points=sum(rings,[])
-    faces=[]
-    for i in range(len(rings)-1):
-        for j in range(sides):
-            k=(j+1)%sides
-            faces.append((i*sides+j,(i+1)*sides+j,(i+1)*sides+k,i*sides+k))
-    mesh.indexed(points,faces,["bark"]*len(faces),True)
+def cypress(mesh, x, z, height, lean, seed, shore=False):
+    """Wind-pruned coastal crowns. Each fan grows on a fork of the same bough."""
+    rng = random.Random(seed)
+    base = Vector((x, planted_y(x, z), z))
+    up = Vector((0, 1, 0))
+    wind = Vector((-.26, 0, -.97)) if shore else Vector((.8 + lean * .26, 0, math.sin(seed) * .4)).normalized()
+
+    def bole(points, radii, sides, phase):
+        # Bark ridges run continuously around bends, from root flare to branch collar.
+        vertices, faces, tones = [], [], []
+        for i, (p, radius) in enumerate(zip(points, radii)):
+            tangent = (points[min(i + 1, len(points) - 1)] - points[max(0, i - 1)]).normalized()
+            axis = tangent.cross(Vector((0, 0, 1))).normalized()
+            across = tangent.cross(axis)
+            for j in range(sides):
+                angle = phase + j * math.tau / sides + .085 * i
+                groove = 1 + .10 * math.cos(j * 2.8 + phase)
+                vertices.append(p + radius * groove * (axis * math.cos(angle) + across * math.sin(angle)))
+                if i:
+                    k = (j + 1) % sides
+                    faces.append(((i-1)*sides+j, (i-1)*sides+k, i*sides+k, i*sides+j))
+                    tones.append(mix("bark", "bluffShade", .12 + .55 * (.5 + .5 * math.sin(j * 4 + phase))))
+        mesh.indexed(vertices, faces, tones, True)
+
+    def sprays(p, forward, length, width, phase):
+        # A cypress branchlet holds overlapping, scale-leaved shoots in a plane.
+        # Forked edges open small windows onto the sky even at garden distance.
+        side = Vector((-forward.z, 0, forward.x))
+        for j in range(7):
+            spread = (j - 3) / 3
+            axis = (forward + side * spread * 1.38).normalized()
+            cross = Vector((-axis.z, 0, axis.x))
+            start = p
+            reach = length * (1 - .28 * abs(spread)) * rng.uniform(.8, 1.12)
+            mid = start + axis * reach * .46 + up * (.07 * height)
+            end = start + axis * reach + up * height * (.057 + .016 * math.cos(j + phase))
+            shade = mix("cypressDeep", "cypress", rng.uniform(.32, .87))
+            lit = mix("cypress", "cypressLight", rng.uniform(.15, .55))
+            # Each pointed lateral shoot is folded at the midrib. Up-facing
+            # facets catch the key, lower scales keep the underside in shade.
+            for k in range(4):
+                s = k / 4
+                spine = start.lerp(mid, 2*s) if s < .5 else mid.lerp(end, 2*s-1)
+                next_s = (k+1)/4
+                next_spine = start.lerp(mid, 2*next_s) if next_s < .5 else mid.lerp(end, 2*next_s-1)
+                for sign in (-1, 1):
+                    tip = spine + axis*reach*.35 + cross*(sign * width * (.40 - .072*k))
+                    edge = spine + (tip - spine)*.52 - up*(.017*height)
+                    if sign > 0:
+                        mesh.polygon([spine, edge, next_spine], [shade, shade, lit])
+                        mesh.polygon([edge, tip, next_spine], [shade, lit, lit])
+                    else:
+                        mesh.polygon([next_spine, edge, spine], [lit, shade, shade])
+                        mesh.polygon([next_spine, tip, edge], [lit, lit, shade])
+
+    # Separate changes in inclination produce an exposed S-shaped trunk and
+    # a horizontal lee crown. Roots follow the triangulated soil beneath them.
+    h = height
+    crosswind = Vector((-wind.z, 0, wind.x))
+    def trunk_point(rise, drift, offset=0):
+        return base + h*(up*rise + wind*drift + crosswind*offset)
+    trunk = [trunk_point(-.035, 0), trunk_point(.11, -.012), trunk_point(.30, -.052, .013),
+             trunk_point(.49, .038, .025), trunk_point(.61, .13), trunk_point(.73, .18, -.012),
+             trunk_point(.86, .21), trunk_point(.94, .25)]
+    bole(trunk, [h*r for r in (.074,.053,.043,.036,.029,.023,.014,.003)], 11, rng.random())
     for i in range(5):
-        angle=i*2.399+seed
-        rx,rz=x+math.cos(angle)*m*.11,z+math.sin(angle)*m*.11
-        mesh.rod((rx,planted_y(rx,rz)-.035,rz),(x,y+.12*m,z),.018*m,.035*m,"bark",5)
-    pads=[
-        (-.32,.58,-.09,.25,.16,.24),(.17,.63,.23,.27,.17,.24),
-        (.40,.78,-.08,.30,.19,.26),(-.18,.83,.15,.26,.17,.22),
-        (.08,.93,-.17,.27,.17,.24),(.43,.91,.16,.25,.16,.23),
-    ]
-    for i,(px,py,pz,sx,sy,sz) in enumerate(pads):
-        c=(x+m*(px*(.64+.45*abs(lean))+.15*lean),y+m*py,z+m*pz)
-        source=trunk[2 if i%2==0 else 3]
-        end=(c[0]-.06*m,c[1]-.047*m,c[2])
-        elbow=(lerp(source[0],end[0],.5),source[1]+.055*m,lerp(source[2],end[2],.64))
-        mesh.rod(source,elbow,.043*m,.027*m,"bark",7)
-        mesh.rod(elbow,end,.027*m,.009*m,"bark",6)
-        # Three overlapping, uneven pads retain the windswept crown but break
-        # its silhouette into leaves rather than a stack of smooth pillows.
-        fork=(lerp(source[0],end[0],.65),lerp(source[1],end[1],.65)-.1,lerp(source[2],end[2],.65))
-        for j in range(3):
-            turn=seed*.7+j*2.399
-            offset=(math.cos(turn)*sx*m*.44,math.sin(turn*1.7)*sy*m*.12,math.sin(turn)*sz*m*.42)
-            q=tuple(c[k]+offset[k] for k in range(3))
-            # Visible branching terminates inside every crown shelf; the
-            # large irregular shelves overlap into a windswept silhouette.
-            mesh.rod(fork,(q[0],q[1]-.3*sy*m,q[2]),.012*m,.004*m,"bark",5)
-            mesh.organic(q,(sx*m*.94,sy*m*.91,sz*m*.91),
-                         ["cypress","cypressLight","cypressDeep"][(i+j)%3],seed+i*17+j,7,True)
+        a = i*math.tau/5 + seed*.12
+        offset = Vector((math.cos(a), 0, math.sin(a))) * h * rng.uniform(.12,.19)
+        toe = base + offset
+        toe.y = planted_y(toe.x, toe.z) - .055
+        bend = base + offset*.51
+        bend.y = planted_y(bend.x, bend.z) + .045
+        bole([trunk[1], bend, toe], [h*.035, h*.019, .012], 7, a)
+
+    for level in range(10):
+        source = trunk[(2,3,3,3,4,4,5,5,6,7)[level]]
+        yaw = level*2.39996 + seed*.11
+        heading = Vector((math.cos(yaw), 0, math.sin(yaw)))
+        direction = (heading + wind*.42).normalized()
+        span = h * (.31 - .012*level) * rng.uniform(.84,1.1)
+        elbow = source + direction*span*.42 + up*h*(.025 if level%3 else .065)
+        end = elbow + direction*span*.58 + up*h*rng.uniform(.058,.12)
+        bole([source, elbow, end], [h*(.030-.0017*level),h*.014,h*.004], 7, yaw)
+        side = Vector((-direction.z, 0, direction.x))
+        for j in range(4):
+            fan = (j-1.5)/1.5
+            orient = (direction + side*fan*1.48 + wind*.23).normalized()
+            stem = elbow.lerp(end, .55 + .3*(1-abs(fan)))
+            tip = stem + orient*h*rng.uniform(.066,.12) + up*h*rng.uniform(.01,.046)
+            bole([stem,tip], [h*.009,h*.002], 5, yaw+j)
+            sprays(tip, orient, h*rng.uniform(.135,.20), h*.098, yaw+j)
+
+
+def wet_room_understory(mesh):
+    # A low rock lip holds soil on the water side of the new root bank.
+    rx,rz = WET_ROOM_TREE
+    rng = random.Random(1708)
+    for dx,dz,w,d,h in [(-.71,-.42,.34,.28,.23),(-.38,-.74,.36,.28,.29),
+                        (.12,-.77,.33,.21,.24),(.70,-.55,.39,.31,.25),
+                        (.92,.19,.25,.17,.15),(-.82,.45,.29,.20,.17)]:
+        x,z = rx+dx,rz+dz
+        outline = []
+        for i in range(7):
+            a = math.tau*(i+rng.uniform(-.13,.13))/7
+            outline.append((w*math.cos(a)*rng.uniform(.86,1.05), d*math.sin(a)))
+        edge, lip = [], []
+        for sx,sz in outline:
+            soil = planted_y(x+sx,z+sz)
+            edge.append((x+sx,soil-.065,z+sz))
+            lip.append((x+sx*.90,soil+h*rng.uniform(.48,.76),z+sz*.90))
+        ridge = (x+w*.21,planted_y(x,z)+h,z+d*.18)
+        for i in range(7):
+            k = (i+1)%7
+            mesh.polygon([edge[i],lip[i],lip[k],edge[k]],mix("wet","bluffShade",rng.uniform(.25,.60)))
+            mesh.polygon([lip[i],ridge,lip[k]],mix("bluff","sage",rng.uniform(.20,.73)))
+
+    for dx,dz,scale in [(.62,.63,.62),(-.65,.70,.55),(.94,-.20,.63),
+                        (-.66,-.11,.43),(-.17,.83,.58),(.50,-.35,.39)]:
+        x,z = rx+dx,rz+dz
+        root = Vector((x,planted_y(x,z)-.025,z))
+        for i in range(7):
+            a = (i+rng.uniform(-.14,.14))*math.tau/7
+            axis = Vector((math.cos(a),0,math.sin(a)))
+            side = Vector((-axis.z,0,axis.x))
+            reach = scale*rng.uniform(.62,1.04)
+            def midrib(t):
+                return root + axis*(reach*t) + Vector((0,reach*(1.60*t-1.09*t*t),0))
+            for j in range(7):
+                u, v = j/7,(j+1)/7
+                mid, end = midrib(u), midrib(v)
+                mesh.polygon([mid-.005*side,mid+.005*side,end+.004*side,end-.004*side],"leaf")
+                if j == 0:
+                    continue
+                width = reach*.21*math.sin(math.pi*(u+.10))
+                for sign in (-1,1):
+                    tip = mid+axis*(reach*.16)+side*(sign*width)
+                    tip.y += .025
+                    crest = (mid+tip)*.5 + axis*.017
+                    crest.y += .013
+                    mesh.polygon([mid,crest,tip],mix("cypress","leaf",.37))
+                    mesh.polygon([mid.lerp(end,.65),tip,crest],mix("leaf","cypressLight",.30))
 
 
 def build_plants(layout):
@@ -505,6 +654,9 @@ def build_plants(layout):
         (9.6,7.5,5.1,.65),(4.5,14.4,4.8,.55),
     ]):
         cypress(trees,x,z,h,lean,70+i*31)
+    cypress(trees, *WET_ROOM_TREE, 4.85, .60, 428, shore=True)
+    wet_room_understory(trees)
+    gravel_edges(trees,planted_y)
     # Composed drift spines wrap the compact headland and meet the lived-in
     # garden shoulders. Distinct masses are separated by narrow loam seams.
     runs=[
@@ -593,13 +745,28 @@ def build_plants(layout):
                 kind=["ice","lavender","poppy"][(nearest+1)%3]
             if edge>.82 and (row+col)%3==0:
                 kind="grass"
-            drift(flowers,x,ground-.018,z,scale,kind,idx+300)
+            if 4.0<x<12.72 and -11.22<z< -3.10:
+                kind="rush"
+                # Only the occasional compact cluster flowers. Most of the
+                # entrance reads as a low mass of folded sedge and iris blades.
+                perennial(flowers,x,ground,z,scale,idx+300,z < -8 or idx%5==0)
+            else:
+                drift(flowers,x,ground-.018,z,scale,kind,idx+300)
             # A second low leaf rosette fills the soil between flower stalks.
             if kind in ["poppy","lavender"]:
                 shrub_base(flowers,x,ground-.016,z,scale,idx+900)
             plant_records.append({"x":round(x,4),"z":round(z,4),"groundY":round(ground,4),
                                   "radius":round(radius,4),"kind":kind,"heightMax":round(.74*scale,4)})
             idx+=1
+    for x,z,scale,bloom in [(5.55,-9.14,.77,False),(6.57,-9.46,.89,False),(6.23,-10.27,.79,True),
+                            (8.03,-5.01,.88,True),(8.86,-5.75,.72,False)]:
+        radius=.43*scale
+        if not free(x,z,radius): continue
+        ground=planted_y(x,z)
+        perennial(flowers,x,ground,z,scale,idx+300,bloom)
+        plant_records.append({"x":x,"z":z,"groundY":round(ground,4),"radius":round(radius,4),
+                              "kind":"rush","heightMax":round(.69*scale,4)})
+        idx+=1
     layout["plantingAudit"]={"distribution":"deterministic blue-noise in authored drift spines","spacingMetres":spacing,"driftWidthsMetres":widths,
                               "coastalPlants":len(plant_records),"plants":plant_records}
     # Low replacement planting inside the authored stone bed rectangles.
@@ -779,6 +946,9 @@ def main():
     meadow,cliff=build_land()
     GROUND_SURFACE=BVHTree.FromPolygons(meadow.vertices,meadow.faces,all_triangles=False)
     land_object=meadow.object("Fieldnotes_LandSurface",root,matte)
+    mask=land_object.data.attributes.new(name="_WETBED",type="FLOAT",domain="POINT")
+    for i,p in enumerate(land_object.data.vertices):
+        mask.data[i].value=wet_bed_weight(p.co.x,-p.co.y)
     cliff.object("Fieldnotes_BluffAndWaterline",root,matte)
     trees,flowers,beds,count=build_plants(layout)
     land_object["plantRoots"]=json.dumps([[p["x"],p["groundY"],p["z"]] for p in layout["plantingAudit"]["plants"]])
@@ -800,6 +970,7 @@ def main():
         "Fieldnotes_BladeSlot":[BLADE[0],yground(*BLADE)+7.35,BLADE[1]-.43],
         "Fieldnotes_PierApproach":[PIER_X,yground(PIER_X,PIER_START-2.8)+.055,PIER_START-2.8],
         "Fieldnotes_PierEnd":[PIER_X,deck,PIER_END-.7],
+        "Fieldnotes_WetRoomCypressBase":[WET_ROOM_TREE[0],planted_y(*WET_ROOM_TREE),WET_ROOM_TREE[1]],
         "Fieldnotes_AdultSole":list(human),
         "Fieldnotes_AdultCrown":[human[0],human[1]+1.75,human[2]],
     }

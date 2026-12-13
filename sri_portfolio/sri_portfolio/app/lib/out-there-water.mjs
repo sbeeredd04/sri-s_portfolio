@@ -50,7 +50,7 @@ export function prepareOutThereWater(material, kind, uniforms) {
     `,
     );
     shader.fragmentShader =
-      "uniform float uP11Time, uP11Wind; varying vec3 vP11;\n" +
+      "uniform float uP11Time, uP11Wind; uniform mat4 uP11Inverse; varying vec3 vP11;\n" +
       shader.fragmentShader;
     if (falls) {
       shader.fragmentShader = shader.fragmentShader
@@ -73,7 +73,7 @@ export function prepareOutThereWater(material, kind, uniforms) {
         );
       return;
     }
-    if (sheet) {
+    if (sheet || feeder) {
       shader.fragmentShader = `
         float fallHash(vec2 p) {
           vec3 v=fract(vec3(p.xyx)*.1031);
@@ -87,6 +87,8 @@ export function prepareOutThereWater(material, kind, uniforms) {
             mix(fallHash(cell+vec2(0.,1.)),fallHash(cell+vec2(1.)),f.x),f.y);
         }
       ` + shader.fragmentShader;
+    }
+    if (sheet) {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `
@@ -99,19 +101,27 @@ export function prepareOutThereWater(material, kind, uniforms) {
         // Narrow threads stay roughly vertical but emerge and break apart
         // at unrelated phases. All the turbulence is advected with the fall.
         float drift=fallNoise(vec2(across*6.,advect*3.2));
-        vec2 threads=vec2(across*16.+.74*drift,advect*9.+drift*1.4);
-        vec2 grains=vec2(across*28.-drift,advect*17.+across*4.);
+        vec2 threads=vec2(across*28.+.62*drift,advect*3.8+drift*.6);
+        vec2 grains=vec2(across*52.-drift,advect*7.2+across*2.);
         float packet=fallNoise(threads)*.71+fallNoise(grains)*.29;
         float coverage=1.-smoothstep(.36,.92,max(fwidth(threads.x),fwidth(threads.y)));
         float aeration=mix(.18,smoothstep(.46,.8,packet),coverage);
         float foot=smoothstep(10.3,12.73,drop);
-        float feather=.5-.026*fallNoise(vec2(across*13.,advect*11.));
-        float edge=1.-smoothstep(feather-.085,feather+.014,abs(across));
-        float white=clamp(aeration*.72+foot*.38,0.,1.);
-        diffuseColor.rgb=mix(vec3(.205,.303,.325),vec3(.64,.75,.74),white);
-        diffuseColor.a*=edge*mix(.73,.95,max(white,foot));
+        // Separate flows follow the uneven crest. Between them the dark
+        // rock is visible all the way down, even at the trail landing.
+        float runoff=fallNoise(vec2(across*9.3+.44*drift,1.4+fallAge*.7));
+        float ribbons=smoothstep(.19,.68,runoff);
+        float feather=.48-.052*fallNoise(vec2(across*13.,advect*4.));
+        float edge=1.-smoothstep(feather-.115,feather+.012,abs(across));
+        float white=clamp(.13*ribbons+aeration*.67+foot*.32,0.,1.);
+        diffuseColor.rgb=mix(vec3(.11,.25,.255),vec3(.77,.87,.84),white);
+        diffuseColor.a*=edge*mix(.11,.94,max(ribbons*.90,aeration))*(.78+.22*foot);
       `,
-      ).replace(
+      ).replace("#include <normal_fragment_maps>",`
+        #include <normal_fragment_maps>
+        vec3 fallTangent=normalize(mat3(viewMatrix)*normalize(inverseTransformDirection(vec3(1.,0.,0.),uP11Inverse)));
+        normal=normalize(normal+fallTangent*(packet-.5)*.48*coverage);
+      `).replace(
         "#include <emissivemap_fragment>",
         `
         #include <emissivemap_fragment>
@@ -133,8 +143,12 @@ export function prepareOutThereWater(material, kind, uniforms) {
         diffuseColor.a*=.22+.68*turbulence;
       ` : `
         #include <color_fragment>
-        float ripple=.5+.5*sin(vP11.z*21.-uP11Time*11.+vP11.x*6.);
-        diffuseColor.rgb=mix(vec3(.058,.17,.18),vec3(.29,.46,.45),ripple*.52);
+        float drift=fallNoise(vec2(vP11.x*2.1,vP11.z*1.2-uP11Time*.85));
+        float riffle=fallNoise(vec2(vP11.x*10.+drift,vP11.z*3.1-uP11Time*2.4));
+        float crest=smoothstep(8.35,8.95,vP11.z);
+        float aeration=smoothstep(.59,.87,riffle)*(.20+crest*.57);
+        diffuseColor.rgb=mix(vec3(.075,.18,.17),vec3(.43,.55,.51),aeration);
+        diffuseColor.a*=.44+.23*drift+.22*crest;
       `,
       ).replace(
         "#include <emissivemap_fragment>",
@@ -174,5 +188,5 @@ export function prepareOutThereWater(material, kind, uniforms) {
     `,
     );
   };
-  material.customProgramCacheKey = () => `p11-flow-v6-${kind}`;
+  material.customProgramCacheKey = () => `p11-flow-v8-${kind}`;
 }

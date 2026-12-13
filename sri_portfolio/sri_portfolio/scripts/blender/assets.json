@@ -84,6 +84,7 @@
   {
    "id": "potted_plant_01",
    "out": "plant-tall",
+   "authored_runtime": true,
    "group": "interior",
    "target_tris": 8000,
    "use": "Tall floor plant in terracotta pot"
@@ -91,6 +92,7 @@
   {
    "id": "potted_plant_02",
    "out": "plant-leafy",
+   "authored_runtime": true,
    "group": "interior",
    "target_tris": 8000,
    "use": "Medium leafy pot plant for corners"
@@ -106,6 +108,7 @@
   {
    "id": "fir_tree_01",
    "out": "tree-fir",
+   "authored_runtime": true,
    "group": "nature",
    "target_tris": 10000,
    "lod1_tris": 1500,
@@ -136,6 +139,7 @@
   {
    "id": "jacaranda_tree",
    "out": "tree-broadleaf",
+   "authored_runtime": true,
    "group": "nature",
    "target_tris": 12000,
    "lod1_tris": 2000,
@@ -150,6 +154,7 @@
   {
    "id": "tree_small_02",
    "out": "tree-small-broadleaf",
+   "authored_runtime": true,
    "group": "nature",
    "target_tris": 10000,
    "lod1_tris": 2000,
@@ -188,6 +193,7 @@
   {
    "id": "fern_02",
    "out": "fern",
+   "authored_runtime": true,
    "group": "nature",
    "target_tris": 4000,
    "lod1_tris": 1000,
@@ -271,6 +277,7 @@
   {
    "id": "wooden_picnic_table",
    "out": "picnic-table",
+   "authored_runtime": true,
    "group": "street",
    "target_tris": 5000,
    "use": "Park picnic table near the courts / garden"
@@ -278,6 +285,7 @@
   {
    "id": "painted_wooden_bench",
    "out": "bench-wooden",
+   "authored_runtime": true,
    "group": "street",
    "target_tris": 700,
    "tex_max": 512,
@@ -286,6 +294,7 @@
   {
    "id": "street_lamp_01",
    "out": "street-lamp",
+   "authored_runtime": true,
    "group": "street",
    "target_tris": 5000,
    "tex_max": 512,
@@ -302,6 +311,7 @@
   {
    "id": "fire_hydrant",
    "out": "fire-hydrant",
+   "authored_runtime": true,
    "group": "street",
    "target_tris": 4000,
    "tex_max": 512,
@@ -313,6 +323,7 @@
   {
    "id": "metal_trash_can",
    "out": "trash-can",
+   "authored_runtime": true,
    "group": "street",
    "target_tris": 3000,
    "tex_max": 512,

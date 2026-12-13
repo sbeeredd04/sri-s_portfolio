@@ -1,14 +1,18 @@
 "use client";
+import {calibrationHallLighting} from "../../lib/calibration-hall-lighting.mjs";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useQuality } from "./Quality";
+import { waterfrontPractical } from "../../lib/waterfront-workshops.mjs";
 import { illumination } from "../../lib/world-lighting.mjs";
 import {
-  afterHoursPracticals,
+  afterHoursPracticals, printBenchLightTarget,
   practicalLocalPosition,
   closeShadowProjection,
-  homeStreetPracticals,
+  homeStreetPracticals, photoCounterWorklight, dispatchWorklights,
+  homeWorkspacePracticals,
+  homeInteriorPracticals,
   isHomeInterior,
   lightingShadowSubject,
   shadowFit,
@@ -20,8 +24,12 @@ import {
   localWandererIndex,
 } from "../../lib/resident-motion.mjs";
 
-import { apartmentPoint, studioDeskLight } from "../../lib/studio-layout.mjs";
+import { workspacePoint, studioFloorLampBulb } from "../../lib/studio-layout.mjs";
 import { outThereCamp } from "../../lib/out-there-site.mjs";
+import { outTherePracticals } from "../../lib/out-there-lighting.mjs";
+import { madeWorkbench } from "../../lib/made-workbench.mjs";
+import { madeRoomPracticals, madeRoomFixtures, madeStreetPracticals } from "../../lib/made-lighting.mjs";
+import { agentexInterior } from "../../lib/agentex-interior.mjs";
 import { madeSites, madeSitePoint } from "../../lib/made-campus-views.mjs";
 import { courtLamps } from "../../lib/court-layout.mjs";
 import { projectGallerySites } from "../../lib/project-town-layout.mjs";
@@ -32,36 +40,14 @@ import {
   fieldnotesFire,
 } from "../../lib/fieldnotes-layout.mjs";
 
+import {studioFronts} from "../../lib/foundry-studio-fronts.mjs";
+import { foundryQuayStops, sampleQuay } from "../../lib/foundry-sample-quay.mjs";
+import { surveyLodgePractical, surveyCounterLight, surveyCounterTarget } from "../../lib/out-there-survey-lodge.mjs";
+import { paperMillPractical } from "../../lib/paper-maker-site.mjs";
+
 const practicals = {
-  studio: [
-    [[1.98, 2.45, -2.2], "#ffc181", 4.2, 6],
-    [[-0.48, 1.32, -0.98], "#b5d1f6", 1.4, 3],
-    // The clamp lamp over the keyboard, brighter once the room is dark.
-    [
-      [
-        studioDeskLight.position[0],
-        studioDeskLight.position[1] - 0.06,
-        studioDeskLight.position[2] + 0.2,
-      ],
-      "#ffdeb0",
-      1.2,
-      1.9,
-      "lamp",
-    ],
-    [[-4.7, 2.14, -1.35], "#ffd6a6", 17, 9],
-    [[-6.24, 2.4, 5.3], "#ffd6a6", 3, 5],
-  ],
   // The campfire only burns at night, and flickers.
-  trail: [
-    [
-      [outThereCamp.x, outThereCamp.y + 0.7, outThereCamp.z],
-      "#ffa04a",
-      5,
-      9,
-      "fire",
-    ],
-    [[2.05, 24.35, 0.45], "#ffd19a", 8, 11],
-  ],
+  trail: outTherePracticals,
   future: [
     [
       [
@@ -99,12 +85,20 @@ const exhibits = {
   campus: [campusCenter.x, campusCenter.z - 6],
 };
 
-// One key and six practical lights remain mounted for the whole journey, and
+// One key, six point practicals and one room downlight remain mounted for the whole journey, and
 // no component mounts a light of its own. three.js compiles the light count
 // into every lit shader, so a light appearing or being culled with its biome
 // recompiled every material in the world (a multi-second freeze). Moving or
 // dimming a pooled light only changes uniforms.
 const POOL = 6;
+// Exposure of the surroundings under the live night sky. A ceramic works and
+// its open sheds return more light to the quay than the unoccupied cedar bank.
+const nightExterior = {
+  studio: [.89,"#c2d1e4","#68737e"], projects: [1.10,"#cbd7e5","#7f766b"],
+  entertainment: [1.00,"#adcbf4","#555c7a"], court: [1.00,"#adcbf4","#555c7a"],
+  trail: [.63,"#bad1dc","#5a655c"], future: [.88,"#c7d5e4","#747774"],
+  planet: [.82,"#c8d6e5","#667587"],
+};
 const moonDirection = [-0.5, 0.8, 0.5];
 export default function WorldLighting({
   world,
@@ -117,19 +111,31 @@ export default function WorldLighting({
   const quality = useQuality();
   const mood = biomeMoods[world];
   const daylight = solar.daylight;
+
   const valley = world === "trail";
+  const cinemaQuarter = world === "court" || world === "entertainment";
   const foundry = world === "projects";
   const fieldnotes = world === "future";
   // Inside the apartment the room should be lit by its lamps and screens;
   // sky fill through the glass is kept low so night reads warm, not blue.
   const interior = world === "studio" && isHomeInterior(stop);
+  const [bounce, skyColor, groundColor] = nightExterior[world] || nightExterior.planet;
+  const nightFill = interior ? 0 : bounce * (1-daylight);
   const light = illumination(solar, interior);
   const skyFill = useRef();
   const key = useRef(),
+    roomDownlight = useRef(),
     points = useRef([]),
     time = useRef(0),
     shadowFrame = useRef(0);
   const target = useMemo(() => new THREE.Object3D(), []);
+  const roomTarget = useMemo(() => new THREE.Object3D(), []);
+  const waterfrontFixture=useMemo(()=>waterfrontPractical(world,stop),[world,stop]);
+  const dispatchLamp = world === "studio" && ["arrival","dispatch"].includes(stop);
+  const printBench = world === "entertainment" && (stop === "scenery-shop" || stop === "scenery-press");
+  const hallLighting = calibrationHallLighting(world,stop);
+  const lodgeLighting = valley && ["arrival","survey-lodge","fern-press","meet-ranger","redwood-grove","roam:survey-lodge","roam:fern-press","roam:redwood-grove","roam:arrival","roam:meet-ranger"].includes(stop);
+  const selectedRoom = lodgeLighting || hallLighting || printBench || dispatchLamp || Boolean(waterfrontFixture?.target) || world === "projects" && madeRoomFixtures.some(f=>f.id===stop);
   const scratch = useMemo(
     () => ({
       position: new THREE.Vector3(),
@@ -146,42 +152,64 @@ export default function WorldLighting({
     return subject ? shadowFit(subject, direction) : null;
   }, [world, stop, direction]);
   const lights = useMemo(() => {
+    if(waterfrontFixture) {
+      const {position,color,intensity,distance}=waterfrontFixture;
+      return [[position,color,intensity,distance,"region",world]];
+    }
     if (world === "planet") {
       // Keep the same six-light budget in overview. Each light remains at an
       // actual room, court lamp or campfire, rather than vanishing on exit.
       return [
-        [apartmentPoint([1.98, 2.45, -2.2]), "#ffc181", 18, 12, "", "studio"],
-        [[0, 5.85, -6.5], "#ffcf9d", 60, 26, "", "projects"],
+        [workspacePoint(studioFloorLampBulb), "#ffc181", 18, 12, "region", "studio"],
+        madeRoomPracticals[0],
         afterHoursPracticals("court")[courtLamps.length],
         [courtLamps[1], "#f6dfbd", 92, 26, "", "court"],
-        [[outThereCamp.x, outThereCamp.y + .7, outThereCamp.z], "#ffa04a", 8, 12, "fire", "trail"],
+        outTherePracticals[4],
         [fieldnotesDeskLamp.bulb, "#ffc181", 12, 12, "", "future"],
       ];
     }
     if (world === "projects") {
-      const site = madeSites.find((s) => s.id === stop);
+      if (hallLighting) return hallLighting.lights;
+      if (Object.hasOwn(foundryQuayStops,stop) || stop === "roam:sample-quay") {
+        const local = (offset) => offset.map((v,i)=>v+sampleQuay.center[i]);
+        return [
+          ...sampleQuay.practicals.map((p,i)=>[local([p[0],p[1]-.065,p[2]]),"#ffd49b",i===4 ? 23 : 10,8,"region","projects"]),
+          [local([.03,1.428,-1.055]),"#ffe0ac",3.4,3.7,"region","projects"],
+        ];
+      }
+      if (stop === "workbench") return [
+        ...madeWorkbench.lamps.map(({bulb})=>[bulb,"#ffd7a1",11,7,"lamp"]),
+        [[30,3.2,41.2],"#ffcf9d",9,8],
+      ];
+      const site = madeSites.find((s) => s.id === (studioFronts[stop]?.studio || stop));
+      // Arrival shows occupied studios instead of five isolated pools on the
+      // pavement. All six points sit under existing, visible room fixtures.
+      if (!site && (stop === "arrival" || stop === "campus" || !stop)) return madeRoomPracticals;
+      const room = madeRoomPracticals[madeRoomFixtures.findIndex(f=>f.id===site?.id)] || madeRoomPracticals[0];
       return [
-        [
-          site ? madeSitePoint(site, [0, 3.65, -1]) : [0, 5.85, -6.5],
-          "#ffe1b2",
-          site ? 18 : 11,
-          12,
-        ],
-        [[-18, 4.32, -9], "#ffcf9d", 32, 17],
-        [[18, 4.32, -9], "#ffcf9d", 32, 17],
-        [[-18, 4.32, 18], "#ffcf9d", 32, 17],
-        [[18, 4.32, 18], "#ffcf9d", 32, 17],
-        [[2, 4.32, 38.8], "#ffd4a3", 32, 17],
+        room,
+        site?.id === "agentex"
+          ? [madeSitePoint(site,agentexInterior.lamp.light),"#ffe1b2",8,4.6,"region","projects"]
+          : madeStreetPracticals[10],
+        ...madeStreetPracticals.slice(0,4),
       ];
     }
+    if (world === "studio" && ["arrival","dispatch"].includes(stop)) return [...dispatchWorklights,...homeStreetPracticals(stop)];
+    if (world === "studio" && stop === "print-window") return [photoCounterWorklight, ...homeStreetPracticals(stop)];
     if (world === "studio" && !interior) {
-      return [practicals.studio[0], practicals.studio[3], ...homeStreetPracticals(stop)];
+      return [homeWorkspacePracticals[0], homeWorkspacePracticals[2], ...homeStreetPracticals(stop)];
     }
+    if (interior) return homeInteriorPracticals;
     if (world === "court" || world === "entertainment") {
       return afterHoursPracticals(world, stop);
     }
+    if (lodgeLighting)
+      return [surveyCounterLight, surveyLodgePractical, ...outTherePracticals.slice(0,3), outTherePracticals.at(-1)];
+    // The opal pendant is visible from the court as well as beside the vat.
+    if (world === "future" && (!stop || ["arrival","wet-room","paper-mill","meet-papermaker"].includes(stop)))
+      return [...practicals.future, paperMillPractical];
     return practicals[world] || [];
-  }, [world, stop, interior]);
+  }, [world, stop, interior, waterfrontFixture, hallLighting, lodgeLighting]);
   useFrame((_, dt) => {
     const step = Math.min(dt, 0.05),
       close = world !== "planet";
@@ -230,10 +258,10 @@ export default function WorldLighting({
     else skyFill.current.position.set(0, 1, 0);
     key.current.intensity = THREE.MathUtils.lerp(
       key.current.intensity,
-      light.direct * (close ? mood.exposure : 0.9),
+      (light.direct + .80 * nightFill) * (close ? mood.exposure : 0.9),
       blend,
     );
-    scratch.color.set(daylight > 0.05 ? mood.sun : "#b4c8ee");
+    scratch.color.set(daylight > 0.05 ? mood.sun : "#c6d3ed");
     if (solar.warmth && daylight > 0.05)
       scratch.color.lerp(new THREE.Color("#ffb67c"), solar.warmth * (1 - (solar.weather?.cloud ?? 0) * 0.8) * 0.5);
     key.current.color.lerp(scratch.color, blend);
@@ -261,18 +289,7 @@ export default function WorldLighting({
     }
     for (let i = 0; i < POOL; i++) {
       const lamp = points.current[i];
-      const item =
-        i === POOL - 1 && interior
-          ? [
-              [0, 4, -5],
-              "#dae9ff",
-              night
-                ? Math.max(0, 1 - Math.abs((time.current % 23) - 17) / 1.4) *
-                  2.5
-                : 0,
-              20,
-            ]
-          : lights[i];
+      const item = lights[i];
       if (item) {
         const lampWorld = item[5] || world;
         lamp.position.lerp(
@@ -288,41 +305,68 @@ export default function WorldLighting({
         const level =
           kind === "fire"
             ? (night ? 1 : 0) * (0.85 + Math.sin(time.current * 17) * 0.1)
+            : kind === "worklight" ? (night ? 1 : .70)
             : kind === "lamp"
               ? night
                 ? 1
                 : 0.4
               : kind === "exterior"
-                ? 1 - THREE.MathUtils.smoothstep(daylight, 0.2, 0.75)
-                : light.practical * (interior ? 1.8 : 1);
+                ? 1 - (cinemaQuarter ? .72 : 1) * THREE.MathUtils.smoothstep(daylight, 0.2, 0.75)
+                : Math.max(cinemaQuarter ? .48 : 0,light.practical) * (interior ? 1.8 : 1);
+        const intensity = item[2] * (waterfrontFixture ? 1 : level);
+        lamp.decay = waterfrontFixture?.decay ?? 2;
+        if (i === 0) {
+          // A recessed ceiling fixture throws light into the room. An
+          // omnidirectional point here scorched the slab directly above it.
+          roomDownlight.current.position.copy(lamp.position);
+          roomTarget.position.copy(lamp.position);
+          if (hallLighting) roomTarget.position.copy(worldPoint("projects",hallLighting.target));
+          else if(printBench) roomTarget.position.copy(worldPoint(world,printBenchLightTarget));
+          else if(lodgeLighting) roomTarget.position.copy(worldPoint(world,surveyCounterTarget));
+          else if(dispatchLamp) roomTarget.position.copy(worldPoint("studio",[2.24,2.37,59.85]));
+          else if(waterfrontFixture?.target) roomTarget.position.copy(worldPoint(world,waterfrontFixture.target));
+          else roomTarget.position.y -= 1;
+          roomDownlight.current.angle=waterfrontFixture?.angle ?? hallLighting?.angle ?? (lodgeLighting ? 1.08 : printBench ? .81 : dispatchLamp ? .98 : 1.38);
+          roomDownlight.current.penumbra=waterfrontFixture?.penumbra ?? hallLighting?.penumbra ?? (lodgeLighting ? .72 : .45);
+          roomTarget.updateMatrixWorld();
+          roomDownlight.current.color.copy(lamp.color);
+          roomDownlight.current.distance = item[3];
+          roomDownlight.current.intensity = selectedRoom ? intensity : 0;
+        }
         lamp.intensity = THREE.MathUtils.lerp(
           lamp.intensity,
-          item[2] * level,
+          i === 0 && selectedRoom ? 0 : intensity,
           blend,
         );
         lamp.distance = item[3];
-      } else lamp.intensity = THREE.MathUtils.lerp(lamp.intensity, 0, blend);
+      } else {
+        lamp.intensity = THREE.MathUtils.lerp(lamp.intensity, 0, blend);
+        if (i === 0) roomDownlight.current.intensity = 0;
+      }
     }
   });
   return (
     <>
-      <ambientLight intensity={light.ambient} />
+      <ambientLight intensity={light.ambient + .13 * nightFill} />
       <hemisphereLight
         ref={skyFill}
         args={[
-          daylight < 0.4 ? "#91a8d0" : "#d2e3ed",
-          daylight < 0.4 ? "#29313f" : valley ? "#6d7255" : "#777469",
-          light.sky,
+          daylight < 0.4 ? skyColor : cinemaQuarter ? "#abc9f5" : (solar.weather?.cloud ?? 0) > .7 ? "#edf0ec" : "#d2e3ed",
+          daylight < 0.4 ? groundColor : cinemaQuarter ? "#536a85" : valley ? "#8c936e" : "#ac9b84",
+          light.sky + 1.15 * nightFill,
         ]}
       />
       <primitive object={target} />
+      <primitive object={roomTarget} />
+      <spotLight ref={roomDownlight} target={roomTarget} intensity={0}
+        angle={1.38} penumbra={.45} decay={2} distance={14}/>
       <directionalLight
         ref={key}
         target={target}
         position={[-80, 120, 85]}
         intensity={night ? 1.4 : 2.2}
         color="#cadcf4"
-        castShadow={quality.shadows}
+        castShadow={quality.shadows && world!=="planet"}
         shadow-mapSize={[quality.shadowMap, quality.shadowMap]}
         shadow-normalBias={0.025}
         shadow-bias={-0.00025}

@@ -22,7 +22,7 @@ test("all adult variants preserve human scale and one shared skin draw", () => {
       if (n.isMesh) draws++;
     });
     assert.equal(draws, 1);
-    assert.equal(model.body.geometry.index.count / 3, 2506);
+    assert.equal(model.body.geometry.index.count / 3, 3014);
     for (const value of model.body.geometry.getAttribute("color").array)
       assert.ok(Number.isFinite(value));
     model.dispose();
@@ -99,9 +99,9 @@ test("distant crowds bake the same adult silhouette and all body colors into one
     { name: "Idle", frames: 24 },
   ]);
   assert.ok(vat.layout.Walk && vat.layout.Idle);
-  assert.equal(vat.geometry.index.count / 3, 2506);
+  assert.equal(vat.geometry.index.count / 3, 3014);
   const parts = new Set(vat.geometry.getAttribute("part").array);
-  assert.deepEqual([...parts].sort(), [0, 1, 2, 3, 4]);
+  assert.deepEqual([...parts].sort(), [-1, 0, 1, 2, 3, 4]);
   let minY = Infinity,
     maxY = -Infinity;
   const data = vat.positions.image.data;
@@ -187,7 +187,7 @@ test("adult court wrists follow ball and racket contacts with planted feet throu
 test("forest replacement adult soles rest on the shipped full paving or dock surface", async () => {
   const { outThereResidents } =
     await import("../app/lib/out-there-residents.mjs");
-  const { scene } = await shippedModel("/models/islands/out-there-refined.glb");
+  const { scene } = await shippedModel("/models/islands/out-there-original.glb");
   scene.scale.setScalar(1 / 1.56);
   scene.position.y = 6 / 1.56;
   scene.updateMatrixWorld(true);
@@ -212,4 +212,27 @@ test("forest replacement adult soles rest on the shipped full paving or dock sur
     }
     support.material.dispose();
   }
+});
+
+test("the culling sphere contains actual skinned vertices during walking, waving and seated reaches", async () => {
+  const { animations } = await shippedModel("/models/characters/soft-human.glb");
+  const model = createAdultModel(scene);
+  const mixer = new AnimationMixer(model.root);
+  const walk = mixer.clipAction(animations.find(clip => clip.name === "Walk"));
+  walk.play();
+  model.root.position.set(-29, 452, 76);
+  model.root.rotation.y = .63;
+  model.root.scale.setScalar(1.09);
+  const point = new Vector3();
+  for (let frame = 0; frame < 32; frame++) {
+    mixer.setTime(frame / 15);
+    applyAdultPose(model.root, model.bones, {
+      seated: frame >= 24, waveAge: frame / 15, seatHeight: .44,
+    });
+    model.body.updateMatrixWorld(true);
+    for (let i = 0; i < model.body.geometry.attributes.position.count; i++) {
+      assert.ok(model.body.boundingSphere.containsPoint(model.body.getVertexPosition(i, point)));
+    }
+  }
+  model.dispose();
 });

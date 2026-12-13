@@ -113,14 +113,11 @@ function screenArtwork(index, images = []) {
     ctx.fillStyle = "#c0cbd8";
     ctx.font = `500 24px ${font}`;
     ctx.fillText("THE BACKGROUND COMPANY", 66, 59);
-    if (images[0]) drawContained(ctx, images[0], 64, 93, 1312, 635);
-    else {
-      ctx.font = `500 70px ${font}`;
-      ctx.fillText("Brooklyn Nine-Nine", 65, 390);
-    }
+    ctx.font = `500 70px ${font}`;
+    ctx.fillText("Brooklyn Nine-Nine", 65, 390);
     ctx.fillStyle = "#ffffff22";
     ctx.fillRect(64, 763, 1312, 1);
-    if (images[1]) drawContained(ctx, images[1], 64, 800, 200, 55);
+    if (images[0]) drawContained(ctx, images[0], 64, 800, 200, 55);
     ctx.fillStyle = "#dce5ef";
     ctx.font = `500 29px ${font}`;
     ctx.fillText("Fred again.. · Tollywood · my own v4", 330, 837);
@@ -182,7 +179,7 @@ export function DeskMonitor({
       index === 0
         ? ["/official/github-white.svg"]
         : index === 2
-          ? ["/official/brooklyn.webp", "/official/spotify-white.webp"]
+          ? ["/official/spotify-white.webp"]
           : [];
     if (!paths.length) return;
     Promise.all(paths.map((src) => new THREE.ImageLoader().loadAsync(src)))

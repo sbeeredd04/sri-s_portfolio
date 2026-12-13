@@ -1,3 +1,5 @@
+import { aetherBranches, aetherQuestion } from "./aether-branches.mjs";
+
 // Authored walkthroughs of existing project ideas, not live product sessions.
 // The same state drives the physical exhibit and its keyboard/touch controls.
 export const projectExhibits = {
@@ -109,21 +111,9 @@ export const projectExhibits = {
       {
         id: "question",
         label: "One question",
-        result:
-          "Start with a question. Follow either direction without losing where you began.",
+        result: aetherQuestion,
       },
-      {
-        id: "explore",
-        label: "Explore a city",
-        result:
-          "One branch becomes a way to explore. The original question is still there to return to.",
-      },
-      {
-        id: "belong",
-        label: "Feel at home",
-        result:
-          "Another branch follows a different need. Both ideas can live beside each other.",
-      },
+      ...aetherBranches.map(({ id, label, answer }) => ({ id, label, result: answer })),
     ],
   },
   gitcue: {

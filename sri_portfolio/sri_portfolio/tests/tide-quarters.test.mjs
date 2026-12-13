@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Box3, Raycaster, Texture, Triangle, Vector3 } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "meshoptimizer";
+import {
+  quarters,
+  quarterScreens,
+  harnessModules,
+} from "../app/lib/tide-quarters.mjs";
+
+const loader = new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
+  .register((parser) => {
+    parser.loadTextureImage = () => Promise.resolve(new Texture());
+    return { name: "geometry" };
+  });
+const v = (...p) => new Vector3(...p);
+for (const [slug, { bounds, stops, blockers }] of Object.entries(quarters)) {
+  const data = await readFile(
+    new URL(`../public/tide/${slug}-quarter.glb`, import.meta.url),
+  );
+  const { scene } = await loader.parseAsync(
+    data.buffer.slice(data.byteOffset, data.byteOffset + data.length),
+    "",
+  );
+  scene.updateMatrixWorld(true);
+  const meshes = [];
+  scene.traverse((m) => {
+    if (m.isMesh) meshes.push(m);
+  });
+  for (const stop of stops.filter((s) => Object.hasOwn(quarterScreens, s.id))) {
+    test(`${stop.id}: overlay corners and centre land on the visible display`, () => {
+      const face = quarterScreens[stop.id];
+      const displays = Array.isArray(face) ? face : [face];
+      const eye = v(...stop.eye);
+      for (const {
+        center: [x, y, z],
+        width,
+        height,
+      } of displays) {
+        for (const u of [-0.493, 0, 0.493])
+          for (const w of [-0.493, 0, 0.493]) {
+            const p = v(x + u * width, y + w * height, z);
+            const hit = new Raycaster(
+              eye,
+              p.clone().sub(eye).normalize(),
+            ).intersectObjects(meshes)[0];
+            assert.equal(hit.object.material.name, "Instrument scales");
+            assert.ok(hit.point.distanceTo(p) < 0.002);
+          }
+      }
+    });
+  }
+  if (slug === "foundry")
+    test("Harness lab indicator lights align with five separate channel lenses", () => {
+      const stop = stops.find((s) => s.id === "workshop");
+      assert.equal(stop.title, "Harness lab");
+      const eye = v(...stop.eye);
+      assert.equal(harnessModules.length, 5);
+      for (const [
+        i,
+        {
+          center: [x, y, z],
+          width,
+          height,
+        },
+      ] of harnessModules.entries()) {
+        if (i) assert.ok(x - harnessModules[i - 1].center[0] > width);
+        for (const u of [-0.47, 0, 0.47])
+          for (const w of [-0.44, 0.44]) {
+            const p = v(x + u * width, y + w * height, z);
+            const hit = new Raycaster(
+              eye,
+              p.clone().sub(eye).normalize(),
+            ).intersectObjects(meshes)[0];
+            assert.equal(hit.object.material.name, "Black oxide");
+            assert.ok(hit.point.distanceTo(p) < 0.003);
+          }
+      }
+    });
+  const floor = meshes.find((m) => m.material.name === "Floor");
+  test(`${slug}: continuous quarter floor meets the entire terrace edge`, () => {
+    const box = new Box3().setFromObject(floor, true);
+    for (const [i, n] of [box.min.x, box.max.x, box.min.z, box.max.z].entries())
+      assert.ok(Math.abs(bounds[i] - n) < 0.001);
+    for (let x = bounds[0] + 0.002; x < bounds[1]; x += 0.29) {
+      const hit = new Raycaster(
+        v(x, 0.11, bounds[3] - 0.002),
+        v(0, -1, 0),
+        0,
+        0.12,
+      ).intersectObject(floor)[0];
+      assert.ok(hit && Math.abs(hit.point.y) < 0.001);
+    }
+  });
+  for (const { id, stand, eye, target } of stops)
+    test(`${id}: the entire approach is clear and camera sees a real exhibit`, () => {
+      const route = new Box3(
+        v(stand[0] - 1.31, 0.009, stand[1] - 0.35),
+        v(stand[0] + 1.31, 2.16, 8),
+      );
+      const ray = new Raycaster(
+        v(...eye),
+        v(...target)
+          .sub(v(...eye))
+          .normalize(),
+      );
+      const hit = ray.intersectObjects(meshes)[0];
+      assert.ok(
+        hit && hit.point.distanceTo(v(...target)) < 1.5,
+        hit?.point.toArray().join(","),
+      );
+      for (const mesh of meshes) {
+        const triangle = new Triangle();
+        const geo = mesh.geometry;
+        for (let i = 0; i < geo.index.count; i += 3) {
+          mesh
+            .getVertexPosition(geo.index.getX(i), triangle.a)
+            .applyMatrix4(mesh.matrixWorld);
+          mesh
+            .getVertexPosition(geo.index.getX(i + 1), triangle.b)
+            .applyMatrix4(mesh.matrixWorld);
+          mesh
+            .getVertexPosition(geo.index.getX(i + 2), triangle.c)
+            .applyMatrix4(mesh.matrixWorld);
+          assert.ok(!route.intersectsTriangle(triangle), mesh.name);
+        }
+      }
+    });
+  test(`${slug}: all solid furnishings fit the authored blockers`, () => {
+    const bad = new Map();
+    for (const mesh of meshes) {
+      for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
+        const p = mesh.localToWorld(mesh.getVertexPosition(j, v()));
+        if (p.y < 0.008 || p.y > 2.16) continue;
+        if (
+          !blockers.some(
+            ([a, b, c, d]) =>
+              p.x >= a - 0.002 &&
+              p.x <= b + 0.002 &&
+              p.z >= c - 0.002 &&
+              p.z <= d + 0.002,
+          )
+        )
+          bad.set(mesh.name, p.toArray());
+      }
+    }
+    assert.deepEqual([...bad.entries()], []);
+  });
+}

@@ -1,7 +1,7 @@
 "use client";
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { studioSurfaces, studioMonitors } from "../../lib/studio-layout.mjs";
+import { studioSurfaces, studioMonitors, summitPendantMount, workspaceLift } from "../../lib/studio-layout.mjs";
 export { default as Court } from "./Playground";
 import Landscape, { Grove, groundHeight } from "./Landscape";
 import TrailCamp from "./TrailCamp";
@@ -12,7 +12,7 @@ import StudioDesk from "./StudioDesk";
 import StudioChair from "./StudioChair";
 import StudioLamp from "./StudioLamp";
 import StudioSofa from "./StudioSofa";
-import { Model } from "./ModelInstances";
+import HomePlanters from "./HomePlanters";
 import PaperPendant from "./PaperPendant";
 import { useArtworkTexture } from "./ArtworkTexture";
 import { StaticStudioProps } from "./StudioProps";
@@ -35,12 +35,28 @@ export function Workspace({
   onScreenClick,
   onCue,
   summit = false,
+  furnished = true,
 }) {
+  return (
+    <group position={[0, workspaceLift, 0]}>
+      <PaperPendant
+        position={summit ? summitPendantMount : [-4.7, 4.12, -1.35]}
+        night={night}
+        animate={animate}
+        onHover={onHover}
+        onCue={onCue}
+      />
+      {furnished && <WorkspaceInterior {...{ night, animate, reset, onHover, onScreenClick, onCue, summit }} />}
+      <StudioLamp night={night} />
+    </group>
+  );
+}
+function WorkspaceInterior({ night, animate, reset, onHover, onScreenClick, onCue, summit }) {
   const photo = useArtworkTexture("/materials/studio-photo.webp");
   const deskTexture = useRoomTexture("walnut");
   const fabricTexture = useRoomTexture("fabric", 12);
   return (
-    <group position={[0, 0.15, 0]}>
+    <>
       <group
         position={summit ? [3.7, 2.2, 4.58] : [-6.19, 2.2, -1.6]}
         rotation={[0, summit ? Math.PI : Math.PI / 2, 0]}
@@ -65,13 +81,6 @@ export function Workspace({
         color="#bba287"
         map={deskTexture}
         radius={0.025}
-      />
-      <PaperPendant
-        position={[-4.7, summit ? 2.92 : 4.12, -1.35]}
-        night={night}
-        animate={animate}
-        onHover={onHover}
-        onCue={onCue}
       />
       <Box
         {...studioSurfaces.rug}
@@ -113,18 +122,7 @@ export function Workspace({
         />
       </Suspense>
       <StudioChair animate={animate} />
-      <Suspense fallback={null}>
-        <Model
-          src="/models/plant-tall.glb"
-          position={[-2.8, 0, 1.82]}
-          rotation={0.6}
-        />
-        <Model
-          src="/models/plant-leafy.glb"
-          position={[2.62, 0, -1.9]}
-          rotation={-0.4}
-        />
-      </Suspense>
+      <HomePlanters />
       <StudioSofa />
       <Box
         {...studioSurfaces.coffeeTable}
@@ -145,8 +143,7 @@ export function Workspace({
           />
         )),
       )}
-      <StudioLamp night={night} />
-    </group>
+    </>
   );
 }
 function TrailSign() {

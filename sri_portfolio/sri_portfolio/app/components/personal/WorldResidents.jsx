@@ -7,6 +7,7 @@ import {
   localWandererIndex,
 } from "../../lib/resident-motion.mjs";
 import SoftHuman from "./SoftHuman";
+import { buildResidentDetail, residentJacket, residentWithinDetail } from "../../lib/bridge-resident-detail.mjs";
 
 export const visitorColors = ["#a5b7df", "#a4c7b8", "#c4aed4", "#d7b999"];
 function Neighbor({ index, color, animate, clock, greetings, onHover, onCue }) {
@@ -16,8 +17,9 @@ function Neighbor({ index, color, animate, clock, greetings, onHover, onCue }) {
     () => ({ basis: new Matrix4(), previous: new Vector3(), ready: false }),
     [],
   );
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const { pose } = residentRoutePose(clock.elapsed, index);
+    motion.current.close = residentWithinDetail(camera.position.distanceToSquared(pose.position), motion.current.close);
     scratch.basis
       .makeBasis(pose.right, pose.normal, pose.forward)
       .setPosition(pose.position);
@@ -62,7 +64,8 @@ function Neighbor({ index, color, animate, clock, greetings, onHover, onCue }) {
       <SoftHuman
         animate={animate}
         motion={motion}
-        color={color}
+        color={color || residentJacket(index % 6)}
+        closeDetail={buildResidentDetail}
         variation={index % 6}
         phase={index * 0.73}
       />

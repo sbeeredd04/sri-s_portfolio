@@ -1,0 +1,12 @@
+{
+  "station": 13.26,
+  "axis": 10.68,
+  "counterTop": 1.063,
+  "dialHeight": 1.435,
+  "dialRadius": 0.093,
+  "dialFaceOffset": -0.092,
+  "micronsPerTick": 1,
+  "degreesPerTick": 7,
+  "sampleMicrons": 8,
+  "doorEye": [10.22, 11.78, 1.86]
+}

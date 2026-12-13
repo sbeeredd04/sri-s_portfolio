@@ -16,6 +16,7 @@ export const newsstand = {
   yaw: -Math.PI / 2,
   size: [2.8, 1.7],
   height: 2.5,
+  ridge: 3.41,
 };
 
 // Lanterns hang in shallow arcs between posts set just outside the loop.
@@ -28,7 +29,8 @@ export function lanternPosts() {
   return [
     [x0, z0],
     [(x0 + x1) / 2 - 2.2, z0],
-    [x1, z0],
+    // Clear the diagonal view from the paved turn to the wet-room entrance.
+    [x1 + .85, route.south],
     [x1, (z0 + z1) / 2],
     [x1, z1],
     [(x0 + x1) / 2 - 1.8, z1],
@@ -93,7 +95,7 @@ export function paperPlanes(tier = "medium") {
   const count = planeBudget[tier] ?? planeBudget.medium;
   return Array.from({ length: count }, (_, i) => ({
     radius: 4.5 + ((i * 0.618) % 1) * 7.5,
-    height: 4.2 + ((i * 0.382) % 1) * 4.5,
+    height: 7.2 + ((i * 0.382) % 1) * 4.5,
     speed: (0.16 + ((i * 0.27) % 1) * 0.14) * (i % 4 === 0 ? -1 : 1),
     phase: i * 2.399,
     bob: 0.25 + (i % 3) * 0.12,
@@ -118,22 +120,29 @@ export function planePose(p, t) {
   };
 }
 
+export const broadsideView = {
+  id: "broadside", label: "The bookstall proof", promoted: false, compact: true,
+  position: [5.48, 1.73, -6.46], target: [3.57, 1.41, -7.3], fov: 61,
+  portrait: {position:[5.78,1.72,-7.04], target:[3.57,1.41,-7.3], fov:86},
+};
+
 export const quarterViews = [
   {
     id: "newsstand",
     label: "The newsstand",
-    position: [-4.1, 2.1, -8.6],
-    target: [newsstand.x, 1.1, newsstand.z],
-    fov: 49,
+    position: [-4.85, 2.25, -8.6],
+    target: [newsstand.x, 1.55, newsstand.z],
+    fov: 58,
     portrait: {
       position: [-5.8, 2.4, -8.3],
-      target: [newsstand.x, 1.1, newsstand.z],
-      fov: 55,
+      target: [newsstand.x, 1.38, newsstand.z],
+      fov: 56,
     },
     content: "writing",
     prompt: "Latest writing",
     hint: "One rack per shelf: things I make, details I notice, and life away from the desk.",
   },
+  broadsideView,
   {
     id: "lookout",
     scenic: true,

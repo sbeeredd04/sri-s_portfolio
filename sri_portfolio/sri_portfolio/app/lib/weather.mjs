@@ -64,7 +64,7 @@ const number = (value, fallback, low, high) =>
     : fallback;
 
 export function presetWeather(kind, source = "override") {
-  const safe = presets[kind] ? kind : "clear";
+  const safe = weatherKinds.includes(kind) ? kind : "clear";
   return {
     kind: safe,
     label: labels[safe],
@@ -116,7 +116,7 @@ export function parseOpenMeteo(json) {
 // `?weather=rain` forces a preset for review; anything else keeps live data.
 export function weatherOverride(search) {
   const value = new URLSearchParams(search || "").get("weather");
-  return value && presets[value] ? presetWeather(value) : null;
+  return weatherKinds.includes(value) ? presetWeather(value) : null;
 }
 
 export function weatherLabel(state) {

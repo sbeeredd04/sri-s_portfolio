@@ -53,7 +53,18 @@ export const bayTraffic = [
     line: route([[219,-93],[235,-56],[231,-5],[218,38],[209,8],[214,-45]]),
   },
   {
-    id: "moored-launch", root: "Launch_Root", at: [9, 0, -14.8], yaw: Math.PI / 2,
+    id: "moored-launch", root: "Launch_Root", at: [4.7, 0, -15.38], yaw: Math.PI / 2,
     envelope: [1.1, 2.7, 2],
   },
 ];
+
+// The hull, its wake and the pier instrument share a single arc-length clock.
+export function vesselProgress(vessel, seconds) {
+  return (vessel.phase + seconds * vessel.speed / vessel.line.getLength()) % 1;
+}
+
+// Bay chart coordinates put the northern launch at negative Z and east at +X.
+// Scope bearings and the pilot's compass use clockwise degrees from chart north.
+export function bayBearing(dx, dz) {
+  return (Math.round(Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360;
+}

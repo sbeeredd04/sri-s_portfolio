@@ -1,7 +1,7 @@
 {
   "schema": "out-there-walk-profiles/v2",
-  "geometryRevision": "refined-coast-lake-paths-6179d72cb16c9d41",
-  "modelSha256": "6179d72cb16c9d419db4ed34a39f9acc2b98cdfd4e741ab273b90b5b9231074b",
+  "geometryRevision": "refined-coast-lake-paths-aebc5ce5b9a2e943",
+  "modelSha256": "aebc5ce5b9a2e943db110fed0c22556c612b33f14de842d78ad0a8ae6c2139c1",
   "units": "Three metres [Blender.x, Blender.z+6,-Blender.y]/1.56",
   "assumptions": {
     "bodyDiameter": 0.6,

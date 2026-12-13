@@ -6,6 +6,7 @@ import {
   AnimationMixer,
   BufferAttribute,
   BufferGeometry,
+  Color,
   DataTexture,
   FloatType,
   NearestFilter,
@@ -42,6 +43,8 @@ const partIndex = (name) => {
   return i < 0 ? 2 : i;
 };
 
+const basePigments = ["#c68f71", "#473832", "#7b9b91", "#687888", "#ffffff", "#ffffff"].map(hex => new Color(hex));
+
 const MAX_WIDTH = 2048;
 
 // clips: [{ name, frames }]. Returns { geometry, positions, normals, layout }
@@ -67,8 +70,8 @@ export function bakeVat(scene, animations, clips) {
     tip = new Vector3();
   const layout = {};
   let frameCursor = 0;
-  for (const { name, frames } of clips) {
-    const clip = animations.find((a) => a.name === name);
+  for (const { name, source = name, frames, pose, groundSoles } of clips) {
+    const clip = animations.find((a) => a.name === source);
     if (!clip) continue;
     const action = mixer.clipAction(clip);
     mixer.stopAllAction();
@@ -76,8 +79,11 @@ export function bakeVat(scene, animations, clips) {
     layout[name] = { row: frameCursor, frames, seconds: clip.duration };
     for (let f = 0; f < frames; f++) {
       mixer.setTime((f / frames) * clip.duration);
+      pose?.();
       scene.updateMatrixWorld(true);
       let offset = 0;
+      let lowest = Infinity;
+      const frameStart = (frameCursor + f) * rowsPerFrame * width * 4;
       for (const mesh of meshes) {
         mesh.skeleton.update();
         const p = mesh.geometry.attributes.position,
@@ -86,6 +92,7 @@ export function bakeVat(scene, animations, clips) {
           v.fromBufferAttribute(p, i);
           mesh.applyBoneTransform(i, v);
           v.applyMatrix4(mesh.matrixWorld);
+          if (groundSoles) lowest = Math.min(lowest, v.y);
           // Normals: skin a point one unit along the rest normal.
           n.fromBufferAttribute(nn, i);
           tip.fromBufferAttribute(p, i).add(n);
@@ -97,6 +104,9 @@ export function bakeVat(scene, animations, clips) {
           nor.set([tip.x, tip.y, tip.z, 0], texel);
         }
         offset += p.count;
+      }
+      if (groundSoles) {
+        for (let i = 0; i < vertexCount; i++) pos[frameStart + i * 4 + 1] -= lowest;
       }
     }
     frameCursor += frames;
@@ -122,6 +132,7 @@ export function bakeVat(scene, animations, clips) {
 function vatGeometry(meshes, vertexCount) {
   const ids = new Float32Array(vertexCount),
     parts = new Float32Array(vertexCount),
+    pigments = new Float32Array(vertexCount * 3),
     positions = new Float32Array(vertexCount * 3);
   const index = [];
   let offset = 0;
@@ -159,7 +170,13 @@ function vatGeometry(meshes, vertexCount) {
       );
       for (let k = group.start; k < group.start + group.count; k++) {
         const vi = g.index ? g.index.getX(k) : k;
-        parts[offset + vi] = part;
+        // Keep the original cut seams, eye whites and sole shading in the single crowd draw.
+        const c = g.attributes.color;
+        const neutralEye = part === 0 && c && (c.getX(vi) > .77 || c.getX(vi) < .08);
+        parts[offset + vi] = neutralEye ? -1 : part;
+        const tint = neutralEye ? basePigments[4] : basePigments[part];
+        if (c) pigments.set([c.getX(vi)/tint.r, c.getY(vi)/tint.g, c.getZ(vi)/tint.b], (offset+vi)*3);
+        else pigments.fill(1,(offset+vi)*3,(offset+vi+1)*3);
         index.push(offset + vi);
       }
     }
@@ -167,6 +184,7 @@ function vatGeometry(meshes, vertexCount) {
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new BufferAttribute(pigments, 3));
   geometry.setAttribute("vatId", new BufferAttribute(ids, 1));
   geometry.setAttribute("part", new BufferAttribute(parts, 1));
   geometry.setIndex(index);

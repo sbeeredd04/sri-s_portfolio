@@ -1,0 +1,14 @@
+{
+  "plan": [-23.15, -10.12, 37.75, 46.82],
+  "floor": 2.85,
+  "tower": [-22.74, -16.15, 38.08, 45.96],
+  "towerRoof": 18.65,
+  "doorX": -12.25,
+  "doorWidth": 2.0,
+  "approachWidth": 1.80,
+  "quayJoin": 53.14,
+  "terrace": {"west": -21.05, "turnX": -19.45, "forecourtEnd": 49.02, "end": 52.12, "width": 2.55},
+  "washRail": {"x": [-21.28, -17.64], "y": 9.85, "z": 45.64},
+  "cloth": {"centerX": -19.46, "z": 43.80, "width": 5.14, "bottom": 3.58, "height": 4.36, "travel": 4.35},
+  "sheaveY": 17.56
+}

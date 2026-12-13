@@ -6,10 +6,10 @@ const REFRESH = 15 * 60 * 1000;
 
 // Live SF weather, refreshed while the page is visible. `?weather=` pins a
 // preset for review; a failed request keeps the labelled clear fallback.
-export default function useWeather() {
+export default function useWeather({ readQuery = true } = {}) {
   const [weather, setWeather] = useState(null);
   useEffect(() => {
-    const forced = weatherOverride(window.location.search);
+    const forced = readQuery && weatherOverride(window.location.search);
     if (forced) {
       setWeather(forced);
       return;
@@ -50,6 +50,6 @@ export default function useWeather() {
       controller?.abort();
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [readQuery]);
   return weather;
 }

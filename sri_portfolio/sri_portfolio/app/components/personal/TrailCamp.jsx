@@ -147,7 +147,7 @@ function TrailPeople({ animate, ground, campOnly }) {
       </group>
     ));
   return (
-    <Crowd
+    <Crowd district="trail"
       agents={agents}
       ground={ground}
       animate={animate}

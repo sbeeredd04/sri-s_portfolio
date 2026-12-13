@@ -128,6 +128,22 @@ if(manifest.waterfall){
  console.log('Waterfall validation',JSON.stringify(waterfallValidation));
 }
 const bounds=name=>{const b=new Box3();for(const q of byName.get(name)??[])b.union(q.box);return {min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new Vector3()).toArray()};};
+const cypress = manifest.shoreCypress;
+const cypressMesh = byName.get(cypress.node);
+assert.ok(cypressMesh?.length >= 900 && cypressMesh.length <= 1850,
+  "Shore cypress must have its detailed trunk, branches and canopy within budget");
+const cypressBounds = bounds(cypress.node);
+assert.ok(cypressBounds.size[1] > 5.5 && cypressBounds.size[1] < 7);
+assert.ok(cypress.base[0] - cypress.topLeader[0] > 2.2, "The trunk leans leeward");
+const cypressIndex = new Index(cypressMesh, 1);
+for (const [x, y, z] of [cypress.base, ...cypress.rootTips]) {
+ const surface = top(terrain,x,z);
+ const root = top(cypressIndex,x,z,y+.10);
+ assert.ok(surface && Math.abs(surface.y-y)<.004, "Root agrees with actual decoded bank");
+ assert.ok(root && Math.abs(root.y-surface.y)<.28, "No gaps under cypress roots");
+}
+assert.ok(profiles.every(profile=>!profile.obstacles.includes(cypress.node)),
+  "Cypress must clear all swept authored path widths, including disabled legacy sections");
 const exportedTreeContacts=[];
 for(const c of manifest.retainedTreeContacts){const hit=top(terrain,c.root[0],c.root[2]);exportedTreeContacts.push({...c,exportedGround:hit?.y??null,exportedGroundDelta:hit?hit.y-c.sourceGround:null});}
 const hooksForContacts=JSON.parse(await readFile(app+'asset-src/reference/world-pack/models/out-there/glb/poly_dome11_hooks.json','utf8'));
@@ -139,6 +155,6 @@ const animalAnchorContacts=Object.entries(hooksForContacts.animals).filter(([nam
 const bytes=await readFile(target),sha256=hash(bytes),revision='refined-coast-lake-paths-'+sha256.slice(0,16);
 const output={schema:'out-there-walk-profiles/v2',geometryRevision:revision,modelSha256:sha256,units:manifest.units,assumptions:{bodyDiameter:.6,headHeight:2.1,fullPavingWidths:[1.2,2],widthMeaning:'halfWidth is body-centre displacement inside the actual rendered width, with .3m body radius already subtracted',maxGradeDegrees:20,source:'Actual decoded final GLB triangles; all visible solid nodes included; animals checked at frame zero'},profiles,summary:{walkable:profiles.filter(p=>p.usable).map(p=>p.id),blocked:profiles.filter(p=>!p.usable).map(p=>({id:p.id,problems:p.problems,obstacles:p.obstacles})),unmodified:['FB_W__FB_E','J3__STAIR_TOP'],removed:['EAST_HEAD__CENTRE_LINK'],interactionTransition:'STAIR_TOP__DOOR'},adjustedHooks:manifest.adjustedHooks,camp:manifest.camp,limitations:['Offline certificate candidate; full main-world browser journey acceptance is required.','Unmodified timber bridges/stair not re-certified by this revision.','Body obstacles include authored people and frame-zero animals.','Finite 0.1m transverse support probes accompany exact full-width swept triangle obstacle clipping.']};
 await writeFile(app+'app/lib/out-there-refined-walk-profiles.json',JSON.stringify(output,(_,v)=>typeof v==='number'?+v.toFixed(6):v,2)+'\n');
-const stats={revision,sourceSha256:before,sha256,asset:'/models/islands/out-there-refined.glb?v='+sha256.slice(0,16),bytes:bytes.length,triangles:tris.length,animationClips:expectedClips.map(c=>c.name),animationDataExactlyRetained:true,retainedMeshTransformsAndAttributesExactlyRetained:true,paletteRetained:true,removedSemanticNodes:removed,sourceFacesRemoved:manifest.removedSourceFaces,terrainBounds:bounds('terrain'),lakeBounds:bounds('pool'),lakeAreaRatio:manifest.lakeArea/manifest.originalLakeArea,boats:manifest.boats,waterfall:waterfallValidation,forest:manifest.forest,graniteSculpt:manifest.graniteSculpt,lakePlanting:manifest.lakePlanting,animalAnchorContacts,treeContacts:exportedTreeContacts,clearance:output.summary,limits:output.limitations};
+const stats={revision,sourceSha256:before,sha256,asset:'/models/islands/out-there-refined.glb?v='+sha256.slice(0,16),bytes:bytes.length,triangles:tris.length,animationClips:expectedClips.map(c=>c.name),animationDataExactlyRetained:true,retainedMeshTransformsAndAttributesExactlyRetained:true,paletteRetained:true,removedSemanticNodes:removed,sourceFacesRemoved:manifest.removedSourceFaces,terrainBounds:bounds('terrain'),lakeBounds:bounds('pool'),lakeAreaRatio:manifest.lakeArea/manifest.originalLakeArea,boats:manifest.boats,waterfall:waterfallValidation,forest:manifest.forest,lookout:manifest.lookout,shoreCypress:{...cypress,triangles:cypressMesh.length,bounds:cypressBounds},graniteSculpt:manifest.graniteSculpt,lakePlanting:manifest.lakePlanting,animalAnchorContacts,treeContacts:exportedTreeContacts,clearance:output.summary,limits:output.limitations};
 await writeFile(app+'asset-src/stats/out-there-refined.json',JSON.stringify(stats,null,2)+'\n');
 console.log(JSON.stringify({asset:stats.asset,bytes:stats.bytes,triangles:stats.triangles,clips:stats.animationClips.length,terrain:stats.terrainBounds,lake:stats.lakeBounds,walkable:output.summary.walkable,blocked:output.summary.blocked},null,2));

@@ -4,6 +4,7 @@ import importlib.util
 import json
 import math
 import os
+import sys
 from pathlib import Path
 
 import bpy
@@ -11,40 +12,54 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cinema_quay import cinema_quay, native_stone
+from touring_kayak import touring_kayak
+from scenery_loft import FINISHES as LOFT_FINISHES, build_loft
+from listening_gallery import FINISHES as GALLERY_FINISHES, gallery as listening_gallery, native_acoustics
+
 APP = Path(__file__).resolve().parents[2]
+TIDE = json.loads((APP / "app/lib/tidal-cove-site.json").read_text())
 loader = importlib.util.spec_from_file_location(
     "coast_mesh", Path(__file__).with_name("build_made_studio.py")
 )
 kit = importlib.util.module_from_spec(loader)
 loader.loader.exec_module(kit)
 Mesh, empty = kit.Mesh, kit.empty
+kit.PALETTE.update(GALLERY_FINISHES)
+kit.PALETTE.update(LOFT_FINISHES)
 kit.PALETTE.update(
     {
+        "bedSoil":"494740","rushLeaf":"576B5C","rushLight":"87976E","basalt":"717882", "wallStone":"616D76","wallDry":"77868F","wallShade":"505D68",
+        "wetMasonry":"34464F", "coping":"97A0AA","copingLight":"A8ACAE","slot":"26323B",
+        "steel":"667784","capSteel":"AFBDC6","rubber":"28343A","lens":"FFDFAD",
         "soilOlive": "657249",
         "coastGreen": "7D8D50",
         "dryGrass": "A1A16B",
         "softRock": "A79784",
         "shadeRock": "998B7A",
         "wetRock": "918B79",
-        "beach": "D7C09C",
-        "wetSand": "AE9D82",
+        "beach": "EAC997",
+        "wetSand": "BA9975",
         "path": "D2C8AA",
         "hedge": "6E7A4D",
         "hedgeTip": "7C8857",
         "trunk": "9C805F",
         "trunkDark": "8D7659",
         "trunkLight": "AF9570",
-        "palm": "647E42",
-        "palmLight": "91A65E",
-        "palmDark": "4D653B",
+        "palm": "54775D", "palmStem":"77846B", "bootHoney":"8B7966", "bootUmber":"655D56",
+        "palmLight": "85A17A", "palmBark":"8A8272", "palmBarkLight":"9A9383", "palmBarkShade":"77736B",
+        "palmDark": "355B4B",
         "agave": "7E9375",
         "agaveShade": "687F67",
         "pink": "C393AD", "pinkLight": "D9B2C1",
         "leaf": "587044", "leafLight": "819755", "sage": "91A17A",
         "poppy": "C98A41", "poppyLight": "E2B55D", "gardenSoil": "536344",
-        "vinyl": "343136",
-        "vinylShade": "302E33",
-        "vinylEdge": "474043",
+        "vinyl": "F0DDC1",
+        "vinylShade": "DBC6A8",
+        "vinylEdge": "286D78",
+        "pavilionCoral": "D45B49",
+        "pavilionDeepTeal": "234A52",
         "copper": "A27553",
         "terracotta": "B06B50",
         "glassSmoke": "9FAEA0",
@@ -54,8 +69,10 @@ kit.PALETTE.update(
         "sandstone": "CBB99E",
         "chrome": "C7C2B7",
         "amber": "F3C68A",
-        "ochreKayak": "BB8A58",
-        "tealKayak": "68968A",
+        "oxblood": "70333B", "claret": "953E48", "oyster": "E0CCA8",
+        "patina": "396B64", "copperSeam": "82A595", "lampGlass": "F6C46E",
+        "ochreKayak": "DD8B42",
+        "tealKayak": "32878D",
     }
 )
 OUT = APP / "public/models/islands/after-hours-coast.glb"
@@ -217,6 +234,10 @@ def height(x, z, d=None):
     cove = cove_mix(x, z)
     shore_w = 4.6 + cove * 3.8
     base = -0.62 + (L - 0.018 + 0.62) * smooth(d / shore_w)
+    # A gently shelving intertidal bench meets a steeper upper berm. Keep the
+    # old quay, stair excavation and courts on their surveyed finished grades.
+    beach_grade = -0.62 + 0.88 * smooth(d / 3.85) + (L - 0.278) * smooth((d - 3.85) / 6.2)
+    base += (beach_grade - base) * cove
     rise = 3.04 * ridge(x, z) * smooth(d / 4.7)
     # Keep legacy playable pads and existing furniture exactly at the shared deck.
     if (
@@ -254,7 +275,7 @@ def ground_color(x, z, d, y):
         mix(kit.color("wetSand"), kit.color("beach"), smooth((y + 0.24) / 1.2)),
         cove,
     )
-    return mix(shore, grasses, smooth((d - 1.3) / (3.5 + cove * 2.8)))
+    return mix(shore, grasses, smooth((d - 1.3 - cove * 3.0) / (3.5 + cove * 2.8)))
 
 
 def terrain():
@@ -357,32 +378,20 @@ def fence_run(name, points):
         d = (b - a).length
         n = Vector((-dz, dx)).normalized()
         count = max(1, math.ceil(d / 0.80))
+        # The clipped hedge's five planar strips do not need a vertex
+        # at each wire picket. Keep the exact profile and fence rhythm.
+        rows = [
+            [xyz(q.x + n.x * k, L + y, q.y + n.y * k)
+             for k, y in [(-.42,-.018),(-.40,.79),(-.24,1.05),
+                          (.24,1.05),(.40,.79),(.42,-.018)]]
+            for q in (a,b)
+        ]
+        for j in range(5):
+            m.face((rows[0][j],rows[1][j],rows[1][j+1],rows[0][j+1]),
+                   "hedgeTip" if j==2 else "hedge")
         for i in range(count):
-            v = a.lerp(b, i / count)
-            w = a.lerp(b, (i + 1) / count)
-            # A clipped, slightly crowned hedge in one continuous band.
-            rows = []
-            for q in (v, w):
-                rows.append(
-                    [
-                        xyz(q.x + n.x * k, L + y, q.y + n.y * k)
-                        for k, y in [
-                            (-0.42, -0.018),
-                            (-0.40, 0.79),
-                            (-0.24, 1.05),
-                            (0.24, 1.05),
-                            (0.40, 0.79),
-                            (0.42, -0.018),
-                        ]
-                    ]
-                )
-            for j in range(5):
-                m.face(
-                    (rows[0][j], rows[1][j], rows[1][j + 1], rows[0][j + 1]),
-                    "hedgeTip" if j == 2 else "hedge",
-                )
-            p = v.lerp(w, 0.5)
-            rod(t, (p.x, L + 1.02, p.y), (p.x, L + 2.83, p.y), 0.008, "graphite", 4)
+            p=a.lerp(b,(i+.5)/count)
+            rod(t,(p.x,L+1.02,p.y),(p.x,L+2.83,p.y),.008,"graphite",4)
         for y in (1.12, 1.7, 2.27, 2.82):
             rod(t, (a.x, L + y, a.y), (b.x, L + y, b.y), 0.012, "graphite", 4)
         for i in range(max(1, math.ceil(d / 3.1)) + 1):
@@ -409,52 +418,110 @@ def palm(name, x, z, h, lean, seed):
     m, f = PALM_TRUNKS, PALM_CROWNS
     ground = ground_at(x, z)
     root = vec(x, ground - 0.025, z)
+    # The palms behind the print shop and picture house are seen at eye
+    # height. Pleated fan segments, petioles and dry skirts share the two
+    # existing planting batches with the simpler trees on the distant shore.
+    near = x >= 10 and z >= 34
+    sides = 8 if near else 7
+    ring_count = 11 if near else 5
+    up = Vector((0, 0, 1))
     levels = []
-    for j in range(10):
-        t = j / 9
-        pos = root + Vector((lean[0] * t * t, -lean[1] * t * t, h * t))
-        radius = 0.29 * (1 - t) + 0.16 * t + 0.095 * math.exp(-t * 15)
-        levels.append(
-            [
-                pos
-                + Vector(
-                    (
-                        math.cos(k * math.tau / 8) * radius,
-                        math.sin(k * math.tau / 8) * radius,
-                        0,
-                    )
-                )
-                for k in range(8)
-            ]
-        )
-    for j, (a, b) in enumerate(zip(levels, levels[1:])):
-        for k in range(8):
-            m.face(
-                (a[k], a[(k + 1) % 8], b[(k + 1) % 8], b[k]),
-                ["trunk", "trunkLight", "trunk", "trunkDark"][(j + k) % 4],
-            )
+    for j in range(ring_count):
+        t = j / (ring_count-1)
+        center = root + Vector((lean[0]*t*t, -lean[1]*t*t, h*t))
+        radius = .155 + .105*(1-t) + .145*math.exp(-16*t) + .055*t**8
+        levels.append([center + Vector((math.cos(k*math.tau/sides)*radius,
+                                         math.sin(k*math.tau/sides)*radius, 0))
+                       for k in range(sides)])
+    for j,(lower,upper) in enumerate(zip(levels,levels[1:])):
+        for k in range(sides):
+            n = (k+1)%sides
+            tone = ("palmBark","palmBark","palmBarkLight","palmBark","palmBarkShade")[(k+j//4)%5]
+            m.face((lower[k], lower[n], upper[n], upper[k]), tone)
+            low=h*j/(ring_count-1); high=h*(j+1)/(ring_count-1)
+            m.bark_uvs.append([(k/sides,low),((k+1)/sides,low),((k+1)/sides,high),(k/sides,high)])
     crown = root + Vector((lean[0], -lean[1], h))
-    m.rod(
-        crown - Vector((0, 0, 0.25)), crown + Vector((0, 0, 0.42)), 0.24, "trunkDark", 8
-    )
-    # Twelve broad, folded leaves read as authored polygon palms at both
-    # street and aerial distances. No alpha cards or hair-thin fern leaflets.
-    for j in range(12):
-        angle = j * math.tau / 12 + r.uniform(-0.10, 0.10)
-        axis = Vector((math.cos(angle), math.sin(angle), 0))
-        wing = Vector((-axis.y, axis.x, 0))
-        length = r.uniform(2.8, 3.7) * (h / 9.7) ** 0.24
-        droop = 0.9 if j % 3 else 1.42
-        rows = []
-        for t in (0, 0.34, 0.69, 1):
-            mid = crown + axis * length * t + Vector((0, 0, 1.0 * math.sin(t * math.pi) - droop * t * t))
-            width = (0.61 + 0.1 * (j % 3)) * math.sin(math.pi * t) + 0.018
-            ridge = mid + Vector((0, 0, width * 0.23))
-            rows.append((mid - wing * width, ridge, mid + wing * width))
-        for a, b in zip(rows, rows[1:]):
-            f.face((a[0], b[0], b[1], a[1]), "palmDark" if j % 4 == 0 else "palm")
-            f.face((a[1], b[1], b[2], a[2]), "palmLight" if j % 3 == 1 else "palm")
-    empty(name, ROOT, xyz(x, ground, z), kind="foldedPolygonPalm")
+    if near:
+        # The old petiole bases overlap in spirals below the living crown.
+        for j in range(36):
+            angle=j*2.40
+            axis=Vector((math.cos(angle),math.sin(angle),0))
+            side=Vector((-axis.y,axis.x,0))
+            p=crown-up*(.12+j*.039)+axis*.17
+            m.face((p-side*.107, p+axis*.087+up*.09, p+side*.107, p-up*.17),
+                   ("bootHoney","palmBarkShade","bootUmber")[j%3])
+            m.bark_uvs.append([(.03,h-.12-j*.039),(.06,h-j*.039),(.09,h-.12-j*.039),(.06,h-.29-j*.039)])
+    # The promenade planters carry feather palms. The leaflets grow in opposite
+    # ranks on a swept rachis, with visible gaps and weighted, drooping tips.
+    promenade=49<z<53 and -9<x<17
+    if promenade:
+        for j in range(11):
+            angle=j*2.399+r.uniform(-.10,.10)
+            axis=Vector((math.cos(angle),math.sin(angle),0))
+            side=Vector((-axis.y,axis.x,0))
+            reach=r.uniform(2.72,3.31) if j<7 else r.uniform(1.83,2.42)
+            rise=r.uniform(.80,1.12) if j<7 else 1.55
+            def centre(t):
+                return crown+reach*(axis*t+up*(rise*t-1.18*t*t))+.19*side*t*t
+            for k in range(4):
+                a,b=k/4,(k+1)/4
+                f.face((centre(a)-side*(.035-.02*a),centre(a)+side*(.035-.02*a),
+                        centre(b)+side*(.035-.02*b),centre(b)-side*(.035-.02*b)),"palmStem")
+            for k in range(10):
+                t=.13+.079*k
+                span=(.17+.56*math.sin(t*math.pi)**.69)*(reach/2.95)
+                for sign in (-1,1):
+                    base=centre(t+sign*.009)
+                    tip=base+side*sign*span+axis*(span*.54)+up*(.13-span*.64)
+                    knee=base+(tip-base)*.51+up*.079
+                    width=.048+.034*math.sin(t*math.pi)
+                    f.face((base-axis*width,knee,tip),"palmDark" if j<4 else "palm")
+                    f.face((base+axis*width,tip,knee),"palm" if j<4 else "palmLight")
+                    f.face((base-axis*width,base+axis*width,knee),"palm")
+        empty(name, ROOT, xyz(x,ground,z), kind="coastalFeatherPalm")
+        obstacle(name, ring(x,z,.44,8), [ground,ground+h], "palmTrunk")
+        return
+    def fan(angle, length, tilt, drop, lobes, dry):
+        axis=Vector((math.cos(angle),math.sin(angle),0))
+        side=Vector((-axis.y,axis.x,0))
+        swivel=r.uniform(-.22,.22)
+        start=crown+axis*.12+up*r.uniform(-.12,.18)
+        hub=start+axis*(length*.36)+up*(length*tilt*.46)
+        f.face((start-side*.047,hub-side*.028,hub+side*.028,start+side*.047),
+               "bootHoney" if dry else "palmStem")
+        def blade(t, bearing, reach):
+            spread=math.sin(bearing)
+            return (hub + axis*(math.cos(bearing)*reach*t)
+                    + side*(spread*reach*t+swivel*t*t)
+                    + up*(reach*(tilt*t-drop*t*t)-.14*abs(spread)*t))
+        reach=length*.70
+        for i in range(lobes):
+            left=-.91+1.82*i/lobes
+            right=left+1.82/lobes
+            mid=(left+right)/2
+            tip=blade(r.uniform(.94,1.09),mid,reach)-up*(.10 if dry else .045)
+            a=blade(.57,left,reach)
+            b=blade(.57,right,reach)
+            ridge=blade(.59,mid,reach)+up*.045
+            shade="bootUmber" if dry else ("palmDark" if tilt<0 else "palm")
+            light="bootHoney" if dry else ("palm" if tilt<0 else "palmLight")
+            if not near:
+                f.face((hub,a,tip),shade)
+                f.face((hub,tip,b),light)
+                continue
+            f.face((hub,a,ridge),shade)
+            f.face((a,tip,ridge),shade)
+            f.face((hub,ridge,b),light)
+            f.face((ridge,tip,b),light)
+    for tier,count in enumerate((7,5) if near else (5,3)):
+        for j in range(count):
+            angle=math.tau*(j+.34*tier)/count+r.uniform(-.14,.14)
+            fan(angle, r.uniform(2.28,3.05) if tier==0 else r.uniform(1.48,2.13),
+                r.uniform(.40,.68) if tier==0 else r.uniform(.94,1.36),
+                r.uniform(.97,1.23) if tier==0 else r.uniform(.48,.72), 5 if near else 3, False)
+    for j in range(6 if near else 3):
+        fan(j*2.4+.35, r.uniform(1.25,1.83), -.40, 1.30, 4 if near else 2, True)
+    empty(name, ROOT, xyz(x,ground,z), kind="coastalFanPalm")
     obstacle(name, ring(x, z, 0.44, 8), [ground, ground + h], "palmTrunk")
 
 
@@ -475,6 +542,7 @@ def agave(mesh, x, z, s, angle):
 def plantings():
     global PALM_TRUNKS, PALM_CROWNS
     PALM_TRUNKS, PALM_CROWNS = Mesh(), Mesh()
+    PALM_TRUNKS.bark_uvs=[]
     # Shore, backdrop and pavilion groups; no fronds over the playing surfaces.
     palms = [
         (-38, -8, 9.2),
@@ -496,9 +564,9 @@ def plantings():
         (-28, 47, 9.4),
         (-16, 50, 11.3),
         (-12, 35, 10.5),
-        (-6, 53, 9.2),
-        (14, 51, 9.9),
-        (20, 41, 10.6),
+        (-6.88, 51.75, 9.2),
+        (14, 51, 6.85),
+        (26.7, 42.5, 10.6),
         (15, 34, 9.2),
     ]
     for i, (x, z, h) in enumerate(palms):
@@ -510,7 +578,11 @@ def plantings():
             (math.sin(i * 1.37) * 0.87, math.cos(i * 2.05) * 0.55),
             i + 501,
         )
-    obj(PALM_TRUNKS, "AfterHours_Palm_Trunks")
+    trunk_obj=obj(PALM_TRUNKS, "AfterHours_Palm_Trunks")
+    bark_uv=trunk_obj.data.uv_layers.new(name="PetioleScars")
+    for poly,corners in zip(trunk_obj.data.polygons,PALM_TRUNKS.bark_uvs):
+        for loop,coord in zip(poly.loop_indices,corners):
+            bark_uv.data[loop].uv=coord
     obj(PALM_CROWNS, "AfterHours_Palm_FoldedCrowns")
     m = Mesh()
     for i, (x, z, s) in enumerate(
@@ -520,11 +592,11 @@ def plantings():
             (-33, 18, 1.45),
             (-34, 36, 1.4),
             (-29, 40, 1.4),
-            (-21, 49, 1.6),
-            (-12, 54, 1.5),
+            (-23.65, 49.5, 1.28),
+            (-14.72, 51.13, 1.15),
             (-9, 52, 1.05),
-            (7, 54, 1.45),
-            (18, 53, 1.4),
+            (13.08, 51.88, .63),
+            (20.80, 52.40, 1.18),
             (20.5, 46.1, 1.3),
             (28, 44, 1.2),
             (33, 26, 1.3),
@@ -558,7 +630,148 @@ def polygon_distance(x, z, poly):
     return 0 if within else distance
 
 
-def coastal_garden():
+def smooth_surface(obj, surface_by_face):
+    """Average authored surface normals across duplicated color vertices."""
+    data=obj.data
+    sums={}
+    def key(poly, loop):
+        position=tuple(data.vertices[data.loops[loop].vertex_index].co)
+        return (surface_by_face[poly.index], position)
+    for poly in data.polygons:
+        if poly.index in surface_by_face:
+            poly.use_smooth=True
+            for loop in poly.loop_indices:
+                k=key(poly, loop)
+                sums[k]=sums.get(k,Vector((0,0,0)))+poly.normal
+    normals=[(0,0,0)]*len(data.loops)
+    for poly in data.polygons:
+        for loop in poly.loop_indices:
+            normals[loop]=sums[key(poly, loop)].normalized() if poly.index in surface_by_face else poly.normal
+    data.normals_split_custom_set(normals)
+
+
+def volleyball_shelter():
+    """An open-front molded shell with three seats on the existing terrace."""
+    floor=L-.018
+    x0=-12
+    roof, fittings, glow=Mesh(),Mesh(),Mesh()
+    shell_surfaces, support_surfaces={},{}
+    # Full width tapers into the rounded back. Each panel rises toward
+    # either end, with a shallow central valley at the drip edge.
+    profile=[
+        (-13.68,2.18,3.06),(-13.62,2.51,3.40),(-13.38,2.85,3.62),
+        (-12.99,3.03,3.77),(-12.56,3.10,3.86),(-12.07,3.10,3.91),
+        (-11.58,3.04,3.90),(-11.16,2.94,3.82),(-10.99,2.88,3.69),
+    ]
+    across=22
+    def crown(row,j,under=False):
+        z,y,half=profile[row]
+        u=2*j/across-1
+        strength=.32+.68*row/(len(profile)-1)
+        scallop=.34*math.sin(math.pi*abs(u))**2
+        return xyz(x0+u*half,floor+y+strength*(scallop-.40*abs(u)**6)-(.102 if under else 0),
+                   z-strength*.12*u*u)
+    def roof_y(x,z):
+        # Sample the actual projected roof panels so mounts meet the shell
+        # at each point of the changing cross section.
+        q=Vector((x,-z))
+        for row in range(len(profile)-1):
+            for j in range(across):
+                quad=[Vector(crown(k,l)) for k,l in [(row,j),(row+1,j),(row+1,j+1),(row,j+1)]]
+                for a,b,c in [(quad[0],quad[1],quad[2]),(quad[0],quad[2],quad[3])]:
+                    ab,ac,ap=b.xy-a.xy,c.xy-a.xy,q-a.xy
+                    cross=ab.cross(ac)
+                    u,v=ap.cross(ac)/cross,ab.cross(ap)/cross
+                    if u>=-.00001 and v>=-.00001 and u+v<=1.00001:
+                        return a.z+u*(b.z-a.z)+v*(c.z-a.z)
+        raise ValueError(f"Shelter mount misses roof: {x:.2f}, {z:.2f}")
+    for row in range(len(profile)-1):
+        for j in range(across):
+            shell_surfaces[len(roof.faces)]="shellUpper"
+            roof.face([crown(row,j),crown(row+1,j),crown(row+1,j+1),crown(row,j+1)],"vinyl")
+            shell_surfaces[len(roof.faces)]="shellLower"
+            roof.face([crown(row,j,True),crown(row,j+1,True),crown(row+1,j+1,True),
+                       crown(row+1,j,True)],"vinylShade")
+        for j in (0,across):
+            edge=[crown(row,j),crown(row+1,j),crown(row+1,j,True),crown(row,j,True)]
+            roof.face(edge if j==0 else list(reversed(edge)),"vinylEdge")
+    for row in (0,len(profile)-1):
+        for j in range(across):
+            edge=[crown(row,j),crown(row,j+1),crown(row,j+1,True),crown(row,j,True)]
+            roof.face(edge if row==0 else list(reversed(edge)),"vinylEdge")
+    # Load-bearing molded legs rake toward the rear and open up the viewing
+    # edge. The ribs are assembled cross sections rather than surface decals.
+    for sign in (-1,1):
+        spine=[
+            (3.31,-13.31, -.021,.34,.23),
+            (3.30,-13.30,.115,.29,.20),
+            (3.22,-13.24,.86,.23,.17),
+            (3.13,-13.14,1.57,.25,.16),
+            (3.12,-12.98,2.26,.30,.17),
+            (3.16,-12.67,2.91,.38,.22),
+        ]
+        rings=[]
+        for i,(x,z,y,rx,rz) in enumerate(spine):
+            ring=[]
+            for j in range(12):
+                a=j*math.tau/12
+                px,pz=x0+sign*x+math.cos(a)*rx,z+math.sin(a)*rz
+                top=roof_y(px,pz)-.062 if i==len(spine)-1 else floor+y
+                ring.append(xyz(px,top,pz))
+            rings.append(ring)
+        for i,(a,b) in enumerate(zip(rings,rings[1:])):
+            for j in range(12):
+                k=(j+1)%12
+                support_surfaces[len(fittings.faces)]=sign
+                fittings.face((a[k],a[j],b[j],b[k]),"pavilionDeepTeal" if i==0 else "pavilionCoral")
+        fittings.face(rings[0],"pavilionDeepTeal")
+        fittings.face(list(reversed(rings[-1])),"pavilionCoral")
+    # Each pan has a flat sitting plane, rolled front and separate back.
+    seats=[]
+    def rounded_ring(x,y,z,hx,hz,r):
+        return [xyz(x+cx+r*math.cos(t),floor+y,z+cz+r*math.sin(t))
+                for cx,cz,start in [(hx-r,hz-r,0),(-hx+r,hz-r,math.pi/2),
+                                    (-hx+r,-hz+r,math.pi),(hx-r,-hz+r,3*math.pi/2)]
+                for t in [start+j*math.pi/4 for j in range(3)]]
+    def shell_rows(rows,tone):
+        for a,b in zip(rows,rows[1:]):
+            for j in range(len(a)):
+                k=(j+1)%len(a)
+                fittings.face((a[k],a[j],b[j],b[k]),tone)
+        fittings.face(list(reversed(rows[-1])),tone)
+    for seat in LAYOUT["volleyballShelterSeats"]:
+        x,z,yaw,seat_height=[seat[key] for key in ("x","z","yaw","seatHeight")]
+        assert yaw==0, "Seat backs sit behind the +Z viewing direction"
+        fitting=[
+            rounded_ring(x,y,z,hx,hz,r) for y,hx,hz,r in [
+                (seat_height-.074,.30,.215,.095),(seat_height-.045,.34,.25,.11),
+                (seat_height,.316,.23,.10)]
+        ]
+        shell_rows(fitting,"vinylEdge")
+        for dx in (-.18,.18):
+            rod(fittings,(x+dx,floor-.02,z-.043),(x+dx,floor+.394,z-.043),
+                .065,"pavilionCoral",8)
+        back=[
+            rounded_ring(x,y,z+dz,hx,.064,.042) for y,dz,hx in [
+                (.403,-.191,.292),(.64,-.227,.306),(.83,-.256,.259),(.866,-.257,.216)]
+        ]
+        shell_rows(back,"vinylEdge")
+        seats.append(dict(x=x,z=z,y=floor+seat_height,ground=floor,yaw=yaw))
+    for a,b in [(-14.64,-13.34),(-10.66,-9.36)]:
+        atbox(fittings,((a+b)/2,floor+2.84,-11.44),(b-a,.064,.128),"pavilionDeepTeal")
+        for x in [a+.08,b-.08]:
+            rod(fittings,(x,floor+2.855,-11.44),(x,roof_y(x,-11.44)-.078,-11.44),
+                .024,"pavilionDeepTeal",6)
+        atbox(glow,((a+b)/2,floor+2.802,-11.44),(b-a-.09,.016,.071),"amber")
+    smooth_surface(obj(roof,"AfterHours_SpectatorShell",ROOF),shell_surfaces)
+    smooth_surface(obj(fittings,"AfterHours_SpectatorSeats"),support_surfaces)
+    obj(glow,"AfterHours_SpectatorUnderlights",GLOW)
+    obstacle("AfterHours_SpectatorShelter",rect(x0,-12.34,7.86,2.78),
+             [floor-.025,floor+3.5],"shelter")
+    return seats
+
+
+def coastal_garden(bench_court):
     import random
     r = random.Random(2763)
     leaves, flowers, grasses, stems, lamps = Mesh(), Mesh(), Mesh(), Mesh(), Mesh()
@@ -568,8 +781,9 @@ def coastal_garden():
     reserve += [p for path in MESH_PATHS for p in path["segments"]]
     reserve += [ring(-1.55,42.55,7.65), rect(0,49,4.2,4), rect(9,43,8.3,9.5)]
     reserve += [x["polygon"] for x in NEW_OBSTACLES]
-    def clear(x,z,radius):
-        return inside(x,z) and shore_distance(x,z)>radius+.5 and all(polygon_distance(x,z,p)>radius+.20 for p in reserve)
+    plant_reserve=reserve+bench_court
+    def clear(x,z,radius,plots=plant_reserve):
+        return inside(x,z) and shore_distance(x,z)>radius+.5 and all(polygon_distance(x,z,p)>radius+.20 for p in plots)
     # Cohesive wind-shaped beds: perimeter of courts, middle garden border,
     # pavilion backdrop and the rocky tail. The central lawn stays usable.
     beds = [(-33,-7,3.4,6),(-18,-19,7,1.7),(5,-19,10,1.5),(31,-3,3.2,9),
@@ -621,7 +835,7 @@ def coastal_garden():
     # Low lanterns mark the two open entrances and cinema garden, within the
     # real warm pavilion/cinema light pools. Their soles use the terrain BVH.
     for i,(x,z) in enumerate(lanterns):
-        if not clear(x,z,.22):continue
+        if not clear(x,z,.22,reserve):continue
         y=ground_at(x,z)
         rod(lamps,(x,y-.015,z),(x,y+.82,z),.042,"timberDark",6)
         atbox(lamps,(x,y+.79,z),(.23,.06,.23),"copper")
@@ -687,9 +901,9 @@ def pavilion():
         if i not in open_panels:
             g.face((a, b, bb, aa), "glassSmoke")
             t.rod(a, b, 0.025, "copper", 5)
-        t.rod(aa, bb, 0.062, "timberDark", 6)
+        t.rod(aa, bb, 0.062, "musicZinc", 6)
         if i not in open_panels and (i % 2 == 0 or i == 13):
-            t.rod(a, aa, 0.091 if i % 4 else 0.129, "timberDark", 8)
+            t.rod(a, aa, 0.091 if i % 4 else 0.129, "musicZinc", 8)
             t.rod(
                 a,
                 a + Vector((0, 0, 0.11))
@@ -699,37 +913,62 @@ def pavilion():
                 "chrome",
                 8,
             )
-    # A shallow segmented disc/dome. Very fine incised rings catch a rim light.
-    roofbase = deck + 4.26
-    belt(ro, roof, roof, roofbase - 0.12, roofbase + 0.035, "vinylEdge")
-    belt(t, 6.54, 6.90, roofbase - 0.27, roofbase - 0.135, "timberWarm")
-    belt(t, 6.54, 6.54, roofbase - 0.27, roofbase - 0.10, "timberDark")
-    belt(glow, 6.56, 6.59, roofbase - 0.273, roofbase - 0.265, "amber")
-    for j in range(16):
-        r0 = roof * (1 - j / 16)
-        r1 = roof * (1 - (j + 1) / 16)
-        h0 = roofbase + 1.90 * (1 - (r0 / roof) ** 2)
-        h1 = roofbase + 1.90 * (1 - (r1 / roof) ** 2)
-        belt(ro, r0, r1, h0, h1, "vinylShade" if j % 3 == 1 else "vinyl")
-    label = roofbase + 1.885
-    ro.rod((cx, -cz, label), (cx, -cz, label + 0.045), 0.91, "terracotta", 24)
-    ro.rod((cx, -cz, label + 0.04), (cx, -cz, label + 0.33), 0.078, "chrome", 10)
-    ro.rod((cx, -cz, label + 0.29), (cx, -cz, label + 0.47), 0.16, "chrome", 10)
+    details, lining = Mesh(), Mesh()
+    archive = listening_gallery(cx, deck, cz, ro, g, glow, details, lining, xyz, atbox, rod)
+    joinery = empty('AfterHours_ListeningJoinery', units='metres', district='court')
+    obj(details, 'Listening_ArchiveStairAndCabinetry', ROOF, joinery)
+    # Print the same v4 artwork at its native sleeve size downstairs, on the
+    # reading table, and as a mounted reproduction. Keep one texture and draw.
+    sleeve = bpy.data.materials.new("AfterHours_V4UncoatedPaper")
+    sleeve.use_nodes = True
+    texture = sleeve.node_tree.nodes.new("ShaderNodeTexImage")
+    texture.image = bpy.data.images.load(str(Path(__file__).with_name("v4-sleeve.jpg")))
+    texture.image.pack()
+    paper = sleeve.node_tree.nodes.get("Principled BSDF")
+    paper.inputs["Roughness"].default_value = .84
+    sleeve.node_tree.links.new(texture.outputs["Color"],paper.inputs["Base Color"])
+    proofs = []
+    def upright(x,y,z,side):
+        h=side/2
+        proofs.append([(x-h,y-h,z),(x+h,y-h,z),(x+h,y+h,z),(x-h,y+h,z)])
+    upright(-1.15,2.11,-2.786,.315)
+    upright(-.37,archive["stairRise"]+1.32,-.604,.714)
+    x,y,z=2.65,archive["stairRise"]+.762,.23
+    h=.315/2
+    proofs.append([(x-h,y,z+h),(x+h,y,z+h),(x+h,y,z-h),(x-h,y,z-h)])
+    print_mesh = bpy.data.meshes.new("V4ProofPaper")
+    print_mesh.from_pydata([xyz(cx+x,deck+y,cz+z) for quad in proofs for x,y,z in quad],
+                           [], [tuple(range(i,i+4)) for i in range(0,12,4)])
+    print_mesh.materials.append(sleeve)
+    uvs = print_mesh.uv_layers.new(name="Paper")
+    for polygon in print_mesh.polygons:
+        for loop,uv in zip(polygon.loop_indices,[(0,0),(1,0),(1,1),(0,1)]):
+            uvs.data[loop].uv=uv
+    proof_obj = bpy.data.objects.new("Listening_V4PrintedSleeves",print_mesh)
+    bpy.context.collection.objects.link(proof_obj)
+    proof_obj.parent=joinery
     root = empty(
-        "AfterHours_VinylPavilion",
+        "AfterHours_ListeningGallery",
         ROOT,
         stopId="listening",
-        roof="shallow record dome",
-        scope="exterior and deck only",
+        roof="stepped zinc archive with glazed reading gallery and fresh-air monitor",
+        scope="public listening room, archive, terrace soffit and air returns",
     )
     for mesh, name, mat in [
         (m, "AfterHours_Pavilion_DeckAndSkirt", MAT),
         (t, "AfterHours_Pavilion_MullionsAndEave", MAT),
         (g, "AfterHours_Pavilion_SmokedGlass", GLASS),
-        (ro, "AfterHours_Pavilion_DomeDisc", ROOF),
-        (glow, "AfterHours_Pavilion_EaveLight", GLOW),
+        (ro, "AfterHours_Pavilion_Archive", ROOF),
+        (lining, "AfterHours_Pavilion_AcousticLining", kit.palette_material("AfterHours_OiledOak", .73)),
+        (glow, "AfterHours_Pavilion_ArchiveLight", kit.palette_material("AfterHours_ArchiveRibbon", .38, 0, 1, .6)),
     ]:
-        obj(mesh, name, mat, root)
+        part = obj(mesh, name, mat, root)
+        if mesh is lining:
+            part["panelHeight"] = lining.panel_uvs[0][1][1]
+            uv = part.data.uv_layers.new(name="VeneerMetres")
+            for poly, corners in zip(part.data.polygons, lining.panel_uvs):
+                for loop, coord in zip(poly.loop_indices, corners):
+                    uv.data[loop].uv = coord
     for i in [i for i in range(n) if i not in open_panels and (i % 2 == 0 or i == 13)]:
         a = i * math.tau / n
         x = cx + column * math.cos(a)
@@ -743,19 +982,20 @@ def pavilion():
     anchor("AfterHours_ListeningContentOrigin", [0, L, 43], wrapperOffsetOnly=True)
     anchor("AfterHours_ListeningDeck", [0, deck, 43])
     anchor("AfterHours_PavilionThreshold", [0, deck, 48.9])
-    anchor("AfterHours_DiscPivot", [cx, roofbase, cz])
+    anchor("AfterHours_ArchiveLanding", [cx + 3.77, archive["floor"], cz - 3.95])
     anchor("AfterHours_PavilionCloseTarget", [-2.3, L + 1.45, 41.2])
     anchor("AfterHours_CinemaContentOrigin", [0, L, 43], wrapperOffsetOnly=True)
     return dict(
         center=[cx, deck, cz],
         radius=radius,
+        archive=archive,
         roofRadius=roof,
         deckHeight=deck,
         glazingRadius=column,
         openSector=[3, 12],
-        roofNode="AfterHours_Pavilion_DomeDisc",
+        roofNode="AfterHours_Pavilion_Archive",
         glazingNode="AfterHours_Pavilion_SmokedGlass",
-        knownInterface="Hide legacy rectangular listening shell and wooden floor; mount existing furniture and interactions unchanged at +2.8m. Keep cinema original.",
+        knownInterface="The standing library and occupied ground-floor hifi share the existing pier threshold.",
     )
 
 
@@ -853,13 +1093,17 @@ def cove():
     for x in (-30, -33.8, -37.6, -41.5):
         for dz in (-1.22, 1.22):
             rod(m, (x, -1, z + dz), (x, bottom - 0.07, z + dz), 0.13, "timberDark", 8)
-    for side in (-1, 1):
-        rail(
-            m,
-            (start, bottom, z + side * 1.48),
-            (end + 0.04, bottom, z + side * 1.48),
-            h=0.84,
-        )
+    # A boarding opening faces the moored kayak. The opposite handrail is
+    # continuous and the ash fender lies outside the usable walking width.
+    for side, spans in [(-1, [(start,end+.04)]),
+                        (1, [(start,-37.58),(-41.84,end+.04)])]:
+        for lo, hi in spans:
+            rail(m, (lo,bottom,z+side*1.48), (hi,bottom,z+side*1.48), h=.84)
+    atbox(m,(-39.83,bottom-.22,z+1.52),(4.12,.135,.077),"timberDark")
+    cx,cy,cz = TIDE["cleat"]
+    for xx in [cx-.038,cx+.038]:
+        rod(m,(xx,bottom,cz),(xx,cy,cz),.022,"chrome",8)
+    rod(m,(cx-.12,cy,cz),(cx+.12,cy,cz),.023,"chrome",8)
     obj(m, "AfterHours_KayakJetty")
     MESH_PATHS.append(
         dict(
@@ -872,12 +1116,12 @@ def cove():
     m = Mesh()
     x = -25.8
     z = 34.3
-    y = height(x, z)
+    y = max(ground_at(x+a,z+b) for a in (-1.35,1.35) for b in (-.52,.52))
     for a in (-1.35, 1.35):
         for b in (-0.52, 0.52):
             rod(
                 m,
-                (x + a, y - 0.04, z + b),
+                (x + a, ground_at(x+a,z+b) - 0.04, z + b),
                 (x + a, y + 1.10, z + b),
                 0.047,
                 "timberDark",
@@ -890,34 +1134,16 @@ def cove():
                 0.053,
                 "timberWarm",
             )
-    for h, tone in [(0.52, "tealKayak"), (1.00, "ochreKayak")]:
-        rows = []
-        for k, w in [
-            (-1.87, 0.015),
-            (-1.3, 0.27),
-            (-0.7, 0.4),
-            (0.7, 0.4),
-            (1.3, 0.26),
-            (1.87, 0.015),
-        ]:
-            rows.append(
-                [
-                    xyz(x + k, y + h + off, z + w * side)
-                    for side, off in [
-                        (-1, 0),
-                        (-0.45, -0.12),
-                        (0.45, -0.12),
-                        (1, 0),
-                        (0, 0.065),
-                    ]
-                ]
-            )
-        for a, b in zip(rows, rows[1:]):
-            for j in range(5):
-                m.face((a[j], b[j], b[(j + 1) % 5], a[(j + 1) % 5]), tone)
-    obj(m, "AfterHours_TwoKayaksOnRack")
+    boats_root = empty("AfterHours_CoveBoats")
+    for h, tone in [(0.518,"tealKayak"),(.998,"ochreKayak")]:
+        touring_kayak(m,(x,y+h,z),.85,tone,xyz,rod)
+    afloat = Mesh()
+    touring_kayak(afloat,(0,0,0),1,"pavilionCoral",xyz,rod)
+    hull_root=empty("CoveKayak_Mooring",boats_root,xyz(*TIDE["kayak"]))
+    obj(afloat,"AfterHours_MooredTouringKayak",parent=hull_root)
+    obj(m, "AfterHours_TwoKayaksOnRack",parent=boats_root)
     obstacle("KayakRack", rect(x, z, 3.8, 1.28), [y, y + 1.18], "rack")
-    anchor("AfterHours_CoveJettyAnchor", [-40, bottom, 29.7])
+    anchor("AfterHours_CoveJettyAnchor", TIDE["jetty"])
     anchor("AfterHours_CoveStairTop", [top, L, 29.7])
     anchor("AfterHours_CoveStairBottom", [lower, bottom, 29.7])
 
@@ -968,6 +1194,34 @@ def west_landing():
     obj(m, "AfterHours_WestLandingLamps")
 
 
+def promenade_seating():
+    # A shallow pullout leaves through-traffic on the main ribbon. The curved
+    # seats face the pullout and the coast across the promenade.
+    top = L + 0.022
+    path("AfterHours_PromenadePullout", [[19.55, 31.3], [22.775, 31.3]], 5.6,
+         tone="sandstone", grade=lambda t, x, z: top)
+    mesh = Mesh()
+    for i, z in enumerate([29.9, 32.7]):
+        x = 18.95
+        profile = [(-.46,-.07),(-.46,.86),(-.39,.98),(-.26,.99),(-.17,.89),
+                   (-.13,.63),(.06,.50),(.42,.50),(.49,.43),(.39,.32),
+                   (-.06,.32),(-.23,.43),(-.32,.72),(-.32,-.07)]
+        ends = [[xyz(x + ox, top + y, z + dz) for ox, y in profile]
+                for dz in [1.2, -1.2]]
+        tone = "vinylEdge" if i == 0 else "pavilionCoral"
+        mesh.face(ends[0][::-1], tone)
+        mesh.face(ends[1], tone)
+        for j in range(len(profile)):
+            k = (j + 1) % len(profile)
+            mesh.face((ends[0][j], ends[0][k], ends[1][k], ends[1][j]), tone)
+        for dz in [-.84, .84]:
+            atbox(mesh, (x+.26, top+.13, z+dz), (.24,.40,.26), "pavilionDeepTeal")
+        atbox(mesh, (x+.12, top+.516, z), (.46,.045,2.19), "vinyl")
+        obstacle(f"AfterHours_PromenadeSeat{i+1}", rect(x+.02,z,.96,2.4),
+                 [top-.07,top+.99], "seat")
+    obj(mesh, "AfterHours_PromenadeShellSeating", ROOF)
+
+
 def build():
     global ROOT, MAT, GLASS, ROOF, GLOW, GROUND_BVH
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -980,7 +1234,7 @@ def build():
     )
     MAT = kit.palette_material("AfterHours_MatteVertexPalette", 0.89)
     GLASS = kit.palette_material("AfterHours_LowReflectionGlass", 0.25, 0, 0.18)
-    ROOF = kit.palette_material("AfterHours_MatteVinylRoof", 0.58, 0.18)
+    ROOF = kit.palette_material("AfterHours_ArchiveZinc", 0.46, 0.16)
     GLOW = kit.palette_material("AfterHours_AmberEavePalette", 0.70, 0, 1, 0.14)
     ground = terrain()
     GROUND_BVH = BVHTree.FromPolygons(
@@ -1008,6 +1262,13 @@ def build():
         1.8,
         grade=lambda t, x, z: L + 0.026,
     )
+    path(
+        "AfterHours_SpectatorApproach",
+        [[-21,13],[-21,3],[-20.9,-7.9],[-20.5,-10.62],[-19.45,-11.82],[-16.05,-11.82]],
+        1.40, tone="stoneDeck", grade=lambda t,x,z: L+.016,
+    )
+    seats=volleyball_shelter()
+    promenade_seating()
     path(
         "AfterHours_CoveApproach",
         [[-27, 13], [-27.4, 19], [-25.4, 25], [-24.63, 29.7]],
@@ -1045,9 +1306,37 @@ def build():
     )
     west_landing()
     pav = pavilion()
+    quay_site=json.loads((APP/"app/lib/cinema-quay-site.json").read_text())
+    quay,bench_court=cinema_quay(quay_site, kit, xyz, obj, empty, MESH_PATHS, ROOF,
+        kit.palette_material("Quay_FlameFinishedBasalt",.46,.08),
+        kit.palette_material("Quay_SatinStainless",.34,.64),
+        kit.palette_material("Quay_OpalDiffusers",.48,0,1,1.15))
+    loft=json.loads((APP/"app/lib/scenery-loft.json").read_text())
+    dock=empty("AfterHours_SceneDock")
+    build_loft(kit,loft,xyz,atbox,rod,obj,dock)
+    left,right,rear,front=loft["plan"]
+    obstacle("SceneDockFloor",rect((left+right)/2,(rear+front)/2,right-left,front-rear),
+             [2.42,loft["towerRoof"]],"building")
+    path("AfterHours_SceneDockApproach",[[loft["doorX"],front],[loft["doorX"],loft["quayJoin"]]],
+         loft["approachWidth"],tone="basalt",grade=lambda t,x,z:loft["floor"]+(quay_site["innerTop"]-loft["floor"])*t)
+    terrace=loft["terrace"]
+    turn=terrace["turnX"]; half=terrace["width"]/2
+    edge=loft["doorX"]-loft["approachWidth"]/2
+    paving=Mesh(); foundation=Mesh(); polygons=[]
+    for x0,x1,z0,z1 in [(terrace["west"],edge,front,terrace["forecourtEnd"]),
+                          (turn-half,turn+half,terrace["forecourtEnd"],terrace["end"])]:
+        pts=[(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
+        def top(z):return loft["floor"]+(quay_site["innerTop"]-loft["floor"])*(z-front)/(loft["quayJoin"]-front)
+        paving.face([xyz(x,top(z),z) for x,z in reversed(pts)],"basalt")
+        for (x,z),(xx,zz) in zip(pts,pts[1:]+pts[:1]):
+            foundation.face([xyz(x,top(z),z),xyz(xx,top(zz),zz),
+                             xyz(xx,ground_at(xx,zz)-.15,zz),xyz(x,ground_at(x,z)-.15,z)],"wallStone")
+        polygons.append(pts)
+    obj(paving,"AfterHours_LoftViewingTerrace");obj(foundation,"AfterHours_LoftKerb")
+    MESH_PATHS.append(dict(name="AfterHours_LoftViewingTerrace",width=terrace["width"],segments=polygons))
     plantings()
     cove()
-    garden = coastal_garden()
+    garden = coastal_garden(bench_court)
     last = tail[-1]
     tipx, tipz = 32.5, 67.0
     tipy = max(height(tipx, tipz), sum(p[1] for p in last) / len(last)) + 0.13
@@ -1062,7 +1351,12 @@ def build():
     SRC.parent.mkdir(parents=True, exist_ok=True)
     STATS.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
+    export_stone=native_stone(bpy.data.materials["Quay_FlameFinishedBasalt"])
+    liner=bpy.data.objects["AfterHours_Pavilion_AcousticLining"]
+    export_liner=native_acoustics(liner.data.materials[0],liner["panelHeight"])
     bpy.ops.wm.save_as_mainfile(filepath=str(SRC))
+    export_stone()
+    export_liner()
     args = dict(
         filepath=str(OUT),
         export_format="GLB",
@@ -1082,7 +1376,14 @@ def build():
         export_meshopt_compression_enable=False,
     )
     fields = {p.identifier for p in bpy.ops.export_scene.gltf.get_rna_type().properties}
-    bpy.ops.export_scene.gltf(**{k: v for k, v in args.items() if k in fields})
+    # Keep the detailed boats out of the island ground payload. Both sets
+    # remain fully editable and registered in the same Blender scene.
+    for root, export_path in [(ROOT,OUT),(dock,OUT.with_name("scenery-loft.glb")),(quay,OUT.with_name("cinema-quay-hardware.glb")),(bpy.data.objects["AfterHours_CoveBoats"],OUT.with_name("after-hours-kayaks.glb")),(bpy.data.objects["AfterHours_ListeningJoinery"],OUT.with_name("after-hours-listening-joinery.glb"))]:
+        bpy.ops.object.select_all(action="DESELECT")
+        for part in [root,*root.children_recursive]:
+            part.select_set(True)
+        bpy.ops.export_scene.gltf(**{**{k:v for k,v in args.items() if k in fields},
+                                    "filepath":str(export_path),"use_selection":True})
     stats = dict(
         asset="models/islands/after-hours-coast.glb",
         sourceBlend="asset-src/authored/after-hours-coast/after-hours-coast.blend",
@@ -1096,10 +1397,11 @@ def build():
         obstacles=NEW_OBSTACLES,
         legacyReservation=LAYOUT,
         pavilion=pav,
+        spectatorSeats=seats,
         garden=garden,
         knownLimitations=[
             "Sports gameplay, seats, music and cinema are provided by existing runtime content, not baked here.",
-            "The existing rectangular listening structure is replaced by a smaller dome so the actual cinema remains clear.",
+            "The two-storey listening gallery uses the original deck and preserves the cinema approach.",
             "Palms, pavilion and water-facing landmarks are static. No sea, photo textures, duplicate content or runtime integration is included.",
         ],
     )

@@ -5,8 +5,8 @@ import { useGLTF } from "@react-three/drei";
 import { AnimationMixer, MathUtils } from "three";
 import { createAdultModel, applyAdultPose } from "../../lib/soft-human-rig.mjs";
 
-export const softHumanSource =
-  "/models/characters/soft-human.glb?v=bbc320a5d6381c76";
+import { softHumanSource } from "../../lib/island-resident-source.mjs";
+export { softHumanSource };
 // Metre-scale reference: y=0 soles, 1.75m crown, +Z forward.
 export default function SoftHuman({
   animate = true,
@@ -18,13 +18,14 @@ export default function SoftHuman({
   seatHeight = 0.44,
   pose,
   rightHand,
+  closeDetail,
 }) {
   const { scene, animations } = useGLTF(softHumanSource);
   const actions = useRef(null),
     attachment = useRef();
   const person = useMemo(() => {
     const model = createAdultModel(scene, variation, color);
-    return { ...model, mixer: new AnimationMixer(model.root) };
+    return { ...model, farGeometry: model.body.geometry, closeGeometry: null, mixer: new AnimationMixer(model.root) };
   }, [scene, variation, color]);
   useEffect(() => {
     const idle = person.mixer.clipAction(
@@ -49,9 +50,18 @@ export default function SoftHuman({
       actions.current = null;
     };
   }, [person, phase, animations, seated, seatHeight, pose]);
-  useEffect(() => () => person.dispose(), [person]);
+  useEffect(() => () => {
+    person.closeGeometry?.dispose();
+    person.dispose();
+  }, [person]);
   useFrame((_, delta) => {
     if (!actions.current) return;
+    if (closeDetail) {
+      const nearby = !motion || motion.current.close;
+      if (nearby && !person.closeGeometry)
+        person.closeGeometry = closeDetail(person.body, variation);
+      person.body.geometry = nearby ? person.closeGeometry : person.farGeometry;
+    }
     const action = actions.current,
       paused = !animate || motion?.current?.paused;
     const dt = paused ? 0 : Math.min(0.05, delta),

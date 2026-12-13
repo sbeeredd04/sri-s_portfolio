@@ -5,6 +5,7 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import {
+  createEntrancePreloader,
   modelSource,
   startupAssets,
   startupAssetsForTier,
@@ -101,15 +102,15 @@ test("phone surface maps preserve complete PBR sets at a bounded GPU size", asyn
   const { default: sharp } = await import("sharp");
   let beforePixels = 0,
     afterPixels = 0;
-  const sets = await readdir("public/materials/mobile");
+  const sets = await readdir("public/station-materials/mobile");
   assert.ok(sets.length >= 18);
   for (const set of sets) {
     for (const map of ["color", "normal", "arm"]) {
       const before = await sharp(
-        `public/materials/${set}/${map}.webp`,
+        `public/station-materials/${set}/${map}.webp`,
       ).metadata();
       const after = await sharp(
-        `public/materials/mobile/${set}/${map}.webp`,
+        `public/station-materials/mobile/${set}/${map}.webp`,
       ).metadata();
       assert.ok(after.width <= 512 && after.height <= 512);
       assert.equal(before.width / before.height, after.width / after.height);
@@ -148,7 +149,51 @@ test("lower phone bevel detail keeps transformed geometry footprints intact", as
 
 test("phone preload matches the maps the phone actually renders", () => {
   const urls = startupAssetsForTier("low");
-  assert.ok(urls.includes("/materials/mobile/grass/color.webp"));
-  assert.ok(!urls.includes("/materials/grass/color.webp"));
+  assert.ok(urls.includes("/station-materials/mobile/grass/color.webp"));
+  assert.ok(!urls.includes("/station-materials/grass/color.webp"));
   assert.deepEqual(startupAssetsForTier("high"), startupAssets);
+});
+
+test("Home and Foundry preload only their selected first-view resources at each tier", () => {
+  for (const tier of ["low", "medium", "high"]) {
+    assert.deepEqual(startupAssetsForTier(tier, "projects"), [
+      "/atmosphere/cloud-noise-64.bin",
+      "/station-materials/walnut-albedo.webp",
+    ]);
+    assert.deepEqual(startupAssetsForTier(tier, "studio"), startupAssetsForTier(tier, "projects"));
+    for (const biome of ["trail", "court", "future", "planet"]) {
+      assert.deepEqual(startupAssetsForTier(tier, biome), startupAssetsForTier(tier));
+    }
+  }
+  assert.equal(
+    modelSource("/models/tree-fir.glb", 1),
+    "/models/compact/tree-fir.glb",
+  );
+});
+
+test("changing entrance in either direction warms the right manifest and reuses only identical work", async () => {
+  for (const tier of ["low", "medium", "high"]) {
+    for (const order of [["studio", "trail"], ["trail", "studio"]]) {
+      const downloads = [];
+      const preload = createEntrancePreloader({
+        fetchAsset: async (url) => {
+          downloads.push(url);
+          return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+        },
+      });
+      const batches = new Map();
+      for (const biome of order) {
+        const pending = preload(tier, biome);
+        assert.equal(pending, preload(tier, biome));
+        await pending;
+        assert.deepEqual(downloads.splice(0), startupAssetsForTier(tier, biome));
+        batches.set(biome, pending);
+      }
+      assert.notEqual(batches.get("studio"), batches.get("trail"));
+      assert.equal(preload(tier, order[0]), batches.get(order[0]));
+      assert.equal(preload(tier, "court"), batches.get("trail"));
+      assert.equal(preload(tier, "projects"), batches.get("studio"));
+      assert.deepEqual(downloads, []);
+    }
+  }
 });

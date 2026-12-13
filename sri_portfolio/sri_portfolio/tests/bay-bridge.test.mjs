@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Vector3 } from "three";
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import {
   bridgeGeometry,
   bridgePoint,
@@ -11,6 +11,8 @@ import {
   bayCrossing,
   crossingLift,
   pathPose,
+  walkingRoutes,
+  worldPavingGeometry,
 } from "../app/lib/world-paths.mjs";
 import { WORLD_RADIUS } from "../app/lib/world-layout.mjs";
 
@@ -50,10 +52,10 @@ test("the full structural geometry clears the pedestrian envelope and stays with
   let triangles = 0;
   // Test every rendered vertex, not just centerline members. On this curved
   // world use the nearest path frame, then check lateral + vertical clearance.
-  const frames = Array.from({ length: 241 }, (_, i) =>
+  const frames = Array.from({ length: 281 }, (_, i) =>
     pathPose(
       bayRoute,
-      bayCrossing.start + ((bayCrossing.end - bayCrossing.start) * i) / 240,
+      bayCrossing.start - .04 + ((bayCrossing.end - bayCrossing.start + .08) * i) / 280,
     ),
   );
   for (const geometry of Object.values(geometries)) {
@@ -82,6 +84,64 @@ test("the full structural geometry clears the pedestrian envelope and stays with
   }
   assert.ok(triangles < 14000, `${triangles} triangles`);
   assert.equal(Object.keys(geometries).length, 4);
+});
+
+test("Red Span finish follows the actual deck metres and fades out on both approaches", () => {
+  const surface = worldPavingGeometry([bayRoute]);
+  const { position, deckFinish, deckLane } = surface.attributes;
+  assert.equal(deckFinish.itemSize, 4);
+  assert.equal(deckFinish.count, position.count);
+  const steps = Math.ceil(bayRoute.length / .72);
+  let blendedRows = 0;
+  for (let row = 0; row <= steps; row++) {
+    const t = row / steps;
+    const center = row * 6 + 2;
+    const blend = deckFinish.getW(center);
+    assert.ok(Math.abs(deckFinish.getX(center) - t * bayRoute.length) < .001);
+    assert.equal(deckFinish.getY(center), 0);
+    assert.equal(deckFinish.getZ(center), 0);
+    assert.equal(deckFinish.getW(center + 1), blend);
+    if (t > bayCrossing.start + .035 && t < bayCrossing.end - .035) {
+      assert.equal(blend, 1);
+      assert.ok(deckLane.getX(row * 6 + 4) > 1.29, "drainage lies inside the curb");
+    } else if (t < bayCrossing.start || t > bayCrossing.end) {
+      assert.equal(blend, 0);
+    } else if (blend > 0 && blend < 1) blendedRows++;
+  }
+  assert.ok(blendedRows > 3, "fade has intermediate values on the real approach vertices");
+  const others = worldPavingGeometry(walkingRoutes.filter(route => route !== bayRoute));
+  const finish = others.attributes.deckFinish;
+  for (let i = 0; i < finish.count; i++) assert.equal(finish.getW(i), 0);
+  surface.dispose();
+  others.dispose();
+});
+
+test("formed towers show an open haunch, raised crown and cable saddles at both portals", () => {
+  const { geometries } = bridgeGeometry();
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  const steel = new Mesh(geometries.steel, material);
+  for (const t of bayCrossing.towers) {
+    const frame = pathPose(bayRoute, t);
+    function across(x, y) {
+      const eye = bridgePoint(t, x, y).addScaledVector(frame.forward, -2);
+      return new Raycaster(eye, frame.forward, 0, 4).intersectObject(steel)[0];
+    }
+    assert.ok(across(0, 4.66), "raised central crest");
+    assert.equal(across(1.03, 4.69), undefined, "crest steps down at each shoulder");
+    assert.ok(across(1.92, 3.48), "the shoulder scales down to deck level");
+    assert.equal(across(0, 3.48), undefined, "the shaped shoulder leaves the center open");
+    for (const side of [-1, 1]) {
+      const crown = bridgePoint(t, side * 2.25, 13.18).addScaledVector(frame.forward, .62);
+      const [saddle] = new Raycaster(crown, frame.normal.clone().negate(), 0, 1.2)
+        .intersectObject(steel);
+      assert.ok(saddle, "a saddle is centered over the loaded cable");
+      const localHeight = saddle.point.clone().sub(frame.position).dot(frame.normal);
+      assert.ok(localHeight > cableHeight(t) + .16 && localHeight < 12.98);
+    }
+  }
+  assert.equal(geometries.steel.attributes.color.count, geometries.steel.attributes.position.count);
+  Object.values(geometries).forEach((geometry) => geometry.dispose());
+  material.dispose();
 });
 
 test("bridge walking stays on its own deck route and does not jump into the apartment", async () => {
@@ -149,4 +209,17 @@ test("both bay towers fit the desktop and portrait composition", async () => {
           assert.ok(point.z > -1 && point.z < 1);
         }
   }
+});
+
+test("the Home midpoint looks at the nearest Red Span tower from its original walking position", async () => {
+  const { homeCrossingWalk } = await import("../app/lib/home-crossing.mjs");
+  const { walkingRoutes } = await import("../app/lib/world-paths.mjs");
+  const midpoint=homeCrossingWalk.find(node => node.label === "Beside the Red Span");
+  const eye=new Vector3(...midpoint.worldPosition);
+  const home=walkingRoutes.find(route => route.from === "studio" && route.to === "court");
+  assert.ok(eye.distanceTo(pathPose(home,.53).position)<.001);
+  const tower=pathPose(bayRoute,bayCrossing.towers[1]).position;
+  const look=new Vector3(...midpoint.worldLook);
+  assert.ok(Math.hypot(look.x-tower.x,look.z-tower.z)<.01);
+  assert.ok(look.y>tower.y+3 && look.y<tower.y+cableHeight(bayCrossing.towers[1]));
 });

@@ -88,25 +88,34 @@ function Newsstand({ onOpen }) {
     green.push({ position: [0, 1.25, -D / 2 + 0.05], size: [W, 2.2, 0.1] });
     for (const s of [-1, 1])
       green.push({
-        position: [s * (W / 2 - 0.05), 1.25, 0],
-        size: [0.1, 2.2, D],
+        position: [s * (W / 2 - 0.05), .52, 0],
+        size: [0.1, .8, D],
       });
     green.push({ position: [0, 0.6, D / 2 - 0.18], size: [W, 0.9, 0.35] });
     wood.push({
       position: [0, 1.07, D / 2 - 0.16],
       size: [W + 0.1, 0.05, 0.46],
     });
-    dark.push({
-      position: [0, height - 0.18, 0],
-      size: [W + 0.3, 0.14, D + 0.4],
-    });
-    for (let i = 0; i < 7; i++)
-      (i % 2 ? green : cream).push({
-        position: [-W / 2 + 0.2 + i * 0.4, height - 0.38, D / 2 + 0.42],
-        size: [0.4, 0.03, 0.9],
-        rotation: [0.38, 0, 0],
-        radius: 0.01,
-      });
+    // The reading counter is a small risograph kiosk. Its laminated
+    // brise-soleil folds toward the archive and shades the covers.
+    for (const side of [-1,1]) {
+      wood.push({position:[side*(W/2-.055),height/2,-D/2+.055],size:[.112,height,.11]});
+      wood.push({position:[side*(W/2-.055),height/2,D/2-.055],size:[.112,height,.11]});
+    }
+    const roofY=height+.19, width=W/2+.17, tilt=.16;
+    for(const [i,cx] of [[0,-width/2],[1,width/2]]){
+      cream.push({position:[cx,roofY+.08*i,0],size:[width+.04,.103,D+.54],rotation:[0,0,tilt]});
+      dark.push({position:[cx,roofY+.08*i-.064,D/2+.23],size:[width+.05,.058,.072],rotation:[0,0,tilt]});
+    }
+    for(let i=0;i<18;i++)wood.push({position:[-W/2+.07+i*(W-.14)/17,height-.11,D/2+.20],size:[.025,.17,.37]});
+    // Completed bindings sit on the counter below their shelf covers.
+    for(const [x,count] of [[-.89,3],[.65,2]])for(let n=0;n<count;n++) {
+      const xx=x+.012*n,y=1.106+n*.067,angle=(n-1)*.043;
+      cream.push({position:[xx,y+.018,D/2-.095],size:[.37,.037,.237],rotation:[0,angle,0]});
+      for(const dy of [-.006,.042])dark.push({position:[xx,y+dy,D/2-.095],size:[.39,.012,.255],rotation:[0,angle,0]});
+    }
+    for(const x of [-1.31,-.46,.46,1.31])wood.push({position:[x,.58,D/2+.007],size:[.068,.78,.050]});
+    for(const y of [.18,.98])wood.push({position:[0,y,D/2+.008],size:[W-.06,.073,.052]});
     for (const rx of [-0.92, 0, 0.92])
       dark.push({
         position: [rx, 1.62, -D / 2 + 0.16],
@@ -134,7 +143,7 @@ function Newsstand({ onOpen }) {
   const sign = useMemo(
     () =>
       canvasTexture(1024, 150, (c, w, h) => {
-        c.fillStyle = "#23392f";
+        c.fillStyle = "#40496d";
         c.fillRect(0, 0, w, h);
         c.fillStyle = "#efe6d2";
         c.font = `600 76px ${serif()}`;
@@ -158,10 +167,10 @@ function Newsstand({ onOpen }) {
         onOpen?.();
       }}
     >
-      <Boxes items={parts.green} color="#2f5443" roughness={0.55} />
+      <Boxes items={parts.green} color="#4c577c" roughness={0.55} />
       <Boxes items={parts.cream} color="#efe6d2" roughness={0.7} />
-      <Boxes items={parts.dark} color="#1d2a24" roughness={0.5} />
-      <Boxes items={parts.wood} color="#8a5a34" roughness={0.6} />
+      <Boxes items={parts.dark} color="#39435c" roughness={0.5} />
+      <Boxes items={parts.wood} color="#bd9a72" roughness={0.6} />
       <mesh position={[0, height + 0.06, D / 2 + 0.21]}>
         <planeGeometry args={[W, W * (150 / 1024)]} />
         <meshStandardMaterial map={sign} roughness={0.6} />

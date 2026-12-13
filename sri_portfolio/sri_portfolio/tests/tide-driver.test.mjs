@@ -1,0 +1,390 @@
+import { before, test } from "node:test";
+import assert from "node:assert/strict";
+import R from "@dimforge/rapier3d-compat";
+import { AnimationClip, Group, PerspectiveCamera } from "three";
+import { tideDriver } from "../app/lib/tide-driver.mjs";
+import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
+import { stops } from "../app/lib/tide-stops.mjs";
+import { plans, walls } from "../app/lib/tide-plan.mjs";
+import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
+
+before(async () => R.init());
+
+function rig(t, width, height) {
+  const camera = new PerspectiveCamera(58, width / height, 0.045, 720);
+  const avatar = new Group();
+  avatar.name = "NightWalker";
+  avatar.userData.metresPerSecond = 1.44;
+  const ctl = {
+    sequence: 0,
+    place: "home",
+    id: "home",
+    mode: "walk",
+    view: "walk",
+    progress: 0,
+    pins: {},
+    held: new Set(),
+    taps: new Map(),
+    location(id, zone) {
+      this.place = id;
+      this.zone = zone;
+    },
+    nearby(stop) {
+      this.near = stop;
+    },
+  };
+  const driver = tideDriver({
+    R,
+    camera,
+    avatar,
+    ctl,
+    shadow: new Group(),
+    assets: {
+      animations: ["Idle", "Walk"].map(
+        (name) => new AnimationClip(name, 1, []),
+      ),
+    },
+    stick: { current: { x: 0, d: 0 } },
+    gl: { domElement: { clientWidth: width } },
+  });
+  t.after(() => driver.dispose());
+  const thresholds = new Set();
+  function frame(explore = true, paused = false) {
+    const { body, place, elapsed } = driver.frame(1 / 60, {
+      active: true,
+      explore,
+      paused,
+      still: false,
+    });
+    const eye = camera.position.toArray();
+    assert.ok(
+      [
+        ...eye,
+        ...camera.matrixWorld.elements,
+        ...camera.projectionMatrix.elements,
+        ...camera.projectionMatrixInverse.elements,
+        camera.fov,
+        body.x,
+        body.z,
+        body.yaw,
+        body.speed,
+        elapsed,
+      ].every(Number.isFinite),
+    );
+    // Check the lens centre with 8 cm to spare inside the four-metre opening.
+    // Each entrance faces its island's own +Z direction.
+    for (const site of islands) {
+      const [x, y, z] = localPoint(site, eye);
+      if (y > 3.3 || z < 7.38 || z > 8.05 || Math.abs(x) > 12) continue;
+      assert.ok(
+        Math.abs(x) < 1.92,
+        `${site.id}: camera enters jamb at ${[x, y, z]}`,
+      );
+      thresholds.add(site.id);
+    }
+    return { body, place };
+  }
+  function setView(id, view, stop, reset = false) {
+    ctl.held.clear();
+    Object.assign(ctl, {
+      id,
+      place: id,
+      view,
+      mode: view,
+      stop,
+      reset,
+      sequence: ctl.sequence + 1,
+    });
+  }
+  return { camera, avatar, ctl, frame, setView, thresholds };
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+]) {
+  test(`driver ${width}px: Rapier walk, pause, entry and reverse through all four doors`, (t) => {
+    const { ctl, frame, setView, thresholds } = rig(t, width, height);
+    for (const site of islands) {
+      setView(site.id, "walk", undefined, true);
+      const point = (paused) => {
+        const { body } = frame(true, paused);
+        const [x, , z] = localPoint(site, [body.x, 0, body.z]);
+        assert.ok(Math.abs(x) < 0.015);
+        for (const [l, r, b, f] of walls) {
+          const gap = Math.hypot(
+            Math.max(0, l - body.x, body.x - r),
+            Math.max(0, b - body.z, body.z - f),
+          );
+          assert.ok(
+            gap >= BODY_RADIUS - 0.001,
+            `${site.id} capsule clips ${[l, r, b, f]}`,
+          );
+        }
+        return z;
+      };
+      let z = point(false);
+      assert.ok(z > 10);
+      ctl.held.add("w");
+      ctl.held.add("shift");
+      for (let i = 0; i < 300 && z > 1.55; i++) z = point(false);
+      assert.ok(z < 1.6);
+      assert.equal(ctl.zone, "inside");
+      assert.equal(point(true), z);
+      ctl.held.delete("w");
+      ctl.held.add("s");
+      for (let i = 0; i < 180 && z < 10; i++) z = point(false);
+      assert.ok(z >= 10);
+      assert.equal(ctl.zone, "landing");
+    }
+    assert.deepEqual(thresholds, new Set(islands.map((i) => i.id)));
+  });
+  test(`driver ${width}px: a lateral approach hits the jamb and the boom retracts`, (t) => {
+    const { camera, avatar, ctl, frame, setView } = rig(t, width, height);
+    for (const site of islands) {
+      setView(site.id, "walk", undefined, true);
+      const step = () => {
+        const { body } = frame();
+        return localPoint(site, [body.x, 0, body.z]);
+      };
+      ctl.held.add("w");
+      ctl.held.add("shift");
+      // Reach the terrace before strafing off the narrow approach bridge.
+      for (let i = 0; i < 140; i++) {
+        if (step()[2] <= 11.55) break;
+      }
+      ctl.held.delete("w");
+      ctl.held.add("d");
+      for (let i = 0; i < 38; i++) step();
+      ctl.held.delete("d");
+      ctl.held.add("w");
+      for (let i = 0; i < 67; i++) step();
+      const [x, , z] = step();
+      assert.ok(x > 2 + BODY_RADIUS && x < 3.6);
+      const jamb = plans[site.id].blockers.find(
+        ([a, b, , f]) => x >= a && x <= b && f >= 8,
+      );
+      assert.ok(jamb);
+      assert.ok(Math.abs(z - jamb[3] - BODY_RADIUS) < 0.03);
+      ctl.held.clear();
+      ctl.look(Math.PI / 0.004, 0);
+      step();
+      assert.equal(avatar.visible, false);
+      assert.ok(localPoint(site, camera.position.toArray())[2] > jamb[3]);
+    }
+  });
+  test(`driver ${width}px: every exhibit returns to its stand and restores the walking lens`, (t) => {
+    const { camera, avatar, ctl, frame, setView } = rig(t, width, height);
+    for (const site of islands)
+      for (const stop of stops[site.id]) {
+        setView(site.id, "desk", stop.id);
+        for (let i = 0; i < 66; i++) frame();
+        assert.equal(avatar.visible, false);
+        assert.equal(camera.view.enabled, true);
+        ctl.look(100, -20);
+        ctl.zoom(135);
+        frame();
+        setView(site.id, "walk");
+        const { body, place } = frame();
+        const [x, , z] = globalPoint(site, [stop.stand[0], 0, stop.stand[1]]);
+        assert.equal(place.id, site.id);
+        assert.equal(ctl.near, stop.id);
+        assert.equal(body.speed, 0);
+        assert.ok(Math.hypot(body.x - x, body.z - z) < 0.001);
+        assert.equal(camera.view.enabled, false);
+        assert.ok(avatar.visible);
+      }
+  });
+  test(`driver ${width}px: continuous scroll clears every glazed threshold in both directions`, (t) => {
+    const { ctl, frame, thresholds } = rig(t, width, height);
+    for (const forward of [true, false]) {
+      thresholds.clear();
+      for (let i = 0; i <= 720; i++) {
+        ctl.progress = forward ? i / 240 : 3 - i / 240;
+        frame(false);
+      }
+      for (let i = 0; i < 60; i++) frame(false);
+      assert.deepEqual(thresholds, new Set(islands.map((i) => i.id)));
+      assert.equal(ctl.place, forward ? "fieldnotes" : "home");
+    }
+  });
+}
+
+import { tour } from "../app/lib/tide-tour.mjs";
+test("Automatic walk reaches each stop, halts when paused and yields to manual input", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  let at, detour;
+  ctl.arrived = (s) => {
+    at = s;
+    ctl.guide = null;
+  };
+  ctl.detour = () => {
+    detour = true;
+    ctl.guide = null;
+  };
+  for (const stop of tour) {
+    setView(ctl.place, "walk");
+    ctl.guide = stop;
+    const start = frame().body;
+    const pos = [start.x, start.z];
+    for (let j = 0; j < 4; j++) frame(true, true);
+    assert.deepEqual([start.x, start.z], pos);
+    for (let i = 0; i < 4200 && at !== stop && !detour; i++) frame();
+    assert.equal(at, stop, stop.id + " " + JSON.stringify([start.x, start.z]));
+    setView(stop.place, "desk", stop.id);
+    frame();
+  }
+  setView(ctl.place, "walk");
+  ctl.guide = tour[0];
+  frame();
+  ctl.held.add("d");
+  frame();
+  assert.equal(detour, true);
+});
+
+test("The city inspector keeps both decoded skyline crowns clear of the header and reading sheet", async (t) => {
+  const { readFile } = await import("node:fs/promises");
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { MeshoptDecoder } = await import("meshoptimizer");
+  const { Texture, Vector3 } = await import("three");
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.register((parser) => {
+    parser.loadTextureImage = () => Promise.resolve(new Texture());
+    return { name: "geometry_only" };
+  });
+  const bytes = await readFile(
+    new URL("../public/tide/bay.glb", import.meta.url),
+  );
+  const { scene } = await loader.parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    "",
+  );
+  scene.updateMatrixWorld(true);
+  const crowns = [[], []];
+  for (const name of ["Downtown_glass", "Beacon_red", "Crown_lights"]) {
+    const mesh = scene.getObjectByName(name);
+    const { position } = mesh.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const p = new Vector3()
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(mesh.matrixWorld);
+      if (p.y > 36 && Math.hypot(p.x - 30, p.z + 72) < 6) crowns[0].push(p);
+      if (p.y > 42 && Math.hypot(p.x - 61, p.z + 64) < 6) crowns[1].push(p);
+    }
+  }
+  assert.ok(crowns.every((c) => c.length > 8));
+  for (const [width, height] of [
+    [1166, 766],
+    [1440, 900],
+    [768, 1024],
+    [390, 844],
+    [375, 667],
+    [834, 390],
+  ]) {
+    const { ctl, camera, setView, frame } = rig(t, width, height);
+    setView("home", "desk", "vista");
+    ctl.item = 1;
+    frame();
+    for (const group of crowns)
+      for (const p of group) {
+        const pt = p.clone().project(camera);
+        const x = width * (pt.x + 1) * 0.5,
+          y = height * (1 - pt.y) * 0.5;
+        const left = width > 760 ? 315 : width * 0.07;
+        const top =
+          height < 500
+            ? 94
+            : width > 760
+              ? Math.min(106, height * 0.12) + 58
+              : 130;
+        assert.ok(
+          x > left &&
+            x < width * 0.94 &&
+            y > top &&
+            y < height * (width > 760 ? 0.68 : 0.57) &&
+            Math.abs(pt.z) < 1,
+          `${width}×${height} skyline near (${x.toFixed(1)}, ${y.toFixed(1)})`,
+        );
+      }
+  }
+});
+
+test("Forward from each desk leaves the exhibit through its aisle, with deliberate looks retained", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  for (const site of islands) {
+    setView(site.id, "desk", "desk");
+    const { body } = frame();
+    const { x, z, yaw } = body;
+    setView(site.id, "walk");
+    ctl.held.add("w");
+    for (let i = 0; i < 29; i++) frame();
+    assert.ok(
+      (body.x - x) * Math.sin(yaw) + (body.z - z) * Math.cos(yaw) > 0.7,
+      site.id,
+    );
+    setView(site.id, "desk", "desk");
+    frame();
+    ctl.look(112, 0);
+    setView(site.id, "walk");
+    ctl.held.add("w");
+    frame();
+    assert.ok(Math.abs(body.yaw - yaw + 112 * 0.0052) < 1e-6);
+  }
+});
+
+test("Guided turns are rate limited and a drag or quick key tap retakes control", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  let detours = 0;
+  ctl.detour = () => {
+    detours++;
+    ctl.guide = null;
+  };
+  setView("home", "desk", "desk");
+  frame();
+  setView("home", "walk");
+  ctl.guide = tour[1];
+  const { body } = frame();
+  let previous = body.yaw;
+  for (let i = 0; i < 180; i++) {
+    frame();
+    assert.ok(Math.abs(previous - body.yaw) < 0.053);
+    previous = body.yaw;
+  }
+  assert.ok(ctl.trail?.length);
+  ctl.look(30, -11);
+  const { yaw, pitch } = body;
+  for (let i = 0; i < 90; i++) frame();
+  assert.equal(detours, 1);
+  assert.equal(ctl.trail, null);
+  assert.equal(body.target, null);
+  assert.equal(body.pitch, pitch);
+  assert.equal(body.yaw, yaw);
+  ctl.guide = tour[1];
+  frame();
+  ctl.taps.set("s", 0.1);
+  frame();
+  assert.equal(detours, 2);
+  assert.equal(ctl.trail, null);
+});
+
+test("The shoulder boom clears the actual doorway and stays between rails and transoms at maximum zoom out", (t) => {
+  const { camera, ctl, frame, setView, avatar } = rig(t, 1280, 800);
+  setView("home", "walk", undefined, true);
+  const { body } = frame();
+  Object.assign(body, { x: 0, z: 4.2 });
+  frame();
+  assert.ok(camera.position.z < 7.38, camera.position.toArray().join(","));
+  ctl.zoom(900);
+  for (const pitch of [-0.206, 0.78]) {
+    ctl.look(0, (pitch - body.pitch) / 0.0038);
+    for (let i = 0; i < 90; i++) {
+      frame();
+      assert.ok(camera.position.y > 1.3 && camera.position.y < 3);
+    }
+    assert.ok(avatar.visible);
+  }
+  ctl.look(0, 200);
+  frame();
+  assert.ok(!avatar.visible);
+  assert.ok(body.pitch > 1.2);
+});

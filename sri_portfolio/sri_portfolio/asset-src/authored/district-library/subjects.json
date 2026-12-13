@@ -1,0 +1,306 @@
+{
+  "home": {
+    "theme": "Maritime cyberpunk San Francisco, steep streets, graphite-painted steel, cobalt glass, small amber lamps, copper services, fog, warm domestic light. Lived-in photographic waterfront.",
+    "themeTitle": "House above the print pier",
+    "architecture": [
+      "The framer’s two-story bay house and sheltered print porch",
+      "Hillside East Junction winding barn with cable trench and observation windows",
+      "Narrow darkroom with a pass-through receiving hatch and drying sink",
+      "Hilltop bank of tall working-class bay windows and deep sills",
+      "Waterfront sail loft with a broad hoisting window",
+      "Harbor post beneath arched cobalt-glazed iron and copper canopies",
+      "Corner noodle kitchen with serving window and sheltered seats",
+      "Terraced corner tenement with rear fire stair and laundry bridges"
+    ],
+    "character": [
+      "Silver-haired framer holding a wet borderless photograph",
+      "Ferry dispatch clerk passing a cylindrical print pouch",
+      "Cable-car grip operator inspecting a steel shoe",
+      "Young neighbor in rust rain shell carrying framed prints",
+      "Night baker wiping flour from her tartan apron",
+      "Waterfront electrician replacing a small press-glass signal lens",
+      "House resident at a desk sorting contact sheets",
+      "Older sailmaker splicing a line at the loft window"
+    ],
+    "equipment": [
+      "Full hill cable-car body with glazed clerestory and wooden benches",
+      "Cable-car running gear, wheels, grip jaw and cable guide",
+      "Cable-car interior controls, bell cord and door latches",
+      "Working harbor launch with restrained cabin and live helm",
+      "Dock-to-darkroom carrier parcel and pulley",
+      "Domestic photographic enlarger and folding measuring easel"
+    ],
+    "environment": [
+      "Foggy ferry landing and the inhabited steep street behind it",
+      "Roof garden among SF bay windows and laundry",
+      "Daybreak row of active storefronts at the signal",
+      "Twilight view out of the cable car onto the house ridge",
+      "House interior looking from reading chair to print desk"
+    ],
+    "material": [
+      "Rain-dark fine-grained asphalt with faint aggregate, no markings",
+      "Narrow warm firing-brick sidewalk pavers with pale worn joints",
+      "Graphite clapboards with fine raised timber grain",
+      "Oxidized copper roof seams with irregular blue patina",
+      "Amber oiled cable-car floorboards with subtle wear",
+      "Gray harbor quay concrete with shell fragments"
+    ],
+    "detail": [
+      "Stoop's enamel address plate and wired ceramic bell without lettering",
+      "Copper landing lamp with pressed-glass lens",
+      "Weathered tide ruler and porcelain gauge markings without words",
+      "Sill planter with wind-bent herbs and water drips",
+      "Photographer’s linen drying apron and wood clothes pegs",
+      "Ferry cabin bench with bentwood back and brass handrails"
+    ]
+  },
+  "foundry": {
+    "theme": "Optimistic near-future engineering shipyard, cool white salt-fired ceramics, blue steel, warm brass and visible instruments. Design each form around teams that test, inspect and decide.",
+    "themeTitle": "Calibration hall on the engineering quay",
+    "architecture": [
+      "Aether branch studio with bifurcating light fins, open sills and a deep threshold",
+      "Agentex review studio with nested paper-profile portals and two aligned desks",
+      "GitCue sequence studio with stepped sawtooth roof and signal fins",
+      "Mesa museum studio with a recessed exhibition chamber and skylight scoops",
+      "csDNA imaging studio with an optically baffled lantern and etched glazing",
+      "SoDA teaching studio with an open class bay and sliding workbenches",
+      "Full calibration hall with glazed north wall, ceramic rib bays and open load door",
+      "Quay warehouse with specimen lift, loading canopy and sheltered courier stop"
+    ],
+    "character": [
+      "Instrument calibrator in indigo smock checking a specimen between two fingers",
+      "Courier in ochre carrying a balanced tray of glass samples",
+      "Optical technician adjusting a microscope illuminator",
+      "Teaching assistant demonstrating a cable at a community bench",
+      "Museum preparator working at a shallow display case",
+      "Interface engineer comparing paper profiles at a review station",
+      "Material engineer sighting along a ceramic test jig",
+      "Junior apprentice turning a brass reference dial"
+    ],
+    "equipment": [
+      "Full harbor specimen launch with low wake hull and covered sampling bay",
+      "Hinged diffraction lightbox for transparent specimen slides",
+      "Portable mechanical gate and signal dial for a draft awaiting review",
+      "Laminated branching table for exploring recorded paths",
+      "Document light table with split reflected illumination",
+      "Two-stage specimen gantry traveling parallel to the waterfront"
+    ],
+    "environment": [
+      "Quay entrance with six different studio silhouettes and common working street",
+      "Inside a public engineering hall looking through two rooms to the water",
+      "Break-time gathering beneath blue louver screens",
+      "Warm evening in the studio street with occupied window sections",
+      "Service lane behind the studios with deliveries and task lighting"
+    ],
+    "material": [
+      "Fine white ceramic floor pavers with narrow cobalt expansion lines",
+      "Blue-black basalt quay aggregate with subtle salt grain",
+      "Kiln-fired architectural ceramic with restrained speckle",
+      "Brushed blue anodized aluminum with a linear grain",
+      "Translucent rippled optical glazing material surface",
+      "Worn perforated rubber instrument-room runner"
+    ],
+    "detail": [
+      "Bench-mounted specimen cradle, adjustable jaws and scale",
+      "Pivoting cobalt shade on warm interior task light",
+      "Covered sample trolley with large quiet casters",
+      "Ceramic door handle and latch section assembled on a threshold",
+      "Indexed brass alignment ring with numbered-free ticks",
+      "Flush inspection window and kick plate"
+    ]
+  },
+  "after-hours": {
+    "theme": "A modern converted West Coast roller disco, outdoor music venue and film soundstage. Persimmon, dark teal steel, cream enamel, strip-lit tubular bends, sprung maple, open bleachers, screen-printed graphics. Contemporary dance and sport culture with 1970s West Coast audio design, absolutely no Victorian ornament.",
+    "themeTitle": "The record pavilion and its roller-rink crew",
+    "architecture": [
+      "Full record pavilion, floating layered record-shaped roof and open skating floor",
+      "Converted ticket booth with striped awning and rolling maple shutters",
+      "Open-air projection house with looping neon ribbons and paired reel windows",
+      "Scenic print shop with glazed rolling door and outdoor rack",
+      "Bay-facing listening booth with stepped acoustic shell",
+      "Skate repair counter with curved ply fittings and a clear public approach",
+      "Record library with deep browse windows and listening station",
+      "Rowing and sports club with flush steel bracing and wet gear bench"
+    ],
+    "character": [
+      "Skate technician lacing an orange high-top boot",
+      "Dance host in a teal jumpsuit presenting a record",
+      "Projectionist carrying a full reel with both hands",
+      "Scenic printer pulling a wide ink squeegee",
+      "Roller skater in a crouched turn, pads and natural balance",
+      "Sound engineer listening with one headphone lifted",
+      "Ticket seller tearing a cream strip at a period steel booth",
+      "Rowing coach securing an oar in a timber rack"
+    ],
+    "equipment": [
+      "Four-wheel skate pair with urethane wheels and adjustable trucks",
+      "Two-deck record console with a large tactile crossfader",
+      "Portable film projector with side access plate and take-up reel",
+      "Bay race skiff with wood trim and tailored oarlocks",
+      "Road case with corner protectors and cable patch bay",
+      "Portable rink loudspeaker with suspended plywood baffle"
+    ],
+    "environment": [
+      "Rink entrance at dusk with racing stripe leading to maple and crowd",
+      "View through the outdoor cinema from the rigging side",
+      "Bay-facing practice court beyond the skate repair window",
+      "Neighborhood record swap spilling into a sheltered concourse",
+      "Pier at closing time under practical orange tube lights"
+    ],
+    "material": [
+      "Sprung maple rink parquet with tight edge joints and soft wheel wear",
+      "Teal painted non-slip coastal concrete, fine aggregate",
+      "Persimmon silk-screen ink on unbleached woven cloth",
+      "Sunbleached vertical-grain maple bleacher boards",
+      "Dark teal powder-coated steel with sparse chips",
+      "Boardwalk timber with salt-gray grain and shallow screw marks"
+    ],
+    "detail": [
+      "Banded rink rail and replaceable maple impact strip",
+      "Coiled audio leads and a cable wrap on a working hook",
+      "Ticket-punch tool with serial advance wheel",
+      "Roller rink skate-wheel rental pigeonholes",
+      "Spotlight barn doors with a protective heat handle",
+      "Concentric cream and teal stage baffle without lettering"
+    ]
+  },
+  "fieldnotes": {
+    "theme": "Contemporary Pacific-coast editorial campus, pale birch plywood, indigo risograph, ribbed polycarbonate, translucent white north-light roofs, open garden passages and wide level thresholds. Contemporary publishing, photography and hand papermaking; no medieval or historic styling.",
+    "themeTitle": "Pacific print studio and its daylight wet room",
+    "architecture": [
+      "Full contemporary bindery and editing hall with stacked translucent sawtooth roofs",
+      "Birch-framed wet room with a glazed northlight, vat and drying loft",
+      "Harbor newsstand with fold-up indigo counter and translucent roof",
+      "Lens library with clerestory and a bar of reading desks",
+      "Riso print room with sheet feeder loading window and filtered skylights",
+      "Contemporary photographic archive with deep inset quiet reading bay",
+      "Outdoor sheltered bookstall with fold-up plywood shutters",
+      "Garden review pavilion with long exhibition rail and rain chain"
+    ],
+    "character": [
+      "Present-day papermaker lifting a wet sheet in a deckle",
+      "Riso operator in an indigo work coat inspecting registration",
+      "Bookbinder sewing a folio in a simple linen apron",
+      "Photo editor balancing two test prints at a north window",
+      "Bike messenger with a paper tube checking a handoff",
+      "Typesetter with short textured hair laying out a broadside",
+      "Reader sitting under a ribbed-glass canopy holding a zine",
+      "Garden volunteer watering a bed of paper-fiber plants"
+    ],
+    "equipment": [
+      "Modern deckle and mould half lifted from a paper vat",
+      "Two-color risograph duplicator with trays and ink drums",
+      "Mechanical paper guillotine with a translucent guard",
+      "Folio sewing frame with tensioned cords and kettle stitches",
+      "Archival print trolley with acid-free flat drawers",
+      "Editorial cargo bicycle and waterproof cylinder for proofs"
+    ],
+    "environment": [
+      "Garden entrance framing the north-light sawtooth roof and paper studio",
+      "Open wet room seen from the drying terrace after rain",
+      "Quiet daylit reading room across from a working press",
+      "Twilight book exchange under indigo and amber task lamps",
+      "Waterfront editorial lane seen through a translucent rain canopy"
+    ],
+    "material": [
+      "Light exposed-aggregate studio walk containing pale flecks of shell",
+      "Garden path of fine compacted warm decomposed granite",
+      "Clear-finished birch plywood with continuous understated grain",
+      "Translucent vertical fluted polycarbonate sheet",
+      "Indigo ink printed on softly fibrous off-white paper",
+      "Unbleached linen binding cloth with subtle warp variation"
+    ],
+    "detail": [
+      "Paired transparent rain chains feeding a planted drain",
+      "Birch spine clamp and blunt finishing tool on a mount",
+      "Long maple book rail with tensioned transparent hold-down",
+      "Riso registration strips pinned to a rotating test rack, no text",
+      "Brass drawer handle for a flat photographic cabinet",
+      "Indigo perforated daylight screen casting a soft pattern"
+    ]
+  },
+  "out-there": {
+    "theme": "Wild northern California redwood coast with a woodcut treatment, deep conifer green and warm bark, pale directional edge highlights, earthy terrain, minimal timber interventions. No urban pavers or sidewalks. Surveyors inhabit the landscape lightly.",
+    "themeTitle": "Redwood field lodge and its two surveyors",
+    "architecture": [
+      "Full split-shake survey lodge on dry-stone footings facing a forest trail",
+      "Low field camera blind made of weathered timber and folded canvas",
+      "Elevated lakeside boardwalk used only over the wetland",
+      "Small trailhead storm shelter with deep eaves and log rounds",
+      "Water-level gauge house at the edge of the inlet",
+      "Suspended forestry cable station braced into a rocky bluff",
+      "A simple floating research jetty with water-scarred timbers",
+      "Granite-and-log warming hut with a ventilated upper lantern"
+    ],
+    "character": [
+      "Field illustrator crouching with an open watershed sketchbook",
+      "Ranger holding a graduated wooden surveying rod",
+      "Nature photographer under a dark focusing cloth",
+      "Botanist examining fallen redwood fronds",
+      "Trail worker clearing leaf litter with a shovel",
+      "Kayaker hauling a yellow skin-on-frame boat above the waterline",
+      "Bird observer lifting lightweight binoculars against an alder",
+      "Visitor resting beside an open trail map and canteen"
+    ],
+    "equipment": [
+      "Full skin-on-frame field survey canoe with paddle and thwart",
+      "Cherrywood field camera with bellows, shutter and brass standard",
+      "Small cable carrier with clasp and sighting window",
+      "Field leveling tripod with narrow graduated rod",
+      "Watershed sampling case with simple glass jars",
+      "Wooden hand lens field kit and portable sketching stool"
+    ],
+    "environment": [
+      "Entry through dense redwood understory beside a winding real dirt trail",
+      "Creek ford showing exposed roots, pebbles and damp native grasses",
+      "A nurse log opening a small clearing near the wildlife survey lodge",
+      "Sparse salt-bent hillside seen through fog above the waterfall",
+      "Late sun in an alder grove at the edge of a still lake"
+    ],
+    "material": [
+      "Undisturbed redwood forest floor with decomposing needles, duff, tiny cones",
+      "Compacted woodland foot trail of dark earth, fragmented bark and small pebbles",
+      "Native sedge and California fescue grass tufts seen straight from above",
+      "Furrowed redwood bark with deeply offset vertical ridges",
+      "Weathered granitic outcrop with lichen and fracture lines",
+      "Damp alluvial gravel with scattered river cobbles and moss"
+    ],
+    "detail": [
+      "Whole irregular wind-bent coastal conifer with three branch-density zones",
+      "Wild sword fern clump with unfurling and mature fronds",
+      "California fescue bunch with varied blade lengths and seed stalks",
+      "A downed redwood trunk with mushrooms and new shoots",
+      "Lichen-coated alder branch junction with peeling bark",
+      "A rock-rimmed damp seep with exposed roots and seasonal grass"
+    ]
+  },
+  "shared": {
+    "theme": "Functional civic craft shared by all five districts of one fictional San Francisco bay; small, physically credible details and restrained finishes, no logos or branding.",
+    "material": [
+      "Wet compacted sand with wave ripples at mean tide",
+      "Dry light granite, rough-hewn coastal abutment faces",
+      "Dark extruded marine rubber tread and gaskets",
+      "Salt-worn galvanized steel with subtle zinc crystals",
+      "Fine waxed canvas in a natural neutral color",
+      "Marine rope braid in weathered flax and dense fiber",
+      "Cool-gray pier concrete with tiny trapped bubbles",
+      "Weathered horizontal cedar plank for small-boats and common docks"
+    ],
+    "equipment": [
+      "Public inter-island passenger ferry whole hull, cabin and boarding platform",
+      "Ferry boarding gangway with pivot, handrails and landing shoe",
+      "Marine fender pair hung from an adjustable line",
+      "Bay navigation buoy with a recognizable bell cage",
+      "Mooring cleat with correctly dressed spring line",
+      "Covered accessible ferry bench with curved bracing"
+    ],
+    "detail": [
+      "Two pedestrian coats and practical work shoes in varied silhouettes",
+      "Original passenger with a bicycle holding a rail",
+      "Harbor cabin fold-up passenger seat",
+      "Coastal night bollard with foot-level downward light",
+      "Native shoreline grass and pickleweed transition at a pier",
+      "Distant cormorant drying its wings on a timber pile"
+    ]
+  }
+}

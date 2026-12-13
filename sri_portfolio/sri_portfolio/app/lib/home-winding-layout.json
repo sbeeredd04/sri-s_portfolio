@@ -1,0 +1,40 @@
+{
+  "origin": [
+    -22,
+    0,
+    -16
+  ],
+  "wheel": [
+    -1.45,
+    45.3,
+    1.0
+  ],
+  "radius": 3.78,
+  "lowerLanding": 25.5,
+  "upperLanding": 37.5,
+  "counterweightTravel": 12,
+  "crew": [
+    {
+      "anchor": "Ridge_LookoutOperator",
+      "parent": "Home_RidgeExchange",
+      "plate": 12,
+      "feet": [
+        3.18,
+        37.52,
+        -4.12
+      ],
+      "yaw": -0.04
+    },
+    {
+      "anchor": "Ridge_LiftElectrician",
+      "parent": "Ridge_Lift_Guide",
+      "plate": 15,
+      "feet": [
+        0.18,
+        0.14,
+        0.02
+      ],
+      "yaw": 0.4
+    }
+  ]
+}

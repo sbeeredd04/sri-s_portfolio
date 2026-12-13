@@ -2,6 +2,7 @@
 import { Box, Rods } from "./ScenePrimitives";
 import { Upholstery, Piping } from "./ListeningFurniture";
 import { useRoomTexture } from "./RoomMaterials";
+import { cinemaSeatBack } from "../../lib/entertainment-layout.mjs";
 
 // The front of the chair is +Z. Placement points it toward the actual screen.
 export default function CinemaSeat({ position, yaw }) {
@@ -15,7 +16,7 @@ export default function CinemaSeat({ position, yaw }) {
         color="#292e38"
         metalness={0.5}
       />
-      <Upholstery
+      <Upholstery name="Pier_CinemaSeatMohair"
         position={[0, 0.54, 0.03]}
         size={[0.78, 0.22, 0.81]}
         radius={0.08}
@@ -28,22 +29,22 @@ export default function CinemaSeat({ position, yaw }) {
         rotation={[-Math.PI / 2, 0, 0]}
         color="#8f6674"
       />
-      <group position={[0, 0.99, -0.4]} rotation={[-0.1, 0, 0]}>
+      <group position={cinemaSeatBack.position} rotation-x={cinemaSeatBack.rotationX}>
         <Box
-          size={[0.86, 0.99, 0.08]}
+          size={cinemaSeatBack.shell}
           radius={0.04}
           map={wood}
           color="#ae9385"
         />
-        <Upholstery
+        <Upholstery name="Pier_CinemaSeatMohair"
           position={[0, 0, 0.09]}
-          size={[0.78, 0.89, 0.16]}
+          size={cinemaSeatBack.pad}
           radius={0.07}
           color="#704855"
         />
         <Piping
           width={0.66}
-          height={0.77}
+          height={cinemaSeatBack.pipingHeight}
           position={[0, 0, 0.166]}
           color="#8f6674"
         />

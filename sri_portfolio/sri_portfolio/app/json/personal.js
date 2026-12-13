@@ -1,6 +1,5 @@
-import { earlyDrafts, referenceForks } from "./repository-shelf";
-import { workbenchProjects } from "./workbench";
-import { mobileProjects, hackathonProjects, workInProgress } from "./more-work";
+import { workbenchProjects } from "./workbench.js";
+import { mobileProjects, hackathonProjects, workInProgress } from "./more-work.js";
 // Current personal details confirmed directly by Sri. Public repository research is
 // recorded in docs/research; earlier projects and beginnings are retained from the original site.
 export const projects = [
@@ -192,13 +191,6 @@ export const experiments = [
     url: "https://github.com/sbeeredd04/SceneGraphVLM",
   },
   {
-    name: "ComputerVision",
-    category: "Learning",
-    description:
-      "Hands-on experiments with YOLO object detection and MediaPipe hand tracking.",
-    url: "https://github.com/sbeeredd04/ComputerVision",
-  },
-  {
     name: "Trainer",
     category: "Deep learning",
     description:
@@ -288,7 +280,7 @@ export const history = [
     role: "Founding Engineer · AI Engineering",
     period: "Now · San Francisco",
     description:
-      "Building AI agents and the systems around them: model harnesses, context layers, and the product engineering that makes them useful in practice.",
+      "Building AI agents and the harnesses they run in. I work on how agents use context and tools, how we evaluate their work, and where people can review the result.",
   },
   {
     name: "Arizona State University",
@@ -416,7 +408,5 @@ export const projectCollections = [
       (p) => !["Mine Alliance", "Sage AI"].includes(p.name),
     ),
   },
-  { id: "drafts", label: "Early drafts", items: earlyDrafts },
-  { id: "references", label: "Reference shelf", items: referenceForks },
 ];
 export const allProjects = projectCollections.flatMap((group) => group.items);

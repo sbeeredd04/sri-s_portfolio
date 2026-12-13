@@ -534,10 +534,17 @@
 .comfort-cover {
   width: 100%;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .6rem;
+  padding: clamp(1.4rem, 4vw, 3rem);
+  background: #162f36;
+  border-top: .6rem solid #d96a55;
+  color: #eadbc1;
   box-shadow: 0 30px 60px -30px #000000b3;
 }
+.comfort-cover strong { font-size: clamp(1.4rem, 4vw, 2.8rem); }
 .window-content .entertainment-library .comfort-screen h4 {
   font: 400 clamp(32px, 3.8vw, 50px) / 1.12 var(--font-shippori);
   hyphens: none;
@@ -616,15 +623,16 @@
   display: grid;
   gap: 10px;
 }
-.show-art img {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  display: block;
+.show-channel {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
   border-bottom: 2px solid transparent;
+  color: #eadbc1;
+  background: #162f36;
 }
-[aria-pressed="true"] .show-art img {
-  border-bottom-color: var(--accent);
+[aria-pressed="true"] .show-channel {
+  border-bottom-color: #d96a55;
 }
 .show-art strong {
   font: 400 13px/1.3 var(--font-sans);

@@ -53,11 +53,11 @@ test('cutaway retains its target, camera-behind surfaces, distant overview and d
   assert.equal(cameraCutawayAlpha(wall.point,wall.up,eye,focus,0),1);
   assert.equal(cameraCutawayAlpha(wall.point,wall.up,focus.clone().add(new Vector3(0,0,-70)),focus),1);
 });
-test('only the actual Home shell receives its own hashed-depth material',()=>{
+test('Home shell and interior framing receive local cutaways without changing glazing or landscape',()=>{
   const chosen=[];
   scene.traverse(mesh=>{if(mesh.isMesh&&isHomeOccluder(mesh.name))chosen.push(mesh);});
-  assert.deepEqual(chosen.map(m=>m.name),['Summit_Structure']);
-  for(const name of ['Summit_CraftAndInteriors','Summit_Glazing','Summit_PoolWater','Home_ContinuousHill','Rowhouse_01_Structure'])assert(!isHomeOccluder(name));
+  assert.deepEqual(chosen.map(m=>m.name).sort(),['Summit_CraftAndInteriors','Summit_Structure']);
+  for(const name of ['Summit_Glazing','Summit_PoolWater','Home_ContinuousHill','Rowhouse_01_Structure'])assert(!isHomeOccluder(name));
   const source=Array.isArray(shell.material)?shell.material[0]:shell.material;
   const original=source.alphaHash;
   const clone=cameraCutawayMaterial(source,{});

@@ -11,7 +11,8 @@ import {
   isWalkingInputTarget,
 } from "../app/lib/walk-network.mjs";
 import { walkingRoutes, pathPose } from "../app/lib/world-paths.mjs";
-import { regions } from "../app/lib/world-layout.mjs";
+import { regions, worldPoint } from "../app/lib/world-layout.mjs";
+import { afterHoursPulloutWalk } from "../app/lib/afterhours-landing-walk.mjs";
 import {
   trailCenter,
   trailStops,
@@ -23,6 +24,19 @@ import {
 import { pavingCells, pavingSize } from "../app/lib/paving-layout.mjs";
 import { workshops, projectWalks } from "../app/lib/project-town-layout.mjs";
 const network = makeWalkNetwork();
+test("a visitor can turn into the After Hours seating pullout and rejoin the promenade", () => {
+  const [seatEnd, ...rest] = afterHoursPulloutWalk.points;
+  const [x, y, z] = rest.at(-1);
+  const state = walkStart("court");
+  state.position.copy(worldPoint("court", [x, y, z - 2]));
+  for (const point of [[x, y, z], seatEnd, [x, y, z], [x, y, z + 2]]) {
+    const target = worldPoint("court", point);
+    for (let frame = 0; frame < 180 && state.position.distanceTo(target) > .09; frame++) {
+      advanceWalker(state, target.clone().sub(state.position).normalize(), 1 / 60, network);
+    }
+    assert.ok(state.position.distanceTo(target) < .12, `Walker could not reach ${point}`);
+  }
+});
 test("brisk walking is frame-rate independent, stops smoothly and cannot leave a path", () => {
   const simulate = (hz) => {
     const state = walkStart("court");

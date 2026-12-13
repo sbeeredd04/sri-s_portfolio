@@ -18,6 +18,12 @@ export const courts = {
   },
 };
 export const courtEntrance = [-21, 0, 13];
+export const volleyballShelterSeats = [-14.3, -12, -9.7].map((x) => ({
+  x,
+  z: -12.54,
+  yaw: 0,
+  seatHeight: 0.44,
+}));
 export const courtPaths = [
   [[-21, 13], [24, 13], 3],
   [[-12, 13], [-12, 10.8], 2],
@@ -29,7 +35,7 @@ export const courtBenches = [
   { position: [-5.6, 0, 3.5], rotation: [0, Math.PI / 2, 0] },
   { position: [24, 0, 2], rotation: [0, -Math.PI / 2, 0] },
 ];
-// Scanned CC0 park furniture on the far side of the promenade (z = 13):
+// Authored park furniture on the far side of the promenade (z = 13):
 // picnic tables turned long-side to the courts, bins by each court path.
 export const courtPicnicTables = [
   { position: [-6, 0, 17.2], rotation: Math.PI / 2 },

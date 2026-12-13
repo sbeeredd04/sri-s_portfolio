@@ -5,7 +5,7 @@
 Both face glTF +Z (Blender -Y), metres, pivot at floor/desk contact. The monitor's
 display is a separate quad with material "screen" and UVs 0..1 across the visible
 area (u left->right, v bottom->top as seen from the front), ready for a video or
-canvas texture. Fabric uses the CC0 Poly Haven rough_linen maps from asset-src.
+canvas texture. Fabric maps come from the original Field Station textile generator.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 from optimize_model import export_glb  # noqa: E402
 
 APP = HERE.parents[1]
-LINEN = APP / "asset-src" / "textures" / "rough_linen"
+FABRIC = APP / "public" / "station-materials" / "mobile" / "fabric-linen"
 
 
 def parse_args() -> argparse.Namespace:
@@ -46,15 +46,16 @@ def flat_material(name, rgb, roughness, metallic=0.0):
 
 
 def fabric_material(name, tint):
-    """rough_linen albedo x tint (exported as baseColorFactor), linen normal, roughness from ARM."""
+    """Tint the original station linen, preserving its weave normal and roughness."""
     mat = flat_material(name, (1, 1, 1), 0.9)
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes["Principled BSDF"]
     diff, nor, arm = (nodes.new("ShaderNodeTexImage") for _ in range(3))
-    for node, file, space in ((diff, "diff.jpg", "sRGB"), (nor, "nor_gl.jpg", "Non-Color"), (arm, "arm.jpg", "Non-Color")):
-        node.image = bpy.data.images.load(str(LINEN / file), check_existing=True)
-        node.image.colorspace_settings.name = space
-        node.image.scale(512, 512)
+    for node, channel, space in ((diff, "color", "sRGB"), (nor, "normal", "Non-Color"), (arm, "arm", "Non-Color")):
+        image = bpy.data.images.load(str(FABRIC / f"{channel}.webp"), check_existing=True)
+        image.name = f"station-linen-{channel}"
+        image.colorspace_settings.name = space
+        node.image = image
     mult = nodes.new("ShaderNodeMix")
     mult.data_type, mult.blend_type = "RGBA", "MULTIPLY"
     mult.inputs["Factor"].default_value = 1.0
@@ -191,8 +192,8 @@ def build_chair():
     chair = join_all("office-chair")
     cube_uvs(chair, 0.27)
     export(chair, "office-chair", {"pivot": "floor contact under the base centre; front faces +Z",
-                                   "seat_height_m": 0.515, "source": "original procedural model; fabric maps "
-                                   "from Poly Haven rough_linen (CC0)"})
+                                   "seat_height_m": 0.515, "source": "original procedural model",
+                                   "fabric_source": "scripts/build-station-materials.py (fabric-linen)"})
 
 
 # ---------------------------------------------------------------- 27" monitor

@@ -112,14 +112,14 @@ export const biomeMoods = {
   court: {
     label: "The 5–9 side of life",
     sky: "#a9c9dd",
-    sun: "#ffcf94",
-    exposure: 1,
+    sun: "#e8edf9",
+    exposure: .78,
   },
   entertainment: {
     label: "Something good in the background",
-    sky: "#91add7",
-    sun: "#ffd2a1",
-    exposure: 0.65,
+    sky: "#88aee9",
+    sun: "#e8edf9",
+    exposure: .78,
   },
   trail: {
     label: "A little fresh air",

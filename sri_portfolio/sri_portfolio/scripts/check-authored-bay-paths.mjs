@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto';
 import {regions,WORLD_RADIUS} from '../app/lib/world-layout.mjs';
 import {walkingRoutes,pathSample,pathHalfWidth,worldPavingGeometry,walkwayPlacements} from '../app/lib/world-paths.mjs';
 import {bayTraffic} from '../app/lib/bay-traffic.mjs';
+import {homeCrossingGeometry} from '../app/lib/home-crossing.mjs';
 import {bridgeGeometry} from '../app/lib/bay-bridge.mjs';
 import {homeSite} from '../app/lib/home-site.mjs';
 import {madeCampus} from '../app/lib/made-campus-data.mjs';
@@ -71,12 +72,15 @@ if (process.argv.includes('--traffic')) {
   pavement.push({t:new Triangle(...vertices),name:'bay deck',box:new Box3().setFromPoints(vertices)});
  }
  const structure = bridgeGeometry();
- for (const [kind, geometry] of Object.entries(structure.geometries)) {
-  if (kind === 'light') continue;
+ const bridgeMeshes = Object.entries(structure.geometries)
+  .filter(([kind]) => kind !== 'light')
+  .map(([kind, geometry]) => ['red span ' + kind, geometry]);
+ bridgeMeshes.push(['Home viaduct', homeCrossingGeometry()]);
+ for (const [name, geometry] of bridgeMeshes) {
   const p = geometry.attributes.position;
   for (let i = 0; i < p.count; i += 3) {
    const vertices = [0,1,2].map(j => new Vector3().fromBufferAttribute(p,i+j).add(new Vector3(0,-WORLD_RADIUS,0)));
-   pavement.push({t:new Triangle(...vertices),name:'red span '+kind,box:new Box3().setFromPoints(vertices)});
+   pavement.push({t:new Triangle(...vertices),name,box:new Box3().setFromPoints(vertices)});
   }
  }
  // Conservative bounds of the drawn bevelled pier and curb instances. Boat
@@ -146,15 +150,16 @@ if(process.argv.includes('--proposals')){
  }
  process.exit(0);
 }
-const paving=worldPavingGeometry(),vp=paving.attributes.position,results=[];let vertexOffset=0;
+const results=[];
 for(const route of walkingRoutes){
+ const paving=route.authored?null:worldPavingGeometry([route]),vp=paving?.attributes.position;
  const joinedIndex=joinedDeckIndex(route);
  const steps=Math.ceil(route.length/.72),bodyHits=new Map(),surfaceContacts=new Map(),reservedHits=[],sections=[];let maxGrade=0,gradeAt=null;
  for(let i=0;i<steps;i++){
   const t0=i/steps,t1=(i+1)/steps,tm=(t0+t1)/2;
   const centre0=pathSample(route,t0,0,.116).position.clone().add(new Vector3(0,-WORLD_RADIUS,0)),centre1=pathSample(route,t1,0,.116).position.clone().add(new Vector3(0,-WORLD_RADIUS,0));
   let outline;
-  if(!route.authored){const get=(row,j)=>new Vector3().fromBufferAttribute(vp,vertexOffset+row*6+j).add(new Vector3(0,-WORLD_RADIUS,0)).toArray();outline=[get(i,0),get(i,5),get(i+1,5),get(i+1,0)];}
+  if(vp){const get=(row,j)=>new Vector3().fromBufferAttribute(vp,row*6+j).add(new Vector3(0,-WORLD_RADIUS,0)).toArray();outline=[get(i,0),get(i,5),get(i+1,5),get(i+1,0)];}
   else{outline=[[t0,-1],[t0,1],[t1,1],[t1,-1]].map(([t,s])=>pathSample(route,t,s*(pathHalfWidth(route,t)+.055),.115).position.add(new Vector3(0,-WORLD_RADIUS,0)).toArray());}
   const box=new Box3().setFromPoints(outline.map(v=>new Vector3(...v))),dx=centre1.x-centre0.x,dz=centre1.z-centre0.z,len=Math.hypot(dx,dz),floorAt=p=>centre0.y+(centre1.y-centre0.y)*((p[0]-centre0.x)*dx+(p[2]-centre0.z)*dz)/(len*len);
   const grade=Math.atan2(Math.abs(centre1.y-centre0.y),len)*180/Math.PI;if(grade>maxGrade){maxGrade=grade;gradeAt={t:tm,point:centre0.clone().add(centre1).multiplyScalar(.5).toArray()};}
@@ -170,7 +175,7 @@ for(const route of walkingRoutes){
   for(const [name,c]of Object.entries(courts)){const r=regions.find(r=>r.id==='court'),x=r.offset[0]+c.center[0],z=r.offset[2]+c.center[1],hx=c.width/2+c.apron,hz=c.depth/2+c.apron,poly=[[x-hx,0,z-hz],[x+hx,0,z-hz],[x+hx,0,z+hz],[x-hx,0,z+hz]];const overlap=clip(outline,poly);if(overlap.length>=3&&Math.abs(signed(overlap))>1e-6)reservedHits.push({name,tRange:[t0,t1],point:centre0.toArray(),area:Math.abs(signed(overlap))});}
   sections.push({tRange:[t0,t1],outline,centre:[centre0.toArray(),centre1.toArray()]});
  }
- if(!route.authored)vertexOffset+=(steps+1)*6;
+ paving?.dispose();
  // Endpoint support uses all actual width lanes, not just the centre or a
  // navigation hook. The road's own triangles are not counted as island support.
  const endpoints=[];

@@ -258,29 +258,6 @@
   position: relative;
   isolation: isolate;
 }
-.experience-shell .chapter-route::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--route-width, 64px);
-  height: var(--route-height, 54px);
-  transform: translate(var(--route-x, 0px), var(--route-y, 0px));
-  border-radius: var(--skin-control-radius);
-  background: var(--skin-accent);
-  clip-path: inset(0);
-  transition:
-    var(--skin-transition),
-    transform var(--skin-duration) var(--skin-ease),
-    width var(--skin-duration) var(--skin-ease),
-    height var(--skin-duration) var(--skin-ease),
-    clip-path var(--skin-duration) var(--skin-ease),
-    opacity 160ms;
-  pointer-events: none;
-}
-.experience-shell[data-biome="planet"] .chapter-route::before {
-  opacity: 0;
-}
 .experience-shell .chapter-route button {
   position: relative;
   z-index: 1;
@@ -302,7 +279,7 @@
   opacity: 0.85;
 }
 .experience-shell .chapter-route button[aria-current] {
-  background: transparent;
+  background: var(--skin-accent);
   color: var(--skin-on-accent);
   box-shadow: none;
 }
@@ -554,66 +531,25 @@
   border-radius: 2px;
 }
 
-/* 03: a record sleeve and a tactile transport, with substantial serif controls. */
+/* The arts pier uses the same graphite and pale cyan as the projection equipment. */
 .experience-shell:is([data-biome="court"], [data-biome="entertainment"])
   .place-heading {
-  text-align: center;
-  padding: 28px 24px;
+  text-align: left;
+  padding: 16px 20px;
 }
 .experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .place-heading
-  .eyebrow {
-  letter-spacing: 0.15em;
-  font-size: 9px;
+  .place-heading .eyebrow {
+  letter-spacing: .12em;
+  color: var(--skin-muted);
 }
 .experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .place-heading
-  .biome-title {
-  line-height: 1.02;
-  margin: 20px 0;
+  .place-heading .biome-title {
+  line-height: 1.12;
+  margin: 8px 0;
 }
 .experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .place-heading
-  .narrative-copy {
-  line-height: 1.8;
-}
-.experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .biome-page {
-  padding: 10px 10px 0;
-}
-.experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .biome-page-actions {
-  padding: 5px 0;
-}
-.experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .biome-page-actions
-  button {
-  font-size: 16px;
-  font-style: italic;
-}
-.experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  :is(
-    .place-stops button,
-    .walk-here,
-    .stop-story,
-    .sound-toggle,
-    .world-settings > button
-  ) {
-  box-shadow:
-    inset 0 1px #f5e8d238,
-    0 3px 0 #17130f;
-  border-bottom-width: 3px;
-}
-.experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .chapter-route
-  button {
-  border: 1px solid var(--skin-line);
-  margin-inline: 2px;
-}
-.experience-shell:is([data-biome="court"], [data-biome="entertainment"])
-  .chapter-route
-  button[aria-current] {
-  box-shadow: inset 0 2px 4px #35241940;
+  .chapter-route button[aria-current] {
+  box-shadow: inset 0 -2px var(--skin-accent);
 }
 
 /* 04: a ruled notebook, photo mounts and handwritten wayfinding. */
@@ -741,10 +677,9 @@
     0 2px 4px #00000012;
   text-decoration: none;
 }
-.experience-shell[data-biome="future"] .chapter-route::before {
-  clip-path: inset(calc(100% - 3px) 0 0);
-}
 .experience-shell[data-biome="future"] .chapter-route button[aria-current] {
+  background: transparent;
+  box-shadow: inset 0 -3px var(--skin-accent);
   color: var(--skin-ink);
 }
 .experience-shell[data-biome="future"] .chapter-route button {
@@ -1049,4 +984,10 @@
   .experience-shell .biome-page-actions button > .ui-icon {
     display: none;
   }
+}
+
+.experience-shell[data-biome="entertainment"] .shore-walk-actions button[aria-pressed="true"] {
+  background: #a1e7ed;
+  color: #102635;
+  border-color: #a1e7ed;
 }

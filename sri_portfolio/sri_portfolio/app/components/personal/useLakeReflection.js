@@ -20,7 +20,7 @@ export default function useLakeReflection(model,root,active,night){
       model.scene.updateWorldMatrix(true,true);
       model.scene.traverse(o=>{
         if(!o.isMesh||!o.visible||!o.geometry.attributes.color)return;
-        if(!/^(terrain|rock|lake_granite|redwood|pine|lookout_vc|dock_boats|lake_skiff)/.test(o.userData.p11Node||''))return;
+        if(!/^(terrain|rock|lake_granite|redwood|pine|lookout_vc|dock_boats|lake_skiff)/.test(o.userData.islandFeature||''))return;
         if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
         if(box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).distanceToPoint(origin)>47)return;
         const reflected=new THREE.Mesh(o.geometry,tint);

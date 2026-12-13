@@ -2,13 +2,8 @@
 .experience-shell[data-entry-pending="true"] {
   visibility: hidden;
 }
-.experience-shell[data-entry-pending="true"]::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background: #f1eee6;
+.experience-shell[data-entry-pending="true"] .destination-loading {
   visibility: visible;
-  z-index: 10000;
 }
 .world-loader {
   position: fixed;
@@ -342,6 +337,12 @@
   margin: 16px auto 0;
   font-size: 10px;
 }
+.entrance-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1.25rem;
+}
 .entrance-story {
   display: inline-flex;
   align-items: center;
@@ -490,4 +491,49 @@
   .entrance-quiet:hover:not(:disabled) {
     transform: none;
   }
+}
+
+.experience-shell[data-preparing-destination] .immersive-main,
+.experience-shell[data-preparing-destination] .journey-footer,
+.experience-shell[data-preparing-destination] .sound-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+.destination-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 64px 20px;
+  background: #faf6eb;
+  color: #263132;
+  text-align: center;
+}
+.destination-loading img {
+  width: min(74vw, 420px);
+  height: auto;
+  max-height: 44dvh;
+  object-fit: contain;
+}
+.destination-loading p { margin: 0; font-size: clamp(18px, 2vw, 24px); }
+.destination-loading a {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.experience-shell[data-preparing-destination] .experience-header :is(.personal-signature, .signature-caption, .header-links > a, .header-links > button) {
+  color: #263132;
+  text-shadow: none;
+}
+.experience-shell[data-preparing-destination] .experience-header .index-button {
+  background: #f5f1e7;
+  border-color: #77766c;
 }

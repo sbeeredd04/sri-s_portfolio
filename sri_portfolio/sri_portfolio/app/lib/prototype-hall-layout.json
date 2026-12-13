@@ -1,0 +1,9 @@
+{
+  "center": [30, 2.2, -30],
+  "doorX": -5,
+  "bench": [0.6, 1.10, 0.20],
+  "benchSize": [3.86, 0.17, 2.20],
+  "thresholdView": {"position":[25.18,4.05,-22.15],"target":[28.9,4.45,-30.6],"fov":66,"portrait":{"position":[24.71,4.04,-21.38],"target":[27.53,4.55,-30.28],"fov":76}},
+  "benchView":{"position":[29.10,4.26,-27.35],"target":[30.60,3.60,-30.15],"fov":53,"portrait":{"position":[25.30,4.24,-28.80],"target":[30.95,4.30,-30.10],"fov":69}},
+  "shoreView":{"position":[17.60,3.91,-38],"target":[29.55,5.59,-32.62],"fov":54,"portrait":{"position":[16.68,3.91,-38],"target":[29.50,5.42,-33.01],"fov":67}}
+}

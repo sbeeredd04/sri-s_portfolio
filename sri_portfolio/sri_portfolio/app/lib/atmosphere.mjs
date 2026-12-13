@@ -36,11 +36,18 @@ const MIN_SHOT = 45;
 export function fogDensity(world, focusDistance) {
   return (biomeHaze[world] ?? 0.28) / Math.max(MIN_SHOT, focusDistance);
 }
-// City light pollution warms the night horizon at home only.
+// Reflected waterfront light lifts the low cloud deck above the cinema quarter.
 const nightTint = {
   studio: new THREE.Color("#293147"),
   trail: new THREE.Color("#223342"),
 };
+
+const pierCloudLight = { horizon: new THREE.Color("#557ca9"), zenith: new THREE.Color("#263f70") };
+// The cinema quay looks out through a cool marine layer. Its tonal range stays
+// distinct from the Home harbor in daylight as well as after the streetlights come on.
+const pierDay = { zenith:new THREE.Color("#294b8e"), horizon:new THREE.Color("#679cad"), glow:new THREE.Color(.83,.76,.67) };
+const pierOvercast = { zenith:new THREE.Color("#3f5f89"), horizon:new THREE.Color("#7396a6"), glow:new THREE.Color(.52,.53,.57) };
+const pierNight = { zenith:new THREE.Color("#162747"), horizon:new THREE.Color("#1e2f48"), glow:night.glow };
 
 const cloudDeck = {
   zenith: new THREE.Color("#6e8397"),
@@ -71,6 +78,7 @@ export function skyState({
   const mist = weather?.fog ?? 0;
   // Biome mood never invents weather: measured cloud cover controls the deck.
   const deck = cloud * cloud * 0.9;
+  const pier=world==="court" || world==="entertainment";
   const opacity = 1;
   const dayAmount = THREE.MathUtils.clamp(daylight, 0, 1);
   const sunset = THREE.MathUtils.clamp(
@@ -80,15 +88,17 @@ export function skyState({
     1,
   );
   const lit = (key) =>
-    day[key]
+    (pier ? pierDay : day)[key]
       .clone()
       .lerp(dusk[key], sunset * (key === "zenith" ? 0.5 : 0.8))
-      .lerp(cloudDeck[key], deck)
+      .lerp((pier ? pierOvercast : cloudDeck)[key], deck)
       .multiplyScalar(key === "glow" ? 1 - cloud * 0.7 : 1 - rain * 0.35);
-  const nightColor = (key) =>
-    key === "horizon" && nightTint[world]
-      ? nightTint[world].clone()
-      : night[key].clone();
+  const nightColor = (key) => {
+    const color = (key === "horizon" && nightTint[world] || (pier ? pierNight : night)[key]).clone();
+    if (pier && pierCloudLight[key])
+      color.lerp(pierCloudLight[key], cloud * cloud);
+    return color;
+  };
   const twilight = Math.sin(Math.PI * dayAmount) * (1 - deck * 0.8);
   const pick = (key) => nightColor(key).lerp(lit(key), dayAmount)
     .lerp(dusk[key], twilight * (key === "glow" ? 0.12 : 0.9));

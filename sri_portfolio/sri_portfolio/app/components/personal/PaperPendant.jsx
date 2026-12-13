@@ -8,6 +8,7 @@ import { stepPendant } from "../../lib/pendulum-motion.mjs";
 
 export default function PaperPendant({
   position,
+  distant = false,
   night,
   animate,
   onHover,
@@ -76,7 +77,7 @@ export default function PaperPendant({
           color="#59616c"
         />
         <mesh position={[0, -0.93, 0]} scale={[1, 0.98, 1]} castShadow>
-          <sphereGeometry args={[0.38, 40, 28]} />
+          <sphereGeometry args={distant ? [0.38, 12, 8] : [0.38, 40, 28]} />
           <meshStandardMaterial
             color="#e4d6be"
             map={paper}
@@ -88,7 +89,7 @@ export default function PaperPendant({
           />
         </mesh>
         <instancedMesh ref={hoops} args={[undefined, undefined, 11]}>
-          <torusGeometry args={[1, 0.012, 6, 64]} />
+          <torusGeometry args={distant ? [1, 0.012, 3, 14] : [1, 0.012, 6, 64]} />
           <meshStandardMaterial
             color="#bcad93"
             roughness={0.8}

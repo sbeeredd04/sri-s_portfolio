@@ -1,16 +1,22 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import PierTicketCarriage from "./PierTicketCarriage";
+import SoftHuman from "./SoftHuman";
+import { buildProjectionistPortrait } from "../../lib/bridge-resident-detail.mjs";
+import { projectorSource } from "../../lib/cinema-projector-source.mjs";
+import { useGLTF } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Box, Rods } from "./ScenePrimitives";
+import { Box, Boxes, Rods } from "./ScenePrimitives";
 import {
   cinemaGarden as g,
-  cinemaScreen,
-  cinemaStrandBulbs,
+  cinemaScreen, projectorLens, projectorYaw,
+  cinemaStrandBulbs, projectionistStation, setProjectionistPose,
 } from "../../lib/entertainment-layout.mjs";
 
 const BULB = "#ffd9a0";
 
-// Every bulb in the garden, marquee border included, as one instanced draw.
+// The two aisle lighting runs share one instanced draw.
 function Bulbs({ points, night }) {
   const ref = useRef();
   useLayoutEffect(() => {
@@ -25,166 +31,126 @@ function Bulbs({ points, night }) {
   }, [points]);
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, points.length]}>
-      <sphereGeometry args={[0.055, 8, 6]} />
+      <sphereGeometry args={[0.031, 8, 6]} />
       <meshBasicMaterial
-        color={night ? "#ffc873" : BULB}
+        color={night ? "#f5d7a8" : BULB}
         toneMapped={!night}
       />
     </instancedMesh>
   );
 }
 
-function Marquee() {
-  const { position, size } = g.marquee;
+function Marquee({ night }) {
+  const { position, size, housing } = g.marquee;
   const map = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = 1024;
-    c.height = 220;
+    c.height = Math.round(c.width*size[1]/size[0]);
     const x = c.getContext("2d");
-    x.fillStyle = "#2a1f2b";
+    x.fillStyle = "#172537";
     x.fillRect(0, 0, c.width, c.height);
-    x.strokeStyle = "#e8c07a";
-    x.lineWidth = 6;
-    x.strokeRect(34, 34, c.width - 68, c.height - 68);
-    x.fillStyle = "#f6e6c8";
+    x.fillStyle = "#75e6eb";
+    x.fillRect(32, c.height*.25, 5, c.height*.50);
+    x.fillStyle = "#eff5f5";
     x.textAlign = "center";
-    x.font = `italic 600 92px ${getComputedStyle(document.body).fontFamily}`;
-    x.fillText("Comfort Cinema", c.width / 2, 142);
+    x.font = "600 68px Helvetica Neue, Arial, sans-serif";
+    x.textBaseline = "middle";
+    x.fillText("Comfort Cinema", c.width / 2, c.height*.52, 854);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
-  }, []);
+  }, [size]);
   useEffect(() => () => map.dispose(), [map]);
   return (
     <group position={position}>
       <Box
-        position={[0, 0, -0.08]}
-        size={[size[0] + 0.2, size[1] + 0.2, 0.12]}
-        color="#3a2b3a"
-        radius={0.03}
+        position={[0, 0, -.059]}
+        size={housing}
+        color="#51657d"
+        radius={0.1}
       />
+      <Rods color="#526174" segments={[-1.48, 1.48].map((x) => ({
+        from: [x, .20, -.064], to: [x, .32, -.064], radius: .023,
+      }))} />
       <mesh position={[0, 0, 0]}>
         <planeGeometry args={size} />
-        <meshStandardMaterial map={map} roughness={0.7} />
+        <meshStandardMaterial map={map} emissiveMap={map} emissive="white"
+          emissiveIntensity={night ? 0.18 : 0.06} roughness={0.7} />
       </mesh>
     </group>
   );
 }
 
 // A small projector booth off the aisle; at night its beam reaches the screen.
-function Booth({ night }) {
-  const { position: [bx, , bz], size: [w, h, d] } = g.booth;
-  const lens = [bx + 0.2, h - 0.55, bz - d / 2 - 0.05];
+function Booth({ night, animate }) {
+  const { scene } = useGLTF(projectorSource);
+  const model = useMemo(() => scene.clone(true), [scene]);
+  const reels = useMemo(() => ["Supply", "Takeup"].map(id =>
+    model.getObjectByName("Cinema_Reel_" + id)), [model]);
+  const crank = useMemo(() => model.getObjectByName("Cinema_FeedCrank"), [model]);
+  const angle = useRef(0);
+  const pose = useRef({ left: [0,0,0], right: [0,0,0] });
+  useFrame((_, delta) => {
+    if (animate) angle.current += Math.min(delta, .08) * 1.8;
+    crank.rotation.x = angle.current;
+    for (const reel of reels) reel.rotation.x = angle.current;
+    setProjectionistPose(pose.current, angle.current);
+  }, -1);
   const beam = useMemo(() => {
-    const from = new THREE.Vector3(...lens),
-      to = new THREE.Vector3(...cinemaScreen);
-    // The beam thins out just before the screen so the picture stays clean.
-    const length = from.distanceTo(to) * 0.82;
-    const geometry = new THREE.ConeGeometry(1.05, length, 20, 1, true);
+    const from = new THREE.Vector3(...projectorLens);
+    const to = new THREE.Vector3(cinemaScreen[0], from.y, cinemaScreen[2]);
+    const length = from.distanceTo(to) * .82;
+    const geometry = new THREE.ConeGeometry(.89, length, 16, 1, true);
     geometry.translate(0, -length / 2, 0);
-    const q = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, -1, 0),
-      to.clone().sub(from).normalize(),
-    );
-    return { geometry, q };
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, -1, 0), to.sub(from).normalize());
+    return { geometry, quaternion };
   }, []);
   useEffect(() => () => beam.geometry.dispose(), [beam]);
-  return (
-    <group>
-      <Box position={[bx, h / 2, bz]} size={[w, h, d]} color="#4a3f4c" radius={0.04} />
-      <Box position={[bx, h + 0.06, bz]} size={[w + 0.2, 0.12, d + 0.2]} color="#2f2731" radius={0.02} />
-      <mesh position={lens} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.11, 0.13, 0.14, 16]} />
-        <meshBasicMaterial color={night ? "#fff4d8" : "#20242a"} toneMapped={!night} />
-      </mesh>
-      {night && (
-        <mesh position={lens} quaternion={beam.q} geometry={beam.geometry}>
-          <meshBasicMaterial
-            color="#fff1d0"
-            transparent
-            opacity={0.035}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
+  return <>
+    <group position={g.booth.position} rotation={[0, projectorYaw, 0]}>
+      <primitive object={model} dispose={null} />
+      <group name="Cinema_Projectionist" position={[projectionistStation.x,0,projectionistStation.z]}
+        rotation={[0,projectionistStation.yaw,0]}>
+        <SoftHuman animate={animate} pose={pose} variation={3} color="#743e4c" closeDetail={buildProjectionistPortrait} />
+      </group>
     </group>
-  );
+    {night && <mesh position={projectorLens} {...beam}>
+      <meshBasicMaterial color="#bacbe8" transparent opacity={.018} depthWrite={false}
+        blending={THREE.AdditiveBlending} />
+    </mesh>}
+  </>;
 }
 
-// A striped-awning popcorn cart on two wheels.
-function Cart() {
-  const { position, yaw } = g.cart;
-  const stripes = useMemo(
-    () =>
-      Array.from({ length: 6 }, (_, i) => ({
-        position: [-0.55 + i * 0.22, 1.72, 0],
-        size: [0.22, 0.05, 0.9],
-        color: i % 2 ? "#f3ece0" : "#c2473d",
-      })),
-    [],
-  );
-  return (
-    <group position={position} rotation={[0, yaw, 0]}>
-      <Box position={[0, 0.72, 0]} size={[1.3, 0.7, 0.7]} color="#c2473d" radius={0.04} />
-      <Box position={[0, 1.22, 0]} size={[1.2, 0.3, 0.6]} color="#f6e7b8" radius={0.02} metalness={0.1} roughness={0.25} />
-      {stripes.map((s, i) => (
-        <Box key={i} {...s} radius={0.01} />
-      ))}
-      <Rods
-        color="#7b7f86"
-        segments={[-0.6, 0.6].map((x) => ({
-          from: [x, 1.05, 0.3],
-          to: [x, 1.7, 0.3],
-          radius: 0.02,
-        }))}
-      />
-      {[-0.45, 0.45].map((x) => (
-        <mesh key={x} position={[x, 0.24, 0.38]} rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[0.2, 0.035, 8, 20]} />
-          <meshStandardMaterial color="#2c2f34" roughness={0.6} />
-        </mesh>
-      ))}
-    </group>
-  );
+// Transform the moulded cushions with their seat, whose local +Z faces the film.
+function cushionAt({position:[x,y,z],yaw}, offset, height, pitch, size, radius) {
+  return {position:[x+Math.sin(yaw)*offset,y+height,z+Math.cos(yaw)*offset],
+    rotation:[pitch,yaw,0,"YXZ"], size, radius};
 }
+const loungeBases = g.beanbags.map(seat=>cushionAt(seat,0,.065,0,[.83,.13,.76],.06));
+const loungePads = g.beanbags.flatMap(seat=>[
+  cushionAt(seat,.035,.195,0,[.98,.16,.82],.076),
+  cushionAt(seat,-.30,.32,-.17,[.96,.45,.15],.069),
+]);
 
-export default function CinemaGarden({ night }) {
-  const bulbs = useMemo(() => {
-    const points = g.strands.flatMap(cinemaStrandBulbs);
-    const { position: [mx, my, mz], size: [w, h] } = g.marquee;
-    for (let i = 0; i <= 16; i++)
-      for (const y of [my - h / 2 - 0.02, my + h / 2 + 0.02])
-        points.push([mx - w / 2 + (i / 16) * w, y, mz + 0.02]);
-    return points;
-  }, []);
+export default function CinemaGarden({ night, animate, detailed, ticket,atTicket,onTicketVisit,title }) {
+  const bulbs = useMemo(() => g.strands.flatMap(cinemaStrandBulbs), []);
+  const polesAndWires = useMemo(() => [
+    ...g.posts.map(([x,z]) => ({from:[x,.12,z],to:[x,2.8,z],radius:.03})),
+    ...g.strands.flatMap(strand => {
+      const path = [strand[0], ...cinemaStrandBulbs(strand), strand[1]];
+      return path.slice(1).map((point,i) => ({from:path[i],to:point,radius:.009}));
+    }),
+  ], []);
   return (
     <group>
-      <Marquee />
-      {g.beanbags.map((b, i) => (
-        <mesh
-          key={i}
-          position={[b.position[0], b.position[1] + 0.22, b.position[2]]}
-          rotation={[0, b.yaw, 0]}
-          scale={[0.5, 0.3, 0.46]}
-          castShadow
-        >
-          <sphereGeometry args={[1, 18, 12]} />
-          <meshStandardMaterial color={b.color} roughness={0.95} />
-        </mesh>
-      ))}
-      <Rods
-        color="#475465"
-        segments={g.posts.map(([x, z]) => ({
-          from: [x, 0.12, z],
-          to: [x, 2.8, z],
-          radius: 0.03,
-        }))}
-      />
+      <Marquee night={night} />
+      <Boxes items={loungeBases} color="#374754" />
+      <Boxes items={loungePads} color="#657689" roughness={.91} />
+      <Rods color="#475465" segments={polesAndWires} />
       <Bulbs points={bulbs} night={night} />
-      <Booth night={night} />
-      <Cart />
+      {detailed && <Suspense fallback={null}><Booth night={night} animate={animate} /></Suspense>}
+      <Suspense fallback={null}><PierTicketCarriage {...{ticket,atTicket,onTicketVisit,animate,title}}/></Suspense>
     </group>
   );
 }

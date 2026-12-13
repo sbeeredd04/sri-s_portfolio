@@ -8,6 +8,7 @@ import { playMorph } from "./morph-sound.mjs";
 import { voices } from "./sound-voices.mjs";
 import { StreamingScore } from "./streaming-score.mjs";
 import { playEntranceSound } from "./entrance-sound.mjs";
+import { LineAcoustics } from "./line-acoustics.mjs";
 
 function soften(parameter, value, now, time = 0.65) {
   if (parameter.cancelAndHoldAtTime) parameter.cancelAndHoldAtTime(now);
@@ -98,14 +99,17 @@ export class SoundEngine {
       ? this.preferences.musicLevel
       : 0;
     this.introBus.connect(this.master);
+    this.exterior = context.createGain();
+    this.exterior.gain.value = 1;
+    this.exterior.connect(this.master);
     this.weather = context.createGain();
     this.weather.gain.value = 0;
-    this.weather.connect(this.master);
+    this.weather.connect(this.exterior);
     // The city at home: a filtered street hum plus occasional bells and,
     // in fog, a foghorn. Synthesised, so it costs no download.
     this.city = context.createGain();
     this.city.gain.value = 0;
-    this.city.connect(this.master);
+    this.city.connect(this.exterior);
     // The keynote crowd: a full house murmuring, and now and then applause.
     this.hall = context.createGain();
     this.hall.gain.value = 0;
@@ -163,6 +167,7 @@ export class SoundEngine {
       effectsOutput,
       tailFilter,
       this.introBus,
+      this.exterior,
       this.weather,
       this.city,
       this.hall,
@@ -206,7 +211,7 @@ export class SoundEngine {
       warmth.type = "lowshelf";
       warmth.frequency.value = 180;
       warmth.gain.value = 2.5;
-      source.connect(warmth).connect(gain).connect(this.master);
+      source.connect(warmth).connect(gain).connect(this.exterior);
       this.loops.set(name, { source, gain, warmth });
       source.start();
       this.mix();
@@ -231,6 +236,14 @@ export class SoundEngine {
   activate() {
     this.mix();
     return this.score.play();
+  }
+
+  // This spatial graph is created only by the playable coast after the
+  // visitor opts in. Other pages keep the original score and effects.
+  drive(frame) {
+    if (this.disposed || !this.preferences.enabled) return;
+    if (!this.coast) this.coast = new LineAcoustics(this);
+    this.coast.drive(frame);
   }
 
   async prepare() {
@@ -280,6 +293,7 @@ export class SoundEngine {
 
   mix() {
     if (this.disposed) return;
+    this.coast?.refresh();
     const now = this.context.currentTime;
     const levels = soundMix(this.place, this.preferences, this.focus);
     const profile = soundPlaces[this.place] || soundPlaces.planet;
@@ -411,7 +425,8 @@ export class SoundEngine {
     }
     const foggy = (this.weatherState?.fog ?? 0) > 0.3;
     if (foggy && Math.random() < 0.45) this.foghorn(now + 0.05);
-    else this.bell(now + 0.05);
+    // In the playable street, boarding the actual car rings its bell.
+    else if (!this.coast) this.bell(now + 0.05);
     this.nextCityCue = now + 24 + Math.random() * 30;
   }
 
@@ -439,6 +454,29 @@ export class SoundEngine {
     } else {
       if (kind !== "morph" && now - this.lastCue < 0.09) return;
       this.lastCue = now;
+    }
+    if (kind === "harbor-bell") {
+      if (this.focus.music) return;
+      // A broad, slow bronze decay, lower than the cable car's warning chime.
+      for (const [hz, level, decay] of [
+        [294, 0.076, 3.8],
+        [585, 0.054, 3],
+        [703, 0.035, 2.1],
+        [880, 0.022, 1.8],
+        [1234, 0.016, 0.92],
+      ]) {
+        const tone = context.createOscillator(),
+          gain = context.createGain();
+        tone.frequency.setValueAtTime(hz, now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(level, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+        tone.connect(gain).connect(this.effects);
+        tone.start(now);
+        tone.stop(now + decay + 0.03);
+        this.track(tone, [tone, gain]);
+      }
+      return;
     }
     if (kind === "morph") {
       this.cancelMorph = playMorph(this, destination || this.place);
@@ -509,6 +547,7 @@ export class SoundEngine {
   async setHidden(hidden) {
     if (this.disposed) return;
     this.hidden = hidden;
+    this.coast?.refresh();
     clearTimeout(this.suspendTimer);
     if (hidden) {
       this.cancelMorph?.();

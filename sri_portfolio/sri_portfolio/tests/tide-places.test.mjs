@@ -1,0 +1,181 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Box3, Texture, Raycaster, Vector3 } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "meshoptimizer";
+import { places, walls, footprint } from "../app/lib/tide-places.mjs";
+
+const loader = new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
+  .register((parser) => {
+    parser.loadTextureImage = () => Promise.resolve(new Texture());
+    return { name: "geometry_only" };
+  });
+const down = new Vector3(0, -1, 0),
+  up = new Vector3(0, 1, 0);
+for (const [
+  slug,
+  { deskEye, deskTarget, deskStand, blockers },
+] of Object.entries(places)) {
+  const bytes = await readFile(
+    new URL(`../public/tide/${slug}.glb`, import.meta.url),
+  );
+  const { scene } = await loader.parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    "",
+  );
+  scene.updateMatrixWorld(true);
+  const meshes = [];
+  scene.traverse((m) => {
+    if (m.isMesh) meshes.push(m);
+  });
+  const floor = meshes.find((o) => o.material.name === "Floor");
+  const bounds = new Box3().setFromObject(floor, true);
+  test(`${slug}: the print atlas remains mapped to the desk after compression`, () => {
+    const names = ["Letterpress"];
+    if (slug !== "fieldnotes") names.push("Instrument scales");
+    for (const name of names) {
+      const mesh = meshes.find((o) => o.material.name === name);
+      assert.ok(mesh?.material.map, name);
+      if (name === "Instrument scales") assert.ok(mesh.material.emissiveMap);
+      const { uv, position } = mesh.geometry.attributes;
+      assert.equal(uv.count, position.count);
+      const [left, right, back, front] = blockers[walls.length];
+      let deskVertices = 0;
+      for (let j = 0; j < uv.count; j++) {
+        const p = mesh.localToWorld(mesh.getVertexPosition(j, new Vector3()));
+        if (p.x < left || p.x > right || p.z < back || p.z > front) continue;
+        deskVertices++;
+        for (const v of [uv.getX(j), uv.getY(j)])
+          assert.ok(v >= 0 && v <= 1, "lettering is inside the atlas");
+      }
+      assert.ok(deskVertices >= 4);
+    }
+  });
+  test(`${slug}: the signature surface carries its authored colour, grain and normals`, () => {
+    const finish = {
+      foundry: "Etched skin",
+      "after-hours": "Nacre",
+      fieldnotes: "Celadon",
+    }[slug];
+    const surface = meshes.find((o) => o.material.name === finish);
+    assert.ok(surface.material.map && surface.material.normalMap);
+    assert.ok(
+      surface.geometry.attributes.uv && surface.geometry.attributes.color,
+    );
+    assert.ok(
+      surface.material.metalness > 0.1 && surface.material.roughness < 0.35,
+    );
+    assert.ok(
+      meshes.some(
+        (o) =>
+          o.material.name === "Insulated glass" &&
+          o.material.transparent &&
+          o.material.opacity < 0.2,
+      ),
+    );
+  });
+  test(`${slug}: the full entry opening is supported from the threshold to the desk`, () => {
+    assert.ok(Math.abs(bounds.max.y) < 0.001);
+    for (const [actual, expected] of [
+      bounds.min.x,
+      bounds.max.x,
+      bounds.min.z,
+      bounds.max.z,
+    ].map((v, i) => [v, footprint[i]]))
+      assert.ok(Math.abs(actual - expected) < 0.001);
+    for (let z = deskStand[1]; z < 8; z += 0.33) {
+      for (const x of [-1.985, -1, 0, 1, 1.985]) {
+        const support = new Raycaster(
+          new Vector3(x, 0.2, z),
+          down,
+          0,
+          0.202,
+        ).intersectObject(floor)[0];
+        assert.ok(support && Math.abs(support.point.y) < 0.001);
+      }
+    }
+    // Even a narrow obstruction crossing the aisle is detectable between
+    // samples. Every complete triangle at body height must fit its collider.
+    for (const mesh of meshes) {
+      const geo = mesh.geometry;
+      const points = Array.from(
+        { length: geo.attributes.position.count },
+        (_, i) => mesh.localToWorld(mesh.getVertexPosition(i, new Vector3())),
+      );
+      for (let j = 0; j < geo.index.count; j += 3) {
+        const a = points[geo.index.getX(j)],
+          b = points[geo.index.getX(j + 1)],
+          c = points[geo.index.getX(j + 2)];
+        if (Math.max(a.y, b.y, c.y) < 0.009 || Math.min(a.y, b.y, c.y) > 2.16)
+          continue;
+        for (const p of [a, b, c]) {
+          if (p.y < 0.009 || p.y > 2.16) continue;
+          assert.ok(
+            blockers.some(
+              ([l, r, d, f]) =>
+                p.x >= l - 0.004 &&
+                p.x <= r + 0.004 &&
+                p.z >= d - 0.004 &&
+                p.z <= f + 0.004,
+            ),
+            `${mesh.name} outside blocking plan at ${p.toArray()}`,
+          );
+        }
+        if (Math.max(a.z, b.z, c.z) < deskStand[1]) continue;
+        assert.ok(
+          Math.min(a.x, b.x, c.x) >= 1.995 || Math.max(a.x, b.x, c.x) <= -1.995,
+          "clear four-metre approach",
+        );
+      }
+    }
+  });
+  test(`${slug}: close camera reaches a physical exhibit with clear sightlines`, () => {
+    const eye = new Vector3(...deskEye),
+      target = new Vector3(...deskTarget);
+    const hit = new Raycaster(
+      eye,
+      target.clone().sub(eye).normalize(),
+      0,
+      eye.distanceTo(target) + 1,
+    ).intersectObjects(meshes)[0];
+    assert.ok(
+      hit && hit.point.distanceTo(target) < 0.68,
+      hit?.point.toArray().join(","),
+    );
+    assert.ok(
+      new Raycaster(
+        new Vector3(deskStand[0], 0.02, deskStand[1]),
+        up,
+        0,
+        2.2,
+      ).intersectObjects(meshes).length === 0,
+    );
+    const [l, r, d, f] = blockers[walls.length];
+    assert.ok(deskStand[1] - f > 0.51);
+    assert.ok(l < target.x && target.x < r && d < target.z && target.z < f);
+    assert.ok(
+      new Raycaster(
+        new Vector3(0, 2.45, (d + f) / 2),
+        down,
+        0.05,
+        2.22,
+      ).intersectObjects(meshes).length,
+    );
+  });
+  if (slug === "after-hours")
+    test("A full revolution of the vinyl keeps its spindle fixed", () => {
+      const platter = scene.getObjectByName("Platter");
+      assert.ok(platter);
+      const center = platter.getWorldPosition(new Vector3());
+      for (let i = 0; i <= 8; i++) {
+        platter.rotation.y = (Math.PI * i) / 4;
+        platter.updateMatrixWorld(true);
+        const disc = new Box3().setFromObject(platter, true);
+        const top = disc.getCenter(new Vector3());
+        assert.ok(Math.hypot(top.x - center.x, top.z - center.z) < 0.002);
+        assert.ok(disc.min.y > 1 && disc.max.y < 1.06);
+      }
+    });
+}

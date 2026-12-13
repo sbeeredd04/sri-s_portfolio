@@ -15,6 +15,10 @@ export const skyFragment = `
           uniform vec3 uUp, uSun, uZenith, uHorizon, uGlow;
           uniform float uDay, uOpacity, uCloud, uOverview, uRain;
           uniform vec2 uWind;
+          #ifdef CAPTURE_GROUND_LIGHT
+            uniform float uHasGround;
+            uniform vec3 uGroundLight;
+          #endif
           varying vec3 vDir;
           float skyHash(vec2 p) {
             return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
@@ -43,6 +47,11 @@ export const skyFragment = `
             // Mie forward scattering around the sun, strongest near sunset.
             float mu = max(dot(d, uSun), 0.);
             col += uGlow * (pow(mu, 6.) * .28 + pow(mu, 48.) * .9 + pow(mu, 900.) * 6.);
+            #ifdef CAPTURE_GROUND_LIGHT
+              // Preserve the marine horizon. Downward reflections see the
+              // ground's reflected light, including at dusk when the sun is low.
+              col = mix(col, uGroundLight, uHasGround * (1. - smoothstep(-.27, .015, h)));
+            #endif
             // Stars are a single depth-tested layer after the opaque sky.
             // No second photograph is attenuated behind this atmosphere.
             gl_FragColor = vec4(col, uOpacity);
@@ -51,8 +60,8 @@ export const skyFragment = `
           }
         `;
 
-// One set of sky values per page. The environment probe reads the same
-// colour/vector instances, so reflections always match the visible sky.
+// One set of visible sky values per page. The environment probe clones this
+// schema and derives its own palette directly from the selected solar state.
 export const skyUniforms = {
   uUp: { value: new THREE.Vector3(0, 1, 0) },
   uSun: { value: new THREE.Vector3(0, 1, 0) },
@@ -139,7 +148,11 @@ export default function AtmosphereSky({ world, solar, animate = true }) {
       uniforms.uWind.value.copy(drift.current);
     }
     fog.color.copy(uniforms.uHorizon.value);
-    fog.density = THREE.MathUtils.lerp(fog.density, state.fog, blend);
+    // Density is already normalized by this frame's camera distance. Blending
+    // it in world units carries room fog into an aerial camera and briefly
+    // washes out the entire bay. Palette/cloud motion may ease; view-space
+    // optical depth must follow the camera immediately, including World return.
+    fog.density = state.fog;
   });
   return (
     <mesh

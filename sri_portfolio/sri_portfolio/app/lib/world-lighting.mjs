@@ -28,12 +28,14 @@ export function illumination({ daylight, weather }, interior = false) {
   const cloud = weather?.cloud ?? 0;
   const rain = weather?.rain ?? 0;
   const diffuse = cloud * cloud;
+  // A broad key under the cloud deck keeps recesses and roof planes readable in rain.
+  const dayKey = 3.1 * (1 - diffuse * .84);
   return {
-    direct: (0.48 * (1 - d) + 3.1 * d * (1 - diffuse * 0.92)) *
+    direct: (0.76 * (1 - d) * (1 - diffuse * .8) + d * dayKey) *
       (interior ? 0.6 : 1),
-    sky: (0.34 + d * (0.42 + diffuse * 0.19)) *
+    sky: (0.34 + (1 - d) * diffuse * .1 + d * (1.08 + diffuse * 0.43)) *
       (1 - rain * 0.18) * (interior ? 0.58 : 1),
-    ambient: (0.035 + d * 0.045) * (interior ? 0.6 : 1),
+    ambient: (0.05 + d * 0.03) * (interior ? 0.6 : 1),
     practical: Math.min(1, 0.14 + (1 - d) * 0.86 + diffuse * 0.16),
   };
 }

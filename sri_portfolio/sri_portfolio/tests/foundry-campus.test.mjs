@@ -119,7 +119,7 @@ test("removing the campus keeps the studios and mobile exhibits accessible", () 
     new URL("../app/json/more-work.js", import.meta.url),
     "utf8",
   );
-  for (const id of ["aatram", "simsim", "ios-101"])
+  for (const id of ["aatram", "simsim"])
     assert.match(mobile, new RegExp(`id: "${id}"`));
   assert.match(mobile, /id6760587556/);
   for (const id of ["ring", "campus", "valley"])

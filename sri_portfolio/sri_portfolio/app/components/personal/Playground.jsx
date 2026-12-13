@@ -8,7 +8,7 @@ import { PavedWalks, Bench, Sign } from "./StreetFurniture";
 import { Suspense, useMemo } from "react";
 import { Grove } from "./Landscape";
 import ModelInstances from "./ModelInstances";
-import { Box, Rods } from "./ScenePrimitives";
+import { Box, Boxes, Rods } from "./ScenePrimitives";
 import {
   courtPaths,
   courtBenches,
@@ -23,12 +23,33 @@ import { courtCrowd } from "../../lib/court-crowd.mjs";
 import { surfaceHeight } from "../../lib/world-layout.mjs";
 
 const courtGround = (x, z) => surfaceHeight("court", x, z);
+const lampOffsets = [-0.32, 0.32];
+const lampFaces = [
+  { position: [0, 0, 0], size: [0.52, 0.18, 0.28], radius: 0.025, color: "#3c4a56" },
+  { position: [0, -0.09, 0.035], size: [0.45, 0.012, 0.2], radius: 0.01, color: "#d9e3e8" },
+];
+const distantLampFaces = lampFaces.map(({ position, size, radius, color }) => ({
+  color, items: lampOffsets.map(x => ({ position: [x, position[1], position[2]], size, radius })),
+}));
+
+function CourtLampHeads({ height, detailed }) {
+  if (detailed) return lampOffsets.map(x => (
+    <group key={x} position={[x, height, 0]} rotation={[-0.35, 0, 0]}>
+      {lampFaces.map(face => <Box key={face.color} {...face} />)}
+    </group>
+  ));
+  return (
+    <group position={[0, height, 0]} rotation={[-0.35, 0, 0]}>
+      {distantLampFaces.map(face => <Boxes key={face.color} {...face} />)}
+    </group>
+  );
+}
 function CourtCrowd({ animate }) {
   const { tier } = useQuality();
   const agents = useMemo(() => courtCrowd(tier), [tier]);
   return (
     <Suspense fallback={null}>
-      <Crowd
+      <Crowd district="court"
         agents={agents}
         ground={courtGround}
         animate={animate}
@@ -120,21 +141,7 @@ export default function Playground({
               { from: [-0.45, 6, 0], to: [0.45, 6, 0], radius: 0.04 },
             ]}
           />
-          {[-0.32, 0.32].map((offset) => (
-            <group
-              key={offset}
-              position={[offset, 6, 0]}
-              rotation={[-0.35, 0, 0]}
-            >
-              <Box size={[0.52, 0.18, 0.28]} color="#3c4a56" radius={0.025} />
-              <Box
-                position={[0, -0.09, 0.035]}
-                size={[0.45, 0.012, 0.2]}
-                color="#d9e3e8"
-                radius={0.01}
-              />
-            </group>
-          ))}
+          <CourtLampHeads height={height} detailed={detailed} />
         </group>
       ))}
     </group>

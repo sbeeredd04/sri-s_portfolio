@@ -129,7 +129,7 @@ export function RoomMaterialProvider({ children }) {
       texture.needsUpdate = true;
     });
     const pending = new THREE.TextureLoader().load(
-      "/materials/walnut-albedo.webp",
+      "/station-materials/walnut-albedo.webp",
       (loaded) => {
         if (disposed) {
           loaded.dispose();

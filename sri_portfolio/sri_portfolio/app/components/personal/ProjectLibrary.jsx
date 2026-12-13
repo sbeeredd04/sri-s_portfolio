@@ -3,13 +3,17 @@ import { replaceWorldHistory } from "../../lib/world-return.mjs";
 import UiIcon from "./UiIcon";
 import FoundryDesk from "./FoundryDesk";
 import WorkCaseFile from "./WorkCaseFile";
-import WorkIndex, { shelves } from "./WorkIndex";
+import WorkIndex from "./WorkIndex";
 import WorkNav from "./WorkNav";
 import WorkShelf from "./WorkShelf";
 import useWorkMotion from "./useWorkMotion";
 import { usesTool } from "./ToolkitPegboard";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { projectCollections as groups, allProjects } from "../../json/personal";
+import {
+  portfolioCollections as groups,
+  portfolioProject,
+  portfolioProjects,
+} from "../../lib/portfolio-projects";
 import {
   projectId,
   linkedProjectId,
@@ -35,7 +39,7 @@ const sections = [
     count: byId.hackathons.items.length,
   },
   { id: "foundry-desk", label: "Try an idea" },
-  { id: "foundry-archive", label: "The index", count: allProjects.length },
+  { id: "foundry-archive", label: "The index", count: portfolioProjects.length },
 ];
 
 function yearOf(p) {
@@ -69,7 +73,6 @@ export default function ProjectLibrary({
     [sort, setSort] = useState({ key: "collection", dir: 1 }),
     [openRow, setOpenRow] = useState(null),
     [openCase, setOpenCase] = useState(null),
-    [shelvesShown, setShelvesShown] = useState(false),
     [requested, setRequested] = useState(null),
     [indexRevealed, setIndexRevealed] = useState(false);
   const library = useRef();
@@ -91,7 +94,6 @@ export default function ProjectLibrary({
       setQuery("");
       setTool(null);
       setFilter("all");
-      if (shelves.includes(group?.id)) setShelvesShown(true);
       setOpenRow(id);
       setIndexRevealed(true);
     }
@@ -102,7 +104,7 @@ export default function ProjectLibrary({
     if (t) setTool(t.slice(0, 40));
     const followLink = () => {
       const id = linkedProjectId(window.location.hash);
-      if (allProjects.some((project) => projectId(project) === id)) reveal(id);
+      if (portfolioProject(id)) reveal(id);
     };
     // An explicit project address wins over a collection filter.
     followLink();
@@ -162,15 +164,13 @@ export default function ProjectLibrary({
     }
     target.focus({ preventScroll: true });
     setRequested(null);
-  }, [requested, query, filter, shelvesShown, indexRevealed, openCase]);
+  }, [requested, query, filter, indexRevealed, openCase]);
 
   const matches = (p) =>
     matchesProject(p, query) && (!tool || usesTool(p, tool));
-  const forceShelves = shelves.includes(filter);
   const rows = useMemo(() => {
     const list = groups
       .filter((g) => filter === "all" || filter === g.id)
-      .filter((g) => forceShelves || shelvesShown || !shelves.includes(g.id))
       .flatMap((g) =>
         g.items.filter(matches).map((p, i) => ({ p, g, order: i })),
       );
@@ -189,10 +189,7 @@ export default function ProjectLibrary({
       return (x > y ? 1 : -1) * (sort.key === "year" ? -sort.dir : sort.dir);
     });
     // `matches` changes only with query and tool, which are listed.
-  }, [filter, query, tool, sort, shelvesShown, forceShelves]);
-  const hiddenShelves = groups
-    .filter((g) => shelves.includes(g.id))
-    .reduce((n, g) => n + g.items.length, 0);
+  }, [filter, query, tool, sort]);
   const selected = byId.projects.items;
   const toggleRow = (id) => {
     const next = openRow === id ? null : id;
@@ -211,7 +208,7 @@ export default function ProjectLibrary({
     [selected.length, "selected builds"],
     [byId.hackathons.items.length, "hackathon entries"],
     [byId.mobile.items.length, "iPhone & iPad"],
-    [allProjects.length, "entries in the index"],
+    [portfolioProjects.length, "entries in the index"],
   ];
 
   return (
@@ -286,7 +283,7 @@ export default function ProjectLibrary({
               id="shelf-mobile"
               no="02"
               title={byId.mobile.label}
-              note="One app on the App Store, a Swift exploration, and a SwiftUI learning project."
+              note="Aatram pairs focus sessions with daily check-ins. SimSim explores photo search on the device."
             />
             <WorkShelf group={byId.mobile} onRead={reveal} />
           </section>
@@ -342,9 +339,6 @@ export default function ProjectLibrary({
             onSort={sortBy}
             openRow={openRow}
             onToggle={toggleRow}
-            shelvesShown={shelvesShown}
-            onShelves={() => setShelvesShown((v) => !v)}
-            hiddenShelves={hiddenShelves}
             onReset={() => {
               setQuery("");
               setTool(null);

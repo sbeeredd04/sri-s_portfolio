@@ -58,8 +58,9 @@ export default function BayBridge({ daylight, animate, wind=4 }) {
                   ? "#ffe3af"
                   : kind === "cable"
                     ? "#a44735"
-                    : "#c45237"
+                    : "#cf593e"
             }
+            vertexColors={kind === "steel"}
             roughness={kind === "stone" ? 0.9 : 0.55}
             metalness={kind === "stone" ? 0 : 0.42}
             emissive={kind === "light" ? "#ffd29c" : "#000000"}

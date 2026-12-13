@@ -26,12 +26,14 @@ export default function ReadingSheet({
     clearTimeout(exitTimer.current);
     const action = exitAction.current;
     exitAction.current = null;
+    if (dialog.current?.open) dialog.current.close();
     action?.();
   };
   const requestClose = (action = onClose) => {
     if (exitAction.current) return;
     audio?.cue("close");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (dialog.current?.open) dialog.current.close();
       action();
       return;
     }

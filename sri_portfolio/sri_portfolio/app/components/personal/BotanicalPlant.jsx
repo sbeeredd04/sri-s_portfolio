@@ -2,8 +2,7 @@
 import { Suspense } from "react";
 import { Model } from "./ModelInstances";
 
-// Scanned CC0 potted plants (Poly Haven) and ferns replace the procedural
-// leaves wherever a plant is placed; scale keeps each call site's footprint.
+// Original sculpted leaves and fronds keep their reserved placement footprint.
 export function BotanicalPlant({ position = [0, 0, 0], scale = 1, wild = false }) {
   const pick = Math.abs(Math.round(position[0] * 7 + position[2] * 13)) % 2;
   const src = wild

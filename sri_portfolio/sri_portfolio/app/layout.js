@@ -13,6 +13,7 @@ const bricolage = localFont({
   variable: "--font-bricolage",
   weight: "200 800",
   display: "swap",
+  preload: false,
 });
 // Room voices: declared once, fetched by the browser only where a room uses them.
 const newsreader = localFont({
@@ -97,11 +98,13 @@ const fontVariables = [
 ]
   .map((f) => f.variable)
   .join(" ");
+const portfolioTitle = "Sri Ujjwal Reddy — Harness engineering for AI agents";
+
 export const metadata = {
   metadataBase: new URL("https://www.sriujjwalreddy.com"),
-  title: "Sri Ujjwal Reddy — A little world of my own.",
+  title: portfolioTitle,
   description:
-    "Sri Ujjwal Reddy — Founding Engineer at Offseason in San Francisco. AI engineering, agents, context systems, and model harnesses.",
+    "Sri Ujjwal Reddy is a Founding Engineer at Offseason specializing in harness engineering for AI agents. Explore his work on context, tool use, and human review.",
   alternates: { canonical: "/" },
   applicationName: "Sri Ujjwal Reddy",
   icons: {
@@ -112,8 +115,8 @@ export const metadata = {
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Sri Ujjwal Reddy — A little world of my own.",
-    description: "Building, exploring, and finding joy in the little things.",
+    title: portfolioTitle,
+    description: "Harness engineering for AI agents. Explore Sri’s projects, writing, and playable Field Station.",
     url: "/",
     siteName: "Sri Ujjwal Reddy",
     locale: "en_US",
@@ -121,7 +124,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sri Ujjwal Reddy — A little world of my own.",
+    title: portfolioTitle,
   },
 };
 export const viewport = {
@@ -131,7 +134,7 @@ export const viewport = {
 };
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={fontVariables}>
+    <html lang="en" data-scroll-behavior="smooth" className={fontVariables}>
       <body>
         {children}
         <Analytics />

@@ -1,5 +1,9 @@
 import {
   BoxGeometry,
+  Color,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Shape,
   Matrix4,
   Quaternion,
   Vector3,
@@ -33,7 +37,16 @@ export function cableHeight(t) {
 export function bridgeGeometry() {
   const groups = { steel: [], cable: [], stone: [], light: [] };
   const members = [];
-  function beam(kind, a, b, width, depth = width) {
+  function painted(geometry, tint) {
+    const { r, g, b } = tint;
+    const colors = new Float32Array(geometry.attributes.position.count * 3);
+    for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  }
+  const paint = new Color(0xffffff);
+  const gunmetal = new Color(0x84969b);
+  const plateRed = new Color(0xffa998);
+  function beam(kind, a, b, width, depth = width, tint = paint) {
     const along = b.clone().sub(a).normalize();
     let right = pathPose(bayRoute, 0.59).right;
     right.addScaledVector(along, -right.dot(along));
@@ -52,12 +65,36 @@ export function bridgeGeometry() {
         new Vector3(1, 1, 1),
       ),
     );
+    if (kind === "steel") painted(g, tint);
     groups[kind].push(g);
     members.push({ kind, a: a.toArray(), b: b.toArray(), width, depth });
+  }
+  function formedPlate(frame, outline, depth, offset = 0, tint = paint) {
+    const shape = new Shape();
+    outline.forEach(([x, y], index) => index ? shape.lineTo(x, y) : shape.moveTo(x, y));
+    shape.closePath();
+    const geometry = new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+    geometry.translate(0, 0, offset - depth / 2);
+    geometry.applyMatrix4(new Matrix4().makeBasis(frame.right, frame.normal, frame.forward)
+      .setPosition(frame.position));
+    painted(geometry, tint);
+    groups.steel.push(geometry);
   }
   const { start, end, towers } = bayCrossing;
   const steps = 70;
   for (const side of [-1, 1]) {
+    // A shallow Warren truss makes the deck read as an assembled span. Its
+    // lower chord returns into the abutments instead of ending over the bay.
+    const panels = 28;
+    const foot = (t) => -.35 - .93 * Math.min(1, (t - start) / .065, (end - t) / .065);
+    for (let i = 0; i < panels; i++) {
+      const a = start + (end - start) * i / panels;
+      const b = start + (end - start) * (i + 1) / panels;
+      const chord = side * 1.43;
+      beam("steel", bridgePoint(a, chord, foot(a)), bridgePoint(b, chord, foot(b)), .20, .23);
+      beam("steel", bridgePoint(a, chord, i % 2 ? -.28 : foot(a)),
+        bridgePoint(b, chord, i % 2 ? foot(b) : -.28), .125, .145);
+    }
     const cablePoints = [];
     for (let i = 0; i <= 100; i++) {
       const t = start + ((end - start) * i) / 100;
@@ -117,13 +154,25 @@ export function bridgeGeometry() {
       }
     }
     for (const t of [start, end]) {
+      const shoreward = t === start ? -1 : 1;
+      const cableAnchor = side * 2.25;
+      const approach = t + shoreward * .023;
+      const base = WORLD_RADIUS - bridgePoint(t).y - .6;
+      // Put the cable socket over its actual foundation. The return wall
+      // follows the shore approach and leaves the deck open between both wings.
       beam(
         "stone",
-        bridgePoint(t, side * 2.65, -1.4),
-        bridgePoint(t, side * 2.65, 1.25),
-        1.25,
-        1.7,
+        bridgePoint(t, cableAnchor, base),
+        bridgePoint(t, cableAnchor, .72),
+        1.38,
+        2.18,
       );
+      beam("stone", bridgePoint(t, cableAnchor, .72), bridgePoint(t, cableAnchor, 1.07), 1.54, 2.30);
+      beam("steel", bridgePoint(t, cableAnchor, .95), bridgePoint(t, cableAnchor, 1.16), .42, .63);
+      beam("stone", bridgePoint(t, side * 1.83, -.20),
+        bridgePoint(approach, side * 1.74, -.26), .55, .64);
+      beam("stone", bridgePoint(t, side * 1.83, .115),
+        bridgePoint(approach, side * 1.74, .07), .68, .16);
     }
   }
   for (const t of towers) {
@@ -137,37 +186,53 @@ export function bridgeGeometry() {
         1.75,
         2.2,
       );
-      // Stepped portal columns and projecting ribs give the silhouette depth.
-      for (let level = 0; level < 4; level++) {
-        const bottom = level * 3.15 - 0.35,
-          top = (level + 1) * 3.15;
-        beam(
-          "steel",
-          bridgePoint(t, side * 2.25, bottom),
-          bridgePoint(t, side * 2.25, top),
-          0.62 - level * 0.06,
-          1.12 - level * 0.1,
-        );
-        for (const rib of [-0.22, 0.22]) {
-          const shift = p.forward.clone().multiplyScalar(rib);
-          beam(
-            "steel",
-            bridgePoint(t, side * 2.25, bottom).add(shift),
-            bridgePoint(t, side * 2.25, top).add(shift),
-            0.7 - level * 0.06,
-            0.06,
-          );
-        }
+      // Riveted plate girders step inward above their reinforced bases.
+      // The wide foot remains behind the outer handrail.
+      const column = [
+        [1.76,-.26],[2.77,-.26],[2.77,2.94],[2.62,3.19],
+        [2.58,8.50],[2.49,9.04],[2.49,12.62],[2.23,12.92],
+        [2.01,12.66],[2.01,4.24],[1.86,3.74],[1.76,3.52],
+      ];
+      formedPlate(p, column.map(([x,y]) => [x*side,y]), 1.09);
+      for (const facing of [-1, 1]) {
+        formedPlate(p, [[1.99,.24],[2.53,.24],[2.53,2.76],[2.40,3.15],[1.99,2.94]]
+          .map(([x,y]) => [x*side,y]), .12, .59*facing, gunmetal);
+        // A toe-height bronze reflector gives a sense of scale and keeps
+        // the eye on the clear corridor between both column faces.
+        beam("light",
+          bridgePoint(t, side * 1.735, .58).addScaledVector(p.forward, .50*facing),
+          bridgePoint(t, side * 1.735, 1.05).addScaledVector(p.forward, .50*facing),
+          .075, .067);
       }
+      // The dark iron saddle meets the wire at the actual top of its curve.
+      beam("steel", bridgePoint(t, side*2.25, 12.28), bridgePoint(t, side*2.25,12.66),
+        .54, 1.39, gunmetal);
     }
-    for (const h of [4.2, 8.7, 12.25])
-      beam(
-        "steel",
-        bridgePoint(t, -2.25, h),
-        bridgePoint(t, 2.25, h),
-        0.58,
-        0.86,
-      );
+    // Distinct lower portals have shaped haunches and a slightly raised
+    // central keystone. Upper spandrels get smaller with the supported load.
+    const gateway = [
+      [-2.43,2.83],[-1.85,3.37],[-1.53,3.84],[-1.15,4.03],[1.15,4.03],
+      [1.53,3.84],[1.85,3.37],[2.43,2.83],[2.43,4.55],[.66,4.55],
+      [.48,4.83],[-.48,4.83],[-.66,4.55],[-2.43,4.55],
+    ];
+    formedPlate(p, gateway, .87);
+    for (const facing of [-1,1]) {
+      formedPlate(p, [
+        [-2.24,3.94],[-1.49,4.26],[-.60,4.32],[-.42,4.59],[.42,4.59],
+        [.60,4.32],[1.49,4.26],[2.24,3.94],[2.24,4.48],[.53,4.48],[.43,4.69],[-.43,4.69],[-.53,4.48],[-2.24,4.48],
+      ], .065, .462*facing, plateRed);
+    }
+    for (const [height, depth] of [[8.72,.68],[12.21,.57]]) {
+      formedPlate(p, [
+        [-2.28,height-.78],[-1.59,height-.20],[1.59,height-.20],[2.28,height-.78],
+        [2.28,height+.29],[-2.28,height+.29],
+      ], depth);
+    }
+    // The two column feet stand on a tied pier cap under the deck.
+    beam("stone", bridgePoint(t, -2.25, -.53), bridgePoint(t, 2.25, -.53), 1.48, .46);
+    for (const side of [-1,1]) {
+      beam("steel", bridgePoint(t, side * 2.25, -.29), bridgePoint(t, side * 2.25, -.04), .88, 1.23, gunmetal);
+    }
   }
   // Warm, unanimated lamps sit beyond the full pedestrian envelope.
   for (let i = 0; i < 8; i++) {
@@ -254,6 +319,8 @@ export const bayWalkingNodes = [0.17, 0.32, 0.51, 0.70, 0.87].map((t, i) => {
       "The far anchorage",
     ][i],
     group: "bay",
+    crossing: bayRoute,
+    crossingT: t,
     point: [p.position.x, p.position.z],
     worldPosition: p.position.toArray(),
     worldLook: ahead.position.toArray(),

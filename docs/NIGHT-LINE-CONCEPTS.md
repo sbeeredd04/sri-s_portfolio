@@ -1,0 +1,63 @@
+# Four waterfronts
+
+December 13, 2026 · Design and verification specification
+
+## What the visitor gets
+
+The opening is Sri’s desk in San Francisco. Scroll follows the work, music and writing in that order. Explore puts a visitor on an approach to the same buildings in a continuous navigable world. The introduction draws the signature and bridge while the scene loads. The former Home, Build, Play and Write sequence returns in a shorter loop that ends when the scene is ready. The illustrated chapter index shares scroll position with the camera. The first chapter, website links and accessible reading routes are available independently of the graphics. A visitor never has to unlock a room to read about Sri.
+
+| Path | Behavior |
+| --- | --- |
+| / and /#home | Illustrated waterfront route, moving bay view, four chapter links. Continue beyond Fieldnotes for the work catalog. |
+| /#foundry · /#after-hours · /#fieldnotes | Direct chapter targets. The corresponding Explore link starts on that waterfront. |
+| /#work · /#projects | Select files to change a sample GitCue draft. Open the 3D lab or video walkthrough, filter by applied skill and search the seven collections. |
+| /explore | Camera-relative walking, local notes, footbridges and a destination dock. |
+| /explore?tour=1 | Start the guided walk. The query flag is consumed on arrival to avoid replay on refresh. |
+| /explore?place=foundry&camera=desk&stop=workshop | Go straight to the GitCue harness demonstration. |
+| /explore?camera=world | Rotatable overview with four projected destinations. Return to walk preserves the current location. |
+| /explore?place=foundry&camera=desk&stop=systems | Visit a particular object. The URL parser restricts stop IDs to the current neighborhood. |
+| /story · /resume · /rooms/work · /rooms/writing | Direct reading without a 3D dependency. Website also leads to Index, Search, GitHub, Skills, About, Journey, After hours, Social posts and Contact. |
+
+## World plan
+
+North is toward negative Z. The Golden Gate spans the western channel beyond the two western neighborhoods. The main walking circuit is Home → Foundry → After hours → Fieldnotes → Home, also traversable in reverse. Every neighborhood has a front promenade with an outside wing beyond its main entrance. The four bridges have continuous decks and railings. The signs and architecture orient visitors approaching at walking height. The peninsulas meet the wooded mainland. The skyline, coastal road, distant houses, boats and Golden Gate are scenery beyond the walking network. Walkable space ends at the railings and planted edges.
+
+| Neighborhood and coordinates in metres | Arrival and adjacent places | Interactions |
+| --- | --- | --- |
+| Home (0, 0) | Curved timber and glass studio, sliding entrance, coffee counter, two private house exteriors a gallery and a bay overlook | Studio desk cycles projects, skills and source. Coffee leads to hobbies and contact. Experience and College present the six career and education records. Photos uses the original student-event image. The binoculars frame the San Francisco skyline and offer a contact link. |
+| Foundry (−76, −26) | Sawtooth workshop with project bench, two labs and an agent garden | Six project summaries. Systems lab changes the monitor diagram, tools and repository for Aether, Agentex and GitCue. The harness lab follows a proposed GitCue commit through a five-step review. The garden explains context, tool access and evaluation. |
+| After hours (−76, 40) | Listening pavilion, cinema, piano stage and listening grove | Record player and stage offer Sri’s v4 with explicit playback. The cinema changes its screen for five shows. The actual clips stay on their official channels. |
+| Fieldnotes (0, 60) | Green reading room, bindery, open lookout and reading grove | Published engineering post, four excerpts from How I Power Up My Day, and a telescope with Golden Gate and inner bay views. |
+
+There are 18 inspectable stops, including the four original desks. The two residential facades are private by design. Work exposes 28 projects, five applied skill groups and 23 curated repository links. The October 2025 excerpts and public LinkedIn article are distinct. No X profile was confirmed. Unpublished writing, unreviewed photos, private projects and credentials are outside this release.
+
+## A visitor’s first walk
+
+Take the guided tour from Home or start it from Explore. The studio desk introduces the work. Visit Systems lab, Harness lab and Agent garden, then the record player and cinema, then the reading desk, reading grove and telescope. Finish at the bay overlook. The final action looks toward the city and offers direct contact. Visitors can stay to explore, or read the full portfolio without walking back.
+
+The controller plans over a 25 cm grid of surveyed floors, beds, walls and rails. It tests diagonal clearance and shortens the route only along clear segments. The same character and Rapier motor handle guided and manual movement. Floor chevrons point ahead. The guide shows the remaining route length. Skip walk or E advances to the exhibit. Stop walking, Escape or manual movement leaves the route. Resume tour replans from the new location. At a stop, Next starts the following walk. The numbered Tour menu lets the visitor choose any of the ten stops. Closing the tour restores the local sequence. Optional stops remain available from free exploration.
+
+In the harness lab the monitor and notes advance together. The sample proposes a change to search and ranking, then shows an edit that trims whitespace in a query. Visitors evaluate the evidence before human review. Both possible answers give feedback. The demo is illustrative and deterministic. It executes no Git command, network request to a model, or real commit.
+
+## Movement and interaction
+
+- WASD or arrows move, Shift runs, dragging looks around, and the wheel adjusts the lens. V toggles first person while walking. Close views support full yaw and R recenters the camera. Touch uses the stick plus a drag on the scene. A floor tap sets a local destination. Rapier constrains displacement, so tapping behind a solid object does not plan a detour.
+- The guide tracks the nearest stand in local coordinates. Metres indicate straight-line separation. The guide changes to Nearby within rounding distance of the stand. The arrows let a visitor jump to the preceding or following stop without walking. E or the object action enters the close view. There, E or the side arrows change the item. Walk or Escape returns to the stand.
+- The top-right Website disclosure opens reading destinations separately. Escape dismisses the innermost interaction. P pauses or resumes. The slash shortcut opens search. Audio starts on request. A foreground track yields to a different media owner and pauses on exit.
+- The signature, changing chapter typography, moving dock highlight and island-specific lettering follow reduced-motion settings. Scroll uses desk, doorway, crane and crossing positions, reversing along the same path. The close-up camera reserves the side on desktop and the lower portion of a phone for notes.
+
+## Geometry, rendering and cost
+
+The application uses Next.js, React Three Fiber, Three.js, Meshopt GLBs and Rapier. Blender sources are under scripts/blender/tide_*.py in the application. The 12 public/tide models total 18,235,580 bytes before HTTP compression. This figure excludes JavaScript, the HDR environment, floor textures, fonts and optional media. The scene loads all four neighborhoods together. No concept image is used as the navigable world.
+
+tide-survey.mjs defines the transforms. tide-plan.mjs supplies 3.8 m bridge geometry, 50 × 5.5 m terraces, cuts, rails and collision boxes. Each main plan is 24 × 16 m, and the adjacent wing is 23 × 16 m. Four garden extensions of 18 × 21.5 m each add a combined 1,548 square metres including planted areas. Eight additional trees ring the reading room. tide-stops.mjs combines the camera, stand and inspection records used by the driver and guide. The visual geometry and physics share a metre scale with Y up and the water datum at −5 m.
+
+The live San Francisco clock supplies the solar direction. View & sound offers lighting and weather previews. A procedural sky, fog, wind and rain respond to conditions. Swell and an accelerated tide feed the ocean surface, moored boats and passing hydrofoil. These effects are visual simulations. The studio doors follow the visitor. The glazing shader combines direct and environment light with an angle-dependent reflection tinted by sky, sea, fog and rain. It uses transparency and a Fresnel approximation instead of real-time ray tracing. The renderer uses environment lighting, local accents, shadow maps, wet wood reflections, ambient occlusion, bloom and tone mapping. It adapts pixel ratio to the render budget. The 3D performance disclosure reports a recent sample of frames, draws, triangles and pixel ratio.
+
+## Release checks
+
+1. Install from the lockfile in an isolated copy of the release tree. Run npm run check, npm test and npm run build from sri_portfolio/sri_portfolio.
+2. Inspect decoded assets for footprints, glass and doorway clearances, seating, support, mounted screens, lighting, roof coverage and vessel clearances. Sample every rendered paving triangle and both edges of each bend. Walk each bridge both ways in three lanes. Check all stands and entrance paths in Rapier, including all 90 directed trips between distinct itinerary stops.
+3. In the Codex browser, inspect Scroll, Explore, close and return on desktop and phone viewports. Check tour departure, detours, itinerary selection, evaluation, final skyline framing, the mobile menu, map labels, doorways, camera transitions, WASD, pointer and stick, pause/resume, note changes, project links, audio controls, deep links and focus restoration.
+4. Verify the connected Vercel preview before advancing main. On production, check the custom domain, Explore, writing, story, résumé, preview metadata, sitemap, social card and an unknown route.
+5. Record misses independently from automated results. A browser viewport cannot establish physical-phone performance, older-M1 performance, exact concept fidelity, or accessibility with every assistive technology. Finer stone, foliage and furniture detail remain art targets. The earlier specialist simulations have their own visual styles.

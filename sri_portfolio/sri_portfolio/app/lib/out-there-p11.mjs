@@ -25,5 +25,5 @@ export const outThereViews = {
   // Deck boards measured from the shipped geometry: centre [-28,-12,1.1].
   lake: shot("Lake & dock", [-47, -38, 16], [-28, -12, 1.1], 45.8),
   lookout: shot("The lookout", [5.5, 3.9, 31.7], [0, -40, 22], 49.4),
-  cable: shot("Cable car", [80, -10, 48], [29, 26, 20], 32.3),
+  cable: { label: "Cable car", position: [18.9, 21.8, -8.7], target: [15.1, 19.55, -13.6], fov: 42 },
 };

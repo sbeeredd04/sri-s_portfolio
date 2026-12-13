@@ -59,6 +59,9 @@ test('rotated desk, sofa and task-chair envelopes clear actual stairs, walls and
   for(const [name,surface] of [...Object.entries(studioSurfaces).filter(([name])=>!['floor','rug'].includes(name)),...studioDeskFrame.map((s,i)=>['frame'+i,s])]) {
     const p=apartmentPoint([surface.position[0],surface.position[1]+.15,surface.position[2]]),h=surface.size.map(x=>x/2-.007);
     const body=new Box3(new Vector3(...p.map((x,i)=>x-h[i])),new Vector3(...p.map((x,i)=>x+h[i])));
+    // Feet contact the 12 mm oak finish. Exclude only that contact layer;
+    // the full furniture envelope above it still checks stairs, walls and shelves.
+    body.min.y=Math.max(body.min.y,apartmentPoint([0,.15,0])[1]+.025);
     for(const t of architecture)if(body.intersectsBox(t.bounds))assert(!body.intersectsTriangle(t.triangle),`${name} intersects ${t.name}`);
   }
 });

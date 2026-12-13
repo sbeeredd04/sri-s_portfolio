@@ -237,6 +237,20 @@
 .aj-now .eyebrow {
   padding-top: 10px;
 }
+.aj-now[id] {
+  scroll-margin-top: 6rem;
+}
+.aj-now p + p {
+  margin-top: .85em;
+}
+.window-content .aj-now p a {
+  color: #493461;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+.window-content .aj-now p a:hover {
+  color: #261832;
+}
 .window-content .aj-now h3 {
   font-size: clamp(28px, 3vw, 38px);
   margin-bottom: 12px;

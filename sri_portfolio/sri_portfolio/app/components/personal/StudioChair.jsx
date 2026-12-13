@@ -20,7 +20,7 @@ export default function StudioChair({ animate }) {
     <group>
       <Suspense fallback={null}>
         <Model
-          src="/models/office-chair.glb"
+          src="/models/office-chair.glb?v=3161b6f6d5bf044a"
           position={[x, 0, z + 0.01]}
           rotation={Math.PI}
           scale={scale}

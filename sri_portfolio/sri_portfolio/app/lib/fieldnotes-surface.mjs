@@ -1,6 +1,8 @@
 import { ExtrudeGeometry, Path, Shape } from "three";
 import {
   fieldnotesDeckHeight,
+  fieldnotesEntryTurn,
+  fieldnotesBridgeEdge,
   fieldnotesLookoutZ,
   fieldnotesRoute,
   fieldnotesPavingStartAt,
@@ -10,11 +12,17 @@ export function fieldnotesPavingContours() {
   const r = fieldnotesRoute;
   const h = r.loopWidth / 2;
   const hs = r.spurWidth / 2;
+  const entry = fieldnotesEntryTurn();
   const outer = [
     [-h, fieldnotesPavingStartAt(-h)],
+    fieldnotesBridgeEdge(-1),
+    fieldnotesBridgeEdge(1),
     [h, fieldnotesPavingStartAt(h)],
+    ...entry.slice(1).map(({ east: [x, z] }) => [Math.max(x, h), z]),
     [h, r.south - h],
-    [r.east + h, r.south - h],
+    [r.east - h, r.south - h],
+    [r.east - h, r.bookstallEnd - h],
+    [r.east + h, r.bookstallEnd - h],
     [r.east + h, r.north + h],
     // The lookout walk runs north from the loop to the bench.
     [0.75, r.north + h],

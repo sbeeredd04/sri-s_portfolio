@@ -1,0 +1,44 @@
+[
+  {
+    "id": "HAR-01",
+    "district": "home",
+    "subject": "Harbor contact print",
+    "model": "gpt_image_2_6",
+    "job": "b5cbc446-08cc-4254-b6d1-2d40e3d9cb30",
+    "prompt": "Full-bleed original silver gelatin black and white art photograph, taken from a hillside fire escape in a completely fictional cyberpunk Pacific coastal city. A tiny silhouette crossing a long stripe of fog-light above a steep working harbor street, rain reflected in cobbles, power cables cut into bright fog, intimate contemporary analogue darkroom print, fine grain, deep blacks and muted pearl midtones. Photograph is the entire frame, no sheet edges, no frames, no labels, no signage, no words, no people close enough to identify. A newly made scene that could hang beside a photographer's enlarger.",
+    "file": "home.webp",
+    "sha256": "afc8e1075d1bcd8ed3d7df5959aa4d1c65bcb3b0c306f9fb7c857851a7a2170b",
+    "size": [
+      896,
+      595
+    ]
+  },
+  {
+    "id": "SND-01",
+    "district": "after-hours",
+    "subject": "Record for the pier",
+    "model": "gpt_image_2_6",
+    "job": "d1f0b315-9139-4234-b275-676890c80554",
+    "prompt": "Full bleed original modern West Coast roller disco independent instrumental vinyl album cover artwork for a fictional waterfront record booth. Bold persimmon and pale lemon curved screen-printed bands form skate-wheel arcs around an asymmetric midnight teal disc, a small black spindle, long diagonal gesture conveys movement. Sparse confident graphic design on warm uncoated paper, subtle two-color ink overlap with print speckling. Edge-to-edge flat graphic ONLY, no lettering, typography, sleeve mockup, border or shadows.",
+    "file": "after-hours.webp",
+    "sha256": "a371b7cf33d186b9f5dbb741676a8c39f24add1b4fb0866edaca38f58077c2a6",
+    "size": [
+      896,
+      896
+    ]
+  },
+  {
+    "id": "RIS-01",
+    "district": "fieldnotes",
+    "subject": "Blue estuary proof",
+    "model": "gpt_image_2_6",
+    "job": "933382f5-f39c-4a14-834a-562f229ac6c2",
+    "prompt": "Full bleed original two-ink Risograph graphic fine-art print made by a fictional waterfront editorial workshop. Observed from above, a narrow winding tidal estuary cuts through layered salt meadow; fine indigo contour lines and broken persimmon stipple overlay a large warm ivory negative water shape. Asymmetric modern editorial composition, irregular ink density, visibly registered layers, subtle fiber, visually intelligible in a small physical print. Artwork only, no type, words, key, logos, sheet edges, mockup or frame.",
+    "file": "fieldnotes.webp",
+    "sha256": "a4a957d05d806c29285048e81cfb879b1eb9b09b794445e748995edadc5777b6",
+    "size": [
+      896,
+      595
+    ]
+  }
+]

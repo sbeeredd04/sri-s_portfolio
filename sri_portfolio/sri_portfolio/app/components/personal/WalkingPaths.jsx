@@ -9,6 +9,7 @@ export default function WalkingPaths() {
     return (
       <group
         key={id}
+        userData={{district:id,walkDeck:true}}
         position={r.center
           .clone()
           .addScaledVector(r.normal, legacyContentLift[id] || 0)}

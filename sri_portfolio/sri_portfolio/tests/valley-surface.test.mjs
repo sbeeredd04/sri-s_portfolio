@@ -126,10 +126,8 @@ test("the stream clears the actual refined terrain across its full wet channel",
   }
   water.dispose();
   const terrain = createTerrainGeometry();
-  // 320x200 globe; relief cells in every biome are refined, so the budget
-  // covers all biomes rather than the valley alone. One draw call.
-  assert.ok(terrain.userData.refinedTriangleCount <= 190000);
-  assert.ok(terrain.index.count / 3 < 320000);
+  // The bay supplies a level datum, with dry terrain authored per island.
+  assert.ok(terrain.index.count / 3 < 40000);
   terrain.dispose();
 });
 
@@ -142,8 +140,8 @@ test("authored trail feet and full paving widths agree with the current decoded 
   const { Matrix4, Triangle } = await import("three");
   const { outThereWalkSource, outThereWalks } = await import("../app/lib/out-there-walk-runtime.mjs");
   const { outThereLiveSource } = await import("../app/lib/out-there-site.mjs");
-  const audit = JSON.parse(await readFile(new URL("../app/lib/out-there-refined-walk-profiles.json", import.meta.url)));
-  const bytes = await readFile(new URL("../public/models/islands/out-there-refined.glb", import.meta.url));
+  const audit = JSON.parse(await readFile(new URL("../app/lib/out-there-original-walk-profiles.json", import.meta.url)));
+  const bytes = await readFile(new URL("../public/models/islands/out-there-original.glb", import.meta.url));
   const digest = createHash("sha256").update(bytes).digest("hex");
   assert.equal(audit.modelSha256, digest, "the clearance certificate must cover the model actually shipped");
   assert.equal(outThereWalkSource, digest);

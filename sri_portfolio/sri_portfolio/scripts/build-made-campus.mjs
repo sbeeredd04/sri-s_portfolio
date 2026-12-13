@@ -46,7 +46,7 @@ if (!process.argv.includes("--verify-only")) {
   await doc.transform(
     dedup({ propertyTypes: ["Accessor", "Material"] }),
     weld(),
-    meshopt({ encoder: MeshoptEncoder, level: "medium", quantizePosition: 16 }),
+    meshopt({ encoder: MeshoptEncoder, level: "high", quantizePosition: 16 }),
   );
   assert.deepEqual(
     doc
@@ -144,16 +144,17 @@ for (const [name, hex] of Object.entries(stats.paletteHex)) {
   if (e < 0.008) palette[name] = +e.toFixed(6);
 }
 assert(Object.keys(palette).length >= 25, "Unusually sparse exported palette");
-assert(
-  triangles + stats.externalAether.triangles <= 210000,
-  `Combined ${triangles + 7138} >210k tris`,
-);
-const aetherBytes = (
-  await readFile(
-    new URL("../public/models/islands/made-aether.glb", import.meta.url),
-  )
-).length;
-const combinedBytes = bytes.length + aetherBytes;
+const [aetherBytes, aetherStatsRaw] = await Promise.all([
+  readFile(new URL("../public/models/islands/made-aether.glb", import.meta.url)),
+  readFile(new URL("../asset-src/stats/made-aether.json", import.meta.url), "utf8"),
+]);
+const aetherStats = JSON.parse(aetherStatsRaw);
+assert.equal(createHash("sha256").update(aetherBytes).digest("hex"), aetherStats.sha256,
+  "Verify Aether's shipped geometry with build-made-studio.mjs before measuring the combined campus");
+stats.externalAether.triangles = aetherStats.triangles;
+const combinedTriangles = triangles + aetherStats.triangles;
+assert(combinedTriangles <= 210000, `Combined ${combinedTriangles} >210k tris`);
+const combinedBytes = bytes.length + aetherBytes.length;
 assert(
   combinedBytes <= 4500000,
   `Combined campus and Aether ${combinedBytes} bytes exceed 4.5MB`,
@@ -259,7 +260,7 @@ for (let i = 0; i < stats.footprints.length; i++)
 // Full exported planting geometry must clear every paved route and the
 // reserved Aether facade. A centre-only placement check is insufficient.
 const crewReservations=stats.landscape.crewReservations.map(([x,z])=>[[x-.475,z-.475],[x+.475,z-.475],[x+.475,z+.475],[x-.475,z+.475]]);
-const reserve=[...stats.footprints.map(f=>f.polygon),...stats.renderedPaving.flatMap(p=>p.segments),...crewReservations];
+const reserve=[...stats.footprints.map(f=>f.polygon),...stats.renderedPaving.flatMap(p=>p.segments),...crewReservations,stats.landscape.gaugeApron];
 const grid=new Map(), cell=4;
 function visitCells(poly,visit){
   const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);
@@ -268,8 +269,14 @@ function visitCells(poly,visit){
 }
 for(const polygon of reserve)visitCells(polygon,key=>{if(!grid.has(key))grid.set(key,[]);grid.get(key).push(polygon);});
 let gardenTriangles=0;
-for(const name of ["Made_GalleryGardenSoil","Made_GardenGroundcover","Made_GardenFlowerDrifts","Made_GardenWoodyShrubs"]){
-  const mesh=found(name),g=mesh.geometry,p=g.attributes.position,idx=g.index;
+const gardenMeshes=[found("Made_GalleryGardenSoil"),found("Made_ReceivingQuayGarden")];
+for(const form of Object.keys(stats.landscape.forms)){
+  const group=found(`Made_Garden${form}`);
+  assert(group.children.length>1,`Plant form must have independently culled batches: ${form}`);
+  gardenMeshes.push(...group.children);
+}
+for(const mesh of gardenMeshes){
+  const {name,geometry:g}=mesh,p=g.attributes.position,idx=g.index;
   for(let i=0;i<(idx?.count??p.count);i+=3){
     const tri=[0,1,2].map(j=>{const q=new Vector3().fromBufferAttribute(p,idx?idx.getX(i+j):i+j).applyMatrix4(mesh.matrixWorld);return[q.x,q.z];});
     const candidates=new Set();visitCells(tri,key=>(grid.get(key)??[]).forEach(q=>candidates.add(q)));
@@ -303,7 +310,7 @@ const bounds = new Box3().setFromObject(gltf.scene, true),
   round = (v) => v.toArray().map((x) => +x.toFixed(4));
 Object.assign(stats, {
   triangles,
-  combinedWithAetherTriangles: triangles + stats.externalAether.triangles,
+  combinedWithAetherTriangles: combinedTriangles,
   combinedWithAetherBytes: combinedBytes,
   bytes: bytes.length,
   sha256: createHash("sha256").update(bytes).digest("hex"),
@@ -338,7 +345,7 @@ console.log(
   JSON.stringify(
     {
       triangles,
-      combined: triangles + 7138,
+      combined: combinedTriangles,
       bytes: bytes.length,
       palette: colors.size,
       bounds: stats.bounds,
@@ -365,3 +372,5 @@ const plaza=stats.landscape.plazaOutline;
 const plazaTriangles=ShapeUtils.triangulateShape(plaza.map(p=>new Vector2(...p)),[]).map(t=>t.map(i=>plaza[i]));
 previous.landscape={...stats.landscape,reservations:[...stats.footprints.map(f=>f.polygon),...stats.renderedPaving.flatMap(p=>p.isPlaza?plazaTriangles:p.segments),...crewReservations]};
 await writeFile(runtimeFile, "// Authored GLB positions and audited top-ribbon footprints in metres.\nexport const madeCampus = "+JSON.stringify(previous,null,2)+";\n");
+// Street and distant visit models always derive from the same verified export.
+if (!process.argv.includes("--verify-only")) await import("./build-foundry-panorama.mjs");

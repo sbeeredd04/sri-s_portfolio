@@ -3,9 +3,8 @@ import UiIcon from "./UiIcon";
 import { entertainmentSection } from "../../lib/reading-rooms.mjs";
 import { useEffect, useState } from "react";
 import MusicCard from "./MusicCard";
-import RemoteVideo from "./RemoteVideo";
 import { showClips } from "../../json/show-clips.mjs";
-import { showArtwork } from "../../json/official-artwork.mjs";
+import { showLinks } from "../../json/official-artwork.mjs";
 import { shows } from "../../json/personal";
 export default function EntertainmentLibrary({
   initialSection = "music",
@@ -95,18 +94,17 @@ export default function EntertainmentLibrary({
         <section className="cinema-shelf">
           <h3 className="shelf-label">The comfort cinema</h3>
           <div className={`comfort-screen screen-${channel}`}>
-            <img
-              className="comfort-cover"
-              src={showArtwork[channel].src}
-              alt={`${shows[channel]} official artwork`}
-            />
+            <div className="comfort-cover" aria-hidden="true">
+              <span>Comfort Cinema</span>
+              <strong>{shows[channel]}</strong>
+            </div>
             <div>
               <span className="eyebrow">IN MY ROTATION</span>
               <h4 aria-live="polite">{shows[channel]}</h4>
               <p>Yes, I’ve seen this one. That’s the point.</p>
               <a
                 className="official-show-link"
-                href={showArtwork[channel].url}
+                href={showLinks[channel].url}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -117,7 +115,14 @@ export default function EntertainmentLibrary({
               </button>
             </div>
           </div>
-          <RemoteVideo key={channel} {...showClips[channel]} />
+          <a
+            className="official-show-link"
+            href={`https://www.youtube.com/watch?v=${showClips[channel].video}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {showClips[channel].label} <UiIcon />
+          </a>
           <div
             className="show-rotation"
             role="group"
@@ -130,7 +135,7 @@ export default function EntertainmentLibrary({
                 onClick={() => setChannel(i)}
               >
                 <span className={`show-art screen-${i}`}>
-                  <img src={showArtwork[i].src} alt="" loading="lazy" />
+                  <span className="show-channel" aria-hidden="true">{i + 1}</span>
                   <strong>{show}</strong>
                 </span>
               </button>

@@ -5,7 +5,7 @@ import { createTerrainGeometry } from "../app/lib/terrain-geometry.mjs";
 import { packTerrain, unpackTerrain } from "../app/lib/terrain-transfer.mjs";
 import { runTerrainWorker } from "../app/lib/terrain-preparation.mjs";
 
-test("transferred terrain preserves the exact rendered mesh and contact index", () => {
+test("transferred terrain preserves the exact rendered mesh and typed index", () => {
   const original = createTerrainGeometry();
   const fingerprint = (mesh) => {
     const hash = createHash("sha256");
@@ -22,12 +22,8 @@ test("transferred terrain preserves the exact rendered mesh and contact index", 
   assert.equal(packed.position.byteLength, 0);
   const mesh = unpackTerrain(received);
   assert.equal(fingerprint(mesh), beforeTransfer);
-  for (const [cell, triangles] of original.userData.refinedCells)
-    assert.deepEqual([...mesh.userData.refinedCells.get(cell)], triangles);
-  assert.equal(
-    mesh.userData.refinedTriangleCount,
-    original.userData.refinedTriangleCount,
-  );
+  assert.ok(mesh.index.array instanceof Uint16Array);
+  assert.equal(mesh.index.array, received.index);
   assert.equal(
     mesh.attributes.position.array,
     received.position,

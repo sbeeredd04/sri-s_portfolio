@@ -7,6 +7,7 @@ import { resolveWorldLight } from '../app/lib/world-lighting.mjs';
 import { presetWeather, weatherKinds } from '../app/lib/weather.mjs';
 import { worldPoint, regions, WORLD_RADIUS } from '../app/lib/world-layout.mjs';
 import { homeArrival, homePromenade, homeHarbor, homeSite } from '../app/lib/home-site.mjs';
+import { homeDockArrival } from '../app/lib/home-waterfront.mjs';
 import { apartmentPoint, studioDeskView, studioBookView } from '../app/lib/studio-layout.mjs';
 import { madeProjectView, madeSitePoint, madeStop, madeSites } from '../app/lib/made-campus-views.mjs';
 import { afterHoursArrival, raisedContentPoint } from '../app/lib/authored-island-sites.mjs';
@@ -30,9 +31,9 @@ function add(world,id,shot,transform=p=>p){
 }
 // These are the same authored views and transforms CameraRig resolves, rather
 // than a hand-picked low altitude that misses the portrait establishing shots.
-for(const [id,shot] of Object.entries({arrival:homeArrival,promenade:homePromenade,harbor:homeHarbor}))add('studio',id,shot);
+for(const [id,shot] of Object.entries({arrival:homeDockArrival,overview:homeArrival,promenade:homePromenade,harbor:homeHarbor}))add('studio',id,shot);
 for(const [id,shot] of Object.entries({desk:studioDeskView,bookshelf:studioBookView}))add('studio',id,shot,apartmentPoint);
-for(const id of ['arrival','campus','ring','keynote','workbench','mobile','hackathons','tools','demos','bay',...madeSites.map(s=>s.id)])add('projects',id,madeStop(id));
+for(const id of ['arrival','foundry-overlook','campus','ring','keynote','workbench','mobile','hackathons','tools','demos','bay',...madeSites.map(s=>s.id)])add('projects',id,madeStop(id));
 add('court','arrival',afterHoursArrival,p=>raisedContentPoint('court',p));
 for(const stop of placeStops.court||[])add('court',stop.id,stop,p=>raisedContentPoint('court',p));
 for(const id of ['arrival','trailhead','lake','camp','overlook'])add('trail',id,outThereStop(id));
@@ -46,11 +47,11 @@ function stateFor(camera,solar){
 }
 const luminance=c=>.2126*c.r+.7152*c.g+.0722*c.b;
 
-test('07:03 SF Made phone arrival retains its atmosphere while the sun already lights the ground',()=>{
+test('07:03 SF Made phone overview retains its atmosphere while the sun already lights the ground',()=>{
   assert.equal(morning.hour,7);assert.equal(morning.minute,3);
   assert(morning.altitude>3&&morning.altitude<5);
   assert(morning.daylight>.5&&morning.daylight<.7);
-  const camera=cameras.find(c=>c.world==='projects'&&c.id==='arrival'&&c.phone);
+  const camera=cameras.find(c=>c.world==='projects'&&c.id==='foundry-overlook'&&c.phone);
   assert(camera.altitude>140,'actual tangent-plane portrait eye reaches the old radial fade');
   const oldOpacity=1-MathUtils.smoothstep(camera.altitude,70,150);
   assert(oldOpacity<.01,'this real preset reproduces the almost-absent sky, not an unrelated low view');
@@ -144,7 +145,8 @@ test('ordinary overcast keeps Home and Made subjects clear while dense fog retai
     for (const [world, shot, subject, background] of [
       ['studio', view(homeArrival), worldPoint('studio', [0, 7, 31]), summit],
       ['studio', view(homePromenade), worldPoint('studio', [17, 5, 30]), summit],
-      ['projects', view(madeStop('arrival')), worldPoint('projects', [0, 2, 0]), summit],
+      ['projects', view(madeStop('foundry-overlook')), worldPoint('projects', [0, 2, 0]), summit],
+      ['projects', view(madeStop('arrival')), worldPoint('projects', madeSitePoint(agentex, agentex.anchorsLocalThree.threshold))],
       ['projects', madeProjectView('agentex', 'inside', phone),
         worldPoint('projects', madeSitePoint(agentex, [0, 2.1, -2.32]))],
     ]) {

@@ -5,7 +5,6 @@ import ProjectFieldbook from "./ProjectFieldbook";
 import WorkLink from "./WorkLink";
 import { projectId } from "../../lib/project-library.mjs";
 
-export const shelves = ["drafts", "references"];
 export const columns = [
   ["collection", "No."],
   ["name", "Name"],
@@ -17,12 +16,8 @@ const intros = {
     "The selected builds above, each with its full story. Jump to any of them to read how it came together.",
   hackathons:
     "I took part in Devils Invent three times, as well as AZ Spark and a Voxel51 hackathon. Three Devils Invent team awards, Mine Alliance’s Principled Innovation recognition, and PosturePro’s Voxel51 win—alongside the ideas, prototypes, and people behind them.",
-  drafts:
-    "The beginnings count, too. These repositories have not yet developed enough public detail for a full project story.",
-  references:
-    "Open source is part of the learning process. These are forks of external projects, not original builds or evidence of an upstream contribution.",
   workbench:
-    "Not every idea becomes a product. These are the prototypes, small personal tools, and learning projects that sit around the bigger builds.",
+    "Three prototypes for coordinating a team, carrying context between conversations, and working with different kinds of input.",
   earlier:
     "Ideas I explored along the way. Part of the story, even as my focus moves forward.",
 };
@@ -31,10 +26,7 @@ function IndexRow({ p, number, group, open, onToggle }) {
   const id = projectId(p);
   const drawer = `drawer-${id}`;
   const selected = group.id === "projects";
-  const expandable =
-    !selected &&
-    !shelves.includes(group.id) &&
-    (p.description || p.story?.length);
+  const expandable = !selected && (p.description || p.story?.length);
   return (
     <tbody
       id={selected ? `index-${id}` : `project-${id}`}
@@ -66,8 +58,7 @@ function IndexRow({ p, number, group, open, onToggle }) {
         <td className="index-kind">{p.category}</td>
         <td className="index-year">{p.year || "—"}</td>
         <td className="index-stack">
-          {p.stack?.slice(0, 3).join(" · ") ||
-            (shelves.includes(group.id) ? p.status : "—")}
+          {p.stack?.slice(0, 3).join(" · ") || "—"}
         </td>
         <td className="index-shelf">{group.label}</td>
         <td className="index-link">
@@ -115,9 +106,6 @@ export default function WorkIndex({
   onSort,
   openRow,
   onToggle,
-  shelvesShown,
-  onShelves,
-  hiddenShelves,
   onReset,
 }) {
   const count = rows.length;
@@ -164,16 +152,6 @@ export default function WorkIndex({
             <button className="index-chip" onClick={onClearTool}>
               {tool} <span aria-hidden="true">×</span>
               <span className="sr-only">Clear tool filter</span>
-            </button>
-          )}
-          {filter === "all" && (
-            <button
-              className="index-chip"
-              aria-pressed={shelvesShown}
-              onClick={onShelves}
-            >
-              {shelvesShown ? "Hide" : "Show"} forks & early drafts (
-              {hiddenShelves})
             </button>
           )}
         </div>

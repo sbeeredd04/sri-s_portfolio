@@ -50,7 +50,7 @@ export default function StudioDesk({ night }) {
           />
         </mesh>
         <mesh
-          position={[0, -0.011, 0.004]}
+          position={studioDeskLight.emitter}
           rotation={[-Math.PI / 2 + 0.28, 0, 0]}
         >
           <planeGeometry args={[0.38, 0.012]} />

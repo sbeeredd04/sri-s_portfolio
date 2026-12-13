@@ -8,7 +8,9 @@ export const cameraCutaway = {
   floorUp: .65, floorTolerance: .15,
   maximumDistance: 24,
 };
-export const isHomeOccluder = name => name === 'Summit_Structure';
+// The craft mesh contains window mullions and interior stair framing as well
+// as finishes. Only the local eye-to-focus corridor fades; floors stay solid.
+export const isHomeOccluder = name => name === 'Summit_Structure' || name === 'Summit_CraftAndInteriors';
 
 // CPU counterpart of the fragment corridor, used against decoded GLB hits.
 // Points beyond either endpoint, the focused object and the walkable floor

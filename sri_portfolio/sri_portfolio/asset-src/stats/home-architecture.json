@@ -1,0 +1,1964 @@
+{
+  "asset": "models/islands/home-architecture.glb",
+  "units": "metres",
+  "facadeFacing": "+Z",
+  "paletteHex": {
+    "coastOlive": "607850",
+    "coastSage": "91A37A",
+    "coastLaurel": "466650",
+    "coastSoil": "514D41",
+    "wharfAsh": "B6B2A4",
+    "wharfZinc": "849491",
+    "wharfBasalt": "647575",
+    "quayLimestone": "CBC9BD",
+    "quayStone": "A5ABA3",
+    "concrete": "F1ECE4",
+    "plaster": "F5F0E8",
+    "graphite": "3A3B3E",
+    "glass": "B9D2CD",
+    "water": "6FC3C4",
+    "waterRim": "A9E2DC",
+    "poolFloor": "CFE7E4",
+    "timber": "A97852",
+    "timberLight": "BB926D",
+    "sand": "D8C3A0",
+    "walnut": "77533F",
+    "linen": "E9DFCC",
+    "sage": "A9B89A",
+    "rose": "D9A3A0",
+    "powder": "9DB4C8",
+    "cream": "EFE2C8",
+    "roofSeam": "706B6C",
+    "navy": "2E3F5C",
+    "amber": "FFB547",
+    "bronze": "8A6A48",
+    "book": "B77D68",
+    "oakFloor": "B09679",
+    "oakFloorLight": "B69D81",
+    "oakFloorShade": "AA9075",
+    "oakJoint": "887862",
+    "step": "D8CFC4",
+    "rowTrim": "65747A",
+    "rowReveal": "B4A495",
+    "rowSoffit": "62646A",
+    "roofFascia": "6B6260",
+    "rowMetal": "60564D",
+    "roomOchre": "947B60",
+    "roomRose": "9D7C6D",
+    "roomSage": "828775",
+    "roomFloor": "937052",
+    "roomCeiling": "AD9A86",
+    "roomLinen": "C1A687",
+    "roomCurtain": "B59B83",
+    "roomUpholstery": "A58F74",
+    "roomBlue": "747D80",
+    "districtCeramic": "263941",
+    "districtSteel": "46505D",
+    "districtCopper": "98725C",
+    "districtSignal": "70C5C7",
+    "districtBrick": "5C403F",
+    "districtZinc": "536360",
+    "workshopPaint": "345B52",
+    "workshopCopper": "B27B5E",
+    "workshopPatina": "8A644F",
+    "exchangeBody": "48474B",
+    "exchangeCornice": "99765F",
+    "exchangeAmber": "B98452",
+    "exchangeDial": "E4D9BA",
+    "exchangeInk": "313D47",
+    "annexPaper": "D5B488",
+    "photoSill": "8B6C50",
+    "photoPaint": "3D5B5B",
+    "photoPanel": "304B50",
+    "photoBrass": "A28457",
+    "photoSoffit": "4F4B3F",
+    "summitRearClay": "858781",
+    "summitRearMetal": "414D4D",
+    "summitRearPanel": "596B6B",
+    "summitRearZinc": "707871",
+    "summitUtilityBacking": "665A4B",
+    "summitUtilityCopper": "CE9A66",
+    "junctionEnamel": "203D55",
+    "junctionInk": "27373F",
+    "junctionSteel": "4A6973",
+    "junctionDeck": "716B62",
+    "junctionRed": "AA5645",
+    "junctionCream": "EBC999",
+    "junctionGlass": "74D9D1",
+    "junctionUniform": "376C7D",
+    "loftBlue": "243E4E",
+    "loftCopper": "A67657",
+    "loftBrass": "B49768",
+    "loftCanvas": "E1C7A1",
+    "loftSail": "ACBCB3",
+    "loftRust": "C66D4F",
+    "loftSignal": "73D1C9",
+    "loftSill": "5B6F71",
+    "loftSeam": "80745E"
+  },
+  "source": "Original authored polygon geometry interpreting WORLD-SPEC-FULL.md Home, with untouched supplied reference imagery",
+  "summitStairApertureXZ": [
+    4.1,
+    5.5,
+    -4.75,
+    0.3
+  ],
+  "summitReadingChair": {
+    "position": [
+      3.3,
+      7.2,
+      0.2
+    ],
+    "yaw": 0
+  },
+  "anchors": {
+    "Summit_EntryAnchor": [
+      0,
+      26,
+      -29.1
+    ],
+    "Summit_DeskAnchor": [
+      -4,
+      30.36,
+      -21.1
+    ],
+    "Summit_BookshelfAnchor": [
+      -11.4,
+      30.9,
+      -22.4
+    ],
+    "Summit_PoolAnchor": [
+      -2,
+      26,
+      -10.75
+    ],
+    "Summit_BeaconAnchor": [
+      3,
+      40.45,
+      -26.3
+    ],
+    "Summit_HeroTarget": [
+      -2,
+      30,
+      -22
+    ],
+    "Summit_UtilityGalleryAnchor": [
+      5.1,
+      27.81,
+      -28.521
+    ],
+    "Summit_NorthApproach": [
+      0,
+      26,
+      -31.5
+    ],
+    "Rowhouse_01_EntryAnchor": [
+      -43.184,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_01_ApproachAnchor": [
+      -43.184,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_02_EntryAnchor": [
+      -37.88,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_02_ApproachAnchor": [
+      -37.88,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_03_EntryAnchor": [
+      -20.992,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_03_ApproachAnchor": [
+      -20.992,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_04_EntryAnchor": [
+      -16.072,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_04_ApproachAnchor": [
+      -16.072,
+      2.6,
+      38.42
+    ],
+    "Home_Annex_04_Worklight": [
+      -11.75,
+      5.46,
+      35.67
+    ],
+    "Home_PhotoCounterWorker": [
+      -11.75,
+      3.62,
+      35.25
+    ],
+    "Home_PhotoCounterWorkingProof": [
+      -11.76,
+      4.559,
+      35.9
+    ],
+    "Home_PhotoCounterProof": [
+      -11.43,
+      3.8543000000000003,
+      37.5691
+    ],
+    "Home_PhotoCounterLamp": [
+      -11.75,
+      5.46,
+      35.67
+    ],
+    "Home_PhotoCounterStance": [
+      -11.78,
+      2.623,
+      39.41
+    ],
+    "Home_PhotoCounterLook": [
+      -11.57,
+      4.48,
+      36.42
+    ],
+    "Rowhouse_05_EntryAnchor": [
+      0.8160000000000003,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_05_ApproachAnchor": [
+      0.8160000000000003,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_06_EntryAnchor": [
+      6.12,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_06_ApproachAnchor": [
+      6.12,
+      2.6,
+      38.42
+    ],
+    "Home_Annex_06_Worklight": [
+      11.08,
+      5.46,
+      35.67
+    ],
+    "Rowhouse_07_EntryAnchor": [
+      23.008,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_07_ApproachAnchor": [
+      23.008,
+      2.6,
+      38.42
+    ],
+    "Home_Annex_07_Worklight": [
+      17.955,
+      5.46,
+      35.67
+    ],
+    "Rowhouse_08_EntryAnchor": [
+      27.928,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_08_ApproachAnchor": [
+      27.928,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_09_EntryAnchor": [
+      44.816,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_09_ApproachAnchor": [
+      44.816,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_10_EntryAnchor": [
+      -37.88,
+      6.619999999999999,
+      13.42
+    ],
+    "Rowhouse_10_ApproachAnchor": [
+      -37.88,
+      5.6,
+      16.42
+    ],
+    "Rowhouse_11_EntryAnchor": [
+      -21.12,
+      6.619999999999999,
+      13.42
+    ],
+    "Rowhouse_11_ApproachAnchor": [
+      -21.12,
+      5.6,
+      16.42
+    ],
+    "Home_ExchangeClockAnchor": [
+      -15.35,
+      22.75,
+      12.405999999999999
+    ],
+    "Rowhouse_12_EntryAnchor": [
+      -15.879999999999999,
+      6.619999999999999,
+      13.42
+    ],
+    "Rowhouse_12_ApproachAnchor": [
+      -15.879999999999999,
+      5.6,
+      16.42
+    ],
+    "Home_ExchangeLanternAnchor": [
+      -1.63,
+      26.895,
+      7.8549999999999995
+    ],
+    "Rowhouse_13_EntryAnchor": [
+      0.8799999999999999,
+      6.619999999999999,
+      13.42
+    ],
+    "Rowhouse_13_ApproachAnchor": [
+      0.8799999999999999,
+      5.6,
+      16.42
+    ],
+    "Rowhouse_14_EntryAnchor": [
+      6.12,
+      6.619999999999999,
+      13.42
+    ],
+    "Rowhouse_14_ApproachAnchor": [
+      6.12,
+      5.6,
+      16.42
+    ],
+    "Rowhouse_15_EntryAnchor": [
+      22.88,
+      6.619999999999999,
+      13.42
+    ],
+    "Rowhouse_15_ApproachAnchor": [
+      22.88,
+      5.6,
+      16.42
+    ]
+  },
+  "summitFloorHeight": 26,
+  "summitLevels": [
+    26,
+    29.6,
+    33.2,
+    36.8
+  ],
+  "rowhouseCount": 15,
+  "rows": {
+    "front": 9,
+    "back": 6
+  },
+  "reservations": [
+    {
+      "name": "Rowhouse_01",
+      "row": "front",
+      "ground": 2.6,
+      "width": 8.8,
+      "boundsXZ": [
+        -50.74,
+        22.6,
+        -41.26,
+        38.12
+      ],
+      "stoopXZ": [
+        -44.034,
+        35,
+        -42.333999999999996,
+        38.12
+      ],
+      "frontApproachXZ": [
+        -44.083999999999996,
+        38.12,
+        -42.284,
+        39.62
+      ]
+    },
+    {
+      "name": "Rowhouse_02",
+      "row": "front",
+      "ground": 2.6,
+      "width": 9,
+      "boundsXZ": [
+        -39.84,
+        22.6,
+        -30.16,
+        38.12
+      ],
+      "stoopXZ": [
+        -38.730000000000004,
+        35,
+        -37.03,
+        38.12
+      ],
+      "frontApproachXZ": [
+        -38.78,
+        38.12,
+        -36.980000000000004,
+        39.62
+      ]
+    },
+    {
+      "name": "Rowhouse_03",
+      "row": "front",
+      "ground": 2.6,
+      "width": 9.4,
+      "boundsXZ": [
+        -29.04,
+        22.6,
+        -18.96,
+        38.12
+      ],
+      "stoopXZ": [
+        -21.842000000000002,
+        35,
+        -20.142,
+        38.12
+      ],
+      "frontApproachXZ": [
+        -21.892,
+        38.12,
+        -20.092000000000002,
+        39.62
+      ]
+    },
+    {
+      "name": "Rowhouse_04",
+      "row": "front",
+      "ground": 2.6,
+      "width": 9.6,
+      "boundsXZ": [
+        -18.14,
+        22.6,
+        -7.859999999999999,
+        38.12
+      ],
+      "stoopXZ": [
+        -16.922,
+        35,
+        -15.222,
+        38.12
+      ],
+      "frontApproachXZ": [
+        -16.971999999999998,
+        38.12,
+        -15.171999999999999,
+        39.62
+      ],
+      "annexXZ": [
+        -13.92,
+        34.9,
+        -8.82,
+        37.480000000000004
+      ],
+      "photoApron": {
+        "name": "Home_PhotoCounterApron",
+        "centerX": -11.43,
+        "height": 2.623,
+        "start": 37.7,
+        "end": 39.8,
+        "width": 1.6
+      }
+    },
+    {
+      "name": "Rowhouse_05",
+      "row": "front",
+      "ground": 2.6,
+      "width": 8.8,
+      "boundsXZ": [
+        -6.74,
+        22.6,
+        2.74,
+        38.12
+      ],
+      "stoopXZ": [
+        -0.0339999999999997,
+        35,
+        1.6660000000000004,
+        38.12
+      ],
+      "frontApproachXZ": [
+        -0.08399999999999974,
+        38.12,
+        1.7160000000000002,
+        39.62
+      ]
+    },
+    {
+      "name": "Rowhouse_06",
+      "row": "front",
+      "ground": 2.6,
+      "width": 9,
+      "boundsXZ": [
+        4.16,
+        22.6,
+        13.84,
+        38.12
+      ],
+      "stoopXZ": [
+        5.2700000000000005,
+        35,
+        6.97,
+        38.12
+      ],
+      "frontApproachXZ": [
+        5.22,
+        38.12,
+        7.0200000000000005,
+        39.62
+      ],
+      "annexXZ": [
+        8.08,
+        34.9,
+        13.120000000000001,
+        37.56
+      ]
+    },
+    {
+      "name": "Rowhouse_07",
+      "row": "front",
+      "ground": 2.6,
+      "width": 9.4,
+      "boundsXZ": [
+        14.96,
+        22.6,
+        25.04,
+        38.12
+      ],
+      "stoopXZ": [
+        22.157999999999998,
+        35,
+        23.858,
+        38.12
+      ],
+      "frontApproachXZ": [
+        22.108,
+        38.12,
+        23.907999999999998,
+        39.62
+      ],
+      "annexXZ": [
+        15.78,
+        34.9,
+        20.89,
+        37.28
+      ]
+    },
+    {
+      "name": "Rowhouse_08",
+      "row": "front",
+      "ground": 2.6,
+      "width": 9.6,
+      "boundsXZ": [
+        25.86,
+        22.6,
+        36.14,
+        38.12
+      ],
+      "stoopXZ": [
+        27.078,
+        35,
+        28.778000000000002,
+        38.12
+      ],
+      "frontApproachXZ": [
+        27.028000000000002,
+        38.12,
+        28.828,
+        39.62
+      ]
+    },
+    {
+      "name": "Rowhouse_09",
+      "row": "front",
+      "ground": 2.6,
+      "width": 8.8,
+      "boundsXZ": [
+        37.26,
+        22.6,
+        46.74,
+        38.12
+      ],
+      "stoopXZ": [
+        43.966,
+        35,
+        45.666000000000004,
+        38.12
+      ],
+      "frontApproachXZ": [
+        43.916000000000004,
+        38.12,
+        45.716,
+        39.62
+      ]
+    },
+    {
+      "name": "Rowhouse_10",
+      "row": "back",
+      "ground": 5.6,
+      "width": 9,
+      "boundsXZ": [
+        -39.84,
+        0.5999999999999996,
+        -30.16,
+        16.119999999999997
+      ],
+      "stoopXZ": [
+        -38.730000000000004,
+        13,
+        -37.03,
+        16.119999999999997
+      ],
+      "frontApproachXZ": [
+        -38.78,
+        16.119999999999997,
+        -36.980000000000004,
+        17.619999999999997
+      ]
+    },
+    {
+      "name": "Rowhouse_11",
+      "row": "back",
+      "ground": 5.6,
+      "width": 9,
+      "boundsXZ": [
+        -28.84,
+        0.5999999999999996,
+        -19.16,
+        16.119999999999997
+      ],
+      "stoopXZ": [
+        -21.970000000000002,
+        13,
+        -20.27,
+        16.119999999999997
+      ],
+      "frontApproachXZ": [
+        -22.02,
+        16.119999999999997,
+        -20.220000000000002,
+        17.619999999999997
+      ]
+    },
+    {
+      "name": "Rowhouse_12",
+      "row": "back",
+      "ground": 5.6,
+      "width": 9,
+      "boundsXZ": [
+        -17.84,
+        0.5999999999999996,
+        -8.16,
+        16.119999999999997
+      ],
+      "stoopXZ": [
+        -16.73,
+        13,
+        -15.03,
+        16.119999999999997
+      ],
+      "frontApproachXZ": [
+        -16.779999999999998,
+        16.119999999999997,
+        -14.979999999999999,
+        17.619999999999997
+      ]
+    },
+    {
+      "name": "Rowhouse_13",
+      "row": "back",
+      "ground": 5.6,
+      "width": 9,
+      "boundsXZ": [
+        -6.84,
+        0.5999999999999996,
+        2.84,
+        16.119999999999997
+      ],
+      "stoopXZ": [
+        0.029999999999999916,
+        13,
+        1.73,
+        16.119999999999997
+      ],
+      "frontApproachXZ": [
+        -0.02000000000000013,
+        16.119999999999997,
+        1.7799999999999998,
+        17.619999999999997
+      ]
+    },
+    {
+      "name": "Rowhouse_14",
+      "row": "back",
+      "ground": 5.6,
+      "width": 9,
+      "boundsXZ": [
+        4.16,
+        0.5999999999999996,
+        13.84,
+        16.119999999999997
+      ],
+      "stoopXZ": [
+        5.2700000000000005,
+        13,
+        6.97,
+        16.119999999999997
+      ],
+      "frontApproachXZ": [
+        5.22,
+        16.119999999999997,
+        7.0200000000000005,
+        17.619999999999997
+      ]
+    },
+    {
+      "name": "Rowhouse_15",
+      "row": "back",
+      "ground": 5.6,
+      "width": 9,
+      "boundsXZ": [
+        15.16,
+        0.5999999999999996,
+        24.84,
+        16.119999999999997
+      ],
+      "stoopXZ": [
+        22.029999999999998,
+        13,
+        23.73,
+        16.119999999999997
+      ],
+      "frontApproachXZ": [
+        21.98,
+        16.119999999999997,
+        23.779999999999998,
+        17.619999999999997
+      ]
+    }
+  ],
+  "alleyClearWidthMetres": 6.56,
+  "frontStoopExtentZ": 38.12,
+  "frontApproachExtentZ": 39.62,
+  "knownLimitations": [
+    "Architecture only: no terrain, site roads, planting, people, cable systems, sea wall or live interactions.",
+    "Summit floor26m: regraded hillside with waterfront and both house rows preserved.",
+    "Static glazing alpha and water are authored; runtime lighting, transparency sorting and camera review still required.",
+    "No collision bodies/navigation mesh. Reservations describe full architectural footprints including balcony, roof and stoop.",
+    "Summit stairs share 1.4m apertures across slab and timber finish; decoded headroom is tested separately. Runtime collision and continuous route validation remain unverified.",
+    "Rowhouse interior is limited to floor slabs and amber cards behind selected actual apertures; scenery houses have no portfolio content.",
+    "No animation, textures, source pixels, invented biography or baked lighting. Browser/phone/M1 acceptance remains with integration."
+  ],
+  "bytes": 779708,
+  "sha256": "ec890da61a0c57a9505fed60a817e94bbf830771739088de8813d3fd1cfd8664",
+  "triangles": 68857,
+  "primitives": 36,
+  "vertices": 124812,
+  "bounds": {
+    "min": [
+      -50.531,
+      2.5994,
+      -29.0004
+    ],
+    "max": [
+      46.5934,
+      40.7975,
+      37.8906
+    ],
+    "size": [
+      97.1245,
+      38.198,
+      66.8911
+    ]
+  },
+  "summitBounds": {
+    "min": [
+      -14,
+      24.7574,
+      -29.0004
+    ],
+    "max": [
+      10,
+      40.7975,
+      -8.3361
+    ],
+    "size": [
+      24,
+      16.0401,
+      20.6644
+    ]
+  },
+  "houseBounds": [
+    {
+      "name": "Rowhouse_01_Root",
+      "min": [
+        -50.531,
+        2.5994,
+        22.7578
+      ],
+      "max": [
+        -41.469,
+        14.6084,
+        37.8906
+      ],
+      "size": [
+        9.062,
+        12.009,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_02_Root",
+      "min": [
+        -39.6326,
+        2.5997,
+        22.7578
+      ],
+      "max": [
+        -30.3674,
+        14.8581,
+        37.8906
+      ],
+      "size": [
+        9.2653,
+        12.2584,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_03_Root",
+      "min": [
+        -28.8358,
+        2.5996,
+        22.7578
+      ],
+      "max": [
+        -19.1642,
+        14.7176,
+        37.8906
+      ],
+      "size": [
+        9.6717,
+        12.118,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_04_Root",
+      "min": [
+        -17.9374,
+        2.5996,
+        22.7578
+      ],
+      "max": [
+        -8.0626,
+        14.9207,
+        37.8906
+      ],
+      "size": [
+        9.8749,
+        12.3212,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_05_Root",
+      "min": [
+        -6.5781,
+        2.5995,
+        22.7578
+      ],
+      "max": [
+        2.5781,
+        17.1708,
+        37.8906
+      ],
+      "size": [
+        9.1563,
+        14.5712,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_06_Root",
+      "min": [
+        4.3674,
+        2.6,
+        22.7578
+      ],
+      "max": [
+        13.6326,
+        14.6625,
+        37.8906
+      ],
+      "size": [
+        9.2653,
+        12.0626,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_07_Root",
+      "min": [
+        15.1642,
+        2.5998,
+        22.7578
+      ],
+      "max": [
+        24.8358,
+        14.8268,
+        37.8906
+      ],
+      "size": [
+        9.6717,
+        12.227,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_08_Root",
+      "min": [
+        26.0626,
+        2.6001,
+        22.7578
+      ],
+      "max": [
+        35.9374,
+        14.5999,
+        37.8906
+      ],
+      "size": [
+        9.8749,
+        11.9998,
+        15.1328
+      ]
+    },
+    {
+      "name": "Rowhouse_09_Root",
+      "min": [
+        37.6019,
+        2.5998,
+        23
+      ],
+      "max": [
+        46.5934,
+        14.6783,
+        37.8906
+      ],
+      "size": [
+        8.9915,
+        12.0786,
+        14.8906
+      ]
+    },
+    {
+      "name": "Rowhouse_10_Root",
+      "min": [
+        -39.7732,
+        5.5994,
+        0.7266
+      ],
+      "max": [
+        -30.3518,
+        18.6708,
+        15.8906
+      ],
+      "size": [
+        9.4214,
+        13.0714,
+        15.1641
+      ]
+    },
+    {
+      "name": "Rowhouse_11_Root",
+      "min": [
+        -28.7737,
+        5.6002,
+        0.7266
+      ],
+      "max": [
+        -19.406,
+        18.9279,
+        15.8906
+      ],
+      "size": [
+        9.3677,
+        13.3277,
+        15.1641
+      ]
+    },
+    {
+      "name": "Rowhouse_12_Root",
+      "min": [
+        -17.7736,
+        5.6,
+        0.7259
+      ],
+      "max": [
+        -8.453,
+        24.725,
+        15.8913
+      ],
+      "size": [
+        9.3206,
+        19.125,
+        15.1654
+      ]
+    },
+    {
+      "name": "Rowhouse_13_Root",
+      "min": [
+        -6.547,
+        5.6,
+        0.9837
+      ],
+      "max": [
+        2.547,
+        30.9281,
+        15.8913
+      ],
+      "size": [
+        9.0941,
+        25.3281,
+        14.9076
+      ]
+    },
+    {
+      "name": "Rowhouse_14_Root",
+      "min": [
+        4.4534,
+        5.6,
+        0.9848
+      ],
+      "max": [
+        13.5466,
+        26.8812,
+        15.8902
+      ],
+      "size": [
+        9.0933,
+        21.2813,
+        14.9054
+      ]
+    },
+    {
+      "name": "Rowhouse_15_Root",
+      "min": [
+        15.398,
+        5.6,
+        0.8906
+      ],
+      "max": [
+        24.602,
+        17.9046,
+        15.8906
+      ],
+      "size": [
+        9.2041,
+        12.3046,
+        15
+      ]
+    }
+  ],
+  "exportedAnchors": {
+    "Summit_EntryAnchor": [
+      0,
+      26,
+      -29.1
+    ],
+    "Summit_DeskAnchor": [
+      -4,
+      30.36,
+      -21.1
+    ],
+    "Summit_BookshelfAnchor": [
+      -11.4,
+      30.9,
+      -22.4
+    ],
+    "Summit_PoolAnchor": [
+      -2,
+      26,
+      -10.75
+    ],
+    "Summit_BeaconAnchor": [
+      3,
+      40.45,
+      -26.3
+    ],
+    "Summit_HeroTarget": [
+      -2,
+      30,
+      -22
+    ],
+    "Summit_UtilityGalleryAnchor": [
+      5.1,
+      27.81,
+      -28.521
+    ],
+    "Summit_NorthApproach": [
+      0,
+      26,
+      -31.5
+    ],
+    "Rowhouse_01_EntryAnchor": [
+      -43.184,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_01_ApproachAnchor": [
+      -43.184,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_02_EntryAnchor": [
+      -37.88,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_02_ApproachAnchor": [
+      -37.88,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_03_EntryAnchor": [
+      -20.992,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_03_ApproachAnchor": [
+      -20.992,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_04_EntryAnchor": [
+      -16.072,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_04_ApproachAnchor": [
+      -16.072,
+      2.6,
+      38.42
+    ],
+    "Home_Annex_04_Worklight": [
+      -11.75,
+      5.46,
+      35.67
+    ],
+    "Home_PhotoCounterWorker": [
+      -11.75,
+      3.62,
+      35.25
+    ],
+    "Home_PhotoCounterWorkingProof": [
+      -11.76,
+      4.559,
+      35.9
+    ],
+    "Home_PhotoCounterProof": [
+      -11.43,
+      3.8543,
+      37.5691
+    ],
+    "Home_PhotoCounterLamp": [
+      -11.75,
+      5.46,
+      35.67
+    ],
+    "Home_PhotoCounterStance": [
+      -11.78,
+      2.623,
+      39.41
+    ],
+    "Home_PhotoCounterLook": [
+      -11.57,
+      4.48,
+      36.42
+    ],
+    "Rowhouse_05_EntryAnchor": [
+      0.816,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_05_ApproachAnchor": [
+      0.816,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_06_EntryAnchor": [
+      6.12,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_06_ApproachAnchor": [
+      6.12,
+      2.6,
+      38.42
+    ],
+    "Home_Annex_06_Worklight": [
+      11.08,
+      5.46,
+      35.67
+    ],
+    "Rowhouse_07_EntryAnchor": [
+      23.008,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_07_ApproachAnchor": [
+      23.008,
+      2.6,
+      38.42
+    ],
+    "Home_Annex_07_Worklight": [
+      17.955,
+      5.46,
+      35.67
+    ],
+    "Rowhouse_08_EntryAnchor": [
+      27.928,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_08_ApproachAnchor": [
+      27.928,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_09_EntryAnchor": [
+      44.816,
+      3.62,
+      35.42
+    ],
+    "Rowhouse_09_ApproachAnchor": [
+      44.816,
+      2.6,
+      38.42
+    ],
+    "Rowhouse_10_EntryAnchor": [
+      -37.88,
+      6.62,
+      13.42
+    ],
+    "Rowhouse_10_ApproachAnchor": [
+      -37.88,
+      5.6,
+      16.42
+    ],
+    "Rowhouse_11_EntryAnchor": [
+      -21.12,
+      6.62,
+      13.42
+    ],
+    "Rowhouse_11_ApproachAnchor": [
+      -21.12,
+      5.6,
+      16.42
+    ],
+    "Home_ExchangeClockAnchor": [
+      -15.35,
+      22.75,
+      12.406
+    ],
+    "Rowhouse_12_EntryAnchor": [
+      -15.88,
+      6.62,
+      13.42
+    ],
+    "Rowhouse_12_ApproachAnchor": [
+      -15.88,
+      5.6,
+      16.42
+    ],
+    "Home_ExchangeLanternAnchor": [
+      -1.63,
+      26.895,
+      7.855
+    ],
+    "Rowhouse_13_EntryAnchor": [
+      0.88,
+      6.62,
+      13.42
+    ],
+    "Rowhouse_13_ApproachAnchor": [
+      0.88,
+      5.6,
+      16.42
+    ],
+    "Rowhouse_14_EntryAnchor": [
+      6.12,
+      6.62,
+      13.42
+    ],
+    "Rowhouse_14_ApproachAnchor": [
+      6.12,
+      5.6,
+      16.42
+    ],
+    "Rowhouse_15_EntryAnchor": [
+      22.88,
+      6.62,
+      13.42
+    ],
+    "Rowhouse_15_ApproachAnchor": [
+      22.88,
+      5.6,
+      16.42
+    ]
+  },
+  "coplanarColorAudit": {
+    "Summit_Root": {
+      "testedTriangles": 10118,
+      "overlaps": [
+        {
+          "axis": 0,
+          "plane": -11.204,
+          "areaMetres2": 0.05361
+        },
+        {
+          "axis": 1,
+          "plane": 26,
+          "areaMetres2": 0.0283
+        },
+        {
+          "axis": 2,
+          "plane": -28.422,
+          "areaMetres2": 0.02493
+        },
+        {
+          "axis": 2,
+          "plane": -28.223,
+          "areaMetres2": 0.02389
+        },
+        {
+          "axis": 1,
+          "plane": 33.203,
+          "areaMetres2": 0.01221
+        }
+      ]
+    },
+    "Rowhouse_01_Root": {
+      "testedTriangles": 3402,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 11.717,
+          "areaMetres2": 0.00701
+        },
+        {
+          "axis": 1,
+          "plane": 3.619,
+          "areaMetres2": 0.00319
+        },
+        {
+          "axis": 1,
+          "plane": 10.061,
+          "areaMetres2": 0.00047
+        },
+        {
+          "axis": 1,
+          "plane": 7.362,
+          "areaMetres2": 0.00047
+        },
+        {
+          "axis": 1,
+          "plane": 7.401,
+          "areaMetres2": 0.00047
+        },
+        {
+          "axis": 1,
+          "plane": 10.022,
+          "areaMetres2": 0.00047
+        }
+      ]
+    },
+    "Rowhouse_02_Root": {
+      "testedTriangles": 3610,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 11.717,
+          "areaMetres2": 0.00635
+        },
+        {
+          "axis": 1,
+          "plane": 3.62,
+          "areaMetres2": 0.00315
+        }
+      ]
+    },
+    "Rowhouse_03_Root": {
+      "testedTriangles": 3586,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 11.717,
+          "areaMetres2": 0.00639
+        },
+        {
+          "axis": 1,
+          "plane": 3.62,
+          "areaMetres2": 0.00305
+        }
+      ]
+    },
+    "Rowhouse_04_Root": {
+      "testedTriangles": 4212,
+      "overlaps": [
+        {
+          "axis": 0,
+          "plane": -8.871,
+          "areaMetres2": 0.0073
+        },
+        {
+          "axis": 1,
+          "plane": 11.717,
+          "areaMetres2": 0.00635
+        },
+        {
+          "axis": 1,
+          "plane": 3.62,
+          "areaMetres2": 0.00305
+        },
+        {
+          "axis": 0,
+          "plane": -13.594,
+          "areaMetres2": 0.0009
+        },
+        {
+          "axis": 1,
+          "plane": 10.061,
+          "areaMetres2": 0.00055
+        },
+        {
+          "axis": 1,
+          "plane": 10.022,
+          "areaMetres2": 0.00055
+        },
+        {
+          "axis": 1,
+          "plane": 7.362,
+          "areaMetres2": 0.00053
+        },
+        {
+          "axis": 1,
+          "plane": 7.401,
+          "areaMetres2": 0.00053
+        }
+      ]
+    },
+    "Rowhouse_05_Root": {
+      "testedTriangles": 3498,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 11.326,
+          "areaMetres2": 0.00747
+        },
+        {
+          "axis": 1,
+          "plane": 6.369,
+          "areaMetres2": 0.00653
+        },
+        {
+          "axis": 1,
+          "plane": 3.619,
+          "areaMetres2": 0.00319
+        }
+      ]
+    },
+    "Rowhouse_06_Root": {
+      "testedTriangles": 3716,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 11.717,
+          "areaMetres2": 0.00646
+        },
+        {
+          "axis": 1,
+          "plane": 3.62,
+          "areaMetres2": 0.00315
+        },
+        {
+          "axis": 0,
+          "plane": 11.594,
+          "areaMetres2": 0.001
+        }
+      ]
+    },
+    "Rowhouse_07_Root": {
+      "testedTriangles": 5518,
+      "overlaps": [
+        {
+          "axis": 2,
+          "plane": 37.242,
+          "areaMetres2": 0.00756
+        },
+        {
+          "axis": 0,
+          "plane": 15.828,
+          "areaMetres2": 0.00694
+        },
+        {
+          "axis": 1,
+          "plane": 6.28,
+          "areaMetres2": 0.00679
+        },
+        {
+          "axis": 0,
+          "plane": 20.84,
+          "areaMetres2": 0.00657
+        },
+        {
+          "axis": 1,
+          "plane": 11.717,
+          "areaMetres2": 0.00635
+        },
+        {
+          "axis": 1,
+          "plane": 3.62,
+          "areaMetres2": 0.00305
+        },
+        {
+          "axis": 0,
+          "plane": 24.5,
+          "areaMetres2": 0.00088
+        },
+        {
+          "axis": 0,
+          "plane": 15.5,
+          "areaMetres2": 0.00088
+        },
+        {
+          "axis": 0,
+          "plane": 16.496,
+          "areaMetres2": 0.00027
+        },
+        {
+          "axis": 0,
+          "plane": 23.504,
+          "areaMetres2": 0.00025
+        }
+      ]
+    },
+    "Rowhouse_08_Root": {
+      "testedTriangles": 3382,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 11.718,
+          "areaMetres2": 0.00584
+        },
+        {
+          "axis": 1,
+          "plane": 3.619,
+          "areaMetres2": 0.00305
+        }
+      ]
+    },
+    "Rowhouse_09_Root": {
+      "testedTriangles": 4332,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 3.62,
+          "areaMetres2": 0.0032
+        }
+      ]
+    },
+    "Rowhouse_10_Root": {
+      "testedTriangles": 4971,
+      "overlaps": [
+        {
+          "axis": 0,
+          "plane": -38.976,
+          "areaMetres2": 0.00424
+        },
+        {
+          "axis": 1,
+          "plane": 6.62,
+          "areaMetres2": 0.00317
+        },
+        {
+          "axis": 2,
+          "plane": 1,
+          "areaMetres2": 0.00294
+        },
+        {
+          "axis": 2,
+          "plane": 13,
+          "areaMetres2": 0.00143
+        }
+      ]
+    },
+    "Rowhouse_11_Root": {
+      "testedTriangles": 3442,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 6.619,
+          "areaMetres2": 0.0032
+        },
+        {
+          "axis": 1,
+          "plane": 17.053,
+          "areaMetres2": 0.00209
+        }
+      ]
+    },
+    "Rowhouse_12_Root": {
+      "testedTriangles": 4458,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 6.619,
+          "areaMetres2": 0.00319
+        }
+      ]
+    },
+    "Rowhouse_13_Root": {
+      "testedTriangles": 4166,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 6.619,
+          "areaMetres2": 0.00329
+        },
+        {
+          "axis": 1,
+          "plane": 13.062,
+          "areaMetres2": 0.00027
+        },
+        {
+          "axis": 1,
+          "plane": 10.401,
+          "areaMetres2": 0.00019
+        }
+      ]
+    },
+    "Rowhouse_14_Root": {
+      "testedTriangles": 3652,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 23.615,
+          "areaMetres2": 0.0055
+        },
+        {
+          "axis": 1,
+          "plane": 6.62,
+          "areaMetres2": 0.00319
+        },
+        {
+          "axis": 1,
+          "plane": 13.06,
+          "areaMetres2": 0.00027
+        },
+        {
+          "axis": 1,
+          "plane": 10.401,
+          "areaMetres2": 0.00018
+        }
+      ]
+    },
+    "Rowhouse_15_Root": {
+      "testedTriangles": 2794,
+      "overlaps": [
+        {
+          "axis": 1,
+          "plane": 6.619,
+          "areaMetres2": 0.00324
+        },
+        {
+          "axis": 1,
+          "plane": 13.061,
+          "areaMetres2": 0.00029
+        },
+        {
+          "axis": 1,
+          "plane": 10.401,
+          "areaMetres2": 0.00017
+        }
+      ]
+    }
+  },
+  "decodedFacadeReliefMetres": [
+    {
+      "id": "01",
+      "min": 0.0138,
+      "max": 0.014,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.403
+      ]
+    },
+    {
+      "id": "02",
+      "min": 0.0138,
+      "max": 0.0144,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.403
+      ]
+    },
+    {
+      "id": "03",
+      "min": 0.0138,
+      "max": 0.0144,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.403
+      ]
+    },
+    {
+      "id": "04",
+      "min": 0.0138,
+      "max": 0.014,
+      "roomDepthMetres": [
+        2.908,
+        2.406,
+        2.403
+      ]
+    },
+    {
+      "id": "05",
+      "min": 0.0157,
+      "max": 0.0157,
+      "roomDepthMetres": [
+        3.186,
+        3.516,
+        3.513
+      ]
+    },
+    {
+      "id": "06",
+      "min": 0.0138,
+      "max": 0.0143,
+      "roomDepthMetres": [
+        3.186,
+        2.341,
+        2.338
+      ]
+    },
+    {
+      "id": "07",
+      "min": 0.0138,
+      "max": 0.0144,
+      "roomDepthMetres": [
+        3.186,
+        2.207,
+        2.205
+      ]
+    },
+    {
+      "id": "08",
+      "min": 0.0138,
+      "max": 0.014,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.403
+      ]
+    },
+    {
+      "id": "09",
+      "min": 0.0135,
+      "max": 0.0138,
+      "portalDepthMetres": 11.74
+    },
+    {
+      "id": "10",
+      "min": 0.0157,
+      "max": 0.0157,
+      "roomDepthMetres": [
+        3.185,
+        2.405,
+        2.403
+      ]
+    },
+    {
+      "id": "11",
+      "min": 0.0157,
+      "max": 0.0157,
+      "roomDepthMetres": [
+        3.185,
+        2.405,
+        2.403
+      ]
+    },
+    {
+      "id": "12",
+      "min": 0.0163,
+      "max": 0.0163,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.404
+      ]
+    },
+    {
+      "id": "13",
+      "min": 0.0155,
+      "max": 0.0155,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.403
+      ]
+    },
+    {
+      "id": "14",
+      "min": 0.0156,
+      "max": 0.0156,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.404
+      ]
+    },
+    {
+      "id": "15",
+      "min": 0.0156,
+      "max": 0.0156,
+      "roomDepthMetres": [
+        3.186,
+        2.406,
+        2.403
+      ]
+    }
+  ],
+  "coplanarAuditTriangleCount": 68857,
+  "paletteRoundTrip": {
+    "attribute": "COLOR_0",
+    "maximumLinearError": 0.003302,
+    "perColorError": {
+      "coastOlive": 0.001956,
+      "coastSage": 0.002271,
+      "coastLaurel": 0.002379,
+      "coastSoil": 0.001905,
+      "wharfAsh": 0.002533,
+      "wharfZinc": 0.002156,
+      "wharfBasalt": 0.002795,
+      "quayLimestone": 0.001473,
+      "quayStone": 0.001673,
+      "concrete": 0.001419,
+      "plaster": 0.001339,
+      "graphite": 0.001509,
+      "glass": 0.002163,
+      "water": 0.002141,
+      "waterRim": 0.002084,
+      "poolFloor": 0.001188,
+      "timber": 0.002058,
+      "timberLight": 0.001608,
+      "sand": 0.001595,
+      "walnut": 0.001304,
+      "linen": 0.001069,
+      "sage": 0.001931,
+      "rose": 0.002106,
+      "powder": 0.001875,
+      "cream": 0.001212,
+      "roofSeam": 0.002481,
+      "navy": 0.001715,
+      "amber": 0.000719,
+      "bronze": 0.00223,
+      "book": 0.001919,
+      "oakFloor": 0.001736,
+      "oakFloorLight": 0.001124,
+      "oakFloorShade": 0.00245,
+      "oakJoint": 0.00111,
+      "step": 0.001104,
+      "rowTrim": 0.002446,
+      "rowReveal": 0.00245,
+      "rowSoffit": 0.002249,
+      "roofFascia": 0.002122,
+      "rowMetal": 0.001291,
+      "roomOchre": 0.002793,
+      "roomRose": 0.001559,
+      "roomSage": 0.001683,
+      "roomFloor": 0.002763,
+      "roomCeiling": 0.002473,
+      "roomLinen": 0.001268,
+      "roomCurtain": 0.00183,
+      "roomUpholstery": 0.001843,
+      "roomBlue": 0.002166,
+      "districtCeramic": 0.002545,
+      "districtSteel": 0.002359,
+      "districtCopper": 0.001224,
+      "districtSignal": 0.0024,
+      "districtBrick": 0.001734,
+      "districtZinc": 0.001012,
+      "workshopPaint": 0.002473,
+      "workshopCopper": 0.003224,
+      "workshopPatina": 0.002101,
+      "exchangeBody": 0.001896,
+      "exchangeCornice": 0.001382,
+      "exchangeAmber": 0.002295,
+      "exchangeDial": 0.001078,
+      "exchangeInk": 0.000812,
+      "annexPaper": 0.002156,
+      "photoSill": 0.00212,
+      "photoPaint": 0.001833,
+      "photoPanel": 0.002559,
+      "photoBrass": 0.001445,
+      "photoSoffit": 0.001317,
+      "summitRearClay": 0.001137,
+      "summitRearMetal": 0.001926,
+      "summitRearPanel": 0.003302,
+      "summitRearZinc": 0.00138,
+      "summitUtilityBacking": 0.000589,
+      "summitUtilityCopper": 0.002238,
+      "junctionEnamel": 0.001454,
+      "junctionInk": 0.001763,
+      "junctionSteel": 0.002125,
+      "junctionDeck": 0.002056,
+      "junctionRed": 0.002318,
+      "junctionCream": 0.001108,
+      "junctionGlass": 0.002451,
+      "junctionUniform": 0.001802,
+      "loftBlue": 0.002806,
+      "loftCopper": 0.001698,
+      "loftBrass": 0.001943,
+      "loftCanvas": 0.001497,
+      "loftSail": 0.001225,
+      "loftRust": 0.000244,
+      "loftSignal": 0.001976,
+      "loftSill": 0.00226,
+      "loftSeam": 0.002563
+    }
+  },
+  "integrity": {
+    "loader": "Three GLTFLoader + MeshoptDecoder",
+    "semanticHierarchy": true,
+    "anchorsRetained": true,
+    "quantized": true,
+    "fullRenderedFootprintChecked": true,
+    "actualAlleyClearWidthMetres": 6.8665,
+    "browserVisualAcceptance": false
+  }
+}

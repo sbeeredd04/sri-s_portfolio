@@ -22,7 +22,7 @@ export default function ResumePage() {
           <h1>Sri Ujjwal Reddy</h1>
           <p className="resume-intro">
             Founding Engineer at Offseason · AI Engineering.
-            <br />I build useful things and care about how they feel.
+            <br />I specialize in harness engineering for AI agents.
           </p>
           <div className="resume-contact">
             <span>San Francisco, CA</span>

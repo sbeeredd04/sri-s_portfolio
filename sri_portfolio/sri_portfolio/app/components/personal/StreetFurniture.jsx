@@ -11,6 +11,7 @@ export function Sign({
   background = "#101b27",
   foreground = "#e7eef6",
   secondary = "#9dafc4",
+  fascia = false,
   position,
   size = [2.4, 0.9],
   rotation = [0, 0, 0],
@@ -24,15 +25,30 @@ export function Sign({
     const x = c.getContext("2d");
     x.fillStyle = background;
     x.fillRect(0, 0, 768, h);
-    x.fillStyle = accent;
-    x.fillRect(36, h * 0.14, 32, Math.max(2, h * 0.013));
-    const font = getComputedStyle(document.body).fontFamily;
-    x.font = `500 ${Math.min(52, h * 0.29)}px ${font}`;
-    x.fillStyle = foreground;
-    x.fillText(title, 36, h * 0.52, 694);
-    x.font = `${Math.min(22, h * 0.13)}px ${font}`;
-    x.fillStyle = secondary;
-    x.fillText(subtitle, 38, h * 0.81, 690);
+    if (fascia) {
+      // A single enamel shop name has to read from the approach, at an angle.
+      x.strokeStyle = secondary;
+      x.lineWidth = 3;
+      x.strokeRect(9, 9, c.width - 18, h - 18);
+      x.fillStyle = foreground;
+      x.font = `bold ${h * 0.9}px Georgia, serif`;
+      x.textAlign = "center";
+      x.textBaseline = "alphabetic";
+      const lettering = title.toUpperCase();
+      const metrics = x.measureText(lettering);
+      const baseline = (h + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      x.fillText(lettering, c.width / 2, baseline, c.width - 60);
+    } else {
+      x.fillStyle = accent;
+      x.fillRect(36, h * 0.14, 32, Math.max(2, h * 0.013));
+      const font = getComputedStyle(document.body).fontFamily;
+      x.font = `500 ${Math.min(52, h * 0.29)}px ${font}`;
+      x.fillStyle = foreground;
+      x.fillText(title, 36, h * 0.52, 694);
+      x.font = `${Math.min(22, h * 0.13)}px ${font}`;
+      x.fillStyle = secondary;
+      x.fillText(subtitle, 38, h * 0.81, 690);
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -44,6 +60,7 @@ export function Sign({
     background,
     foreground,
     secondary,
+    fascia,
     size[0],
     size[1],
   ]);
@@ -56,8 +73,8 @@ export function Sign({
   );
 }
 const lampGlow = /bulb|glass/i;
-// Scanned CC0 cast-iron street lamp (Poly Haven), 2.7m at this scale. The
-// bulb glows at night; the call sites keep their shared layout positions.
+// Twin opal civic lamp, about 2.7m at this scale. Its separate lens
+// material warms at night without affecting the metal body.
 export function StreetLamp({ position, night, scale = 1 }) {
   const glow = useMemo(
     () => ({ match: lampGlow, color: "#ffc98f", intensity: night ? 3.2 : 0.05 }),
@@ -74,7 +91,7 @@ export function StreetLamp({ position, night, scale = 1 }) {
     </Suspense>
   );
 }
-// Scanned CC0 wooden bench, stretched to the 1.8m seat the layouts reserve.
+// Authored redwood bench fitted to the 1.8m seat reserve.
 export function Bench({ position, rotation = [0, 0, 0] }) {
   return (
     <group position={position} rotation={rotation}>
@@ -85,7 +102,7 @@ export function Bench({ position, rotation = [0, 0, 0] }) {
   );
 }
 export { BotanicalPlant } from "./BotanicalPlant";
-export function PavedWalks({ biome, paths }) {
+export function PavedWalks({ biome, paths, accentAt }) {
   const mesh = useRef();
   const stones = useMemo(() => pavingPlacements(biome, paths), [biome, paths]);
   useLayoutEffect(() => {
@@ -97,13 +114,13 @@ export function PavedWalks({ biome, paths }) {
       o.scale.set(1, s.height / pavingSize[1], 1);
       o.updateMatrix();
       mesh.current.setMatrixAt(i, o.matrix);
-      c.set(i % 5 === 0 ? "#627080" : i % 3 === 0 ? "#737e8b" : "#6b7887");
+      c.set(accentAt?.(s) ?? (i % 5 === 0 ? "#627080" : i % 3 === 0 ? "#737e8b" : "#6b7887"));
       mesh.current.setColorAt(i, c);
     });
     mesh.current.instanceMatrix.needsUpdate = true;
     mesh.current.instanceColor.needsUpdate = true;
     mesh.current.computeBoundingSphere();
-  }, [stones]);
+  }, [stones, accentAt]);
   return (
     <instancedMesh
       ref={mesh}

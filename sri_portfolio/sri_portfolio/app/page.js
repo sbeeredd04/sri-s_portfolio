@@ -1,5 +1,20 @@
-import ExperienceShell from "./components/personal/ExperienceShell";
-export default function Home() {
+import { worldTime } from "./lib/world-time.mjs";
+import NightStation from "./components/personal/NightStation";
+import { nightRoute } from "./lib/night-line.mjs";
+import TideStation from "./components/personal/TideStation";
+import { tideRoute } from "./lib/tide-route.mjs";
+import Portfolio from "./components/personal/Portfolio";
+import { redirect } from "next/navigation";
+export default async function Home({ searchParams }) {
+  const query = await searchParams;
+  if (typeof query.room === "string") {
+    const legacy = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (typeof value === "string") legacy.set(key, value);
+    }
+    redirect(`/simulation?${legacy}`);
+  }
+  const legacyLine = Boolean(query.view || query.preview || query.island);
   const identity = {
     "@context": "https://schema.org",
     "@graph": [
@@ -33,7 +48,23 @@ export default function Home() {
           __html: JSON.stringify(identity).replace(/</g, "\\u003c"),
         }}
       />
-      <ExperienceShell />
+      {legacyLine ? (
+        <NightStation
+          initial={nightRoute(query)}
+          clock={worldTime(new Date())}
+        />
+      ) : (
+        <TideStation initial={tideRoute(query)} clock={worldTime(new Date())} />
+      )}
+      <Portfolio
+        catalogOnly={!legacyLine}
+        initialQuery={typeof query.q === "string" ? query.q : ""}
+        initialPreview={
+          ["street", "studio", "map"].includes(query.preview)
+            ? query.preview
+            : "arrival"
+        }
+      />
     </>
   );
 }

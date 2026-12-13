@@ -34,7 +34,17 @@ test("authored Home houses sit on their complete rendered landform pads", async 
   const ray = new Raycaster();
   let checked = 0;
   for (const house of houses) {
-    const bounds = new Box3().setFromObject(house);
+    // A conservative morph bounding box applies the sheet's motion to the
+    // entire building. Sample the real outer vertices at both ends instead.
+    const bounds = new Box3().setFromObject(house,true);
+    const loft = house.getObjectByName("Rowhouse_10_Shell");
+    if (loft) {
+      const haul = loft.morphTargetDictionary["Sheet hauled"];
+      const initial = loft.morphTargetInfluences[haul];
+      loft.morphTargetInfluences[haul] = 1;
+      bounds.expandByObject(house,true);
+      loft.morphTargetInfluences[haul] = initial;
+    }
     const [x0, z0, x1, z1] = [
       bounds.min.x,
       bounds.min.z,

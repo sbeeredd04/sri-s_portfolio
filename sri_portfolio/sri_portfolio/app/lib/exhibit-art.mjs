@@ -1,3 +1,4 @@
+import { aetherBranches, aetherQuestion } from "./aether-branches.mjs";
 import {
   exhibitCanvas,
   exhibitStep,
@@ -32,7 +33,7 @@ function aether(c, state, font) {
   // An original prompt stays visible through every branch selection.
   panel(c, 326, 185, 628, 146, "#223245", 24, "#4d6178");
   text(c, "THE ORIGINAL QUESTION", 358, 224, 18, font, glacier, 650);
-  text(c, "What could I build for a new city?", 358, 274, 30, font);
+  text(c, aetherQuestion, 358, 274, 30, font);
   link(c, 578, 331, 328, 407, explore ? glacier : "#4c6277", explore);
   link(c, 702, 331, 952, 407, belong ? lavender : "#4c6277", belong);
   panel(
@@ -57,7 +58,7 @@ function aether(c, state, font) {
   );
   text(
     c,
-    "01 / EXPLORE",
+    "WATERFRONT",
     100,
     451,
     20,
@@ -67,7 +68,7 @@ function aether(c, state, font) {
   );
   text(
     c,
-    "A city worth wandering.",
+    aetherBranches[0].label,
     100,
     497,
     30,
@@ -78,8 +79,8 @@ function aether(c, state, font) {
   text(
     c,
     explore
-      ? "A small map of unexpected places."
-      : "Follow the places you haven’t found.",
+      ? "Ferry Building → waterfront piers"
+      : "Follow the bay north.",
     100,
     550,
     23,
@@ -88,7 +89,7 @@ function aether(c, state, font) {
   );
   text(
     c,
-    "02 / BELONG",
+    "INDOORS",
     724,
     451,
     20,
@@ -98,7 +99,7 @@ function aether(c, state, font) {
   );
   text(
     c,
-    "A place to feel at home.",
+    aetherBranches[1].label,
     724,
     497,
     30,
@@ -109,8 +110,8 @@ function aether(c, state, font) {
   text(
     c,
     belong
-      ? "A way to find a familiar little ritual."
-      : "Follow the feeling you’re looking for.",
+      ? "Library → museum → café"
+      : "Stay within a short walk.",
     724,
     550,
     23,

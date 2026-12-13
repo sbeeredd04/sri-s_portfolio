@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { Matrix4, Vector3 } from "three";
+import { Matrix4, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { afterHoursCoastSource } from "../app/lib/authored-island-sites.mjs";
@@ -10,10 +10,11 @@ import { fieldnotesCoastSource } from "../app/lib/fieldnotes-coast-site.mjs";
 import { homeSite } from "../app/lib/home-site.mjs";
 import { madeCampus } from "../app/lib/made-campus-data.mjs";
 import { outThereFrame } from "../app/lib/out-there-p11.mjs";
+import {source as graniteShore} from "../app/lib/out-there-granite-shore-source.mjs";
 import { outThereLiveSource } from "../app/lib/out-there-site.mjs";
 import { regions, WORLD_RADIUS } from "../app/lib/world-layout.mjs";
 
-const cell = 0.125;
+const defaultCell = 0.125;
 const tolerance = 0.12;
 const outThereScale = 1 / outThereFrame.unitsPerMetre;
 // Solid land and retaining walls. Water stays continuous under supported
@@ -25,7 +26,7 @@ const coasts = [
     "Home_EastLandingWalk_RetainingEdge",
   ]],
   ["projects", madeCampus.source, ["Made_Platform95x80_SeawallCoping", "Made_CampusGroundTop"]],
-  ["court", afterHoursCoastSource, ["AfterHours_ContinuousCoast"]],
+  ["court", afterHoursCoastSource, ["AfterHours_ContinuousCoast","AfterHours_QuayRetainingWall","AfterHours_QuayPromenade"]],
   ["trail", outThereLiveSource, ["terrain"], outThereScale, -outThereFrame.seaLevel * outThereScale],
   ["future", fieldnotesCoastSource, ["Fieldnotes_BluffAndWaterline", "Fieldnotes_LandSurface"]],
 ];
@@ -33,9 +34,13 @@ const coasts = [
 async function readCoast([id, source, names, scale = 1, lift = 0]) {
   const bytes = await readFile(new URL(`../public${source.split("?")[0]}`, import.meta.url));
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const { scene } = await new Promise((resolve, reject) => new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .parse(Uint8Array.from(bytes).buffer, "", resolve, reject));
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // This survey samples positions only. Node doesn't decode browser texture images.
+  loader.register(parser=>{
+    parser.loadTextureImage=()=>Promise.resolve(new Texture());
+    return {name:"coast_survey_geometry"};
+  });
+  const { scene } = await loader.parseAsync(Uint8Array.from(bytes).buffer,"");
   scene.updateMatrixWorld(true);
   const region = regions.find((entry) => entry.id === id);
   const placement = new Matrix4().compose(region.center, region.rotation, new Vector3(1, 1, 1));
@@ -72,7 +77,7 @@ async function readCoast([id, source, names, scale = 1, lift = 0]) {
 // Sample the union of all sea-clipped surfaces on a 12.5cm grid.
 // Shared edges are covered once; overlapping retaining walls cannot create
 // extra copies of the terrain contour. The border is padded with open water.
-function gridUnion(polygons) {
+function gridUnion(polygons,cell) {
   const min = [Infinity, Infinity], max = [-Infinity, -Infinity];
   for (const polygon of polygons) for (const point of polygon) {
     for (let i = 0; i < 2; i++) {
@@ -105,7 +110,7 @@ function gridUnion(polygons) {
       }
     }
   }
-  return { grid, width, height, x0, z0 };
+  return { grid, width, height, x0, z0, cell };
 }
 
 const signedArea = (points) => points.reduce((sum, [x, z], i) => {
@@ -113,7 +118,7 @@ const signedArea = (points) => points.reduce((sum, [x, z], i) => {
   return sum + x * zz - z * xx;
 }, 0) / 2;
 
-function traceRings({ grid, width, height, x0, z0 }) {
+function traceRings({ grid, width, height, x0, z0, cell }) {
   // Edge order is bottom, right, top, left. Split ambiguous diagonal cases
   // around the dry samples, leaving a narrow channel between them.
   const cases = [
@@ -165,8 +170,8 @@ function deviation(point, a, b) {
   const nearest = nearestPoint(point, a, b);
   return Math.hypot(point[0] - nearest[0], point[1] - nearest[1]);
 }
-function simplify(points, first, last, result) {
-  let furthest = -1, error = tolerance;
+function simplify(points, first, last, result, toleranceMetres) {
+  let furthest = -1, error = toleranceMetres;
   for (let i = first + 1; i < last; i++) {
     const d = deviation(points[i], points[first], points[last]);
     if (d > error) {
@@ -178,8 +183,8 @@ function simplify(points, first, last, result) {
     result.push(points[first]);
     return;
   }
-  simplify(points, first, furthest, result);
-  simplify(points, furthest, last, result);
+  simplify(points, first, furthest, result,toleranceMetres);
+  simplify(points, furthest, last, result,toleranceMetres);
 }
 function contains(ring, [x, z]) {
   let inside = false;
@@ -213,7 +218,7 @@ function snapToWaterline(ring, wetEdges) {
 }
 
 function exterior(dry, wetEdges, id) {
-  const rings = traceRings(gridUnion(dry)).sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)));
+  const rings = traceRings(gridUnion(dry,id==="trail" ? .05 : defaultCell)).sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)));
   assert(rings.length, `Missing ${id} waterline`);
   // Holes include mesh seams and inland dips. Suppress them, while keeping
   // a genuinely separate coastal mass if it is larger than 2m².
@@ -226,8 +231,9 @@ function exterior(dry, wetEdges, id) {
     const points = id === "studio" ? ring : snapToWaterline(ring, wetEdges);
     const opposite = Math.floor(points.length / 2);
     const outline = [];
-    simplify(points, 0, opposite, outline);
-    simplify([...points, points[0]], opposite, points.length, outline);
+    const fit=id==="trail" ? .065 : tolerance;
+    simplify(points, 0, opposite, outline,fit);
+    simplify([...points, points[0]], opposite, points.length, outline,fit);
     return outline;
   });
 }
@@ -235,6 +241,13 @@ function exterior(dry, wetEdges, id) {
 const result = [];
 for (const item of coasts) {
   const { id, source, sha256, dry, wetEdges } = await readCoast(item);
+  const sources=[];
+  if(id==="trail"){
+    const shelf=await readCoast([id,graniteShore,["Intertidal_FracturedGranite"]]);
+    dry.push(...shelf.dry);
+    wetEdges.push(...shelf.wetEdges);
+    sources.push([shelf.source,shelf.sha256]);
+  }
   for (const [ring, points] of exterior(dry, wetEdges, id).entries()) {
     const errors = [];
     for (let i = 0; i < points.length; i++) {
@@ -253,7 +266,7 @@ for (const item of coasts) {
     assert(p95 <= 0.10, `${id}: shoreline p95 error ${p95}m`);
     // The Home promenade retaining cap projects locally past the true slice.
     assert(max <= (id === "studio" ? 0.67 : 0.16), `${id}: maximum shoreline error ${max}m`);
-    result.push({ id, ring, source, sha256, points });
+    result.push({ id, ring, source, sha256, ...(sources.length?{sources}:{}), points });
     console.log(id, ring, points.length, "points, area", Math.round(signedArea(points)),
       "distance to decoded sea-plane intersection, p95 / max", p95.toFixed(3), max.toFixed(3));
   }

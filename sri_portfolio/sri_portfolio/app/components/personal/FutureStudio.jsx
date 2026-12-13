@@ -3,10 +3,20 @@ import { Suspense, useEffect, useMemo } from "react";
 import { DoubleSide, MeshStandardMaterial } from "three";
 import { Sign, StreetLamp } from "./StreetFurniture";
 import { Box, Rod } from "./ScenePrimitives";
+import { AlbumPages } from "./FieldAlbum";
+import BinderyPress from "./BinderyPress";
 import FieldnotesLounge from "./FieldnotesLounge";
 import { useRoomTexture } from "./RoomMaterials";
 import { useFinish } from "./Finishes";
+import FieldnotesWallChart from "./FieldnotesWallChart";
+import FieldnotesLetterpress from "./FieldnotesLetterpress";
+import BookstallProof from "./BookstallProof";
+import { bookstallArticle } from "../../lib/fieldnotes.mjs";
 import FieldnotesQuarter from "./FieldnotesQuarter";
+import {applyTriplanar} from "../../lib/triplanar.mjs";
+import {useWorkshopMap} from "./WorkshopStock";
+import WorkingShoreShop from "./WorkingShoreShop";
+import OrbitCoast, {DistantWetRoom} from "./OrbitCoast";
 import FieldnotesCoast from "./FieldnotesCoast";
 import {
   fieldnotesLamp,
@@ -24,10 +34,12 @@ function GardenMasonry({ built }) {
     scale: 0.7,
     strength: 0.22,
   });
-  const pavers = useFinish("pavers", "#8d8373", {
-    scale: 0.55,
-    strength: 0.28,
-  });
+  const shellWash = useWorkshopMap("press-shell-walk");
+  const pavers = useMemo(() => {
+    const material = new MeshStandardMaterial({ color: "#c3beb1", roughness: .91 });
+    return shellWash ? applyTriplanar(material, {albedo:shellWash, scale:.9, strength:.82, mode:"detail",meanLuminance:.48}) : material;
+  }, [shellWash]);
+  useEffect(() => () => pavers.dispose(), [pavers]);
   return (
     <>
       <mesh geometry={built.paving} material={pavers} receiveShadow />
@@ -48,6 +60,9 @@ function GardenMasonry({ built }) {
 }
 export default function FutureStudio({
   detailed,
+  atFieldnotes, album, proofRolled, onWindProof,
+  atPaperMill,paperRaised,onPaperMillVisit,onLiftPaper,
+  panorama = false, overview = false,
   night,
   animate,
   onStopSelect,
@@ -89,6 +104,7 @@ export default function FutureStudio({
         roughness: 0.42,
         metalness: 0.72,
       }),
+      foldedPaper: new MeshStandardMaterial({ vertexColors: true, roughness: 0.93 }),
       ivory: new MeshStandardMaterial({ color: "#f4f0e6", roughness: 0.9 }),
       glass: new MeshStandardMaterial({
         color: "#c3dfd6",
@@ -124,9 +140,9 @@ export default function FutureStudio({
       else onStopSelect(destination);
     };
   }
-  function shell(geometry, material) {
+  function shell(geometry, material, name) {
     return (
-      <mesh geometry={geometry} material={material} castShadow receiveShadow />
+      <mesh name={name} geometry={geometry} material={material} castShadow receiveShadow />
     );
   }
   return (
@@ -143,8 +159,12 @@ export default function FutureStudio({
         <GardenMasonry built={built} />
       </Suspense>
       <Suspense fallback={null}>
-        <FieldnotesCoast night={night} />
+        {overview ? <OrbitCoast district="future" night={night}/> : <FieldnotesCoast night={night} panorama={panorama} />}
       </Suspense>
+      {!overview && !atFieldnotes && <Suspense fallback={null}><DistantWetRoom night={night}/></Suspense>}
+      {atFieldnotes && bookstallArticle && <BookstallProof active={stop === "broadside"} rolled={proofRolled}
+        animate={animate} night={night} timber={wood} onSelect={() => onStopSelect("broadside")} onWind={onWindProof} onHover={onHover}/>}
+      {atFieldnotes && <Suspense fallback={null}><WorkingShoreShop kind="paper" active={atPaperMill} operated={paperRaised} animate={animate} night={night} onVisit={onPaperMillVisit} onOperate={onLiftPaper}/></Suspense>}
       <FieldnotesQuarter
         detailed={detailed}
         night={night}
@@ -155,9 +175,20 @@ export default function FutureStudio({
           else onStopSelect("newsstand");
         }}
       />
-      {shell(built.timber, materials.stone)}
-      {shell(built.interiorWood, materials.timber)}
+      {shell(built.timber, materials.foldedPaper, "Fieldnotes_StudioAndBell")}
+      <mesh geometry={built.guildWindows}>
+        <meshBasicMaterial vertexColors color={night ? "#e8ddba" : "#e5eeee"} />
+      </mesh>
+      {detailed && <group onClick={(event) => {
+        event.stopPropagation();
+        if(event.delta<=4) onStopSelect?.(stop === "book-press" ? "binding" : "book-press");
+      }} onPointerMove={event => { event.stopPropagation(); onHover?.(stop === "book-press" ? "Open the binding folio" : "Watch the bookbinder",event); }}
+        onPointerOut={event => onHover?.("",event)}>
+        <BinderyPress built={built} material={materials.foldedPaper} animate={animate} />
+      </group>}
+      {shell(built.interiorWood, materials.foldedPaper)}
       {shell(built.books, materials.garden)}
+      {detailed && <FieldnotesWallChart onSelect={onStopSelect} />}
       <mesh
         geometry={built.glass}
         material={materials.glass}
@@ -179,9 +210,16 @@ export default function FutureStudio({
         }}
         onPointerOut={(e) => onHover?.("", e)}
       >
-        {shell(built.desk, materials.timber)}
+        {shell(built.desk, materials.foldedPaper)}
         {shell(built.chair, materials.charcoal)}
-        {shell(built.pages, materials.ivory)}
+        <group onClick={(event) => {
+          event.stopPropagation();
+          if (event.delta <= 4 && stop !== "binding" && stop !== "field-album") onStopSelect("binding");
+        }}>
+          {shell(built.pages, materials.foldedPaper, "Fieldnotes_FolioLeavesAndCase")}
+          {atFieldnotes && stop === "field-album" && <AlbumPages spread={album.spread} onInspect={album.inspect} />}
+          {(stop === "writing" || stop === "binding") && <FieldnotesLetterpress />}
+        </group>
         <Box
           position={fieldnotesDeskLamp.base}
           size={[0.18, 0.018, 0.13]}
@@ -236,7 +274,7 @@ export default function FutureStudio({
         }}
         onPointerOut={(e) => onHover?.("", e)}
       >
-        {shell(built.plinth, materials.stone)}
+        {shell(built.plinth, materials.foldedPaper)}
         {shell(built.panel, materials.ivory)}
         {shell(built.trim, materials.copper)}
         <Sign

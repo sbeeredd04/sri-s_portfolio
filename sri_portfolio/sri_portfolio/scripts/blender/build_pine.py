@@ -7,7 +7,7 @@
 2. Grow the tree: tapered trunk, whorls of drooping branches with three crossed frond
    cards each, inner filler cards. Cards are emitted front and back with normals bent
    toward the crown surface, so the canopy shades as one soft cone.
-3. Export public/models/tree-pine-dense.glb with nodes tree-pine-dense_LOD0 / _LOD1.
+3. Export a legacy reference asset outside the public runtime models.
 """
 from __future__ import annotations
 
@@ -310,7 +310,9 @@ def main() -> None:
                      rolls=(0.0, 0.7, -0.7), segments=3, fillers=260, trunk=(10, 12))
     lod1 = build_lod(f"{OUT}_LOD1", needles, bark, np.random.default_rng(3), whorl_step=0.36, per_whorl=5,
                      rolls=(0.0, math.pi / 2), segments=2, fillers=40, trunk=(6, 4))
-    glb = APP / "public" / "models" / f"{OUT}.glb"
+    archive = APP / "asset-src" / "reference" / "legacy-assets"
+    archive.mkdir(parents=True, exist_ok=True)
+    glb = archive / f"{OUT}.glb"
     export_glb(glb, 80, "meshopt")
     tris = {}
     for obj in (lod0, lod1):
@@ -321,7 +323,7 @@ def main() -> None:
              "dimensions_m": {"width_x": round(dims.x, 3), "height_y": round(dims.z, 3), "depth_z": round(dims.y, 3)},
              "pivot": "trunk base at origin (y=0 ground; trunk extends 0.15 m below for embedding)",
              "source": "original procedural tree; needle sprays baked from Poly Haven fir_tree_01 twig atlas (CC0)"}
-    (APP / "asset-src" / "stats" / f"{OUT}.json").write_text(json.dumps(stats, indent=1))
+    (archive / f"{OUT}.json").write_text(json.dumps(stats, indent=1))
     print("STATS " + json.dumps(stats))
 
 

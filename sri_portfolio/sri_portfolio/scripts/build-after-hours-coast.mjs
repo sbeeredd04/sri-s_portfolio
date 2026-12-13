@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { Box3, Vector3, Raycaster } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { NodeIO } from "@gltf-transform/core";
+import { getBounds, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, weld, meshopt } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
@@ -19,6 +19,7 @@ import {
   courtBins,
   courtLamps,
   courtViews,
+  volleyballShelterSeats,
 } from "../app/lib/court-layout.mjs";
 import {
   cinemaOrigin,
@@ -30,6 +31,10 @@ import {
   entertainmentPaths,
 } from "../app/lib/entertainment-layout.mjs";
 import { pavingCells, pavingSize } from "../app/lib/paving-layout.mjs";
+import { tidalCoveView,coveKayakView } from "../app/lib/tidal-cove.mjs";
+import { sceneryApron,sceneryApproach,sceneryForecourt,sceneryShop } from "../app/lib/scenery-paint-site.mjs";
+import { placeStops } from "../app/lib/place-stops.mjs";
+import {filmWing, filmEntryApron, editEntryApron} from "../app/lib/cinema-film-wing.mjs";
 const app = fileURLToPath(new URL("../", import.meta.url));
 const file = new URL(
   "../public/models/islands/after-hours-coast.glb",
@@ -76,9 +81,34 @@ const x0 = cinemaOrigin[0],
   z0 = Z + cinemaOrigin[2];
 const cprop = (id, p, w, d, kind, yaw = 0) =>
   fp(id, x0 + p[0], z0 + p[2], w, d, kind, yaw);
+// Reserve the roof overhang as well as the plinth when placing coast vegetation.
+await MeshoptDecoder.ready;
+const shopIO = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({"meshopt.decoder":MeshoptDecoder});
+const shopDocument = await shopIO.read(app+"public/models/islands/scenic-print-shop.glb");
+const shopBounds = getBounds(shopDocument.getRoot().listScenes()[0]);
+const extent = i => shopBounds.max[i]-shopBounds.min[i];
+const middle = i => (shopBounds.max[i]+shopBounds.min[i])/2;
+const cs = Math.cos(sceneryShop.yaw), sn = Math.sin(sceneryShop.yaw);
+const shopLot = fp("SceneryPrintingHouse", sceneryShop.position[0]+cs*middle(0)+sn*middle(2),
+  Z+sceneryShop.position[2]-sn*middle(0)+cs*middle(2),extent(0),extent(2),"building",sceneryShop.yaw);
+const [west,east,north,south]=filmWing.main;
+const wingLot=(name,x1,x2,z1,z2)=>fp(name,x0+(x1+x2)/2,z0+(z1+z2)/2,x2-x1,z2-z1,"cinema");
 const layout = {
   courtFootprints,
+  volleyballShelterSeats,
   paving: [
+    {name:"WindingRoomEntry",kind:"paving",height:[L-.10,L+.14],
+      polygon:filmEntryApron.map(([x,,z])=>[x0+x,z0+z])},
+    {name:"EditSuiteEntry",kind:"paving",height:[L-.10,L+.14],
+      polygon:editEntryApron.map(([x,,z])=>[x0+x,z0+z])},
+    ...sceneryForecourt.map((triangle, index) => ({
+      name: "PrintShopForecourt" + index, kind: "paving", height: [L-.11,L+.137],
+      polygon: triangle.map(([x,,z]) => [x, z + Z]),
+    })),
+    ...[sceneryApproach,sceneryApron].flatMap((sections, index)=>sections.slice(1).map((next,i)=>({
+      name:"PrintShopWalk"+index+"_"+i,kind:"paving",height:[L-.11,L+.137],
+      polygon:[sections[i][0],sections[i][1],next[1],next[0]].map(([x,,z])=>[x,z+Z]),
+    }))),
     ...pavingCells(courtPaths).map((p, i) =>
       fp(`courtPaver${i}`, p.x, p.z, pavingSize[0], pavingSize[2], "paving"),
     ),
@@ -94,6 +124,14 @@ const layout = {
     ),
   ],
   obstacles: [
+    shopLot,
+    wingLot("CinemaFilmStore",west-.13,east+.13,north-.11,south+.16),
+    wingLot("CinemaFilmStair",-3.04,.85,filmWing.stairRear-1.15,-1.39),
+    wingLot("CinemaBoothLink",.72,2.22,-2.61,-1.355),
+    ...["colour","sound"].map(use=>{
+      const [x1,x2,z1,z2]=filmWing.editRooms[use];
+      return wingLot("Cinema_"+use,x1-.11,x2+.11,z1-.11,z2+.11);
+    }),
     ...courtFootprints,
     ...courtBenches.map((p, i) =>
       fp(
@@ -142,8 +180,8 @@ const layout = {
     cprop(
       "cinemaCart",
       cinemaGarden.cart.position,
-      1.32,
-      0.9,
+      cinemaGarden.cart.halfSize[0] * 2,
+      cinemaGarden.cart.halfSize[1] * 2,
       "cinema",
       cinemaGarden.cart.yaw,
     ),
@@ -166,16 +204,16 @@ const layout = {
     fp("listeningTable", -0.3, 44, 1.8, 1.1, "listening"),
   ],
   closeCameras: [
-    ...Object.entries(courtViews).flatMap(([id, v]) =>
+    ...Object.entries({...courtViews,"tidal-cove":tidalCoveView,"cove-kayak":coveKayakView}).flatMap(([id, v]) =>
       [
         [id, v.position],
         [id + "Portrait", v.portrait.position],
       ].map(([n, p]) => ({ id: n, point: [p[0], p[1] + L, p[2]] })),
     ),
-    { id: "listening", point: [1.8, L + 2.5, 47.7] },
-    { id: "listeningPortrait", point: [-0.8, L + 2.25, 47] },
-    { id: "cinema", point: [10, L + 3, 51] },
-    { id: "cinemaPortrait", point: [9.2, L + 3.4, 51.5] },
+    ...placeStops.entertainment.flatMap(({ id, position, portrait }) => [
+      { id, point: [position[0], L + position[1], Z + position[2]] },
+      { id: id + "Portrait", point: [portrait.position[0], L + portrait.position[1], Z + portrait.position[2]] },
+    ]),
   ],
   notes:
     "Court apron dimensions from SportsCourts.Surface. Snapped paving cells from the production pavingCells function, including the entertainment walking join. Cinema and listening positions retain their original local transforms.",
@@ -227,6 +265,45 @@ if (!process.argv.includes("--verify-only")) {
     names,
   );
   await io.write(fileURLToPath(file), doc);
+  const joineryFile = new URL("../public/models/islands/after-hours-listening-joinery.glb", import.meta.url);
+  const joinery = await io.read(fileURLToPath(joineryFile));
+  await joinery.transform(weld(), dedup(), meshopt({encoder:MeshoptEncoder, level:"medium", quantizePosition:16}));
+  const joineryBytes = await io.writeBinary(joinery);
+  assert(joineryBytes.length < 160000, "Listening gallery interior payload");
+  await writeFile(joineryFile, joineryBytes);
+  const joineryRevision = createHash("sha256").update(joineryBytes).digest("hex").slice(0,16);
+  await writeFile(new URL("../app/lib/after-hours-listening-source.mjs",import.meta.url),
+    `// Generated by scripts/build-after-hours-coast.mjs\nexport const listeningJoinerySource = "/models/islands/after-hours-listening-joinery.glb?v=${joineryRevision}";\n`);
+  const quayFile = new URL("../public/models/islands/cinema-quay-hardware.glb",import.meta.url);
+  const quay = await io.read(fileURLToPath(quayFile));
+  await quay.transform(weld(),dedup(),meshopt({encoder:MeshoptEncoder,level:"medium",quantizePosition:16}));
+  const hardware = await io.writeBinary(quay);
+  assert(hardware.length<140000,"Cinema quay hardware payload");
+  await writeFile(quayFile,hardware);
+  const quayRevision=createHash("sha256").update(hardware).digest("hex").slice(0,16);
+  await writeFile(new URL("../app/lib/cinema-quay-source.mjs",import.meta.url),
+    `// Generated by scripts/build-after-hours-coast.mjs\nexport const cinemaQuayHardware="/models/islands/cinema-quay-hardware.glb?v=${quayRevision}";\n`);
+  const loftFile=new URL("../public/models/islands/scenery-loft.glb",import.meta.url);
+  const loft=await io.read(fileURLToPath(loftFile));
+  await loft.transform(weld(),dedup(),meshopt({encoder:MeshoptEncoder,level:"high",quantizePosition:16}));
+  const loftBytes=await io.writeBinary(loft);
+  await writeFile(loftFile,loftBytes);
+  const loftHash=createHash("sha256").update(loftBytes).digest("hex").slice(0,16);
+  await writeFile(new URL("../app/lib/scenery-loft-source.mjs",import.meta.url),
+    `// Generated by scripts/build-after-hours-coast.mjs
+export const sceneryLoftSource="/models/islands/scenery-loft.glb?v=${loftHash}";
+`);
+  const kayaks = new URL("../public/models/islands/after-hours-kayaks.glb",import.meta.url);
+  const boats = await io.read(fileURLToPath(kayaks));
+  await boats.transform(weld(),dedup(),meshopt({encoder:MeshoptEncoder,level:"medium",quantizePosition:16}));
+  const data = await io.writeBinary(boats);
+  assert(data.length<120000,"Kayak berth payload");
+  await writeFile(kayaks,data);
+  const hash = createHash("sha256").update(data).digest("hex").slice(0,16);
+  await writeFile(new URL("../app/lib/cove-boats-source.mjs",import.meta.url),
+    `// Generated by scripts/build-after-hours-coast.mjs
+export const coveBoatsSource = "/models/islands/after-hours-kayaks.glb?v=${hash}";
+`);
 }
 const bytes = await readFile(file),
   stats = JSON.parse(await readFile(statsFile, "utf8"));
@@ -262,7 +339,7 @@ const node = (n) => {
   return o;
 };
 node("AfterHours_CoastRoot");
-node("AfterHours_Pavilion_DomeDisc");
+node("AfterHours_Pavilion_Archive");
 let triangles = 0,
   primitives = 0;
 const colors = new Set();
@@ -479,6 +556,46 @@ for (const p of [...cinemaSeats, ...cinemaGarden.beanbags]) {
     "Existing cinema seat no longer faces screen",
   );
 }
+const shelter = stats.obstacles.find(({ name }) => name === "AfterHours_SpectatorShelter");
+assert(shelter, "Spectator shelter needs an audited reservation");
+const [shelterX0, shelterX1, shelterZ0, shelterZ1] = extents(shelter.polygon);
+const shelterNames = ["SpectatorShell", "SpectatorSeats", "SpectatorUnderlights"]
+  .map((name) => node(`AfterHours_${name}`));
+const shelterTriangles = shelterNames.flatMap(meshTriangles);
+assert(shelterTriangles.length >= 800 && shelterTriangles.length <= 2000);
+const obstacles = [
+  ...layout.courtFootprints,
+  ...layout.paving,
+  ...stats.obstacles.filter((other) => other.name !== shelter.name),
+];
+for (const triangle of shelterTriangles) {
+  for (const { x, y, z } of triangle) {
+    assert(x >= shelterX0 - .002 && x <= shelterX1 + .002);
+    assert(z >= shelterZ0 - .002 && z <= shelterZ1 + .002);
+    assert(y >= shelter.height[0] - .002 && y <= shelter.height[1] + .002);
+  }
+  for (const obstacle of obstacles) {
+    assert.equal(sat(triangle.map(({ x, z }) => [x, z]), obstacle.polygon), 0,
+      `Shelter geometry reaches ${obstacle.name}`);
+  }
+}
+function shelterHit(x, z, y, mesh) {
+  ray.set(new Vector3(x, y, z), new Vector3(0, -1, 0));
+  return ray.intersectObject(mesh, true)[0]?.point.y;
+}
+for (const {x,z,y,ground,yaw} of stats.spectatorSeats) {
+  assert.equal(yaw, 0, "Spectators and pans face the net");
+  for (const dx of [-.22,0,.22]) for (const dz of [-.08,.05,.15]) {
+    assert(Math.abs(shelterHit(x+dx,z+dz,4.1,shelterNames[1])-y)<.002,
+      "Usable seat pan stays level at the seated rig datum");
+  }
+  for (const dx of [-.18,.18]) {
+    assert(Math.abs(shelterHit(x+dx,z-.043,ground+.10,shelterNames[1])-ground+.02)<.01,
+      "Seat posts reach the authored terrace");
+  }
+  assert(Math.abs(at(x,z)-ground)<.002);
+  assert(shelterHit(x,z+.42,8,shelterNames[0])-ground>2.65);
+}
 const bounds = new Box3().setFromObject(gltf.scene, true),
   round = (v) => v.toArray().map((x) => +x.toFixed(4));
 const passed =
@@ -505,6 +622,7 @@ Object.assign(stats, {
     cameraObstructions,
     gardenTriangles,
     gardenDefects,
+    shelterTriangles: shelterTriangles.length,
   },
 });
 await writeFile(statsFile, JSON.stringify(stats, null, 2) + "\n");
@@ -530,3 +648,13 @@ assert(
   bytes.length <= 850000,
   `Coast ${bytes.length} bytes exceed exterior allocation`,
 );
+
+const coastSourceFile = new URL("../app/lib/after-hours-coast-source.mjs", import.meta.url);
+const coastSource = `// Generated by scripts/build-after-hours-coast.mjs
+export const afterHoursCoastSource = "/models/islands/after-hours-coast.glb?v=${stats.sha256.slice(0, 16)}";
+`;
+if (process.argv.includes("--verify-only")) {
+  assert.equal(await readFile(coastSourceFile, "utf8"), coastSource, "Rebuild the After Hours coast source");
+} else {
+  await writeFile(coastSourceFile, coastSource);
+}

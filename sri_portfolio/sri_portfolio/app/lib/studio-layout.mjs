@@ -1,10 +1,20 @@
 import { homeSite } from "./home-site.mjs";
+// Workspace furniture and practical lights share this lift above the apartment origin.
+export const workspaceLift = .15;
+export const studioFloorLamp = {
+  position: [1.98, 0, -2.2], shade: [0, 2.8, 0], bulbOffset: [0, -.095, 0],
+};
+export const studioFloorLampBulb = studioFloorLamp.position.map((v,i) => v + studioFloorLamp.shade[i] + studioFloorLamp.bulbOffset[i]);
+// Shared mount and resting bulb centre: moving the pendant must also move
+// its pooled practical light, rather than leaving a light in the old aisle.
+export const summitPendantMount = [-5.8, 2.92, -1.35];
+export const summitPendantBulb = summitPendantMount.map((v, i) => v - (i === 1 ? .93 : 0));
 // Shared by the rendered furniture, collision world, and integration tests.
 export const studioSurfaces = {
   floor: { position: [0, -0.2, 0.5], size: [13, 0.38, 9] },
   rug: { position: [-0.25, 0.0175, 0.35], size: [4.7, 0.035, 3.7] },
   desk: { position: [-0.4, 0.745, -1], size: [3, 0.07, 1.15] },
-  // Matches the scanned leather sofa (1.12x scale): seat top 0.46m, back 0.8m.
+  // The shaped polygon sofa retains a 0.46 m seat and 0.8 m back envelope.
   sofa: { position: [2.62, 0.2, 1.14], size: [0.915, 0.4, 2.02] },
   sofaBack: { position: [2.95, 0.6, 1.14], size: [0.26, 0.4, 2.02] },
   sofaSeat: { position: [2.52, 0.41, 1.14], size: [0.7, 0.1, 1.85] },
@@ -87,7 +97,9 @@ export const studioDeskLight = {
   position: [-0.48, 1.45, -1.275],
   target: [-0.48, 0.78, -0.64],
   width: 0.42,
+  emitter: [0, -.011, .004],
 };
+export const studioDeskBulb = studioDeskLight.position.map((v,i) => v + studioDeskLight.emitter[i]);
 
 // The same apartment level is used by the model, lights, cameras and physics.
 export const APARTMENT_LEVEL = homeSite.anchors.Summit_EntryAnchor[1] + 3.45;
@@ -113,6 +125,7 @@ export const apartmentPoint = ([x, y, z]) => [
   apartmentOrigin[1] + y,
   apartmentOrigin[2] - Math.sin(APARTMENT_YAW) * x + Math.cos(APARTMENT_YAW) * z,
 ];
+export const workspacePoint = ([x,y,z]) => apartmentPoint([x,y+workspaceLift,z]);
 export const studioDeskView = {
   position: [-0.65, 2.5, 2.5],
   target: [-0.4, 1.45, -1.1],

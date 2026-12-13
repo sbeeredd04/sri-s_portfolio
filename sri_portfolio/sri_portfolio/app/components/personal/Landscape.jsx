@@ -137,8 +137,8 @@ function TexturedGrove({
               ),
     [park, biome],
   );
-  // Scanned CC0 fir (Poly Haven), scaled so each crown stays inside the
-  // clearance envelope the path/court footprint tests reserve for trees.
+  // The original station tree exports share the world-space planting envelopes
+  // reserved by the path and court footprint checks.
   const items = useMemo(
     () =>
       trees.map((t, i) => ({
@@ -163,12 +163,10 @@ function TexturedGrove({
         biome === "studio"
           ? items.map((item) => ({ ...item, scale: item.scale * 2 }))
           : biome === "projects"
-            ? // Jacaranda crowns are ~24 m wide at scale 1; ~6 m here.
-              items.map((item) => ({ ...item, scale: item.scale * 0.72 }))
+            ? items.map((item) => ({ ...item, scale: item.scale * 0.72 }))
             : items
       }
-      // Full-detail crowns only where the device tier can afford them; the
-      // jacaranda's LOD0 is ~15k triangles per tree.
+      // The compact export preserves the crown silhouette on distant and Low tiers.
       lod={
         detailed && tier !== "low" && (biome !== "projects" || tier === "high")
           ? 0

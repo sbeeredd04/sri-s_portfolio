@@ -476,110 +476,6 @@
    "use": "Pendant glass lamp over the desk or sofa"
   },
   {
-   "file": "models/plant-tall.glb",
-   "name": "Potted Plant 01",
-   "group": "interior",
-   "source": "https://polyhaven.com/a/potted_plant_01",
-   "author": "Rico Cilliers (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 7876,
-   "lods": [
-    {
-     "node": "plant-tall",
-     "tris": 7876
-    }
-   ],
-   "source_triangles": 176094,
-   "bytes": 675804,
-   "dimensions_m": {
-    "width_x": 0.586,
-    "depth_z": 0.634,
-    "height_y": 1.336
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "plant-tall"
-   ],
-   "materials": [
-    {
-     "name": "potted_plant_01_pot",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "potted_plant_01_leaves",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": null,
-   "use": "Tall floor plant in terracotta pot"
-  },
-  {
-   "file": "models/plant-leafy.glb",
-   "name": "Potted Plant 02",
-   "group": "interior",
-   "source": "https://polyhaven.com/a/potted_plant_02",
-   "author": "Rico Cilliers (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 7999,
-   "lods": [
-    {
-     "node": "plant-leafy",
-     "tris": 7999
-    }
-   ],
-   "source_triangles": 69806,
-   "bytes": 550028,
-   "dimensions_m": {
-    "width_x": 0.701,
-    "depth_z": 0.659,
-    "height_y": 0.841
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "plant-leafy"
-   ],
-   "materials": [
-    {
-     "name": "potted_plant_02_pot",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "potted_plant_02_leaves",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": null,
-   "use": "Medium leafy pot plant for corners"
-  },
-  {
    "file": "models/plant-succulent.glb",
    "name": "Potted Plant 04",
    "group": "interior",
@@ -621,80 +517,6 @@
    ],
    "foliage": null,
    "use": "Small succulent on the desk or shelf"
-  },
-  {
-   "file": "models/tree-fir.glb",
-   "name": "Fir Tree 01",
-   "group": "nature",
-   "source": "https://polyhaven.com/a/fir_tree_01",
-   "author": "Rob Tuytel (photography), Rico Cilliers (modeling)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 12159,
-   "lods": [
-    {
-     "node": "tree-fir_LOD0",
-     "tris": 10441
-    },
-    {
-     "node": "tree-fir_LOD1",
-     "tris": 1718
-    }
-   ],
-   "source_triangles": 6982937,
-   "bytes": 1218144,
-   "dimensions_m": {
-    "width_x": 6.434,
-    "depth_z": 6.26,
-    "height_y": 18.74
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "tree-fir_LOD0",
-    "tree-fir_LOD1"
-   ],
-   "materials": [
-    {
-     "name": "fir_tree_01_bark",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "fir_tree_01_trunk_a",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "fir_tree_01_dead_branches",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "tree-fir_cards_foliage",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "KHR_texture_transform",
-    "EXT_texture_webp"
-   ],
-   "foliage": "baked billboard-cloud cards",
-   "use": "Mature fir for forest/Yosemite biome; LOD0 near, LOD1 far"
   },
   {
    "file": "models/sapling-pine.glb",
@@ -752,135 +574,6 @@
    ],
    "foliage": "alpha cards thinned",
    "use": "Young pine for understory, forest edges, clearings"
-  },
-  {
-   "file": "models/tree-broadleaf.glb",
-   "name": "Jacaranda Tree",
-   "group": "nature",
-   "source": "https://polyhaven.com/a/jacaranda_tree",
-   "author": "Rob Tuytel (guidance), Rico Cilliers (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 17617,
-   "lods": [
-    {
-     "node": "tree-broadleaf_LOD0",
-     "tris": 15617
-    },
-    {
-     "node": "tree-broadleaf_LOD1",
-     "tris": 2000
-    }
-   ],
-   "source_triangles": 3748776,
-   "bytes": 1508744,
-   "dimensions_m": {
-    "width_x": 24.203,
-    "depth_z": 19.061,
-    "height_y": 19.429
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "tree-broadleaf_LOD0",
-    "tree-broadleaf_LOD1"
-   ],
-   "materials": [
-    {
-     "name": "jacaranda_tree_branches",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "tree-broadleaf_cards_foliage",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor"
-     ]
-    },
-    {
-     "name": "jacaranda_tree_trunk",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": "baked billboard-cloud cards",
-   "use": "Broadleaf shade tree for park / SF streets / home garden"
-  },
-  {
-   "file": "models/tree-small-broadleaf.glb",
-   "name": "Tree Small 02",
-   "group": "nature",
-   "source": "https://polyhaven.com/a/tree_small_02",
-   "author": "Rico Cilliers (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 12000,
-   "lods": [
-    {
-     "node": "tree-small-broadleaf_LOD0",
-     "tris": 10000
-    },
-    {
-     "node": "tree-small-broadleaf_LOD1",
-     "tris": 2000
-    }
-   ],
-   "source_triangles": 2062487,
-   "bytes": 1136548,
-   "dimensions_m": {
-    "width_x": 2.955,
-    "depth_z": 4.235,
-    "height_y": 4.563
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "tree-small-broadleaf_LOD0",
-    "tree-small-broadleaf_LOD1"
-   ],
-   "materials": [
-    {
-     "name": "tree_small_02_branches",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "tree_small_02_trunk",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "tree-small-broadleaf_cards_foliage",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "KHR_texture_transform",
-    "EXT_texture_webp"
-   ],
-   "foliage": "baked billboard-cloud cards",
-   "use": "Small broadleaf tree for gardens, streets and park edges"
   },
   {
    "file": "models/shrub-sapling.glb",
@@ -977,54 +670,6 @@
    ],
    "foliage": "alpha cards thinned",
    "use": "Low bush for garden beds and path edges"
-  },
-  {
-   "file": "models/fern.glb",
-   "name": "Fern 02",
-   "group": "nature",
-   "source": "https://polyhaven.com/a/fern_02",
-   "author": "Rob Tuytel (scanning), Rico Cilliers (modeling)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 3384,
-   "lods": [
-    {
-     "node": "fern_LOD0",
-     "tris": 2384
-    },
-    {
-     "node": "fern_LOD1",
-     "tris": 1000
-    }
-   ],
-   "source_triangles": 6232,
-   "bytes": 98704,
-   "dimensions_m": {
-    "width_x": 0.99,
-    "depth_z": 0.894,
-    "height_y": 0.428
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "fern_LOD0",
-    "fern_LOD1"
-   ],
-   "materials": [
-    {
-     "name": "fern_02",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": "alpha cards thinned",
-   "use": "Fern clumps under trees"
   },
   {
    "file": "models/tropical-bush.glb",
@@ -1343,162 +988,6 @@
    "use": "Stump / forest floor detail"
   },
   {
-   "file": "models/picnic-table.glb",
-   "name": "Wooden Picnic Table",
-   "group": "street",
-   "source": "https://polyhaven.com/a/wooden_picnic_table",
-   "author": "Ulan Cabanilla (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 5000,
-   "lods": [
-    {
-     "node": "picnic-table",
-     "tris": 5000
-    }
-   ],
-   "source_triangles": 10210,
-   "bytes": 404320,
-   "dimensions_m": {
-    "width_x": 2.241,
-    "depth_z": 3.022,
-    "height_y": 0.746
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "picnic-table"
-   ],
-   "materials": [
-    {
-     "name": "wooden_picnic_table_bottom",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "wooden_picnic_table_table",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": null,
-   "use": "Park picnic table near the courts / garden"
-  },
-  {
-   "file": "models/bench-wooden.glb",
-   "name": "Painted Wooden Bench",
-   "group": "street",
-   "source": "https://polyhaven.com/a/painted_wooden_bench",
-   "author": "Kirill Sannikov (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 630,
-   "lods": [
-    {
-     "node": "bench-wooden",
-     "tris": 630
-    }
-   ],
-   "source_triangles": 630,
-   "bytes": 59408,
-   "dimensions_m": {
-    "width_x": 1.165,
-    "depth_z": 0.497,
-    "height_y": 0.889
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "bench-wooden"
-   ],
-   "materials": [
-    {
-     "name": "painted_wooden_bench",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": null,
-   "use": "Simple wooden park bench"
-  },
-  {
-   "file": "models/street-lamp.glb",
-   "name": "Street Lamp 01",
-   "group": "street",
-   "source": "https://polyhaven.com/a/street_lamp_01",
-   "author": "Josh Dean (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 5000,
-   "lods": [
-    {
-     "node": "street-lamp",
-     "tris": 5000
-    }
-   ],
-   "source_triangles": 30610,
-   "bytes": 146004,
-   "dimensions_m": {
-    "width_x": 0.704,
-    "depth_z": 0.385,
-    "height_y": 3.87
-   },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
-   "nodes": [
-    "street-lamp"
-   ],
-   "materials": [
-    {
-     "name": "street_lamp_01",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "street_lamp_01_glass",
-     "alphaMode": "MASK",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "street_lamp_01_bulb",
-     "alphaMode": "OPAQUE",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    }
-   ],
-   "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
-   ],
-   "foliage": null,
-   "use": "Street lamp for roads / park paths"
-  },
-  {
    "file": "models/planter-box.glb",
    "name": "Planter Box 01",
    "group": "street",
@@ -1542,93 +1031,539 @@
    "use": "Wooden planter (fill with shrub-small/fern)"
   },
   {
+   "file": "models/plant-tall.glb",
+   "name": "Tall celadon houseplant",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 604,
+   "lods": [
+    {
+     "node": "plant-tall",
+     "tris": 604
+    }
+   ],
+   "bytes": 13416,
+   "dimensions_m": {
+    "width_x": 0.482,
+    "depth_z": 0.433,
+    "height_y": 1.28
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "plant-tall"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Office and listening-room corners"
+  },
+  {
+   "file": "models/plant-leafy.glb",
+   "name": "Low terracotta houseplant",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 676,
+   "lods": [
+    {
+     "node": "plant-leafy",
+     "tris": 676
+    }
+   ],
+   "bytes": 15764,
+   "dimensions_m": {
+    "width_x": 0.499,
+    "depth_z": 0.53,
+    "height_y": 0.79
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "plant-leafy"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Shelves and reading rooms"
+  },
+  {
+   "file": "models/tree-fir.glb",
+   "name": "Silver fir",
+   "group": "vegetation",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 6552,
+   "lods": [
+    {
+     "node": "tree-fir_LOD0",
+     "tris": 4868
+    },
+    {
+     "node": "tree-fir_LOD1",
+     "tris": 1684
+    }
+   ],
+   "bytes": 164212,
+   "dimensions_m": {
+    "width_x": 5.816,
+    "depth_z": 5.981,
+    "height_y": 18.666
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "tree-fir_LOD0",
+    "tree-fir_LOD1"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Mature conifer with sculpted branch masses"
+  },
+  {
+   "file": "models/tree-broadleaf.glb",
+   "name": "Coast live oak",
+   "group": "vegetation",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 3316,
+   "lods": [
+    {
+     "node": "tree-broadleaf_LOD0",
+     "tris": 2422
+    },
+    {
+     "node": "tree-broadleaf_LOD1",
+     "tris": 894
+    }
+   ],
+   "bytes": 78896,
+   "dimensions_m": {
+    "width_x": 22.89,
+    "depth_z": 16.318,
+    "height_y": 18.619
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "tree-broadleaf_LOD0",
+    "tree-broadleaf_LOD1"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Older wide shade tree positions"
+  },
+  {
+   "file": "models/tree-small-broadleaf.glb",
+   "name": "Garden live oak",
+   "group": "vegetation",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 3316,
+   "lods": [
+    {
+     "node": "tree-small-broadleaf_LOD0",
+     "tris": 2422
+    },
+    {
+     "node": "tree-small-broadleaf_LOD1",
+     "tris": 894
+    }
+   ],
+   "bytes": 78020,
+   "dimensions_m": {
+    "width_x": 2.601,
+    "depth_z": 3.458,
+    "height_y": 4.399
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "tree-small-broadleaf_LOD0",
+    "tree-small-broadleaf_LOD1"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Smaller planted streets and clearings"
+  },
+  {
+   "file": "models/fern.glb",
+   "name": "Western sword fern",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 3116,
+   "lods": [
+    {
+     "node": "fern_LOD0",
+     "tris": 2332
+    },
+    {
+     "node": "fern_LOD1",
+     "tris": 784
+    }
+   ],
+   "bytes": 85924,
+   "dimensions_m": {
+    "width_x": 0.85,
+    "depth_z": 0.83,
+    "height_y": 0.387
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "fern_LOD0",
+    "fern_LOD1"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Folded fronds with articulated leaflets"
+  },
+  {
+   "file": "models/picnic-table.glb",
+   "name": "Trestle picnic table",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 1460,
+   "lods": [
+    {
+     "node": "picnic-table",
+     "tris": 1460
+    }
+   ],
+   "bytes": 23012,
+   "dimensions_m": {
+    "width_x": 2.24,
+    "depth_z": 2.842,
+    "height_y": 0.748
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "picnic-table"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Shared tables outside After Hours courts"
+  },
+  {
+   "file": "models/bench-wooden.glb",
+   "name": "Oil-finished redwood bench",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 1156,
+   "lods": [
+    {
+     "node": "bench-wooden",
+     "tris": 1156
+    }
+   ],
+   "bytes": 18880,
+   "dimensions_m": {
+    "width_x": 1.165,
+    "depth_z": 0.493,
+    "height_y": 0.87
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "bench-wooden"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Seating at gardens and courts"
+  },
+  {
+   "file": "models/street-lamp.glb",
+   "name": "Twin opal promenade lamp",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 1824,
+   "lods": [
+    {
+     "node": "street-lamp",
+     "tris": 1432
+    },
+    {
+     "node": "street-lamp-lenses",
+     "tris": 392
+    }
+   ],
+   "bytes": 28920,
+   "dimensions_m": {
+    "width_x": 0.686,
+    "depth_z": 0.38,
+    "height_y": 3.825
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "street-lamp",
+    "street-lamp-lenses"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    },
+    {
+     "name": "FieldStation_Opal_Bulb",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Warm civic practicals along public walks"
+  },
+  {
    "file": "models/fire-hydrant.glb",
-   "name": "Fire Hydrant",
-   "group": "street",
-   "source": "https://polyhaven.com/a/fire_hydrant",
-   "author": "Gon\u00e7alo Fel\u00edcio (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 4000,
+   "name": "Cast enamel hydrant",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 572,
    "lods": [
     {
      "node": "fire-hydrant",
-     "tris": 4000
+     "tris": 572
     }
    ],
-   "source_triangles": 86316,
-   "bytes": 151996,
+   "bytes": 11120,
    "dimensions_m": {
-    "width_x": 0.254,
-    "depth_z": 0.284,
-    "height_y": 0.799
+    "width_x": 0.266,
+    "depth_z": 0.255,
+    "height_y": 0.794
    },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
    "nodes": [
     "fire-hydrant"
    ],
    "materials": [
     {
-     "name": "fire_hydrant",
+     "name": "FieldStation_VertexPalette",
      "alphaMode": "OPAQUE",
      "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
+      "vertex color"
      ]
     }
    ],
    "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
+    "EXT_meshopt_compression"
    ],
    "foliage": null,
-   "use": "Hydrant detail for SF sidewalks"
+   "use": "Street dressing on the older SF view"
   },
   {
    "file": "models/trash-can.glb",
-   "name": "Metal Trash Can",
-   "group": "street",
-   "source": "https://polyhaven.com/a/metal_trash_can",
-   "author": "GurJas Studios (All)",
-   "license": "CC0 1.0 (public domain) via Poly Haven",
-   "triangles": 2999,
+   "name": "Fluted enamel bin",
+   "group": "furnishings",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 1008,
    "lods": [
     {
      "node": "trash-can",
-     "tris": 2999
+     "tris": 1008
     }
    ],
-   "source_triangles": 13960,
-   "bytes": 134804,
+   "bytes": 18444,
    "dimensions_m": {
-    "width_x": 0.778,
-    "depth_z": 0.555,
-    "height_y": 0.906
+    "width_x": 0.732,
+    "depth_z": 0.545,
+    "height_y": 0.803
    },
-   "pivot": "bottom-centre of LOD0 bounding box at origin (y=0 is ground contact)",
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
    "nodes": [
     "trash-can"
    ],
    "materials": [
     {
-     "name": "metal_trash_can",
+     "name": "FieldStation_VertexPalette",
      "alphaMode": "OPAQUE",
      "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
+      "vertex color"
      ]
     }
    ],
    "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
+    "EXT_meshopt_compression"
    ],
    "foliage": null,
-   "use": "Street trash can / bin"
+   "use": "Waste point beside the After Hours paths"
+  },
+  {
+   "file": "models/tree-pine-dense.glb",
+   "name": "Dense shore pine",
+   "group": "vegetation",
+   "source": "scripts/blender/build_field_station_furnishings.py",
+   "author": "Sri\u2019s Field Station original asset",
+   "license": "Original repository artwork",
+   "triangles": 5508,
+   "lods": [
+    {
+     "node": "tree-pine-dense_LOD0",
+     "tris": 4084
+    },
+    {
+     "node": "tree-pine-dense_LOD1",
+     "tris": 1424
+    }
+   ],
+   "bytes": 145148,
+   "dimensions_m": {
+    "width_x": 4.108,
+    "depth_z": 3.737,
+    "height_y": 5.485
+   },
+   "pivot": "Historically reserved ground-centred runtime pivot; minor buried root overlap allowed",
+   "nodes": [
+    "tree-pine-dense_LOD0",
+    "tree-pine-dense_LOD1"
+   ],
+   "materials": [
+    {
+     "name": "FieldStation_VertexPalette",
+     "alphaMode": "OPAQUE",
+     "maps": [
+      "vertex color"
+     ]
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "foliage": null,
+   "use": "Compact windswept evergreen"
   }
  ],
  "sculpted": [
+  {
+   "file": "models/forest-fern.glb",
+   "source": "original: scripts/blender/sculpt_granite.py (procedural)",
+   "license": "project-owned original (texture inputs CC0 where noted)",
+   "triangles": 640,
+   "lods": null,
+   "high_poly_triangles": null,
+   "bytes": 25204,
+   "bounds_local_m": null,
+   "dimensions_m": {
+    "width": 0.846,
+    "height": 0.398,
+    "depth": 0.831
+   },
+   "screen": null,
+   "pivot": "rosette centre at ground contact",
+   "materials": [
+    {
+     "name": "forest-fern-facet",
+     "maps": []
+    }
+   ],
+   "extensionsRequired": [
+    "EXT_meshopt_compression"
+   ],
+   "use": ""
+  },
   {
    "file": "models/granite-dome.glb",
    "source": "original: scripts/blender/sculpt_granite.py (procedural)",
@@ -1809,12 +1744,13 @@
   },
   {
    "file": "models/office-chair.glb",
-   "source": "original procedural model; fabric maps from Poly Haven rough_linen (CC0)",
+   "source": "original procedural model",
+   "fabric_source": "scripts/build-station-materials.py (fabric-linen)",
    "license": "project-owned original (texture inputs CC0 where noted)",
    "triangles": 4360,
    "lods": null,
    "high_poly_triangles": null,
-   "bytes": 144364,
+   "bytes": 103968,
    "bounds_local_m": null,
    "dimensions_m": {
     "width_x": 0.642,
@@ -1853,48 +1789,34 @@
     "EXT_meshopt_compression",
     "EXT_texture_webp"
    ],
-   "use": "Task chair for the home desk; faces +Z, seat top 0.515 m"
+   "use": "Task chair for the home desk; faces +Z, cushion top 0.515 m"
   },
   {
-   "file": "models/tree-pine-dense.glb",
-   "source": "original procedural tree; needle sprays baked from Poly Haven fir_tree_01 twig atlas (CC0)",
+   "file": "models/redwood-hero.glb",
+   "source": "original: scripts/blender/sculpt_granite.py (procedural)",
    "license": "project-owned original (texture inputs CC0 where noted)",
-   "triangles": 6944,
-   "lods": {
-    "tree-pine-dense_LOD0": 5896,
-    "tree-pine-dense_LOD1": 1048
-   },
+   "triangles": 7483,
+   "lods": null,
    "high_poly_triangles": null,
-   "bytes": 499956,
+   "bytes": 269932,
    "bounds_local_m": null,
    "dimensions_m": {
-    "width_x": 4.143,
-    "height_y": 5.65,
-    "depth_z": 4.287
+    "width": 7.061,
+    "height": 12.195,
+    "depth": 7.056
    },
    "screen": null,
-   "pivot": "trunk base at origin (y=0 ground; trunk extends 0.15 m below for embedding)",
+   "pivot": "ground contact at trunk centre",
    "materials": [
     {
-     "name": "pine_bark",
-     "maps": [
-      "baseColor",
-      "metallicRoughness",
-      "normal"
-     ]
-    },
-    {
-     "name": "pine_needles",
-     "maps": [
-      "baseColor"
-     ]
+     "name": "redwood_facet_material",
+     "maps": []
     }
    ],
    "extensionsRequired": [
-    "EXT_meshopt_compression",
-    "EXT_texture_webp"
+    "EXT_meshopt_compression"
    ],
-   "use": "Dense Sierra-style conifer, 5.5 m, crown radius 1.8 m; LOD0/LOD1 nodes for <Detailed>"
+   "use": ""
   }
  ],
  "materials": [
@@ -2284,10 +2206,10 @@
   }
  ],
  "totals": {
-  "models_mb": 11.95,
-  "sculpted_mb": 2.41,
+  "models_mb": 6.55,
+  "sculpted_mb": 2.17,
   "materials_mb": 7.18,
   "hdri_mb": 5.88,
-  "all_mb": 27.42
+  "all_mb": 21.78
  }
 }

@@ -47,6 +47,8 @@ def parse_args() -> argparse.Namespace:
 def load_entry(args: argparse.Namespace) -> dict:
     manifest = json.loads(args.manifest.read_text())
     entry = next(m for m in manifest["models"] if m["id"] == args.id)
+    if entry.get("authored_runtime"):
+        raise ValueError(f"{entry['out']} is built by scripts/build-field-station-furnishings.mjs")
     return {**manifest["defaults"], **entry}
 
 
