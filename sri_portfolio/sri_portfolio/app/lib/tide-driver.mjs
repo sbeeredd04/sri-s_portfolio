@@ -105,6 +105,7 @@ export function tideDriver({
     transition = 0;
   let route = [],
     guide,
+    guidedLens = 0,
     previousDistance = -1,
     idleTime = 0,
     gazeDelay = 0;
@@ -155,7 +156,7 @@ export function tideDriver({
     p.target = null;
     p.vx = p.vz = p.speed = 0;
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
-    framing = 0;
+    framing = guidedLens = 0;
     tucked = looking = false;
     gazeDelay = 0;
     transition = 1;
@@ -479,7 +480,10 @@ export function tideDriver({
       if (p.speed > 0.08 || looking)
         cinematic = damp(cinematic, 0, looking ? 9 : 3, dt);
       gazeDelay = Math.max(0, gazeDelay - dt);
-      if (guide) p.pitch = damp(p.pitch, 0.135, 5, dt);
+      // A centred chase camera hides a straight route behind the walker.
+      // Ease over one shoulder while guided, then hand back the regular boom.
+      guidedLens = damp(guidedLens, guide ? 1 : 0, 6, dt);
+      if (guide) p.pitch = damp(p.pitch, ctl.firstPerson ? 0.18 : 0.25, 5, dt);
       if (p.target && p.speed > 0.2 && !gazeDelay) {
         // Look half a second ahead through corners. The capsule still visits
         // every waypoint, but the lens eases into the next heading early.
@@ -519,12 +523,11 @@ export function tideDriver({
       // lateral part of the opening shot. Retract immediately, ease back out.
       const range = damp(p.range, desired, 9, dt);
       const radius = range * Math.cos(p.pitch);
-      const shoulder =
-        clamp((range - 1.32) * 0.43, 0, 1) *
-        cinematic *
-        (1 - small * 0.75) *
-        (1 - framing);
-      const side = (2.74 + transition * 0.68) * shoulder;
+      const extension = clamp((range - 1.32) * 0.43, 0, 1) * (1 - framing);
+      const shoulder = extension * cinematic * (1 - small * 0.75);
+      const walkingSide =
+        extension * (1 - cinematic) * guidedLens * lerp(1.37, 1.14, small);
+      const side = (2.74 + transition * 0.68) * shoulder + walkingSide;
       const ex = dx * radius + dz * side;
       const ez = dz * radius - dx * side;
       const reach = Math.hypot(ex, ez);

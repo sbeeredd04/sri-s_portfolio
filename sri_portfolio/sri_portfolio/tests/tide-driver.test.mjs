@@ -1,7 +1,8 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
-import { AnimationClip, Group, PerspectiveCamera } from "three";
+import { AnimationClip, Group, PerspectiveCamera, Vector3 } from "three";
+import { wayfinding } from "../app/lib/tide-trail.mjs";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
@@ -471,4 +472,72 @@ test("The eyelid clock freezes with the world, rests open with reduced motion an
   assert.equal(value(), 0);
   for (let i = 0; i < 9; i++) frame();
   assert.equal(value(), 0);
+});
+
+test("The actual trail stays clear of the walker and the tour controls on the Foundry bridge", (t) => {
+  const trail = wayfinding();
+  t.after(() => trail.dispose());
+  for (const [w, h] of [
+    [960, 620],
+    [390, 844],
+  ])
+    for (const first of [false, true]) {
+      const { ctl, camera, avatar, frame, setView } = rig(t, w, h);
+      setView("foundry", "desk", "systems");
+      frame();
+      setView("foundry", "walk");
+      ctl.firstPerson = first;
+      ctl.guide = tour.find(
+        (stop) => stop.place === "after-hours" && stop.id === "desk",
+      );
+      let samples = 0;
+      for (let i = 0; i < 4100; i++) {
+        const { body } = frame();
+        if (body.z > 25) break;
+        if (i % 20 || body.z < -12 || Math.abs(body.x + 66) > 1) continue;
+        trail.update(body, ctl.trail);
+        const { position, route } = trail.group.geometry.attributes;
+        // Midline of the first rendered strip, four metres ahead.
+        const a = new Vector3()
+          .fromBufferAttribute(position, 0)
+          .lerp(new Vector3().fromBufferAttribute(position, 1), 0.5);
+        const b = new Vector3()
+          .fromBufferAttribute(position, 2)
+          .lerp(new Vector3().fromBufferAttribute(position, 3), 0.5);
+        assert.ok(route.getW(2) > 4);
+        const lane = a.lerp(b, 4 / route.getW(2)).project(camera);
+        const x = ((1 + lane.x) * w) / 2;
+        const y = ((1 - lane.y) * h) / 2;
+        assert.ok(
+          lane.z < 1 &&
+            lane.z > 0 &&
+            x > w * 0.2 &&
+            x < w * 0.8 &&
+            y > h * 0.38 &&
+            y < h * 0.85,
+          "offscreen at " + [x, y, w, h],
+        );
+        assert.equal(avatar.visible, !first);
+        if (!first) {
+          // Project the 74 cm envelope of the swinging coat across the
+          // walker’s height. The sightline must clear it with room to spare.
+          const extent = [];
+          for (const dx of [-0.37, 0.37])
+            for (const dz of [-0.33, 0.33])
+              for (const height of [0, 1.85]) {
+                const p = new Vector3(body.x + dx, height, body.z + dz).project(
+                  camera,
+                );
+                extent.push(((1 + p.x) * w) / 2);
+              }
+          assert.ok(
+            x > Math.max(...extent) + 3 || x < Math.min(...extent) - 3,
+            "hidden at " +
+              [x, y, w, h, Math.min(...extent), Math.max(...extent)],
+          );
+        }
+        samples++;
+      }
+      assert.ok(samples > 24);
+    }
 });

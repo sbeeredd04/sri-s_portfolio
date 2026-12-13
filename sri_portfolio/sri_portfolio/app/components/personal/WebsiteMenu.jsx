@@ -1,82 +1,279 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { readingSections } from "../../lib/world-story.mjs";
-import { directory, websiteGroups } from "../../lib/website-pages.mjs";
+import {
+  directory,
+  exploreRoomHref,
+  roomPages,
+  websiteGroups,
+} from "../../lib/website-pages.mjs";
 import UiIcon from "./UiIcon";
-import RoomMotif from "./RoomMotif";
 import s from "./WebsiteMenu.module.css";
 
-const pages = Object.fromEntries(
-  readingSections.map((room) => [room.id, room.name]),
-);
-const covers = {
-  catalog: ["work", "Work catalogue"],
-  resume: ["journey", "Résumé"],
-  story: ["writing", "Sri’s story"],
-  shows: ["shows", "Comfort shows"],
-};
+const room = (id) => roomPages.find((page) => page.id === id);
 
-function Pages({ current, close, panel }) {
-  const [active, preview] = useState(current);
-  const [tone, name] = covers[active] || [active, pages[active]];
+// The room runs in its own document. Filters, project anchors and media stay
+// independent of the camera URL. A visitor can still leave via a full link.
+function LiveRoom({ page, back }) {
+  const [status, setStatus] = useState("loading");
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timeout = setTimeout(() => setStatus("error"), 12000);
+    return () => clearTimeout(timeout);
+  }, [status]);
+  function connect(event) {
+    const frame = event.currentTarget;
+    const doc = frame.contentDocument;
+    if (!doc?.getElementById("room-content")) return setStatus("error");
+    doc.documentElement.dataset.roomInset = "true";
+    doc.addEventListener("keydown", (e) => {
+      if (
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        doc.querySelector("dialog[open]")
+      )
+        return;
+      e.preventDefault();
+      back();
+    });
+    doc.addEventListener("click", (e) => {
+      const link = e.target.closest?.("a[href]");
+      if (
+        !link ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey ||
+        link.target ||
+        link.hasAttribute("download")
+      )
+        return;
+      const url = new URL(link.href);
+      if (!["http:", "https:"].includes(url.protocol)) return;
+      if (
+        url.origin === location.origin &&
+        url.pathname === doc.location.pathname &&
+        url.search === doc.location.search &&
+        url.hash
+      )
+        return;
+      e.preventDefault();
+      location.assign(url.href);
+    });
+    setStatus("ready");
+  }
   return (
-    <>
-      <div
-        className={s.cover + " room-tone"}
-        data-room={name ? tone : "about"}
-        aria-hidden="true"
-      >
-        <span key={active}>{name || "Sri Ujjwal Reddy"}</span>
-        <RoomMotif id={name ? tone : "about"} />
-      </div>
-      <div className={s.chapters}>
-        {websiteGroups.map(({ title, pages: links }) => (
-          <div key={title} role="group" aria-label={title}>
-            <span className={s.label}>{title}</span>
-            {links.map(({ id, label, href }) => (
-              <a
-                key={id}
-                href={href}
-                aria-current={current === id ? "page" : undefined}
-                onFocus={() => preview(id)}
-                onPointerEnter={() => preview(id)}
-                onClick={close}
-              >
-                {label}
-                <UiIcon size={14} />
-              </a>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div
-        className={s.tools}
-        onPointerEnter={() => preview(current)}
-        onFocus={() => preview(current)}
-      >
+    <div className={s.reader} aria-busy={status === "loading"}>
+      {status === "loading" && <span role="status">Opening {page.label}…</span>}
+      {status === "error" && (
+        <span role="status">
+          Couldn’t load {page.label}. Use Open page to try again.
+        </span>
+      )}
+      <iframe src={page.href} title={"Live · " + page.label} onLoad={connect} />
+    </div>
+  );
+}
+
+function Pages({ current, preferred, close, panel, journey, project }) {
+  const [active, select] = useState(() =>
+    project
+      ? { ...room("work"), href: room("work").href + "#project-" + project }
+      : room(preferred) || room(current) || roomPages[0],
+  );
+  const [live, setLive] = useState(!!project);
+  const previewButton = useRef(null),
+    liveButton = useRef(null);
+  const hovering = useRef(null);
+  const pinned = useRef(false);
+  useEffect(() => {
+    if (project) liveButton.current?.focus({ preventScroll: true });
+  }, [project]);
+  const walk = journey?.(active.id);
+  const cancel = () => clearTimeout(hovering.current);
+  useEffect(() => cancel, []);
+  function showLive(value) {
+    cancel();
+    if (!value) select(room(active.id));
+    setLive(value);
+    (value ? liveButton : previewButton).current?.focus({
+      preventScroll: true,
+    });
+  }
+  function choose(e, page) {
+    cancel();
+    select(page);
+    pinned.current = true;
+    e.currentTarget.closest("nav").scrollTop = 0;
+    // Let keyboard users reach Live and Open page without changing selection
+    // by tabbing backwards through the other rooms.
+    if (e.detail === 0) liveButton.current?.focus({ preventScroll: true });
+  }
+  const label = active.label;
+  return (
+    <div
+      className={s.contents + " room-tone"}
+      data-room={active.id}
+      data-live={live}
+      onKeyDown={(e) => {
+        if (live && e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          showLive(false);
+        }
+      }}
+    >
+      <div className={s.toolbar}>
+        <div className={s.modes} role="group" aria-label="Page view">
+          <button
+            type="button"
+            ref={previewButton}
+            aria-pressed={!live}
+            onClick={() => showLive(false)}
+          >
+            Preview
+          </button>
+          <button
+            type="button"
+            ref={liveButton}
+            aria-pressed={live}
+            onClick={() => showLive(true)}
+          >
+            <i aria-hidden="true" /> Live
+          </button>
+        </div>
         <a
-          href={directory.href}
+          href={active.href}
           onClick={close}
-          aria-current={current === "directory" ? "page" : undefined}
+          aria-label={"Open " + label + " full page"}
         >
-          {directory.label}
-          <UiIcon name="arrowRight" />
+          Open page <UiIcon />
         </a>
-        {panel && (
-          <>
-            <button type="button" onClick={() => panel("index")}>
-              Index <UiIcon name="menu" />
-            </button>
-            <button type="button" onClick={() => panel("search")}>
-              Search <UiIcon name="search" />
-            </button>
-            <button type="button" onClick={() => panel("foundry", "repos")}>
-              GitHub <UiIcon name="arrowRight" />
-            </button>
-          </>
-        )}
+        <button type="button" onClick={close} aria-label="Close website menu">
+          <UiIcon name="close" size={19} />
+        </button>
       </div>
-    </>
+      {live ? (
+        <LiveRoom page={active} back={() => showLive(false)} />
+      ) : (
+        <>
+          <div className={s.browser}>
+            <div className={s.feature}>
+              <button
+                type="button"
+                className={s.cover}
+                onClick={() => showLive(true)}
+                aria-label={"Use " + label + " live"}
+              >
+                <img
+                  src={"/room-previews/" + active.id + ".webp"}
+                  key={active.id}
+                  alt=""
+                  width="720"
+                  height="446"
+                />
+                <span aria-live="polite">
+                  <strong key={active.id}>{label}</strong>
+                  <UiIcon name="arrowRight" size={19} />
+                </span>
+              </button>
+              {walk ? (
+                <button
+                  type="button"
+                  className={s.visit}
+                  onClick={() => {
+                    close();
+                    walk.go();
+                  }}
+                >
+                  <UiIcon name="globe" />
+                  {walk.label}
+                </button>
+              ) : (
+                <a
+                  className={s.visit}
+                  href={exploreRoomHref(active.id)}
+                  onClick={close}
+                >
+                  <UiIcon name="globe" />
+                  Find in Explore
+                </a>
+              )}
+            </div>
+            <div className={s.chapters}>
+              {websiteGroups.map(({ title, pages }) => (
+                <div key={title} role="group" aria-label={title}>
+                  <span className={s.label}>{title}</span>
+                  {pages.map((page) =>
+                    room(page.id) ? (
+                      <button
+                        type="button"
+                        key={page.id}
+                        aria-pressed={active.id === page.id}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType !== "mouse" || pinned.current)
+                            return;
+                          cancel();
+                          hovering.current = setTimeout(
+                            () => select(page),
+                            130,
+                          );
+                        }}
+                        onPointerLeave={cancel}
+                        onFocus={(e) => {
+                          if (e.currentTarget.matches(":focus-visible")) {
+                            cancel();
+                            select(page);
+                          }
+                        }}
+                        onClick={(e) => choose(e, page)}
+                      >
+                        {page.label}
+                        <span aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <a
+                        key={page.id}
+                        href={page.href}
+                        aria-current={page.id === current ? "page" : undefined}
+                        onClick={close}
+                      >
+                        {page.label}
+                        <UiIcon size={13} />
+                      </a>
+                    ),
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className={s.tools}>
+            <a
+              href={directory.href}
+              onClick={close}
+              aria-current={current === "directory" ? "page" : undefined}
+            >
+              {directory.label}
+              <UiIcon name="arrowRight" />
+            </a>
+            {panel && (
+              <>
+                <button type="button" onClick={() => panel("index")}>
+                  Index <UiIcon name="menu" />
+                </button>
+                <button type="button" onClick={() => panel("search")}>
+                  Search <UiIcon name="search" />
+                </button>
+                <button type="button" onClick={() => panel("foundry", "repos")}>
+                  GitHub <UiIcon name="arrowRight" />
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -85,6 +282,10 @@ export default function WebsiteMenu({
   setExpanded,
   open,
   current,
+  preferred,
+  project,
+  opener,
+  journey,
   className = "",
 }) {
   const nav = useRef(null),
@@ -100,7 +301,9 @@ export default function WebsiteMenu({
         e.preventDefault();
         e.stopPropagation();
         setExpanded(false);
-        trigger.current?.focus();
+        (opener?.isConnected ? opener : trigger.current)?.focus({
+          preventScroll: true,
+        });
       }
     };
     document.addEventListener("focusin", dismiss);
@@ -111,9 +314,11 @@ export default function WebsiteMenu({
       document.removeEventListener("focusin", dismiss);
       document.removeEventListener("pointerdown", dismiss);
     };
-  }, [expanded, setExpanded]);
+  }, [expanded, setExpanded, opener]);
   function close() {
-    trigger.current?.focus({ preventScroll: true });
+    (opener?.isConnected ? opener : trigger.current)?.focus({
+      preventScroll: true,
+    });
     setExpanded(false);
   }
   function panel(...args) {
@@ -133,7 +338,14 @@ export default function WebsiteMenu({
       </button>
       {expanded && (
         <nav id={id} aria-label="Website pages" className={s.menu}>
-          <Pages current={current} close={close} panel={open ? panel : null} />
+          <Pages
+            project={project}
+            preferred={preferred}
+            journey={journey}
+            current={current}
+            close={close}
+            panel={open ? panel : null}
+          />
         </nav>
       )}
     </div>

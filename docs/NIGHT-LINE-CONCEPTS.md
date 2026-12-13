@@ -39,11 +39,19 @@ The controller plans over a 25 cm grid of surveyed floors, beds, walls and rails
 
 In the harness lab the monitor and notes advance together. The sample proposes a change to search and ranking, then shows an edit that trims whitespace in a query. Visitors evaluate the evidence before human review. Both possible answers give feedback. The demo is illustrative and deterministic. It executes no Git command, network request to a model, or real commit.
 
+### Tour map and guide
+
+Tour map opens before departure. A visitor can choose any of ten numbered stops using the chart or its keyboard list. Both update a single selection and readout. The map uses equal horizontal and vertical scale, surveyed walking surfaces, wing boundaries, planted beds and stand coordinates. Leader lines separate crowded labels. The route starts at the current stand or the walker’s actual position, including mid-bridge. Distance uses the walking controller’s 0.225 m waypoint tolerance and rounds up to metres. Open goes straight to the inspection camera. Walk follows the route. The checkmarks count distinct stops visited in this Explore session.
+
+Guided walking keeps the camera above one shoulder and the path visible ahead. The guide renders the centre line, directional marks, turns and arrival rings as one dynamic mesh. Free movement cancels guidance. Opening a map or website pauses the walk. Resume tour prioritizes an interrupted leg even if the visitor has inspected another stop. The tour query continues to support direct departure.
+
+The note’s row of marks represents nearby stops in Walk and the contents of the current exhibit in close view. Hover or drag to preview a title. Release inside the row to select it. An outside release cancels. Keyboard users can move with the arrow keys or Home and End. At close range selection changes the screen and text together. In Walk, Enter confirms the focused stop. Each district has its own face, ink and marker shape. Reduced motion skips the heading animation and moving light.
+
 ## Movement and interaction
 
 - WASD or arrows move, Shift runs, dragging looks around, and the wheel, pinch or + and − keys adjust the lens. A second pointer on the scene cancels tap selection. The walking stick remains independent of the camera. V toggles first person while walking. Close views support full yaw and R recenters the camera. Touch uses the stick plus a drag on the scene. A floor tap sets a local destination. Rapier constrains displacement, so tapping behind a solid object does not plan a detour.
 - The guide tracks the nearest stand in local coordinates. Metres indicate straight-line separation. The guide changes to Nearby within rounding distance of the stand. The arrows let a visitor jump to the preceding or following stop without walking. E or the object action enters the close view. There, E or the side arrows change the item. Walk or Escape returns to the stand.
-- The top-right Website disclosure opens reading destinations separately. Escape dismisses the innermost interaction. P pauses or resumes. The slash shortcut opens search. Audio starts on request. A foreground track yields to a different media owner and pauses on exit.
+- The top-right Website disclosure offers Preview, Live, Open page and a route to the exhibit. Escape dismisses the innermost interaction. P pauses or resumes. The slash shortcut opens search. Audio starts on request. A foreground track yields to a different media owner and pauses on exit.
 - The signature, changing chapter typography, moving dock highlight and island-specific lettering follow reduced-motion settings. Scroll uses desk, doorway, crane and crossing positions, reversing along the same path. The close-up camera reserves the side on desktop and the lower portion of a phone for notes.
 
 ## Choosing a destination
@@ -54,7 +62,11 @@ Exterior signs attach to entrance coordinates and interior lights point at exhib
 
 On the framed Experience and College prints, select any of the three rows. The note, colored selection and line drawing update together. The five physical controls at the Harness lab select individual steps. The note arrows also work from the keyboard. The displays reuse their canvas textures and only redraw when the selected item or stop changes.
 
-The Website menu groups professional pages first, followed by personal pages. The directory at /rooms links ten rooms, with a second collection at /rooms/music?collection=shows. Opening Explore from that collection returns to the cinema. The directory and room header share a name for each title so browsers supporting document transitions can animate between them. The full story, résumé and work catalogue remain independent routes. Reduced motion skips the shared transition.
+The Website menu groups professional pages first, followed by personal pages. It defaults to the current topic, including the selected studio screen and the cinema’s second collection. Each of eleven previews uses a local capture of the reading page. Selecting Live or the thumbnail opens only that same-origin document inside the disclosure, with its own filters, scroll and media. Escape from Live returns to Preview. Closing returns keyboard focus to the opening control. Open page is the direct URL. The résumé, story and work catalogue remain direct links. Explore also offers a walk using the same stop as the room’s return link. Scroll and standalone pages link to that destination in Explore.
+
+Project cards in-world provide Read here, which opens the matching project anchor in the work library, and Full page, which opens its independent project route. Closing the in-place reading leaves the outer URL, camera, item and tour progress intact.
+
+The directory at /rooms links ten rooms, with a second collection at /rooms/music?collection=shows. Opening Explore from that collection returns to the cinema. The directory and room header share a name for each title so browsers supporting document transitions can animate between them. The full story, résumé and work catalogue remain independent routes. Reduced motion skips the shared transition.
 
 ## Character and street
 

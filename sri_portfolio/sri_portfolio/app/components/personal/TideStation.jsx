@@ -3,9 +3,11 @@ import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import dynamic from "next/dynamic";
 import Chapters, { Signature } from "./TideChapters";
 import { Atlas, Marks } from "./TideAtlas";
+import { places } from "../../lib/tide-waypoints.mjs";
 import TideItinerary from "./TideItinerary";
 import TideEntrance from "./TideEntrance";
 import TideWebsite from "./TideWebsite";
+import { exploreRoomHref, pageByStop } from "../../lib/website-pages.mjs";
 import TideNotes, { cycleItem } from "./TideNotes";
 import { sceneGesture } from "../../lib/tide-gesture.mjs";
 import { tour } from "../../lib/tide-tour.mjs";
@@ -109,6 +111,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     progress: 0,
     pins: {},
     marks: {},
+    walker: {},
     held: new Set(),
     taps: new Map(),
     ready: false,
@@ -132,7 +135,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       setRoute((prev) => (prev.place === id ? prev : { ...prev, place: id }));
     },
   }));
-  const blocked = !visible || !!panel || menu || itinerary || atlas;
+  const blocked = !visible || !!panel || !!menu || itinerary || atlas;
   const stop = stopAt(place, mode === "desk" ? route.stop : near);
   const list = stops[place];
   const reset = () => {
@@ -233,6 +236,25 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.guide = dest;
     setFollowing(true);
     stage.current.focus({ preventScroll: true });
+  }
+  function roomJourney(id) {
+    const href = exploreRoomHref(id);
+    const target = tideRoute(new URL(href, location.origin).searchParams, true);
+    if (target.mode === "world") {
+      return { label: "World map", go: () => visit("world") };
+    }
+    const dest = places.find(
+      (p) => p.place === target.place && p.id === (target.stop || "desk"),
+    );
+    const here =
+      mode === "desk" && target.place === place && dest.id === stop.id;
+    return {
+      label: (here ? "Return to " : "Walk to ") + dest.title,
+      go: () => {
+        if (here) stage.current.focus({ preventScroll: true });
+        else findPlace(dest, true);
+      },
+    };
   }
   function guideTo(index) {
     setCustom(null);
@@ -501,8 +523,12 @@ export default function TideStation({ explore = false, initial, clock }) {
     );
     if (!active) return;
     const sync = () => {
-      bar.style.setProperty("--tab-x", active.offsetLeft + "px");
-      bar.style.setProperty("--tab-width", active.offsetWidth + "px");
+      if (!bar.clientWidth) return;
+      // Keep the highlight proportional during zoom and typeface changes,
+      // including frames before ResizeObserver remeasures the new text.
+      const percent = (pixels) => (100 * pixels) / bar.clientWidth + "%";
+      bar.style.setProperty("--tab-x", percent(active.offsetLeft));
+      bar.style.setProperty("--tab-width", percent(active.offsetWidth));
       bar.style.setProperty("--tab-y", active.offsetTop + "px");
       bar.dataset.positioned = "true";
     };
@@ -578,7 +604,23 @@ export default function TideStation({ explore = false, initial, clock }) {
           <div className={s.links}>
             <button onClick={() => open("foundry")}>Work</button>
             <a href="/resume">Résumé</a>
-            <TideWebsite expanded={menu} setExpanded={setMenu} open={open} />
+            <TideWebsite
+              expanded={!!menu}
+              project={menu?.project}
+              opener={menu?.opener}
+              setExpanded={setMenu}
+              open={open}
+              preferred={
+                mode === "world"
+                  ? "discoveries"
+                  : pageByStop(
+                      place,
+                      explore ? stop.id : "desk",
+                      mode === "desk" ? item : 0,
+                    )
+              }
+              journey={explore && ready && !paused ? roomJourney : undefined}
+            />
           </div>
         </header>
         <div className={s.tools}>
@@ -661,6 +703,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {ready && mode !== "world" && !paused && (
               <TideNotes
+                readProject={(project, opener) => setMenu({ project, opener })}
                 {...{
                   route,
                   distance,
@@ -718,13 +761,16 @@ export default function TideStation({ explore = false, initial, clock }) {
                     <UiIcon name="chevronDown" />
                   </button>
                 ) : (
-                  <button onClick={() => guideTo(Math.max(0, guided))}>
+                  <button
+                    aria-haspopup="dialog"
+                    onClick={() => showItinerary(true)}
+                  >
                     <UiIcon name={destination ? "arrowRight" : "globe"} />
                     {destination ? (
                       "Resume tour"
                     ) : (
                       <>
-                        <span className={s.tourWide}>Take the tour</span>
+                        <span className={s.tourWide}>Tour map</span>
                         <span className={s.tourShort}>Tour</span>
                       </>
                     )}
@@ -742,11 +788,21 @@ export default function TideStation({ explore = false, initial, clock }) {
                 )}
               </div>
             )}
-            {itinerary && arrived && (
+            {itinerary && (
               <TideItinerary
-                current={guided}
+                current={arrived ? guided : -1}
+                resume={guided}
+                origin={mode === "desk" ? place + "/" + stop.id : ctl.walker}
+                seen={seen}
+                visit={(index) => {
+                  setGuided(index);
+                  finishLeg(tour[index]);
+                }}
                 close={() => showItinerary(false)}
-                walk={guideTo}
+                walk={(index) => {
+                  guideTo(index);
+                  stage.current.focus({ preventScroll: true });
+                }}
               />
             )}
             {ready && (

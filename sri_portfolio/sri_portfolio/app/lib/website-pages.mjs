@@ -91,3 +91,28 @@ export function commandHref(action) {
   if (biome === "trail") return exploreRoomHref("notes");
   return island === "home" ? "/explore" : "/explore?place=" + island;
 }
+
+// Only local reading pages can be embedded. The résumé, story and catalogue
+// have their own navigation and remain ordinary links.
+export const roomPages = websitePages.filter(({ href }) =>
+  href.startsWith("/rooms/"),
+);
+
+export function pageByStop(place, stop = "desk", item = 0) {
+  switch (place) {
+    case "home":
+      if (stop === "vista" || (stop === "coffee" && item === 2))
+        return "contact";
+      if (stop === "experience" || stop === "college") return "journey";
+      if (stop === "photos" || stop === "coffee") return "about";
+      return item === 1 ? "skills" : "work";
+    case "foundry":
+      return ["agent-garden", "workshop"].includes(stop) ? "skills" : "work";
+    case "after-hours":
+      return stop === "cinema" ? "shows" : "music";
+    case "fieldnotes":
+      return stop === "lookout" ? "notes" : "writing";
+    default:
+      return "work";
+  }
+}

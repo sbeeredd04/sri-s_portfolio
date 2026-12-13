@@ -8,9 +8,11 @@ import { externalFieldnotes, writingArchive } from "../../lib/fieldnotes.mjs";
 import { claimMedia, releaseMedia } from "../../lib/media-focus.mjs";
 import { destinations, projectFromFoundry } from "../../lib/night-line.mjs";
 import { stops } from "../../lib/tide-stops.mjs";
+import { pageAtPointer, pageAtKey } from "../../lib/tide-rail.mjs";
 import UiIcon from "./UiIcon";
 import MorphHeading from "./MorphHeading";
 import s from "./TideStation.module.css";
+import n from "./TideNotes.module.css";
 
 const notes = {
   vista: "Look past the roofline toward the city through the brass binoculars.",
@@ -46,7 +48,12 @@ const notes = {
 const projects = (...ids) =>
   ids.map((id) => {
     const { name, description, href } = portfolioProject(id);
-    return { title: name, body: description, href, action: "Project details" };
+    return {
+      title: name,
+      body: description,
+      href,
+      project: id,
+    };
   });
 const career = (print) =>
   print.records.map(({ name, role, description }) => {
@@ -62,6 +69,7 @@ const track = {
   body: "An original track by Sri Ujjwal Reddy.",
   audio: true,
 };
+const excerptTitles = ["Journaling", "Planning", "Focus", "Checking in"];
 const exhibits = {
   home: [
     {
@@ -179,7 +187,7 @@ const exhibits = {
     },
   ],
   "reading-grove": writingArchive.excerpts.map((body, i) => ({
-    title: ["Journaling", "Planning", "Focus", "Checking in"][i],
+    title: excerptTitles[i],
     body,
     href: "/rooms/writing#archive",
     action: "Writing archive",
@@ -214,8 +222,8 @@ const exhibits = {
       action: "Read excerpts",
     },
   ],
-  bindery: writingArchive.excerpts.map((body) => ({
-    title: writingArchive.title,
+  bindery: writingArchive.excerpts.map((body, i) => ({
+    title: excerptTitles[i],
     body,
     href: "/rooms/writing#archive",
     action: "Writing archive",
@@ -296,6 +304,81 @@ export function cycleItem(place, stop, n) {
   const count = exhibits[exhibitKey(place, stop)].length;
   return (n + count) % count;
 }
+// The headings and camera only commit on release. Sliding over stops should
+// never start a crossing, play audio or change an exhibit in the background.
+function PageRail({ pages, current, pick, close }) {
+  const [preview, show] = useState(null);
+  const count = pages.length;
+  const focusKey = (event, index) => {
+    const next = pageAtKey(event, index, count);
+    if (next === null) return;
+    event.preventDefault();
+    event.currentTarget.parentElement.children[next].focus();
+    if (close) pick(next);
+  };
+  const hovered = pages[preview];
+  return (
+    <>
+      <div
+        className={n.rail}
+        role="group"
+        aria-label={close ? "Browse exhibits" : "Inspect a nearby stop"}
+        style={{ "--count": count, "--current": current }}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          show(pageAtPointer(e, count));
+        }}
+        onPointerMove={(e) => {
+          if (
+            e.isPrimary &&
+            (e.pointerType === "mouse" ||
+              e.currentTarget.hasPointerCapture(e.pointerId))
+          )
+            show(pageAtPointer(e, count));
+        }}
+        onPointerUp={(e) => {
+          const rail = e.currentTarget;
+          if (!e.isPrimary || !rail.hasPointerCapture(e.pointerId)) return;
+          const index = pageAtPointer(e, count);
+          show(null);
+          if (index === null) return;
+          if (rail.contains(document.activeElement))
+            rail.children[index].focus({ preventScroll: true });
+          pick(index);
+        }}
+        onPointerCancel={() => show(null)}
+        onPointerLeave={() => show(null)}
+        onBlur={() => show(null)}
+      >
+        {pages.map(({ title }, i) => (
+          <button
+            key={i}
+            aria-label={`${close ? "Show" : "Inspect"} ${title}, ${i + 1} of ${count}`}
+            aria-current={current === i ? "step" : undefined}
+            tabIndex={current === i ? 0 : -1}
+            data-preview={preview === i}
+            onFocus={(e) => {
+              if (e.currentTarget.matches(":focus-visible")) show(i);
+            }}
+            onKeyDown={(e) => focusKey(e, i)}
+            onClick={(e) => {
+              // Non-pointer activation, including Enter, Space and assistive tech.
+              if (e.detail === 0) pick(i);
+            }}
+          />
+        ))}
+      </div>
+      {hovered && (!close || preview !== current) && (
+        <span className={n.preview} aria-hidden="true">
+          <b>{String(preview + 1).padStart(2, "0")}</b>
+          {hovered.title}
+        </span>
+      )}
+    </>
+  );
+}
+
 export default function TideNotes({
   route,
   distance,
@@ -304,6 +387,7 @@ export default function TideNotes({
   item,
   select,
   inspect,
+  readProject,
   open,
   hidden,
   setHidden,
@@ -334,7 +418,8 @@ export default function TideNotes({
     : entry.href;
   return (
     <aside
-      className={s.notes}
+      className={s.notes + " " + n.card}
+      data-motion={motion}
       aria-label="Waterfront guide"
       data-hidden={hidden}
       data-tour={!!travelling}
@@ -351,7 +436,7 @@ export default function TideNotes({
         <UiIcon name={hidden ? "page" : "close"} size={15} />
         {hidden && stop.title}
       </button>
-      <div className={s.leaf} hidden={hidden}>
+      <div className={s.leaf + " " + n.page} hidden={hidden}>
         <MorphHeading
           biome={section.biome}
           stop={
@@ -359,14 +444,15 @@ export default function TideNotes({
               ? "tour-" + guide.index
               : id + "-" + (close ? item : "walk")
           }
-          motion={motion}
+          motion={motion && !hidden && !suspended}
+          turnPages
           eyebrow={
             travelling
               ? guide.custom
                 ? `Walking to / ${guide.target.label}`
                 : `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
               : (close
-                  ? String(1 + item).padStart(2, "0")
+                  ? `${String(1 + item).padStart(2, "0")} of ${String(entries.length).padStart(2, "0")}`
                   : distance <= 2
                     ? "Nearby"
                     : distance + " m") +
@@ -380,6 +466,9 @@ export default function TideNotes({
             travelling ? guide.target.body : close ? entry.body : notes[id]
           }
         />
+        {close && id === "bindery" && (
+          <p className={n.source}>{writingArchive.title}</p>
+        )}
         {close && entry.quiz && <Evaluation />}
         {close &&
           (entry.audio ? (
@@ -391,6 +480,23 @@ export default function TideNotes({
             >
               {entry.action} <UiIcon />
             </button>
+          ) : entry.project ? (
+            <div className={n.project}>
+              <button
+                onClick={(e) => readProject(entry.project, e.currentTarget)}
+                aria-label={"Read " + entry.title + " here"}
+              >
+                <UiIcon name="page" size={14} /> Read here
+              </button>
+              <a
+                href={href}
+                aria-label={
+                  "Project details for " + entry.title + " on the full page"
+                }
+              >
+                Full page <UiIcon size={14} />
+              </a>
+            </div>
           ) : href ? (
             <a className={s.details} href={href}>
               {entry.action}
@@ -407,24 +513,30 @@ export default function TideNotes({
             </button>
           </div>
         ) : (
-          <div className={s.turn}>
+          <div className={s.turn + " " + n.footer}>
             <button
               onClick={() => change(-1)}
               aria-label={"Previous " + category}
             >
               <UiIcon name="arrowLeft" />
             </button>
-            <span>
-              {(close ? item : index) + 1} /{" "}
-              {close ? entries.length : list.length}
-            </span>
+            <PageRail
+              pages={close ? entries : list}
+              current={close ? item : index}
+              pick={close ? select : (i) => inspect(list[i].id)}
+              close={close}
+            />
             <button onClick={() => change(1)} aria-label={"Next " + category}>
               <UiIcon name="arrowRight" />
             </button>
           </div>
         )}
         <span className="sr-only" aria-live="polite">
-          {close ? entry.title : stop.title}
+          {travelling
+            ? guide.target.title
+            : close
+              ? `${entry.title}, ${item + 1} of ${entries.length}`
+              : stop.title}
         </span>
       </div>
     </aside>

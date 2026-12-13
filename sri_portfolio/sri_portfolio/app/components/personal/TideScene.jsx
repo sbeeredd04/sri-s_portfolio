@@ -442,7 +442,14 @@ function Harbor(props) {
     gl.info.reset();
     const { elapsed, place, body } = driver.current.frame(delta, props);
     world.entrance.update(body, props.view, props.still);
-    world.trail.update(body, props.view === "walk" ? ctl.trail : null);
+    ctl.walker.x = body.x;
+    ctl.walker.z = body.z;
+    world.trail.update(
+      body,
+      props.view === "walk" ? ctl.trail : null,
+      elapsed,
+      props.still,
+    );
     world.exhibits.update(
       props.view === "desk" ? ctl.stop : undefined,
       ctl.item || 0,

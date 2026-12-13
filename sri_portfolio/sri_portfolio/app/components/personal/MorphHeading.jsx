@@ -19,6 +19,7 @@ export default function MorphHeading({
   description,
   compact,
   motion,
+  turnPages = false,
 }) {
   const stage = useRef(null);
   const copy = useRef(null);
@@ -99,7 +100,11 @@ export default function MorphHeading({
       running = true;
       surface.dataset.morphing = "true";
       const changingSkin = skinIdentity(before.biome) !== skinIdentity(biome);
-      const duration = changingSkin ? MORPH.duration : 300;
+      // Retain the district’s alphabet and glyph path when paging in place.
+      // The shorter score keeps up with repeated keystrokes at an exhibit.
+      const turn = turnPages && !changingSkin;
+      const tempo = turn ? 0.5 : 1;
+      const duration = changingSkin || turn ? MORPH.duration * tempo : 300;
       const origin = surface.getBoundingClientRect();
       const height = content.getBoundingClientRect().height;
       capture();
@@ -122,7 +127,7 @@ export default function MorphHeading({
           { duration, easing },
         ),
       );
-      if (changingSkin) {
+      if (changingSkin || turn) {
         // All reads precede animation writes. Glyph boxes retain the final word
         // widths, so the decoder cannot make the paragraph or card jitter.
         const targets = inks.map((ink) => ink.getBoundingClientRect());
@@ -152,8 +157,8 @@ export default function MorphHeading({
                 { opacity: 1, transform: "translate(0,0) scale(1)" },
               ],
               {
-                duration: 330,
-                delay: glyphStart(i, inks.length),
+                duration: turn ? 210 : 330,
+                delay: glyphStart(i, inks.length) * tempo,
                 easing,
                 fill: "both",
               },
@@ -167,7 +172,7 @@ export default function MorphHeading({
               letters[i],
               i,
               inks.length,
-              performance.now() - started,
+              (performance.now() - started) / tempo,
               biome,
             );
           });
@@ -182,7 +187,12 @@ export default function MorphHeading({
                 { opacity: 0, transform: "translateY(5px)" },
                 { opacity: 1, transform: "translateY(0)" },
               ],
-              { duration: 430, delay: 220, easing, fill: "both" },
+              {
+                duration: 430 * tempo,
+                delay: 220 * tempo,
+                easing,
+                fill: "both",
+              },
             ),
           );
         }
@@ -221,7 +231,7 @@ export default function MorphHeading({
     };
     // Weather/clock renders don't replay the score.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biome, stop, motion, title]);
+  }, [biome, stop, motion, title, turnPages]);
 
   return (
     <div className="biome-heading-stage" ref={stage}>

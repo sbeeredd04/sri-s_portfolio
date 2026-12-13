@@ -884,9 +884,8 @@
   position: absolute;
   top: var(--tab-y);
   bottom: var(--tab-y);
-  left: 0;
+  left: var(--tab-x);
   width: var(--tab-width);
-  transform: translateX(var(--tab-x));
   background: #564332;
   border-radius: 100px;
   pointer-events: none;
@@ -898,8 +897,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .dock[data-positioned]::before {
     transition:
-      transform 0.44s cubic-bezier(0.2, 0.82, 0.18, 1),
-      width 0.35s cubic-bezier(0.2, 0.82, 0.18, 1);
+      left 0.38s cubic-bezier(0.2, 0.82, 0.18, 1),
+      width 0.32s ease,
+      background-color 0.54s ease,
+      border-radius 0.52s ease;
   }
 }
 @media (max-width: 760px) {
@@ -1082,8 +1083,7 @@
   .actions[data-mode="desk"],
   .tools,
   .tour,
-  .switch a,
-  .dock[data-positioned]::before {
+  .switch a {
     transition:
       transform 0.42s cubic-bezier(0.22, 0.87, 0.29, 1),
       background-color 0.54s ease,
@@ -1184,106 +1184,13 @@
 .full .actions[data-guided="true"] button:hover {
   filter: brightness(1.18);
 }
-.itinerary {
-  margin: auto;
-  padding: 0;
-  border: none;
-  border-radius: min(24px, var(--corner));
-  background: var(--surface);
-  color: var(--ink);
-  max-height: calc(100dvh - 40px);
-  width: min(402px, 92vw);
-  box-shadow: 0 14px 54px #150e0b4d;
-  overscroll-behavior: contain;
-}
-.itinerary::backdrop {
-  background: #130f1369;
-  backdrop-filter: blur(7px);
-}
-.itinerary section {
-  padding: clamp(14px, 3vw, 23px);
-}
-.itinerary header,
-.itinerary button {
-  display: flex;
-  align-items: center;
-}
-.itinerary header {
-  justify-content: space-between;
-}
-.itinerary h2 {
-  font: 600 clamp(22px, 4.8vw, 26px)/1.15 var(--face);
-  letter-spacing: -0.04em;
-  margin: 0;
-}
-.itinerary header button {
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-}
-.itinerary p {
-  margin: 7px 0 17px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.itinerary ol {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.itinerary li button {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: min(12px, var(--corner));
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 620;
-}
-.itinerary button {
-  background: transparent;
-  color: inherit;
-}
-.itinerary button:hover {
-  background: #83634514;
-}
-.itinerary button[aria-current] {
-  color: white;
-  background: var(--accent);
-}
-.itinerary button span {
-  font:
-    500 11px var(--font-jetbrains),
-    monospace;
-  opacity: 0.75;
-}
-.itinerary small {
-  font-size: 12px;
-  font-weight: 520;
-  margin-left: auto;
-  opacity: 0.85;
-}
-.itinerary button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 @media (max-width: 370px) {
-  .itinerary li button {
-    padding-inline: 6px;
-    gap: 8px;
-    font-size: 13px;
-  }
   .full .actions[data-guided="true"] button {
     padding-inline: 7px;
     gap: 4px;
   }
   .full .actions[data-guided="true"] button:first-child svg {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .itinerary[open] {
-    animation: appear 0.25s ease-out;
   }
 }
 .beats {
@@ -1433,4 +1340,9 @@
   .tour .placesButton ~ button {
     font-size: 11px;
   }
+}
+/* Keep only the page under inspection in the foreground. */
+.stage:has(.web > nav) :is(.tools, .tour, .actions, .dock, .notes) {
+  opacity: 0;
+  pointer-events: none;
 }

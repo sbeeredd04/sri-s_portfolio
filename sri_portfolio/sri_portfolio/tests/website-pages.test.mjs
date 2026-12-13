@@ -67,3 +67,43 @@ test("Standalone discovery console opens pages, island walks and original exhibi
     null,
   );
 });
+
+import { readFileSync } from "node:fs";
+import { roomPages, pageByStop } from "../app/lib/website-pages.mjs";
+import { places } from "../app/lib/tide-waypoints.mjs";
+import { stops } from "../app/lib/tide-stops.mjs";
+
+test("The Live menu is limited to local reading pages with real preview captures", () => {
+  assert.equal(roomPages.length, readingSections.length + 1);
+  for (const { id, href } of roomPages) {
+    assert.match(href, /^\/rooms\/[a-z]+(?:\?collection=shows)?$/);
+    const bytes = readFileSync(
+      new URL("../public/room-previews/" + id + ".webp", import.meta.url),
+    );
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+    const route = tideRoute(
+      new URL(exploreRoomHref(id), "https://sri.test").searchParams,
+      true,
+    );
+    if (route.mode === "world") continue;
+    const point = places.find(
+      (p) => p.place === route.place && p.id === (route.stop || "desk"),
+    );
+    assert.ok(point?.stand && point.body, id);
+  }
+});
+
+test("Every exhibit suggests an existing reading page and the desk follows the visitor’s selection", () => {
+  for (const [place, points] of Object.entries(stops)) {
+    for (const stop of points) {
+      const page = pageByStop(place, stop.id);
+      assert.ok(roomPages.some((p) => p.id === page));
+    }
+  }
+  assert.equal(pageByStop("home", "desk", 1), "skills");
+  assert.equal(pageByStop("home", "coffee", 2), "contact");
+  assert.equal(pageByStop("home", "experience"), "journey");
+  assert.equal(pageByStop("foundry", "systems"), "work");
+  assert.equal(pageByStop("after-hours", "cinema"), "shows");
+  assert.equal(pageByStop("fieldnotes", "desk"), "writing");
+});

@@ -481,3 +481,24 @@
     font-size: 15px;
   }
 }
+
+/* The outer Website menu already owns navigation and the full-page link. */
+html[data-room-inset] .standalone-room > :is(.site-header, .room-skip) {
+  display: none;
+}
+html[data-room-inset] {
+  overscroll-behavior: contain;
+}
+
+/* At the dropdown width an illustration above the text consumed the whole
+   frame. Leave room for the actual case study beside it. */
+@media (min-width: 580px) {
+  html[data-room-inset] .work-room .case-file {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 20px;
+    padding: 18px;
+  }
+  html[data-room-inset] .work-room .case-visual {
+    align-self: start;
+  }
+}
