@@ -1,45 +1,76 @@
 .shelf {
+  --offset: 51px;
   position: absolute;
   right: 0;
-  top: calc(50% + var(--header) * 0.5 + 51px);
-  display: flex;
-  align-items: center;
-  background: #1a1d24ef;
-  opacity: 1;
+  top: calc(50% + var(--header) * 0.5 + var(--offset));
+  width: 148px;
+  background: #1a1d24f5;
   border: 1px solid #fff3;
   color: #fffaf0;
   box-shadow: 0 6px 21px #080b1221;
-  isolation: isolate;
-  padding: 3px;
-  border-radius: 17px;
+  padding: 4px;
+  border-radius: 22px;
   pointer-events: auto;
 }
 .shelf[data-mode="scroll"] {
-  top: calc(50% + var(--header) * 0.5);
+  --offset: 0px;
 }
-.shelf[data-mode="world"] {
-  display: none;
+.shelf[data-quick-links="open"] {
+  width: 196px;
+  box-shadow: 0 12px 32px #080b1233;
 }
 .shelf.shelf button {
   display: flex;
-  gap: 7px;
-  padding: 5px 10px;
+  width: 100%;
+  gap: 10px;
+  padding: 6px 12px;
   align-items: center;
-  font: 590 12px/1.2 var(--font-sans);
+  font: 590 13px/1.2 var(--font-sans);
   white-space: nowrap;
   text-shadow: none;
   color: inherit;
-  min-height: 37px;
+  min-height: 40px;
   background: none;
-  border-radius: 13px;
-  transition: background 0.2s;
+  border-radius: 16px;
 }
-.shelf button:hover,
-.shelf button[aria-expanded="true"] {
-  background: #fff2;
+.shelf button svg {
+  flex: none;
+}
+.shelf button svg:last-child {
+  margin-left: auto;
 }
 .shelf .symbol {
   color: #efd0a4;
+}
+.shelf[data-quick-links="open"] .chevron {
+  transform: rotate(180deg);
+}
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  overflow: hidden;
+}
+.shelf[data-quick-links="open"] .fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.list {
+  min-height: 0;
+  max-height: calc(100dvh - var(--header) - var(--offset) - 65px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.list::before {
+  content: "";
+  display: block;
+  height: 1px;
+  background: #fff2;
+  margin: 3px 12px 6px;
+}
+.shelf.shelf .list button {
+  min-height: 44px;
 }
 .shelf.shelf button[data-current="true"] {
   background: #fff1db;
@@ -53,12 +84,36 @@
   background: #584a39;
   color: white;
 }
+.shelf.shelf button:focus-visible {
+  outline-offset: -2px;
+}
 .shelf button:is(:hover, :focus-visible) .symbol {
   color: inherit;
 }
-.shelf:has(+ nav) {
+.shelf[aria-hidden="true"],
+.shelf[aria-hidden="true"] button {
   opacity: 0;
   pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shelf {
+    transition:
+      width 210ms ease-out,
+      box-shadow 210ms;
+  }
+  .chevron {
+    transition: transform 210ms ease-out;
+  }
+  .fold {
+    transition:
+      grid-template-rows 210ms ease-out,
+      opacity 150ms;
+  }
+  .shelf.shelf button {
+    transition:
+      background 150ms,
+      color 150ms;
+  }
 }
 .social,
 .inside {
@@ -106,60 +161,23 @@
   .social {
     display: none;
   }
-  .shelf.shelf {
-    top: calc(50% + var(--header) * 0.5 + 44px);
-    right: 0;
+  .shelf {
+    --offset: 44px;
+    width: 135px;
     padding: 2px;
   }
-  .shelf.shelf[data-mode="scroll"] {
-    top: calc(50% + var(--header) * 0.5);
-  }
   .shelf.shelf button {
-    font-size: 11px;
-    padding: 4px 8px;
-    gap: 3px;
-    min-height: 34px;
-  }
-  .shelf button svg:last-child {
-    width: 10px;
+    font-size: 12px;
+    padding-inline: 10px;
+    gap: 8px;
   }
   .inside.inside a {
     font-size: 11px;
     gap: 3px;
   }
 }
-@media (max-height: 560px) {
-  .shelf.shelf:not([data-mode="scroll"]) {
-    display: none;
-  }
-}
-
 @media (min-width: 761px) {
   .inside {
-    display: none;
-  }
-}
-
-/* Let a walking visitor read the middle of the wide cinema marquee. */
-@media (min-width: 761px) {
-  .shelf[data-mode="walk"][data-stop="cinema"] {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .shelf[data-mode="walk"][data-stop="cinema"] button svg:last-child {
-    margin-left: auto;
-  }
-}
-@media (max-width: 430px) {
-  .shelf.shelf button {
-    padding-inline: 5px;
-  }
-  .shelf.shelf button svg:last-child {
-    display: none;
-  }
-}
-@media (max-width: 374px) {
-  .shelf button .symbol {
     display: none;
   }
 }

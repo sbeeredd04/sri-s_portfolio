@@ -1380,12 +1380,33 @@
     display: none;
   }
   .full .notes[data-mode="walk"] {
-    top: calc(var(--header) + 91px);
+    top: calc(var(--header) + 99px);
   }
 }
 @media (max-height: 560px) {
   .full .notes[data-mode="walk"] {
     top: calc(var(--header) + 45px);
+  }
+}
+/* Leave the guide and walk controls in place unless the list would cover them. */
+@media (max-width: 540px) and (min-height: 561px) {
+  .stage:has(.web [data-quick-links="open"]) .notes[data-mode="walk"] {
+    visibility: hidden;
+  }
+}
+@media (max-width: 395px) and (max-height: 560px) {
+  .stage:has(.web [data-quick-links="open"]) .notes {
+    visibility: hidden;
+  }
+}
+@media (max-height: 415px) {
+  .stage:has(.web [data-quick-links="open"]) .actions[data-mode="walk"] {
+    visibility: hidden;
+  }
+}
+@media (max-height: 355px) {
+  .stage:has(.web [data-quick-links="open"]) :is(.dock, .actions) {
+    visibility: hidden;
   }
 }
 @media (min-width: 761px) and (max-width: 1210px) {

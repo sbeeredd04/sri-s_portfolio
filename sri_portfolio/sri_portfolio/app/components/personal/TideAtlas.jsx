@@ -56,7 +56,7 @@ export function Marks({ ctl, choose, place }) {
       observer.disconnect();
       delete ctl.marks.obstacles;
     };
-  }, [ctl]);
+  }, [ctl, place]);
   return (
     <div
       ref={layer}

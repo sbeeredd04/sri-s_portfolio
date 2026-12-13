@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef, useState } from "react";
 import { roomPages } from "../../lib/website-pages.mjs";
 import { biomeRooms } from "../../lib/reading-rooms.mjs";
 import SiteIcon from "./SiteIcon";
@@ -20,34 +21,106 @@ export function TideShelf({
   preferred,
   hidden,
 }) {
+  const [unfolded, setUnfolded] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const list = useRef(null);
+  const listId = useId();
+  const shown = unfolded && !hidden;
+
+  useEffect(() => {
+    if (!shown) return;
+    function dismiss(event) {
+      if (!root.current?.contains(event.target)) setUnfolded(false);
+    }
+    function escape(event) {
+      if (event.key !== "Escape") return;
+      // Close this layer before the waterfront handles Escape as travel.
+      event.preventDefault();
+      setUnfolded(false);
+      trigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [shown]);
+
+  function navigate(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const { key } = event;
+    if (shown && (key === "ArrowLeft" || key === "ArrowRight")) {
+      event.preventDefault();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
+    if (!shown && (key === "Home" || key === "End")) return;
+    event.preventDefault();
+    const rows = Array.from(list.current.children);
+    const current = rows.indexOf(event.target);
+    const last = rows.length - 1;
+    let next;
+    if (key === "Home") next = 0;
+    else if (key === "End") next = last;
+    else if (key === "ArrowDown") next = current === last ? 0 : current + 1;
+    else next = current <= 0 ? last : current - 1;
+    setUnfolded(true);
+    requestAnimationFrame(() => rows[next]?.focus());
+  }
+
   return (
     <div
+      ref={root}
       role="group"
       aria-label="Nearby websites"
       className={s.shelf}
       data-mode={mode}
       data-stop={stop}
+      data-quick-links={shown ? "open" : "closed"}
       aria-hidden={hidden}
+      onKeyDown={navigate}
     >
-      {shelves[place].map((id) => {
-        const page = roomPages.find((p) => p.id === id);
-        return (
-          <button
-            type="button"
-            tabIndex={hidden ? -1 : 0}
-            aria-expanded={expanded === id}
-            key={id}
-            data-current={preferred === id}
-            onClick={(e) => open(id, e.currentTarget)}
-            title={"Preview " + page.label}
-            data-sound="open"
-          >
-            <SiteIcon id={id} size={15} className={s.symbol} />
-            {page.label}
-            <UiIcon name="chevronDown" size={12} />
-          </button>
-        );
-      })}
+      <button
+        type="button"
+        ref={trigger}
+        tabIndex={hidden ? -1 : 0}
+        aria-expanded={shown}
+        aria-controls={listId}
+        onClick={() => setUnfolded(!shown)}
+      >
+        <SiteIcon id="catalog" size={16} className={s.symbol} />
+        Quick links
+        <UiIcon name="chevronDown" size={15} className={s.chevron} />
+      </button>
+      <div className={s.fold} id={listId} inert={!shown}>
+        <div ref={list} className={s.list}>
+          {shelves[place].map((id) => {
+            const page = roomPages.find((p) => p.id === id);
+            return (
+              <button
+                type="button"
+                aria-expanded={expanded === id}
+                key={id}
+                data-current={preferred === id}
+                onClick={() => {
+                  setUnfolded(false);
+                  open(id, trigger.current);
+                }}
+                title={"Preview " + page.label}
+                data-sound="open"
+              >
+                <SiteIcon id={id} size={16} className={s.symbol} />
+                {page.label}
+                <UiIcon name="arrowRight" size={15} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
