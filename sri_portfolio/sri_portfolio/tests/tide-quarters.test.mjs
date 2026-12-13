@@ -6,6 +6,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import {
   quarters,
+  quarterLights,
   quarterScreens,
   harnessModules,
 } from "../app/lib/tide-quarters.mjs";
@@ -78,6 +79,36 @@ for (const [slug, { bounds, stops, blockers }] of Object.entries(quarters)) {
             assert.equal(hit.object.material.name, "Black oxide");
             assert.ok(hit.point.distanceTo(p) < 0.003);
           }
+      }
+    });
+  test(`${slug}: each local light has an opal fixture at its centre`, () => {
+    assert.equal(quarterLights[slug].length, 4);
+    for (const [[x, y, z], , power, reach] of quarterLights[slug]) {
+      const opals = meshes.filter((m) => m.material.name === "Warm opal");
+      const hit = new Raycaster(
+        v(x, y - 0.31, z),
+        v(0, 1, 0),
+        0,
+        0.39,
+      ).intersectObjects(opals)[0];
+      assert.ok(hit && power > 0 && reach > 0, String([x, y, z]));
+    }
+  });
+  if (slug === "after-hours")
+    test("Grand piano keys and stool are within seated reach", () => {
+      const x = stops[1].stand[0];
+      for (const [u, z, height] of [
+        [0.014, -2.89, 0.776],
+        [0, -2.276, 0.426],
+      ]) {
+        const hit = new Raycaster(
+          v(x + u, 1.06, z),
+          v(0, -1, 0),
+        ).intersectObjects(meshes)[0];
+        assert.ok(
+          Math.abs(hit.point.y - height) < 0.007,
+          hit.point.toArray().join(","),
+        );
       }
     });
   const floor = meshes.find((m) => m.material.name === "Floor");

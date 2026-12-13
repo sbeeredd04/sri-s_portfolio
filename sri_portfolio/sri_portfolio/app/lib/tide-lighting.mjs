@@ -1,4 +1,4 @@
-import { globalPoint } from "./tide-survey.mjs";
+import { globalPoint, localPoint } from "./tide-survey.mjs";
 
 const surfaceMaps = [
   "map",
@@ -8,6 +8,19 @@ const surfaceMaps = [
   "aoMap",
 ];
 export function filterSurface(material, small, limit) {
+  if (material.name === "Waxed timber") {
+    // At grazing angles the moon reflected as a solid white pane. Keep
+    // the plank variations but give the wax a broad dielectric highlight.
+    material.metalness = 0;
+    material.customProgramCacheKey = () => "satin-wax-v1";
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+         roughnessFactor = 0.355 + 0.54 * roughnessFactor;`,
+      );
+    };
+  }
   const lettering =
     material.name === "Studio prints" || material.name === "Night console";
   for (const key of surfaceMaps) {
@@ -54,4 +67,41 @@ export function nextDpr(meter, fps, dpr, width, height, desktop, native) {
   const target = fps < 27 ? dpr - 0.16 : fps > 51 ? dpr + 0.09 : dpr;
   // A 4K viewport can exceed the pixel budget even at the usual DPR floor.
   return Math.min(max, Math.max(0.8, target));
+}
+
+// Foundry and the two western wings use rotated or mirrored local axes.
+export function wingDistance(site, view, body) {
+  if (view !== "walk" && view !== "desk") return 0;
+  const [x] = localPoint(site, [body.x, 0, body.z]);
+  return site.wing * x;
+}
+
+// Both botanical atlases contain two rows of branches, rooted at the high V
+// edge of each tile. Share the water clock so pause and reduced motion apply
+// to the spray and swell together, even when the weather changes.
+export function coastalLeaves(material, water) {
+  if (!["Gale shaped sprays", "Coast live oak"].includes(material.name)) return;
+  material.customProgramCacheKey = () => "tide-boughs-v1";
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.breeze = water.wind;
+    shader.uniforms.branchTime = water.elapsed;
+    shader.vertexShader =
+      `uniform vec2 breeze;
+uniform float branchTime;
+` +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        float tip = smoothstep(0.01, 0.99, 1.0 - fract(uv.y * 2.0));
+        vec3 base = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        // Each gust crosses several crowns. Faster ripples break up their tips.
+        float phase = dot(base, vec3(0.81, 0.31, -0.55));
+        float gust = 0.62 + 0.35 * sin(phase + branchTime * 1.81)
+                      + 0.17 * sin(phase * 3.13 + branchTime * 3.52);
+        vec2 lean = tip * gust * breeze * (0.065 / (6.0 + length(breeze)));
+        vec3 shift = vec3(lean.x, -0.32 * length(lean), lean.y);
+        mvPosition += viewMatrix * vec4(shift, 0.0);
+        gl_Position = projectionMatrix * mvPosition;`,
+      );
+  };
 }

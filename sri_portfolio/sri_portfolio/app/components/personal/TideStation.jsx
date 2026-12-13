@@ -7,6 +7,7 @@ import TideItinerary from "./TideItinerary";
 import TideEntrance from "./TideEntrance";
 import TideWebsite from "./TideWebsite";
 import TideNotes, { cycleItem } from "./TideNotes";
+import { sceneGesture } from "../../lib/tide-gesture.mjs";
 import { tour } from "../../lib/tide-tour.mjs";
 import { stops, stopAt } from "../../lib/tide-stops.mjs";
 import { destinations, skyTime } from "../../lib/night-line.mjs";
@@ -73,8 +74,8 @@ export default function TideStation({ explore = false, initial, clock }) {
     stage = useRef(null),
     sample = useRef(null),
     stick = useRef({ x: 0, d: 0 }),
-    focus = useRef(null),
-    drag = useRef(null);
+    focus = useRef(null);
+  const [gesture] = useState(sceneGesture);
   const live = useWeather({ readQuery: false }),
     weather = preview || live || fallbackWeather;
   const audio = useSoundscape(
@@ -138,7 +139,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.held.clear();
     ctl.taps.clear();
     stick.current.x = stick.current.d = 0;
-    drag.current = null;
+    gesture.reset();
   };
   const update = (newRoute, replace = false) => {
     const href = viewHref(newRoute);
@@ -425,6 +426,11 @@ export default function TideStation({ explore = false, initial, clock }) {
         setFirstPerson((v) => !v);
         return;
       }
+      if (["+", "=", "-"].includes(k)) {
+        e.preventDefault();
+        ctl.zoom?.(k === "-" ? 300 : -300);
+        return;
+      }
       if (k === "r" && !e.repeat) {
         ctl.center?.();
         return;
@@ -460,32 +466,19 @@ export default function TideStation({ explore = false, initial, clock }) {
   });
   const pointer = {
     onPointerDown(e) {
-      if (!e.isPrimary || e.button !== 0 || paused) return;
+      if (e.button !== 0 || paused || blocked || !gesture.start(e)) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      drag.current = { x: e.clientX, y: e.clientY, length: 0 };
       stage.current.focus({ preventScroll: true });
     },
     onPointerMove(e) {
-      const p = drag.current;
-      if (!p || !e.isPrimary) return;
-      const x = e.clientX - p.x,
-        y = e.clientY - p.y;
-      p.length += Math.hypot(x, y);
-      p.x = e.clientX;
-      p.y = e.clientY;
-      if (p.length > 4) {
-        ctl.look?.(x, y);
-        setHint(false);
-      }
+      if (gesture.move(e, ctl)) setHint(false);
     },
     onPointerUp(e) {
-      if (!e.isPrimary) return;
-      if (drag.current?.length <= 4) ctl.tap?.(e.clientX, e.clientY);
-      drag.current = null;
+      gesture.end(e, ctl);
     },
     onPointerCancel: reset,
     onWheel(e) {
-      if (!paused) ctl.zoom?.(e.deltaY);
+      if (!paused && !blocked && !e.ctrlKey && !e.metaKey) ctl.zoom?.(e.deltaY);
     },
   };
   const listen = (

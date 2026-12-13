@@ -15,13 +15,13 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_soft_human as actor
 from build_soft_human import Skin, single, constant, smooth
-from night_walker import curl, trunk
+from night_walker import trunk
 
 actor.PALETTE.update(
-    hair="1B1619",
-    lock="271D1C",
-    sun="392523",
-    strand="482F26",
+    hair="201A1C",
+    lock="302321",
+    sun="3A2926",
+    strand="52372D",
     ink="241D1C",
     shirt="E5921E",
     rib="B45D16",
@@ -57,10 +57,17 @@ actor.PALETTE.update(
     stitch="B2A594",
     palm="A96647",
     nail="D69B76",
-    skin="AE6D50",
+    skin="B87756",
+    waterline="8D4B39",
+    lash="4A2A24",
+    ear="984E39",
+    shell="B76C4E",
+    brow="392526",
+    lighter="563729",
+    beard="593F36",
     cream="E7D4B8",
-    lip="924638",
-    rose="B76552",
+    lip="843F35",
+    rose="AB594B",
     mouth="4E2723",
     nostril="703A2E",
     blush="A25B42",
@@ -900,20 +907,44 @@ def fingers(m):
 
 # Facial surface shared by the bridge, eyelids and lip curves. Values are metres.
 face_profile = [
-    (1.524, 0.016, 0.039, 0.030),
-    (1.528, 0.033, 0.055, 0.024),
-    (1.538, 0.050, 0.068, 0.016),
-    (1.553, 0.063, 0.076, 0.010),
-    (1.578, 0.075, 0.083, 0.005),
-    (1.598, 0.081, 0.085, 0.002),
-    (1.621, 0.083, 0.082, 0.001),
-    (1.644, 0.083, 0.082, -0.001),
-    (1.668, 0.081, 0.080, -0.004),
-    (1.695, 0.073, 0.073, -0.005),
-    (1.719, 0.056, 0.056, -0.006),
-    (1.732, 0.032, 0.032, -0.008),
-    (1.74, 0.007, 0.007, -0.008),
+    (1.521, 0.014, 0.024, 0.048),
+    (1.524, 0.026, 0.042, 0.038),
+    (1.531, 0.041, 0.058, 0.027),
+    (1.543, 0.055, 0.067, 0.019),
+    (1.555, 0.064, 0.074, 0.013),
+    (1.565, 0.069, 0.080, 0.008),
+    (1.578, 0.072, 0.084, 0.003),
+    (1.598, 0.077, 0.086, -0.001),
+    (1.621, 0.078, 0.084, -0.003),
+    (1.644, 0.079, 0.086, -0.004),
+    (1.668, 0.078, 0.084, -0.005),
+    (1.695, 0.070, 0.075, -0.007),
+    (1.719, 0.054, 0.057, -0.009),
+    (1.732, 0.03, 0.031, -0.01),
+    (1.738, 0.007, 0.007, -0.011),
 ]
+
+
+def complexion(x, y, z, base):
+    # The cheek, orbital and beard planes are painted directly on the skin.
+    # A soft edge under the cheekbone keeps the jaw readable in backlight.
+    x = abs(x)
+
+    def tint(col, a):
+        nonlocal base
+        base = [b * (1 - a) + c * a for b, c in zip(base, actor.rgba(col))]
+
+    front = smooth(0.018, 0.060, z)
+    cheek = exp(-(((x - 0.043) / 0.021) ** 2 + ((y - 1.595) / 0.014) ** 2))
+    socket = exp(-(((x - 0.033) / 0.023) ** 2 + ((y - 1.619) / 0.012) ** 2))
+    lip = exp(-(((x - 0.008) / 0.014) ** 2 + ((y - 1.574) / 0.005) ** 2))
+    nose = exp(-((x / 0.014) ** 2 + ((y - 1.587) / 0.008) ** 2))
+    tint("rose", front * (0.51 * cheek + 0.32 * nose))
+    tint("blush", front * 0.60 * socket)
+    edge = 1.547 + 0.026 * smooth(0.02, 0.054, x) + 0.049 * smooth(0.049, 0.077, x)
+    stubble = smooth(1.506, 1.535, y) * (1 - smooth(edge - 0.008, edge + 0.010, y))
+    tint("beard", (0.59 * stubble + 0.44 * lip) * smooth(-0.04, 0.018, z))
+    return base
 
 
 def facepoint(x, y, lift=0):
@@ -923,13 +954,24 @@ def facepoint(x, y, lift=0):
         return exp(-(((abs(x) - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
 
     z += d * math.sqrt(max(0, 1 - (x / w) ** 2))
-    z += 0.0065 * mound(0.047, 1.596, 0.026, 0.017) - 0.0041 * mound(
-        0.033, 1.620, 0.023, 0.012
+    # Malar ridge, cheek, eye socket and a gentle slope into the brow.
+    z += 0.0052 * mound(0.046, 1.601, 0.032, 0.023) - 0.005 * mound(
+        0.031, 1.620, 0.023, 0.012
     )
-    z += 0.0028 * mound(0.032, 1.639, 0.027, 0.009)
-    z += 0.013 * mound(0, 1.607, 0.009, 0.021) + 0.014 * mound(0, 1.59, 0.011, 0.010)
-    z += 0.006 * mound(0.011, 1.587, 0.007, 0.006)
-    z += 0.002 * mound(0, 1.565, 0.023, 0.007) + 0.003 * mound(0, 1.538, 0.018, 0.009)
+    z += 0.004 * mound(0.033, 1.635, 0.027, 0.010) - 0.001 * mound(
+        0.053, 1.57, 0.02, 0.013
+    )
+    z += 0.0023 * mound(0.014, 1.562, 0.022, 0.013)
+    z -= 0.0021 * mound(0.023, 1.564, 0.005, 0.005) + 0.00036 * mound(
+        0.025, 1.581, 0.009, 0.017
+    )
+    z += 0.0042 * mound(0, 1.537, 0.019, 0.01) - 0.0015 * mound(0, 1.549, 0.017, 0.004)
+    # Bridge and tip are joined to the face instead of a separate nasal cap.
+    z += 0.013 * mound(0, 1.606, 0.011, 0.028) + 0.012 * mound(0, 1.588, 0.011, 0.009)
+    z += 0.0057 * mound(0.012, 1.585, 0.006, 0.0058) - 0.0016 * mound(
+        0.008, 1.581, 0.004, 0.0029
+    )
+    z += 0.0012 * mound(0.004, 1.575, 0.0029, 0.005)
     return (x, y, z + lift)
 
 
@@ -945,235 +987,443 @@ def portrait(m):
             (0, 1.41, 0, 0.058, 0.05),
             (0, 1.456, 0, 0.048, 0.043),
             (0, 1.496, -0.002, 0.044, 0.043),
-            (0, 1.531, -0.003, 0.045, 0.044),
-            (0, 1.555, 0.001, 0.051, 0.045),
+            (0, 1.534, -0.004, 0.046, 0.044),
+            (0, 1.567, -0.005, 0.055, 0.048),
         ],
         24,
         neck,
         constant("skin"),
     )
     rows = []
-    for y in sorted(
-        set([p[0] for p in face_profile] + [1.58 + i * 0.0035 for i in range(20)])
-    ):
+    levels = [p[0] for p in face_profile if p[0] < 1.565 or p[0] > 1.645]
+    levels += [1.56 + i * 0.003 for i in range(29)]
+    for y in sorted(levels):
         w, d, z = section(face_profile, y)
-        row = [facepoint(w * (1 - 2 * j / 32), y) for j in range(33)]
+        # More samples over the nose and mouth, fewer under the crop.
+        row = [facepoint(w * signed(1 - 2 * j / 38, 1.26), y) for j in range(39)]
         row.extend(
             [
-                (w * cos(pi + pi * j / 14), y, z + d * sin(pi + pi * j / 14))
-                for j in range(1, 14)
+                (w * cos(pi + pi * j / 12), y, z + d * sin(pi + pi * j / 12))
+                for j in range(1, 12)
             ]
         )
         rows.append(row)
+    start = len(m.verts)
     loft(m, rows, head, constant("skin"))
+    m.face_range = range(start, len(m.verts))
+    m.blink = {}
+
+    def sheet(fn, us, vs, tones, side=1):
+        grid = [[m.vertex(fn(u, v), {"Head": 1}) for u in us] for v in vs]
+        for k, (a, b) in enumerate(zip(grid, grid[1:])):
+            for j in range(len(us) - 1):
+                face = (a[j], a[j + 1], b[j + 1], b[j])
+                m.face(face if side == 1 else face[::-1], tones[k])
+        return grid
+
     for s in [-1, 1]:
+        # A recessed concha, helix and tapered lobe.
         m.rings(
             [
                 (s * x, y, z, w, d)
                 for x, y, z, w, d in [
-                    (0.075, 1.575, 0.002, 0.005, 0.008),
-                    (0.081, 1.581, 0.002, 0.009, 0.013),
-                    (0.084, 1.602, 0.002, 0.013, 0.014),
-                    (0.085, 1.617, 0.001, 0.011, 0.012),
-                    (0.084, 1.621, 0.001, 0.006, 0.008),
+                    (0.073, 1.573, 0.003, 0.005, 0.006),
+                    (0.077, 1.578, 0.005, 0.009, 0.01),
+                    (0.079, 1.602, 0.001, 0.011, 0.013),
+                    (0.083, 1.618, -0.001, 0.010, 0.011),
+                    (0.081, 1.623, -0.002, 0.006, 0.008),
                 ]
             ],
             12,
             head,
-            constant("skin"),
+            constant("shell"),
         )
         hose(
             m,
             [
-                (s * 0.093, 1.589, 0.009),
-                (s * 0.094, 1.601, 0.009),
-                (s * 0.093, 1.61, 0.007),
+                (s * 0.081, 1.579, 0.012),
+                (s * 0.088, 1.591, 0.010),
+                (s * 0.092, 1.606, 0.006),
+                (s * 0.09, 1.617, 0.006),
+                (s * 0.085, 1.62, 0.008),
+                (s * 0.078, 1.613, 0.012),
+            ],
+            [0.001, 0.002, 0.003, 0.003, 0.003, 0.001],
+            "skin",
+            head,
+            7,
+        )
+        hose(
+            m,
+            [
+                (s * 0.082, 1.588, 0.012),
+                (s * 0.085, 1.599, 0.011),
+                (s * 0.085, 1.610, 0.010),
             ],
             [0.001, 0.004, 0.001],
-            "blush",
+            "ear",
             head,
+            6,
         )
         hose(
             m,
             [
                 facepoint(
-                    s * (0.006 + 0.008 * j / 6),
-                    1.583 + 0.0014 * sin(j * pi / 6),
-                    0.0005,
+                    s * (0.006 + 0.0075 * j / 6),
+                    1.58 + 0.0014 * sin(j * pi / 6),
+                    0.00015,
                 )
                 for j in range(7)
             ],
-            [0.0003, 0.0008, 0.001, 0.001, 0.001, 0.0008, 0.0003],
+            [0.00023, 0.00078, 0.001, 0.001, 0.001, 0.0007, 0.00025],
             "nostril",
             head,
             6,
         )
 
-        # One curved cornea, with nested iris, limbal ring and pupils. Every
-        # point on the lids samples this same surface, avoiding the old buried eye.
+        def arc(u):
+            return max(0, 1 - u * u) ** 0.70
+
         def lens(u, v, lift=0):
             return facepoint(
-                s * (0.033 + 0.019 * u),
-                1.619 + 0.0011 * u + 0.0101 * v,
-                0.0015 + 0.0049 * (1 - u * u) * (1 - 0.53 * v * v) + lift,
+                s * (0.032 + 0.0168 * u),
+                1.619 + 0.0016 * u + 0.00745 * v,
+                0.0009 + 0.0046 * (1 - u * u) * (1 - 0.6 * v * v) + lift,
             )
 
-        def arc(u):
-            return max(0, 1 - u * u) ** 0.72
-
-        def patch(fn, xs, ys, tone):
-            grid = [[m.vertex(fn(x, y), {"Head": 1}) for x in xs] for y in ys]
-            for a, b in zip(grid, grid[1:]):
-                for j in range(len(xs) - 1):
-                    inds = (a[j], a[j + 1], b[j + 1], b[j])
-                    m.face(inds if s == 1 else inds[::-1], tone)
-
         us = [-1 + 2 * j / 16 for j in range(17)]
-        patch(
+        sheet(
             lambda u, v: lens(u, v * arc(u)),
             us,
-            [-0.76, -0.41, 0, 0.45, 0.89],
-            "sclera",
+            [-0.72, -0.38, 0, 0.47, 0.86],
+            ["sclera"] * 4,
+            s,
         )
 
-        def disc(du, dv, rx, ry, depth, tone, n=18):
-            loop = []
-            for r in [0.02, 0.57, 1]:
+        # The iris sits under both eyelids, with a single consistent catchlight.
+        def disc(du, dv, rx, ry, depth, tone, n=16):
+            loops = []
+            for r in [0.52, 1]:
                 ring = []
                 for j in range(n):
                     a = tau * j / n
                     u = du + rx * r * cos(a)
-                    v = max(-0.76 * arc(u), min(0.89 * arc(u), dv + ry * r * sin(a)))
+                    v = max(-0.72 * arc(u), min(0.86 * arc(u), dv + ry * r * sin(a)))
                     ring.append(m.vertex(lens(u, v, depth), {"Head": 1}))
-                loop.append(ring)
-            m.face(loop[0] if s == 1 else loop[0][::-1], tone)
-            for a, b in zip(loop, loop[1:]):
-                for j in range(n):
-                    k = (j + 1) % n
-                    inds = (a[j], b[j], b[k], a[k])
-                    m.face(inds if s == 1 else inds[::-1], tone)
+                loops.append(ring)
+            a, b = loops
+            m.face(a if s == 1 else a[::-1], tone)
+            for j in range(n):
+                k = (j + 1) % n
+                face = (a[j], b[j], b[k], a[k])
+                m.face(face if s == 1 else face[::-1], tone)
 
-        disc(-0.06, 0.1, 0.462, 0.967, 0.0004, "ink")
-        disc(-0.06, 0.1, 0.403, 0.848, 0.0008, "iris")
-        disc(-0.06, 0.115, 0.268, 0.632, 0.0012, "pupil")
-        disc(-0.06 + s * 0.166, 0.397, 0.106, 0.205, 0.00168, "spark", 10)
-        disc(-0.06 - s * 0.231, -0.31, 0.052, 0.091, 0.00164, "cream", 9)
-        for v, tone, r in [(0.9, "ink", 0.00178), (-0.762, "palm", 0.00115)]:
-            hose(
-                m,
-                [lens(u, arc(u) * v, 0.00085) for u in us],
-                [r * (0.42 + 0.58 * arc(u)) for u in us],
-                tone,
-                head,
-                7,
+        disc(-0.017, 0.18, 0.459, 1.0, 0.00055, "ink")
+        disc(-0.017, 0.18, 0.404, 0.88, 0.00094, "iris")
+        disc(-0.017, 0.17, 0.266, 0.568, 0.00128, "pupil")
+        disc(-0.017 + s * 0.145, 0.40, 0.086, 0.176, 0.00167, "spark", 9)
+        disc(-0.017 - s * 0.23, -0.33, 0.043, 0.083, 0.00164, "cream", 8)
+        # Roll both lids into the socket. Leave only a thin line at the lash.
+        for sign in [-1, 1]:
+
+            def lid(u, v):
+                base = (0.86 if sign > 0 else -0.72) * arc(u)
+                x, y, z = lens(u, base, 0.0013)
+                y += sign * v * arc(u) * (0.006 if sign > 0 else 0.003)
+                outer = facepoint(x, y, 0.00010)[2]
+                return (x, y, z * (1 - v) + outer * v + 0.0012 * arc(u) * sin(pi * v))
+
+            tones = [
+                "lash" if sign > 0 else "waterline",
+                "blush" if sign > 0 else "skin",
+                "skin",
+                "skin",
+            ]
+            layers = sheet(lid, us, [0, 0.19, 0.37, 0.72, 1], tones, s * sign)
+            # The upper lid crosses most of the cornea. Its lash just laps
+            # the rising lower rim. Leave the tear ducts and sockets fixed.
+            for j, u in enumerate(us[1:-1], start=1):
+                seam = -0.43 + 0.045 * s + 0.055 * u
+                if sign > 0:
+                    folds = [
+                        (seam - 0.035, 0.0029),
+                        (seam + 0.11, 0.003),
+                        (-0.025, 0.0032),
+                        (0.72, 0.00265),
+                    ]
+                else:
+                    folds = [
+                        (seam + 0.035, 0.00235),
+                        (seam - 0.06, 0.00232),
+                        (-0.665, 0.00208),
+                        (-0.86, 0.00132),
+                    ]
+                for layer, (v, clearance) in zip(layers, folds):
+                    lift = 0.0013 + (clearance - 0.0013) * arc(u)
+                    m.blink[layer[j]] = actor.V(*lens(u, v * arc(u), lift))
+
+        def brow(u, v):
+            end = (1 - u * u) ** 0.55 * (1 - 0.33 * u)
+            y = 1.635 + 0.0038 * sin(2.12 * (u + 0.76)) + 0.00032 * s + 0.0031 * v * end
+            return facepoint(
+                s * (0.033 + 0.0225 * u), y, 0.00095 + 0.0007 * (1 - v * v) * end
             )
-        hose(
-            m,
-            [
-                facepoint(
-                    s * (0.033 + 0.021 * u),
-                    1.64 + 0.0054 * (1 - u * u) + 0.00035 * u,
-                    0.0013,
-                )
-                for u in us
-            ],
-            [0.00055 + 0.00265 * (1 - u * u) ** 0.6 * (1 - 0.39 * u) for u in us],
-            "lock",
-            head,
-            8,
+
+        sheet(
+            brow, us, [-1, -0.6, 0.35, 0.85, 1], ["brow", "brow", "brow", "lighter"], s
         )
-    # A shallow cupid's bow, rolled lower lip, upturned corners recessed into cheeks.
-    for tone, dy, r, z in [
-        ("lip", 0.002, 0.0025, 0.0014),
-        ("rose", -0.0022, 0.0027, 0.0016),
-        ("mouth", 0, 0.00115, 0.0034),
-    ]:
-        us = [i / 10 for i in range(-10, 11)]
-        hose(
-            m,
-            [
-                facepoint(
-                    0.022 * u,
-                    1.564
-                    + 0.0045 * u * u
-                    + dy * (1 - u * u)
-                    + 0.00062 * sin(abs(u) * tau),
-                    z * (1 - 0.82 * u * u),
-                )
-                for u in us
-            ],
-            [r * (1 - 0.76 * u * u) for u in us],
-            tone,
-            head,
-            7,
-        )
+
+    # Cupid's bow and soft lower lip join the skin at both corners.
+    def lip(u, v):
+        bow = 0.00125 * exp(-(((abs(u) - 0.28) / 0.23) ** 2))
+        center = 1.562 + 0.0046 * u * u + 0.00130 * u + 0.0005 * sin(abs(u) * tau)
+        env = 1 - u * u
+        y = center + env * (0.0037 + bow if v > 0 else 0.0046) * v
+        z = 0.0001 + env * (0.0031 - 0.0031 * v * v + 0.0010 * sin(pi * abs(v)))
+        return facepoint(0.0245 * u, y, z)
+
+    sheet(
+        lip,
+        [i / 10 for i in range(-10, 11)],
+        [-1, -0.7, -0.35, -0.1, 0.1, 0.40, 0.75, 1],
+        ["blush", "rose", "rose", "mouth", "lip", "lip", "lip"],
+    )
 
 
 def windswept(m):
-    # A wavy swept cap with a continuous crown and a short, tapered nape.
-    # Build each lock against the scalp along its comb direction.
-    def hair(a, t, depth=0):
+    # Continuous tapered crop. The nape follows the jawline and the sides
+    # stop above the ear. Lateral grooves follow the direction of the part.
+    head = single("Head")
+
+    def cap(a, t, depth=0):
         back = max(0, -sin(a))
         front = max(0, sin(a))
-        end = 1.56 - 0.48 * front + 0.7 * back + 0.078 * cos(4 * a)
-        angle = t * end
-        b = a + 0.31 * (1 - t) + 0.066 * sin(5 * t + 3 * a)
-        w = 0.095 + 0.003 * sin(12 * a + 2 * t) + 0.002 * sin(19 * a - 3 * t)
-        r = sin(angle) * (w + depth)
+        end = (
+            1.60
+            - 0.458 * front**0.62
+            + 0.76 * back
+            + 0.033 * sin(9 * a)
+            + 0.029 * sin(17 * a)
+        )
+        theta = end * t
+        wave = (
+            a
+            + 0.53 * (1 - t)
+            + 0.098 * sin(4 * a + 6 * t)
+            + 0.12 * back * sin(5 * t + 0.35 * a)
+        )
+        r = 0.091 + 0.0023 * cos(7 * a + 5 * t) + 0.0013 * sin(18 * a - 3 * t) + depth
         return Vector(
             (
-                0.022 * (1 - t) + r * cos(b),
-                1.628 + (0.13 + depth) * cos(angle),
-                -0.005 + r * sin(b) * 1.065,
+                0.009 * (1 - t) + r * sin(theta) * cos(wave),
+                1.625 + (0.131 + depth) * cos(theta),
+                -0.009 + r * sin(theta) * sin(wave) * 1.14,
             )
         )
 
-    rows = [[hair(a * tau / 48, t / 16) for a in range(48)] for t in range(16, 0, -1)]
-    loft(m, rows, single("Head"), constant("hair"))
-    for i in range(22):
-        a = tau * i / 22
-        end = 1.046 + 0.065 * cos(i * 5.1)
+    loft(
+        m,
+        [[cap(tau * j / 66, t / 15) for j in range(66)] for t in range(15, 0, -1)],
+        head,
+        constant("hair"),
+    )
+
+    # Open fan cross sections hide their roots in the undercut. A low
+    # ridge and a feathered edge produce broad ribbons rather than cords.
+    def wave(path, widths, normal, tone):
+        grid = []
+        for i, p in enumerate(path):
+            tangent = (
+                path[min(i + 1, len(path) - 1)] - path[max(0, i - 1)]
+            ).normalized()
+            cross = normal(p).cross(tangent).normalized()
+            up = tangent.cross(cross)
+            row = []
+            for k, h in [
+                (-1, -0.24),
+                (-0.64, 0.17),
+                (-0.27, 0.31),
+                (0.01, 0.365),
+                (0.34, 0.27),
+                (0.79, 0.11),
+                (1, -0.26),
+            ]:
+                row.append(m.vertex(p + widths[i] * (k * cross + h * up), {"Head": 1}))
+            grid.append(row)
+        for a, b in zip(grid, grid[1:]):
+            for i in range(len(a) - 1):
+                m.face((a[i], b[i], b[i + 1], a[i + 1]), tone)
+
+    tones = ["lock", "hair", "sun", "lock", "hair", "lock"]
+    for i in range(26):
+        a = tau * i / 26
         front = max(sin(a), 0)
-        if front > 0:
-            end -= 0.056 * front
+        end = 0.99 + 0.058 * sin(i * 4.8) - 0.07 * front
         path = []
-        widths = []
-        for j in range(15):
-            u = j / 14
-            t = 0.13 + (end - 0.13) * u
+        for j in range(12):
+            u = j / 11
             path.append(
-                hair(
-                    a + 0.083 * sin(4.5 * u + a) + 0.082 * sin(7 * u - 1.5 * a),
-                    t,
-                    0.0004 + 0.003 * sin(2 * pi * u + i) - 0.006 * u**7,
+                cap(
+                    a + 0.139 * sin(4 * u + 0.39 * i) + 0.081 * sin(8 * u + 0.83 * i),
+                    0.11 + (end - 0.11) * u,
+                    -0.003 * u**6 + 0.0028 * sin(7 * u + 3 * i),
                 )
             )
-            widths.append(
-                0.0004 + (0.012 + 0.004 * sin(i * 4) ** 2) * sin(pi * u) ** 0.64
-            )
-        curl(m, path, widths, ["lock", "hair", "sun", "lock", "hair"][i % 5], 8)
-    # Deliberate side part: soft, broad S curves laid from temple to temple.
-    for i in range(6):
-        path = []
-        for j in range(17):
-            t = j / 16
-            x = -0.076 + 0.163 * t
-            y = (
-                1.697
-                + 0.009 * i
-                + 0.021 * sin(t * pi)
-                - (0.052 + 0.002 * i) * t**3
-                - (0.028 - 0.003 * i) * exp(-(((t - 0.66) / 0.19) ** 2))
-            )
-            z = 0.081 - 0.044 * ((t - 0.49) * 2) ** 2 - 0.009 * i + 0.006 * sin(t * pi)
-            path.append(Vector((x, y, z)))
-        curl(
-            m,
+        wave(
             path,
-            [0.0005 + 0.013 * sin(pi * j / 16) ** 0.7 for j in range(17)],
-            ["hair", "lock", "sun", "lock", "hair", "lock"][i],
-            8,
+            [
+                0.0002
+                + (0.015 + 0.008 * sin(i * 1.3) ** 2) * max(0, sin(pi * j / 11)) ** 0.67
+                for j in range(12)
+            ],
+            lambda p: p - Vector((0, 1.625, -0.009)),
+            tones[i % 6],
         )
+
+    def sweep(t, i):
+        # Sweep from the left part to a feathered temple. Root and tip
+        # continue beneath the base hair. Smaller waves break up the edge.
+        x = -0.063 + 0.154 * t + 0.012 * i * t * (1 - t) + 0.005 * sin(3.1 * i + 4 * t)
+        y = (
+            1.685
+            + 0.006 * i
+            + 0.020 * sin(t * pi)
+            - (0.034 + 0.002 * i) * t**3
+            - (0.023 - 0.0012 * i) * exp(-(((t - 0.70 - 0.017 * sin(i)) / 0.225) ** 2))
+            + 0.004 * sin(i * 3 + 8 * t)
+        )
+        z = 0.077 - 0.055 * ((t - 0.49) * 2) ** 2 - 0.0049 * i + 0.010 * sin(t * pi)
+        p = Vector((x, y, z))
+        # Project both ends to just underneath the scalp.
+        norm = Vector((p.x - 0.005, p.y - 1.625, p.z + 0.009))
+        distance = math.sqrt(
+            (norm.x / 0.09) ** 2 + (norm.y / 0.13) ** 2 + (norm.z / 0.098) ** 2
+        )
+        base = Vector((0.005, 1.625, -0.009)) + norm * (
+            (0.963 + (0.142 - 0.0005 * i * i) * sin(pi * t) ** 0.61) / distance
+        )
+        return base
+
+    for i in range(9):
+        path = [sweep(j / 14, i) for j in range(15)]
+        wave(
+            path,
+            [0.0007 + 0.015 * max(0, sin(pi * j / 14)) ** 0.5 for j in range(15)],
+            lambda p: Vector((p.x - 0.005, p.y - 1.63, p.z + 0.009)),
+            tones[i % 6],
+        )
+
+    # Taper around the sideburns. Each temple narrows into the ear.
+    for s in [-1, 1]:
+        m.rings(
+            [
+                (s * x, y, z, w, d)
+                for x, y, z, w, d in [
+                    (0.073, 1.601, 0.026, 0.002, 0.002),
+                    (0.075, 1.617, 0.023, 0.004, 0.006),
+                    (0.075, 1.635, 0.018, 0.009, 0.017),
+                    (0.071, 1.656, 0.020, 0.012, 0.024),
+                    (0.066, 1.68, 0.016, 0.012, 0.025),
+                ]
+            ],
+            10,
+            head,
+            constant("hair"),
+        )
+    # A short crescent nestles into the swept forehead wave at the part.
+    for i in range(4):
+        path = []
+        for j in range(13):
+            t = j / 12
+            path.append(
+                Vector(
+                    (
+                        -0.038 - 0.048 * t - 0.003 * i,
+                        1.682 + 0.007 * i - 0.049 * t + 0.018 * sin(t * pi),
+                        0.064 - 0.045 * t + 0.009 * sin(pi * t) - 0.004 * i,
+                    )
+                )
+            )
+        wave(
+            path,
+            [0.0004 + 0.013 * sin(pi * j / 12) ** 0.58 for j in range(13)],
+            lambda p: Vector((p.x, p.y - 1.63, p.z + 0.009)),
+            tones[i % 6],
+        )
+
+
+def skin_detail(mesh, face_range):
+    # Wrap the portrait into the temples. Leave the nape, ears and neck clear.
+    # UVs use the same physical units as the sculpt, down to the short stubble.
+    size = 384
+    rng = np.random.default_rng(73)
+    yy, xx = np.mgrid[:size, :size]
+    x = np.abs((xx + 0.5) / size - 0.5) * 0.265
+    y = 1.51 + (yy + 0.5) / size * 0.20
+
+    def hill(cx, cy, rx, ry):
+        return np.exp(-(((x - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
+
+    def ramp(a, b, r):
+        t = np.clip((r - a) / (b - a), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    pixels = np.ones((size, size, 4), dtype=np.float32)
+    rgb = pixels[:, :, :3]
+    cheek = hill(0.044, 1.6, 0.018, 0.012)
+    edge = 1.544 + 0.03 * ramp(0.015, 0.051, x) + 0.039 * ramp(0.05, 0.090, x)
+    moustache = hill(0.011, 1.574, 0.012, 0.004)
+    beard = (
+        (1 - ramp(edge - 0.005, edge + 0.009, y))
+        + 0.55 * moustache
+        + 0.47 * hill(0, 1.55, 0.007, 0.004)
+    )
+    beard *= ramp(1.515, 1.529, y) * (1 - ramp(0.080, 0.118, x))
+    noise = rng.random((size, size))
+    flecks = ramp(0.88, 0.98, noise)
+    rgb *= 1.0 - (0.18 * flecks * cheek + 0.008 * noise)[:, :, None]
+    grain = ramp(0.72, 0.95, noise)
+    strand = 0.67 * grain + 0.33 * np.roll(grain, 1, axis=0)
+    rgb *= 1.0 - ((0.07 + 0.455 * strand) * beard)[:, :, None]
+    # A soft upper lid shadow across the sclera and brow. A single consistent
+    # catchlight stays just below the shaded edge.
+    rgb *= 1.0 - (0.25 * hill(0.032, 1.624, 0.021, 0.0028))[:, :, None]
+    image = bpy.data.images.new("Facial detail", width=size, height=size, alpha=False)
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    mat = mesh.materials[0].copy()
+    mesh.materials[0] = mat
+    mat.name = "Traveller skin"
+    tree = mat.node_tree
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    tex.extension = "EXTEND"
+    mix = tree.nodes.new("ShaderNodeMixRGB")
+    mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1
+    color = tree.nodes.get("Principled BSDF").inputs["Base Color"]
+    tree.links.new(color.links[0].from_socket, mix.inputs[1])
+    tree.links.new(tex.outputs["Color"], mix.inputs[2])
+    tree.links.new(mix.outputs[0], color)
+    uv = mesh.uv_layers.new(name="Features")
+    for coord in uv.data:
+        coord.uv = (0.02, 0.97)
+    for polygon in mesh.polygons:
+        if polygon.vertices[0] not in face_range:
+            continue
+        # UVs extend to the lateral silhouette without crossing the rear seam.
+        if (
+            sum(mesh.vertices[v].co.y for v in polygon.vertices) / len(polygon.vertices)
+            > -0.001
+        ):
+            continue
+        for idx in polygon.loop_indices:
+            loop = mesh.loops[idx]
+            p = mesh.vertices[loop.vertex_index].co
+            uv.data[loop.index].uv = (
+                0.5 + math.atan2(p.x, max(0, -p.y)) * 0.31,
+                max(0, min(1, (p.z - 1.51) / 0.20)),
+            )
 
 
 def fabric(name, rough, repeat):
@@ -1250,6 +1500,8 @@ def bake(rig):
                 if uv:
                     uv.data[loop].uv = ((p[a] + 0.46) * 0.42, (p[b] + 0.46) * 0.42)
                 c = attr.data[loop].color
+                if obj.name == "Human_HeadAndNeck" and c[0] > 0.435 and c[1] < 0.22:
+                    c = complexion(p.x, p.z, -p.y, c)
                 attr.data[loop].color = (
                     c[0] * ao[idx],
                     c[1] * ao[idx],
@@ -1439,7 +1691,16 @@ def assemble():
         m = Skin()
         fn(m)
         m.object(name, rig, mat)
+        if name == "Human_HeadAndNeck":
+            face_range = m.face_range
+            face = bpy.data.objects[name]
+            face.shape_key_add(name="Basis")
+            blink = face.shape_key_add(name="Blink", from_mix=False)
+            blink.value = 0.0
+            for index, position in m.blink.items():
+                blink.data[index].co = position
     bake(rig)
+    skin_detail(bpy.data.objects["Human_HeadAndNeck"].data, face_range)
     tracks = [motion(rig, shoes, "Idle", actor.IDLE_FRAMES)]
     tracks.extend(motion(rig, shoes, name, values[0]) for name, values in GAITS.items())
     return rig, tracks
@@ -1447,6 +1708,13 @@ def assemble():
 
 def build():
     rig, tracks = assemble()
+    # The glTF vertex colour is multiplied by the colour texture at runtime.
+    tree = bpy.data.materials["Traveller skin"].node_tree
+    bsdf = tree.nodes.get("Principled BSDF")
+    tree.links.new(
+        next(n for n in tree.nodes if n.type == "TEX_IMAGE").outputs["Color"],
+        bsdf.inputs["Base Color"],
+    )
     for t in tracks:
         t.mute = False
     with tempfile.TemporaryDirectory() as folder:

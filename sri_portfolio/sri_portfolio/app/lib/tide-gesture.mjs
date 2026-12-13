@@ -1,0 +1,42 @@
+// Pointers are captured on the scene only. A second thumb on the movement
+// stick must never turn a single free-look drag into a pinch.
+export function sceneGesture() {
+  const fingers = new Map();
+  let travel = 0;
+  const span = () => {
+    const [a, b] = fingers.values();
+    return Math.max(12, Math.hypot(a.x - b.x, a.y - b.y));
+  };
+  return {
+    start({ pointerId, clientX: x, clientY: y }) {
+      if (fingers.size >= 2) return false;
+      travel = fingers.size ? Infinity : 0;
+      fingers.set(pointerId, { x, y });
+      return true;
+    },
+    move({ pointerId, clientX: x, clientY: y }, ctl) {
+      const p = fingers.get(pointerId);
+      if (!p) return false;
+      const dx = x - p.x,
+        dy = y - p.y;
+      const before = fingers.size === 2 ? span() : 0;
+      p.x = x;
+      p.y = y;
+      if (before) {
+        // Invert the driver's exponential scale to track finger separation.
+        ctl.zoom?.(Math.log(before / span()) / 0.0008);
+      } else {
+        travel += Math.hypot(dx, dy);
+        if (travel <= 4) return false;
+        ctl.look?.(dx, dy);
+      }
+      return true;
+    },
+    end({ pointerId, clientX, clientY }, ctl) {
+      if (fingers.delete(pointerId) && travel <= 4) ctl.tap?.(clientX, clientY);
+    },
+    reset() {
+      fingers.clear();
+    },
+  };
+}

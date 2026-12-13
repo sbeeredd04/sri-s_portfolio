@@ -7,7 +7,8 @@ surface. Islands grow in local coordinates, then join common material batches.
 import json
 import subprocess
 import tempfile
-from math import cos, exp, pi, sin, sqrt, tau
+import sys
+from math import atan2, cos, exp, hypot, pi, sin, sqrt, tau
 from pathlib import Path
 from random import Random
 
@@ -15,6 +16,9 @@ import bpy
 import numpy as np
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).parent))
+from tide_botany import leaf_atlas
 
 app = Path(__file__).resolve().parents[2]
 survey = json.loads(
@@ -136,7 +140,7 @@ class Batch:
         if self in (leaves, sedge, woods):
             tex = nodes.new("ShaderNodeTexImage")
             tex.image = (
-                bpy.data.images.load(str(app / "public/materials/home-oak-leaves.webp"))
+                leaf_atlas(conifer=True)
                 if self == leaves
                 else texture[2]
                 if self == sedge
@@ -146,10 +150,21 @@ class Batch:
             mat.node_tree.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
             mask = nodes.new("ShaderNodeMath")
             mask.operation = "GREATER_THAN"
-            mask.inputs[1].default_value = 0.34
+            mask.inputs[1].default_value = 0.25 if self is leaves else 0.34
             mat.node_tree.links.new(tex.outputs["Alpha"], mask.inputs[0])
             mat.node_tree.links.new(mask.outputs[0], bs.inputs["Alpha"])
             uv = mesh.uv_layers.new(name="Sprays")
+            for i, loop in enumerate(mesh.loops):
+                uv.data[i].uv = self.uv[loop.vertex_index]
+        if self is wood:
+            # Longitude follows the actual branch rather than world up.
+            bark = nodes.new("ShaderNodeTexImage")
+            bark.image = bpy.data.images.load(
+                str(app / "public/station-materials/redwood-bark/color.webp")
+            )
+            bark.image.scale(256, 256)
+            mat.node_tree.links.new(bark.outputs["Color"], bs.inputs["Base Color"])
+            uv = mesh.uv_layers.new(name="Cambium")
             for i, loop in enumerate(mesh.loops):
                 uv.data[i].uv = self.uv[loop.vertex_index]
         if self is towers:
@@ -176,9 +191,22 @@ class Batch:
                 a, b = [(1, 2), (0, 2), (0, 1)][
                     max(range(3), key=lambda j: abs(normal[j]))
                 ]
+                if self is shore:
+                    # Unwrap around the centre of headland(). Keep each face
+                    # on one side of the azimuth seam so filtering stays local.
+                    polar = atan2(poly.center.x - RIDGE_X, -poly.center.y - RIDGE_Z)
                 for i in poly.loop_indices:
                     p = mesh.vertices[mesh.loops[i].vertex_index].co
-                    if self in (shore, mainland):
+                    if self is shore:
+                        xx, zz = p.x - RIDGE_X, -p.y - RIDGE_Z
+                        radius = hypot(xx, zz)
+                        angle = atan2(xx, zz)
+                        angle -= tau * round((angle - polar) / tau)
+                        uv.data[i].uv = (
+                            angle * 100 / tau,
+                            p.z * 0.077 + radius * 0.059,
+                        )
+                    elif self is mainland:
                         uv.data[i].uv = (
                             p.x * 0.075 + p.z * 0.021,
                             p.y * 0.075 + p.z * 0.038,
@@ -222,7 +250,7 @@ highway = Batch("Coastal highway")
 stone = (120, 114, 109)
 moss = (106, 109, 67)
 cedar = (105, 77, 59)
-needle = (91, 126, 83)
+needle = (109, 150, 109)
 dark = (51, 56, 63)
 shell = (222, 210, 180)
 
@@ -263,20 +291,22 @@ def terrain_level(tree, x, z):
 
 
 def spray(p, axis, side, c, cell):
-    # A folded leaflet fan from the original local coastal foliage atlas.
+    # Each curved bough carries a separate scale spray from the cypress atlas.
     # The midrib rises towards the sun while its margins fold downwards.
     rows = []
     for t in [0, 0.49, 1]:
         row = []
         for k in [-1, 0, 1]:
-            at = p + axis * t + side * k + up * (0.05 * sin(t * pi) - 0.07 * abs(k))
+            arch = axis.length * (0.15 * sin(t * pi) - 0.065 * t * t)
+            droop = side.length * abs(k) * (0.12 + 0.23 * t)
+            at = p + axis * t + side * k * (0.73 + 0.26 * t) + up * (arch - droop)
             leaves.uv.append(
                 (
-                    (cell % 3 + 0.5 + 0.472 * k) * 0.25,
-                    1 - (cell // 3 + 0.967 - 0.94 * t) * 0.5,
+                    (cell % 3 + 0.5 + 0.49 * k) / 3,
+                    (cell // 3 + 0.002 + 0.996 * t) * 0.5,
                 )
             )
-            row.append(leaves.vert(at, tone(c, 0.65 + t * 0.44)))
+            row.append(leaves.vert(at, tone(c, 0.73 + t * 0.57)))
         rows.append(row)
     leaves.sheet(rows)
 
@@ -585,7 +615,10 @@ def outcrops():
 def bark(points, radii, n=7):
     a = V((0, 0, 1))
     rows = []
+    distance = 0
     for j, p in enumerate(points):
+        if j:
+            distance += (p - points[j - 1]).length
         t = (points[min(j + 1, len(points) - 1)] - points[max(0, j - 1)]).normalized()
         b = t.cross(a).normalized()
         a = b.cross(t)
@@ -597,13 +630,17 @@ def bark(points, radii, n=7):
                 if i % 3
                 else (72, 60, 54)
             )
+            # Across the rear seam, repeat the same folded portion of bark.
+            wood.uv.append(
+                (min(1.75, radii[0] * 2.37) * min(i, n - i) / n, distance * 0.58)
+            )
             row.append(
                 wood.vert(
                     p
                     + (a * cos(ang) + b * sin(ang))
                     * radii[j]
                     * (1 + 0.113 * sin(ang * 5 + 0.7 * j)),
-                    color,
+                    tone(color, 1.93),
                 )
             )
         rows.append(row)
@@ -1038,6 +1075,9 @@ for side in [-1, 1]:
 # Multiple overlapping contours, broad saddles and short rock faces break
 # up the skyline. Each ridge has a different watershed, prevailing slope
 # and aerial colour. The nearest shelf is graded to carry a coast road.
+RIDGE_X, RIDGE_Z = -35, 10
+
+
 def headland(k, a, t):
     contour = (
         8.9 * cos(3 * a + 0.71 * k)
@@ -1049,7 +1089,7 @@ def headland(k, a, t):
     radius += 2.1 * cos(a * 14 + 2.8 * t) + 0.83 * sin(a * 33 + 2.7 * t)
     if k == 0:
         radius += 14 * exp(-(((a - 4.71) / 0.36) ** 2))
-    tall = [21, 33, 46][k]
+    tall = [22, 38, 58][k]
     tall += (
         sin(a * 5.0 + 1.57 * k) * 9 + sin(a * 11.0 + k) * 3 + cos(a * 22.0 + k) * 2.2
     )
@@ -1064,7 +1104,13 @@ def headland(k, a, t):
         + 0.67 * sin(83 * a + 18 * t)
         + 0.44 * sin(156 * a + 29 * t)
     )
-    h = -8 + (tall + folds) * curve
+    # Longer ranges rise in asymmetric spurs with narrow incised ravines.
+    # Keep the road bench and both bridge approaches at their surveyed height.
+    arm = a * (9 - k) + sin(a * 4 + k) + t * 1.9
+    cut = abs(sin(arm + 0.38 * sin(arm * 3 + t * 5.2)))
+    ribs = abs(sin(a * 48 + 3 * sin(arm * 2) + 4 * t))
+    erosion = (cut - 0.59) * (5 + 7 * k) + (ribs - 0.62) * (2 + 1.7 * k)
+    h = -8 + (tall + folds + erosion) * curve
     if k == 0:
         grade = -1.04 + 1.15 * sin(a * 6) + 0.57 * cos(14 * a) + 0.66 * cos(3 * a)
         if t < 0.161:
@@ -1077,7 +1123,7 @@ def headland(k, a, t):
             h = grade
         elif t < 0.365:
             h = max(grade, h) * (t - 0.199) / 0.166 + grade * (0.365 - t) / 0.166
-    return V((-35 + radius * sin(a), h, 10 + radius * cos(a)))
+    return V((RIDGE_X + radius * sin(a), h, RIDGE_Z + radius * cos(a)))
 
 
 sites = []
@@ -1133,7 +1179,15 @@ for k, segs, divisions in [
             c = mix(exposed, (52, 76, 68), max(0.04, min(1, wet)))
             if t < 0.16:
                 c = mix((87, 91, 105), (149, 131, 115), 0.5 + 0.5 * cos(a * 12))
-            c = mix(c, (97, 126, 156), [0.07, 0.39, 0.67][k])
+            # Darker wet ravines alternate with sun-dried, striated granite.
+            spurs = sin(a * 23 + t * 7 + 0.66 * cos(a * 13))
+            relief = sin(a * 103 + t * 17 + spurs * 2)
+            if t >= 0.226:
+                sandstone = mix((123, 112, 101), (200, 175, 141), 0.5 + relief * 0.46)
+                c = mix(c, sandstone, min(0.94, max(0, spurs * 1.2 - 0.46 + k * 0.23)))
+                pool = max(0, min(1, 0.42 - spurs * 0.63 + 0.15 * relief))
+                c = mix(c, (52, 88, 76), pool * 0.73)
+            c = mix(c, (96, 128, 165), [0.025, 0.23, 0.48][k])
             light = (
                 0.99
                 + 0.11 * cos(37 * a + 9 * t)
@@ -1313,16 +1367,22 @@ def grove(p, h):
     ):
         return
     p.y = ground.y - 0.41
-    cell = rng.randrange(4)
+    # Mixed redwoods, firs and cypress, grouped by local wind exposure.
+    cell = rng.randrange(4) + 4 * int(sin(p.x * 0.09 + p.z * 0.13) > 0.48)
+    h *= 0.99 + 0.29 * sin(p.x * 0.24 + p.z * 0.17) + 0.15 * cos(p.z * 0.8)
     c = tone(
         pick([(66, 89, 67), (76, 97, 69), (57, 78, 62), (93, 100, 62)]), u(0.82, 1.3)
     )
     a = u(0, pi)
     for t in [a, a + pi * 0.5]:
-        right = V((cos(t), 0, sin(t))) * h * 0.467
+        right = (
+            V((cos(t), 0, sin(t)))
+            * h
+            * [0.35, 0.41, 0.31, 0.39, 0.54, 0.61, 0.47, 0.51][cell]
+        )
         row = []
         for s, y in [(-1, 0), (1, 0), (1, 1), (-1, 1)]:
-            woods.uv.append(((cell + 0.501 + 0.492 * s) / 4, 0.006 + y * 0.986))
+            woods.uv.append(((cell + 0.501 + 0.492 * s) / 8, 0.006 + y * 0.986))
             row.append(woods.vert(p + right * s + up * y * h, tone(c, 0.55 + 0.72 * y)))
         woods.face(*row)
 
@@ -2026,28 +2086,35 @@ def cedar_atlas(path):
     # A reproducible coastal conifer silhouette. Overlapping curled boughs
     # carry separate value bands so the crowns keep depth against the sky.
     n = 128
-    image = np.zeros((n, 4 * n, 4), dtype=np.float32)
+    image = np.zeros((n, 8 * n, 4), dtype=np.float32)
     y, x = np.mgrid[0:n, 0:n] / n
-    for i in range(4):
+    for i in range(8):
         mask = image[:, n * i : n * (i + 1)]
         cx = 0.5 + 0.041 * np.sin(4 * y + i)
+        if i >= 4:
+            cx += (y - 0.5) * 0.15
         mask[(abs(x - cx) < 0.018 * (1 - y)) & (y < 0.931)] = (0.43, 0.37, 0.28, 1)
         for k in range(67):
-            h = u(0.18, 0.95)
-            r = (1 - h) ** 0.6 * u(0.13, 0.45)
+            h = u(0.16 + 0.031 * i, 0.95)
+            r = (1 - h) ** [0.86, 0.48, 0.68, 0.57, 0.26, 0.33, 0.42, 0.21][i] * u(
+                0.13, 0.46
+            )
             sign = 1 if k % 2 else -1
             axis = (x - cx) * sign / r
             c = u(0.46, 1.09)
+            edge = 0.009 * np.sin(x * 103 + i * 7 + y * 12) + 0.004 * np.cos(
+                x * 182 - 40 * y
+            )
             foliage = (
                 (axis >= -0.22)
                 & (axis <= 1)
                 & (
-                    np.abs(y - h + 0.24 * r * axis)
+                    np.abs(y - h + 0.21 * r * axis + edge)
                     < 0.102 * (1 - 0.82 * axis) * (0.44 + 0.56 * r)
                 )
             )
             mask[foliage] = (c * 0.86, c, c * 0.88, 1)
-    tex = bpy.data.images.new("Coastal cypress stands", n * 4, n, alpha=True)
+    tex = bpy.data.images.new("Coastal cypress stands", n * 8, n, alpha=True)
     tex.filepath_raw = path
     tex.file_format = "PNG"
     tex.pixels.foreach_set(image.ravel())
@@ -2122,8 +2189,8 @@ def build():
             export_animations=False,
             export_vertex_color="ACTIVE",
             export_all_vertex_colors=True,
-            export_image_format="JPEG",
-            export_jpeg_quality=86,
+            export_image_format="WEBP",
+            export_image_quality=87,
         )
         subprocess.run(
             [

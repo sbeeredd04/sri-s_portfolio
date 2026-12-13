@@ -261,7 +261,7 @@ function Settings({
       )}
       <p>
         {tide ? (
-          "In Explore, drag to look around and walk with WASD, the movement stick or a tap. Shift runs. E brings the exhibit into focus. Escape returns you to the walk. Press P to pause."
+          "In Explore, drag to look around and walk with WASD, the movement stick or a tap. Shift runs. Pinch, use the wheel or press + and − to zoom. R resets the camera. E brings the exhibit into focus. Escape returns you to the walk. Press P to pause."
         ) : (
           <>
             Drag to look around. Walk with WASD, the movement stick or a tap on

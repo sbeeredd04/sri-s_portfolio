@@ -19,11 +19,18 @@ import { weatherLight, bay } from "../../lib/line-bay.mjs";
 import { foilMotion } from "../../lib/tide-foil.mjs";
 import { entryDoors } from "../../lib/tide-entry.mjs";
 import { neighborhood } from "../../lib/tide-neighborhood.mjs";
-import { aimShadow, filterSurface, nextDpr } from "../../lib/tide-lighting.mjs";
+import {
+  aimShadow,
+  filterSurface,
+  nextDpr,
+  coastalLeaves,
+  wingDistance,
+} from "../../lib/tide-lighting.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
 import { displays } from "../../lib/tide-displays.mjs";
 import { tideDriver } from "../../lib/tide-driver.mjs";
+import { quarterLights } from "../../lib/tide-quarters.mjs";
 import { islands, globalPoint } from "../../lib/tide-survey.mjs";
 import { paths } from "../../lib/tide-paths.mjs";
 import { moorings } from "../../lib/tide-moorings.mjs";
@@ -75,6 +82,7 @@ function build(loaded, maps, small, anisotropy) {
     const architecture = index >= 2 && index < 2 + islands.length * 2;
     tree.traverse((o) => {
       if (!o.isMesh) return;
+      if (!architecture) coastalLeaves(o.material, water.u);
       if (architecture) filterSurface(o.material, small, anisotropy);
       if (
         ["Optical glass", "Insulated glass"].includes(o.material.name) &&
@@ -180,13 +188,14 @@ function build(loaded, maps, small, anisotropy) {
       const home = i.id === "home";
       // Reuse the same lights on both sides of the threshold. Fade the lights
       // at the gap, keeping each emitter fixed to the actual architecture.
-      const x = home && (view === "walk" || view === "desk") ? body.x : 0;
+      const x = wingDistance(i, view, body);
       const wing = x > 11.5;
       const intensity = T.MathUtils.smoothstep(Math.abs(x - 11.5), 0, 3.5);
-      const indoor = wing
-        ? T.MathUtils.smoothstep(x, 28, 32.5) *
-          (1 - T.MathUtils.smoothstep(body.z, 3.3, 7.5))
-        : 0;
+      const indoor =
+        home && wing
+          ? T.MathUtils.smoothstep(x, 28, 32.5) *
+            (1 - T.MathUtils.smoothstep(body.z, 3.3, 7.5))
+          : 0;
       if (
         focused === i &&
         front === wing &&
@@ -205,6 +214,13 @@ function build(loaded, maps, small, anisotropy) {
         bulb.distance = distance;
         bulb.intensity = intensity * lightMix;
       };
+      if (front && !home) {
+        const gain = 0.62 + 0.38 * lamplight;
+        quarterLights[i.id].forEach(([[x, y, z], color, power, range], j) =>
+          light(j, [x, y - 0.16, z], color, power * gain, range),
+        );
+        return;
+      }
       if (front) {
         const gallery = galleryMix > 0.5;
         const gain = gallery ? (galleryMix - 0.5) * 2 : 1 - galleryMix * 2;
@@ -267,7 +283,9 @@ function build(loaded, maps, small, anisotropy) {
       scene.environmentIntensity = l.ibl * (sky === "dusk" ? 0.95 : 1.38);
       scene.fog = new T.FogExp2(
         l.fog,
-        view === "world" ? 0.00058 : l.fogDensity * 0.74,
+        view === "world"
+          ? 0.00058
+          : l.fogDensity * 0.74 - 0.00065 * (1 - (weather.fog ?? 0)),
       );
       deck.pool.opacity = l.lamp * 0.68;
       deck.film.material.uniforms.amount.value =

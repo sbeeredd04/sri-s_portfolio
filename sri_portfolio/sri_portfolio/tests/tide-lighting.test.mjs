@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DirectionalLight, Texture, Vector3 } from "three";
 import {
+  wingDistance,
+  coastalLeaves,
   aimShadow,
   filterSurface,
   nextDpr,
@@ -88,4 +90,32 @@ test("Home lettering and shared PBR textures respect hardware limits and avoid d
   filterSurface(material, false, 1);
   assert.equal(arm.anisotropy, 1);
   assert.equal(map.anisotropy, 1);
+});
+
+test("Room lighting follows a walker or a lens on both sides of the bay", () => {
+  for (const site of islands) {
+    const body = new Vector3(...globalPoint(site, [site.wing * 19.75, 0, -1]));
+    for (const view of ["walk", "desk"])
+      assert.ok(Math.abs(wingDistance(site, view, body) - 19.75) < 1e-6);
+    assert.equal(wingDistance(site, "world", body), 0);
+    body.set(...globalPoint(site, [-site.wing * 4, 0, -1]));
+    assert.ok(wingDistance(site, "walk", body) < 0);
+  }
+});
+
+test("Cypress and oak tips inherit the same wind and pause clock as the sea", () => {
+  const water = { wind: { value: [2, 0] }, elapsed: { value: 0 } };
+  for (const name of ["Gale shaped sprays", "Coast live oak", "Glulam"]) {
+    const mat = { name };
+    coastalLeaves(mat, water);
+    if (name === "Glulam") {
+      assert.equal(mat.onBeforeCompile, undefined);
+      continue;
+    }
+    const shader = { uniforms: {}, vertexShader: "#include <project_vertex>" };
+    mat.onBeforeCompile(shader);
+    assert.strictEqual(shader.uniforms.breeze, water.wind);
+    assert.strictEqual(shader.uniforms.branchTime, water.elapsed);
+    assert.ok(shader.vertexShader.includes("float tip"));
+  }
 });

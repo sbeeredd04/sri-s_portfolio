@@ -14,6 +14,11 @@ function rig(t, width, height) {
   const camera = new PerspectiveCamera(58, width / height, 0.045, 720);
   const avatar = new Group();
   avatar.name = "NightWalker";
+  const head = new Group();
+  head.name = "Human_HeadAndNeck";
+  head.morphTargetDictionary = { Blink: 0 };
+  head.morphTargetInfluences = [0];
+  avatar.add(head);
   avatar.userData.metresPerSecond = 1.44;
   const ctl = {
     sequence: 0,
@@ -49,12 +54,12 @@ function rig(t, width, height) {
   });
   t.after(() => driver.dispose());
   const thresholds = new Set();
-  function frame(explore = true, paused = false) {
+  function frame(explore = true, paused = false, still = false) {
     const { body, place, elapsed } = driver.frame(1 / 60, {
       active: true,
       explore,
       paused,
-      still: false,
+      still,
     });
     const eye = camera.position.toArray();
     assert.ok(
@@ -425,4 +430,45 @@ test("Coffee opens on the street, clears a previous drag at the counter and retu
       Math.hypot(body.x - coffee.stand[0], body.z - coffee.stand[1]) < 0.01,
     );
   }
+});
+
+test("Zoom from a normal walk frames the head without entering first person, then resets", (t) => {
+  for (const [w, h] of [
+    [1280, 800],
+    [390, 844],
+  ]) {
+    const { avatar, camera, setView, ctl, frame } = rig(t, w, h);
+    setView("home", "walk", undefined, true);
+    for (let i = 0; i < 90; i++) frame();
+    ctl.center();
+    ctl.zoom(-2000);
+    for (let i = 0; i < 90; i++) frame();
+    assert.ok(avatar.visible);
+    const screenY = (y) => {
+      const p = avatar.position.clone();
+      p.y = y;
+      return (1 - p.project(camera).y) * 0.5;
+    };
+    assert.ok(screenY(1.83) > 0.16 && screenY(1.42) < 0.8);
+    assert.ok(screenY(1.42) - screenY(1.83) > 0.24);
+    ctl.center();
+    for (let i = 0; i < 90; i++) frame();
+    assert.ok(screenY(1.42) - screenY(1.83) < 0.1);
+  }
+});
+
+test("The eyelid clock freezes with the world, rests open with reduced motion and completes a blink", (t) => {
+  const { avatar, frame, setView } = rig(t, 1280, 800);
+  const value = () =>
+    avatar.getObjectByName("Human_HeadAndNeck").morphTargetInfluences[0];
+  setView("home", "walk", undefined, true);
+  for (let i = 0; i < 300 && value() < 0.99; i++) frame();
+  const closed = value();
+  assert.ok(closed >= 0.99);
+  for (let i = 0; i < 40; i++) frame(true, true);
+  assert.equal(value(), closed);
+  frame(true, false, true);
+  assert.equal(value(), 0);
+  for (let i = 0; i < 9; i++) frame();
+  assert.equal(value(), 0);
 });

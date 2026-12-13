@@ -46,8 +46,8 @@ export const quarters = {
       {
         id: "systems",
         title: "Systems lab",
-        eye: [19.51, 1.67, -0.09],
-        target: [19.75, 1.33, -2.92],
+        eye: [19.65, 1.98, 0.16],
+        target: [19.68, 1.35, -2.92],
         stand: [19.75, -0.78],
       },
       {
@@ -84,8 +84,8 @@ export const quarters = {
       {
         id: "stage",
         title: "Music stage",
-        eye: [30.29, 1.92, 0.69],
-        target: [31.25, 1.27, -3.41],
+        eye: [30.46, 1.55, -0.46],
+        target: [31.25, 0.91, -3.22],
         stand: [31.25, -0.65],
       },
     ],
@@ -143,3 +143,26 @@ export const harnessModules = [
   width: 0.472,
   height: 0.031,
 }));
+
+// Local fixture centres in metres. Blender hangs the fittings here. The
+// browser places the light just below each diffuser, reusing four bulbs.
+export const quarterLights = {
+  foundry: [
+    [[19.75, 3.07, -1.81], 0xffe6ba, 9, 6.3],
+    [[19.75, 4.03, -5.617], 0xa9dfff, 15, 7.5],
+    [[31.25, 3.48, -1.89], 0xffe0bb, 12, 7],
+    [[31.25, 4.03, -5.617], 0xb2dcff, 13, 7.5],
+  ],
+  "after-hours": [
+    [[-34.89, 3.581, 0.918], 0xffb577, 8, 6.6],
+    [[-27.61, 3.581, 0.918], 0xffb577, 8, 6.6],
+    [[-20.96, 3.65, -2.57], 0xffddaa, 10, 6.8],
+    [[-18.54, 3.65, -2.57], 0xffac85, 7.6, 6.8],
+  ],
+  fieldnotes: [
+    [[-31.25, 2.72, -1.97], 0xffe2b0, 5.7, 5.7],
+    [[-31.25, 3.96, -5.61], 0xffd298, 13.5, 7.5],
+    [[-20.97, 0.68, -3.16], 0xffcb82, 1.35, 3.1],
+    [[-18.53, 0.68, -3.16], 0xffdcb8, 1.35, 3.1],
+  ],
+};

@@ -117,16 +117,17 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).parent))
 import tide_places as t
+import tide_joinery as detail
 from tide_places import P, box, bevel, slab, path, lathe, disk, text, front, R, sheet
 from build_home_architecture import APP
 
-quarters, screens, modules = json.loads(
+quarters, screens, modules, lights = json.loads(
     subprocess.check_output(
         [
             "node",
             "--input-type=module",
             "-e",
-            "import {quarters,quarterScreens,harnessModules} from './app/lib/tide-quarters.mjs';console.log(JSON.stringify([quarters,quarterScreens,harnessModules]))",
+            "import {quarters,quarterScreens,harnessModules,quarterLights} from './app/lib/tide-quarters.mjs';console.log(JSON.stringify([quarters,quarterScreens,harnessModules,quarterLights]))",
         ],
         cwd=APP,
     )
@@ -205,7 +206,6 @@ def garden(rect, scale):
 
 def ground():
     # Flooring and edge protection are authored to the collision footprint.
-    slab(t.floor, plan["bounds"], -0.119, 0.238, "wharfAsh" if foundry else "sand")
     slab(t.stone, plan["bounds"], -0.793, 1.122, "wharfBasalt", 0.064)
     for rect in blocks[8:11]:
         garden(rect, 0.94 if foundry else 1.11)
@@ -239,7 +239,9 @@ def ground():
         box(t.ink, x, 1.91, z + 0.391, 0.14, 2.094, 0.133, "iron")
         box(t.lamp, x, 1.91, z + 0.462, 0.075, 2.01, 0.021, "gold")
     xmid = (a + b) * 0.5
-    slab(frame, blocks[3], 2.321, 4.642, skin, 0.069)
+    middle = center(blocks[3])[0]
+    wall = [middle - 0.36, middle + 0.36, *blocks[3][2:]] if music else blocks[3]
+    slab(frame, wall, 2.321, 4.642, skin, 0.069)
     for k in range(10):
         box(t.metal, xmid - 0.513 + 0.114 * k, 2.311, 2.141, 0.037, 4.49, 0.014, "brass")
     for j, stop in enumerate(plan["stops"]):
@@ -311,13 +313,7 @@ def industrial_roof():
             disk(t.metal, x, 8.351 + k * 0.105, -5.989, 0.421, 0.044, "brass", 20)
         disk(t.ink, x, 8.35, -5.989, 0.27, 0.499, "oil")
         lathe(t.steel, x, 8.848, -5.989, [(0, 0.522), (0.054, 0.522), (0.172, 0.109)], "iron")
-    for j in range(2):
-        x = (19.75, 31.25)[j]
-        for z in [-5.617, -0.187]:
-            for a in (-1, 1):
-                R(t.metal, (x + a * 1.38, 4.13, z), (x + a * 1.38, 6.38, z), 0.02, "iron", 6)
-            bevel(t.ink, x, 4.11, z, 3.21, 0.139, 0.311, 0.023, "iron")
-            box(t.opal, x, 4.037, z, 3.106, 0.023, 0.275, "ivory")
+    detail.foundry(plan, lights["foundry"])
 
 
 def vault(mid, right):
@@ -380,7 +376,7 @@ def table(rect, h, iron=False):
     l, r, b, f = rect
     material = t.steel if iron else t.wood
     tone = "steel" if iron else "cedar"
-    slab(material, rect, h - 0.076, 0.152, tone, 0.041)
+    slab(material, [l, r, b, f - 0.021] if iron else rect, h - 0.076, 0.152, tone, 0.041)
     for end in [l + 0.201, r - 0.201]:
         for z in (b + 0.217, f - 0.217):
             bevel(material, end, (h - 0.145) / 2, z, 0.146, h - 0.145, 0.145, 0.02, tone)
@@ -623,10 +619,10 @@ def harness(stop):
     for j, stage in enumerate(modules):
         cx, cy, cz = stage["center"]
         bevel(t.ink, cx, 0.999, -2.822, 0.608, 0.274, 0.517, 0.028, "iron")
-        bevel(t.metal, cx, 1.004, -2.567, 0.583, 0.238, 0.041, 0.018, "steel")
+        bevel(t.metal, cx, 1.004, -2.567, 0.583, 0.238, 0.041, 0.018, "charcoal")
         box(t.ink, cx, cy, cz - 0.002, stage["width"], stage["height"], 0.006, "midnight")
         title = stage["label"].upper()
-        text(t.ink, title, cx, 0.991, cz, min(0.503, len(title) * 0.047), 0.062, "midnight")
+        text(t.lamp, title, cx, 0.991, cz, min(0.503, len(title) * 0.047), 0.062, "ivory")
         # Channel selectors, machined collars, detent marks and orange keycaps.
         disk(t.metal, cx, 0.882, -2.359, 0.127, 0.029, "iron", 24)
         disk(t.metal, cx, 0.911, -2.359, 0.107, 0.023, "brass", 24)
@@ -659,20 +655,41 @@ def lounge(rect):
         bevel(t.linen, a, 0.401, z - 0.093, 1.134, 0.307, 1.102, 0.149, "scarlet")
         bevel(t.linen, a, 0.842, z + 0.457, 1.218, 1.349, 0.418, 0.173, "claret")
         bevel(t.linen, a, 0.978, z + 0.234, 1.048, 1.04, 0.247, 0.113, "upholstery")
-        for i in range(7):
-            box(t.metal, a - 0.48 + i * 0.16, 0.879, z + 0.666, 0.014, 1.024, 0.012, "brass")
+        for i in range(5):
+            u = a - 0.352 + i * 0.176
+            bevel(t.linen, u, 0.961, z + 0.125, 0.172, 0.83, 0.083, 0.04, "claret")
+            disk(t.linen, u, 1.092, z + 0.08, 0.018, 0.01, "upholstery", 10, "z")
+        # Welt on the back of the shell and the end of each armrest.
+        path(
+            t.wood,
+            [
+                (a + u, h, z + 0.66)
+                for u, h in [
+                    (-0.444, 0.32),
+                    (-0.444, 1.276),
+                    (-0.418, 1.32),
+                    (-0.38, 1.345),
+                    (0.38, 1.345),
+                    (0.418, 1.32),
+                    (0.444, 1.276),
+                    (0.444, 0.32),
+                ]
+            ],
+            0.013,
+            "walnut",
+            8,
+        )
+        box(t.metal, a, 0.406, z + 0.666, 0.38, 0.022, 0.014, "brass")
+        box(t.lamp, a, 0.385, z + 0.666, 0.301, 0.009, 0.015, "gold")
         for side in (-1, 1):
-            bevel(
-                t.linen, a + side * 0.583, 0.501, z - 0.049, 0.163, 0.466, 1.071, 0.068, "claret"
-            )
-            bevel(
-                t.wood, a + side * 0.583, 0.726, z - 0.049, 0.162, 0.066, 1.069, 0.031, "walnut"
-            )
+            bevel(t.linen, a + side * 0.583, 0.501, z - 0.049, 0.163, 0.466, 1.071, 0.068, "claret")
+            bevel(t.wood, a + side * 0.583, 0.726, z - 0.049, 0.162, 0.066, 1.069, 0.031, "walnut")
         disk(t.metal, a + 0.583, 0.758, z - 0.412, 0.065, 0.012, "brass")
         disk(t.ink, a + 0.583, 0.77, z - 0.412, 0.053, 0.003, "oil")
 
 
 def music_bays():
+    detail.theatre(plan, lights["after-hours"])
     x, z = center(fixtures[0])
     for dx in (-3.51, 3.51):
         box(t.ink, x + dx, 0.17, z, 0.28, 0.34, 0.367, "iron")
@@ -707,6 +724,10 @@ def music_bays():
     # Polished concert grand, curved bent rim, soundboard and lid.
     mid = plan["stops"][1]["stand"][0]
 
+    # The original profile is in drafting units. Transform all the components
+    # about one pivot to give the keys a height of 776 mm, the bench 426 mm.
+    first = [(mesh, len(mesh.vertices)) for mesh, *_ in t.finishes]
+
     def footprint(y, tilt=0):
         side = [(1.153, -3.061), (1.153, -3.508)]
         for k in range(1, 17):
@@ -728,9 +749,10 @@ def music_bays():
     body(0.824, 0.239, 0, t.ink, "midnight")
     body(1.063, 0.025, 0, t.metal, "brass")
     body(1.088, 0.217, 0, t.ink, "oil")
-    body(1.309, 0.068, 0.521, t.ink, "midnight")
+    body(1.306, 0.009, 0.521, t.wood, "walnut")
+    body(1.315, 0.062, 0.521, t.ink, "midnight")
     path(t.metal, footprint(1.344, 0.521), 0.016, "brass", 7)
-    R(t.metal, (mid - 0.812, 1.313, -3.97), (mid - 0.622, 2.217, -4.02), 0.032, "brass", 10)
+    R(t.metal, (mid - 0.812, 1.313, -3.97), (mid - 0.622, 2.236, -4.02), 0.032, "brass", 10)
     for i in range(66):
         x0 = mid - 1.038 + i * 0.03
         R(t.metal, (x0, 1.314, -3.509), (x0, 1.314, -4.818 + i * 0.023), 0.005, "brass", 4)
@@ -772,7 +794,14 @@ def music_bays():
         for f in (-1, 1):
             disk(t.ink, mid + s * 0.427, 0, -2.054 + f * 0.18, 0.032, 0.523, "oil")
     bevel(t.ink, mid, 0.523, -2.054, 1.065, 0.183, 0.516, 0.079, "claret")
+    detail.recital(mid)
+    for mesh, index in first:
+        mesh.vertices[index:] = [
+            (mid + (a - mid) * 0.70, 3.22 + (b - 3.22) * 0.81, h * 0.694)
+            for a, b, h in mesh.vertices[index:]
+        ]
     for rect in fixtures[6:8]:
+        first = [(mesh, len(mesh.vertices)) for mesh, *_ in t.finishes]
         x, z = center(rect)
         disk(t.metal, x, 0, z, 0.391, 0.074, "brass", 24)
         disk(t.ink, x, 0.074, z, 0.081, 0.567, "iron")
@@ -790,20 +819,40 @@ def music_bays():
                 "z",
             )
             disk(t.metal, x, y, z + 0.615, 0.22 * r, 0.014, "brass", 20, "z")
+            path(
+                t.metal,
+                [
+                    (x + r * cos(k * pi / 16), y + r * sin(k * pi / 16), z + 0.562)
+                    for k in range(33)
+                ],
+                0.011,
+                "brass",
+                6,
+            )
+            for dx in (-0.4, 0.4):
+                disk(t.metal, x + dx, y, z + 0.498, 0.012, 0.014, "brass", 8, "z")
+        for mesh, index in first:
+            mesh.vertices[index:] = [
+                (x + (a - x) * 0.67, -z + (b + z) * 0.67, h * 0.71)
+                for a, b, h in mesh.vertices[index:]
+            ]
 
 
 def field_bays():
-    # Low cabinets of cloth-bound folios and integrated task lights.
+    import tide_bindery as bindery
+
+    bindery.luminaires(lights["fieldnotes"])
+    # Cabinets face the central aisle along their respective walls.
     for j, rect in enumerate(fixtures[2:4]):
         l, r, u, v = rect
         height = 3.787
         length = v - u if j == 0 else r - l
 
-        def shelf(mat, a, y, w, h, d, c):
+        def shelf(mat, a, y, w, h, d, c, forward=0):
             if j == 0:
-                box(mat, (l + r) / 2, y, u + a, d, h, w, c)
+                box(mat, (l + r) / 2 + forward, y, u + a, d, h, w, c)
             else:
-                box(mat, l + a, y, (u + v) / 2, w, h, d, c)
+                box(mat, l + a, y, (u + v) / 2 + forward, w, h, d, c)
 
         for k in range(7):
             y = 0.076 + k * 0.612
@@ -811,25 +860,7 @@ def field_bays():
             if k == 6:
                 break
             for bay in range(5):
-                span = length / 5
-                pos = bay * span + 0.07
-                for idx in range(9):
-                    w = (span - 0.14) / 9
-                    h = rng.uniform(0.32, 0.497)
-                    a = pos + (idx + 0.5) * w
-                    shelf(
-                        t.linen,
-                        a,
-                        y + 0.036 + h * 0.5,
-                        w - 0.008,
-                        h,
-                        0.447,
-                        rng.choice(
-                            ["olive", "ivory", "mist", "kelp", "scarlet", "cedar", "blue"]
-                        ),
-                    )
-                    if idx % 3:
-                        shelf(t.metal, a, y + h * 0.826, w - 0.012, 0.019, 0.459, "brass")
+                bindery.folios(shelf, length, k, bay, rng)
         for k in range(6):
             shelf(
                 t.wood,
@@ -904,9 +935,7 @@ def field_bays():
         (3, 653, 549, 366),
     )
     t.notebook(x + 1.327, 0.816, z + 0.152, 1.344)
-    for k, col in enumerate(["kelp", "latte", "claret", "cedar"]):
-        bevel(t.linen, x - 1.296, 0.877 + k * 0.122, z, 0.624, 0.122, 0.59, 0.023, col)
-        box(t.linen, x - 1.296, 0.877 + k * 0.122, z + 0.293, 0.559, 0.083, 0.011, "paper")
+    bindery.platen(x, z)
     for u in [x - 0.922, x + 0.922]:
         disk(t.wood, u, 0.816, z - 0.413, 0.092, 0.103, "cedar", 16)
         disk(t.linen, u, 0.919, z - 0.413, 0.088, 0.136, "kelp" if u < x else "claret", 20)
@@ -983,10 +1012,9 @@ def field_bays():
         (0.57, 1.014, 0.204, t.metal, "brass"),
         (0.722, 0.957, 0.212, t.ink, "oil"),
         (0.977, 1.135, 0.228, t.metal, "brass"),
-        (1.134, 1.139, 0.202, t.ink, "indigo"),
-        (-0.922, -0.916, 0.061, t.metal, "indigo"),
     ]:
         R(m, point(a), point(b), r, c, 36)
+    bindery.optics(cx, cz, point)
     for k in range(9):
         s = -0.608 + k * 0.018
         R(t.metal, point(s), point(s + 0.009), 0.112, "brass", 24)
@@ -1003,6 +1031,11 @@ def build(key):
     foundry = key == "foundry"
     music = key == "after-hours"
     t.start(key)
+    for i, finish in enumerate(t.finishes):
+        if finish[0] is t.linen and not foundry:
+            t.finishes[i] = (*finish, "cotton", 0.32)
+        if finish[0] is t.ink and music:
+            t.finishes[i] = (*finish[:2], 0.23, finish[3])
     # Keep the finish registry, discard the primary hall's foundation.
     for mesh, *rest in t.finishes:
         mesh.vertices.clear()
@@ -1019,6 +1052,7 @@ def build(key):
             music_bays()
         else:
             field_bays()
+    detail.finish_floor(plan["bounds"], fixtures, "wharfAsh" if foundry else "sand")
     t.export(key + "-quarter")
 
 

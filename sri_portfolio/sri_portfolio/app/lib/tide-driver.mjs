@@ -50,6 +50,10 @@ export function tideDriver({
   const projectMarks = createMarkers();
   const motor = makeWalk(R, false, { walls, rails });
   const mixer = new AnimationMixer(avatar);
+  // One pair of eyelids, independent of the four looping gait clips.
+  const head = avatar.getObjectByName("Human_HeadAndNeck");
+  const blink = head?.morphTargetDictionary?.Blink;
+  let nextBlink = 2.7;
   const idle = mixer
     .clipAction(AnimationClip.findByName(assets.animations, "Idle"))
     .play();
@@ -87,7 +91,8 @@ export function tideDriver({
   let mapAngle = 0,
     inspectX = 0,
     inspectY = 0,
-    zoom = 1;
+    zoom = 1,
+    framing = 0;
   let lastRange,
     stop,
     lastNear,
@@ -150,6 +155,7 @@ export function tideDriver({
     p.target = null;
     p.vx = p.vz = p.speed = 0;
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
+    framing = 0;
     tucked = looking = false;
     gazeDelay = 0;
     transition = 1;
@@ -180,7 +186,11 @@ export function tideDriver({
     }
   };
   ctl.zoom = (amount) => {
-    zoom = clamp(zoom * Math.exp(amount * 0.0008), 0.62, 1.36);
+    zoom = clamp(
+      zoom * Math.exp(amount * 0.0008),
+      mode === "walk" && !ctl.firstPerson ? 0.37 : 0.62,
+      1.36,
+    );
   };
   ctl.tap = (x, y) => {
     if (mode === "world") return;
@@ -253,8 +263,10 @@ export function tideDriver({
         : data.id === "cinema"
           ? 0.91
           : data.id === "systems"
-            ? 0.87
-            : 0.811;
+            ? 0.935
+            : data.id === "workshop" && gl.domElement.clientWidth > 760
+              ? 0.9
+              : 0.811;
     return clamp(
       MathUtils.radToDeg(
         2 * Math.atan(wide / Math.max(main ? 0.735 : 0.61, camera.aspect)),
@@ -371,12 +383,12 @@ export function tideDriver({
       if (stop.id === "lookout" && ctl.item > 0) {
         const gate = ctl.item === 1;
         // A separate lens above the open channel clears the music pavilion.
-        eye.set(...(gate ? [-79, 10, -3] : [36, 41, 42]));
-        target.set(...(gate ? [-154, 2, 10] : [-38, 0, 6]));
+        eye.set(...(gate ? [-83, 12.8, -3] : [36, 41, 42]));
+        target.set(...(gate ? [-154, 2.35, 12] : [-38, 0, 6]));
 
         fov = clamp(
           MathUtils.radToDeg(
-            2 * Math.atan((gate ? 0.82 : 0.9) / camera.aspect),
+            2 * Math.atan((gate ? 0.94 : 0.9) / camera.aspect),
           ) * zoom,
           37,
           105,
@@ -493,6 +505,10 @@ export function tideDriver({
       const small = clamp((1.22 - camera.aspect) * 1.6, 0, 1);
       const dx = Math.sin(p.yaw),
         dz = Math.cos(p.yaw);
+      // At the inner end of a deliberate wheel or pinch zoom, bring the
+      // optical axis up to eye level. Retracting at a wall never triggers it.
+      const close = ctl.firstPerson ? 0 : 1 - smoothstep(zoom, 0.37, 0.66);
+      framing = props.still ? close : damp(framing, close, 10, dt);
       const desired =
         (4.74 +
           small * 0.88 +
@@ -504,7 +520,10 @@ export function tideDriver({
       const range = damp(p.range, desired, 9, dt);
       const radius = range * Math.cos(p.pitch);
       const shoulder =
-        clamp((range - 1.32) * 0.43, 0, 1) * cinematic * (1 - small * 0.75);
+        clamp((range - 1.32) * 0.43, 0, 1) *
+        cinematic *
+        (1 - small * 0.75) *
+        (1 - framing);
       const side = (2.74 + transition * 0.68) * shoulder;
       const ex = dx * radius + dz * side;
       const ez = dz * radius - dx * side;
@@ -527,7 +546,10 @@ export function tideDriver({
       const offset = first ? 0 : shoulder * fraction;
       // Keep the third-person eye above the rails and below the transoms.
       const height =
-        1.48 + p.range * Math.sin(p.pitch) + transition * 0.6 * cinematic;
+        1.48 +
+        p.range * Math.sin(p.pitch) +
+        transition * 0.6 * cinematic +
+        (first ? 0 : 0.143 * framing);
       eye.set(
         p.x + (first ? 0 : ex * fraction),
         first ? 1.59 : clamp(height, 1.34, 2.94),
@@ -535,15 +557,19 @@ export function tideDriver({
       );
       target.set(
         p.x - dx * 5 - dz * offset * 1.82,
-        (first ? 1.59 : 1.48) -
+        (first ? 1.59 : 1.48 + 0.143 * framing) -
           5 * Math.tan(p.pitch) +
           (place.id === "foundry" ? 0.68 : 0.12) * cinematic,
         p.z - dz * 5 + dx * offset * 1.82,
       );
       fov = first
         ? clamp(lerp(70, 87, small) * zoom, 42, 104)
-        : lerp(55 + cinematic * 3, 77, small) +
-          10 * (1 - smoothstep(safe, 1.32, 3));
+        : lerp(
+            lerp(55 + cinematic * 3, 77, small) +
+              10 * (1 - smoothstep(safe, 1.32, 3)),
+            lerp(29, 39, small),
+            framing,
+          );
       avatar.visible = shadow.visible = !first;
       avatar.position.set(p.x, 0, p.z);
       avatar.rotation.y = p.angle;
@@ -564,6 +590,16 @@ export function tideDriver({
       if (run)
         run.setEffectiveWeight(blend * r).time = phase * run.getClip().duration;
       if (!props.still || p.speed > 0 || blend > 0.001) mixer.update(dt);
+      if (blink !== undefined) {
+        const age = elapsed - nextBlink;
+        if (age >= 0.224)
+          nextBlink = elapsed + 3.62 + 1.35 * Math.sin(elapsed * 2.18);
+        // The lid closes more quickly than it opens. Both eyes rest open
+        // when motion is reduced. The same scene clock freezes on pause.
+        head.morphTargetInfluences[blink] = props.still
+          ? 0
+          : smoothstep(age, 0, 0.079) * (1 - smoothstep(age, 0.106, 0.224));
+      }
     }
     if (lastPlace !== place || zone !== lastZone) {
       lastZone = zone;

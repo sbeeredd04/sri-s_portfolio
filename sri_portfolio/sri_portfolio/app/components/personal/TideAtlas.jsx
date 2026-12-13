@@ -4,6 +4,7 @@ import { places } from "../../lib/tide-waypoints.mjs";
 import { islands } from "../../lib/tide-survey.mjs";
 import UiIcon from "./UiIcon";
 import a from "./TideAtlas.module.css";
+import hud from "./TideStation.module.css";
 
 const simplify = (value) =>
   value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -14,8 +15,53 @@ const index = places.map((p) => ({
 }));
 
 export function Marks({ ctl, choose, place }) {
+  const layer = useRef(null);
+  useLayoutEffect(() => {
+    // The card reflows with the current stop, typeface and note visibility.
+    // Measure outside of the camera loop, in CSS pixels relative to the stage.
+    const root = layer.current;
+    const controls = root.parentElement.querySelectorAll(
+      [
+        hud.bar,
+        hud.tools,
+        hud.tour,
+        hud.notes,
+        hud.dock,
+        hud.actions,
+        hud.walk + " button",
+      ]
+        .map((name) => "." + name)
+        .join(","),
+    );
+    const update = () => {
+      const origin = root.getBoundingClientRect();
+      ctl.marks.obstacles = Array.from(controls, (el) => {
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        return {
+          left: rect.left - origin.left,
+          right: rect.right - origin.left,
+          top: rect.top - origin.top,
+          bottom: rect.bottom - origin.top,
+        };
+      }).filter(Boolean);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(root);
+    controls.forEach((el) => observer.observe(el));
+    update();
+    return () => {
+      observer.disconnect();
+      delete ctl.marks.obstacles;
+    };
+  }, [ctl]);
   return (
-    <div className={a.marks} aria-label="Visible landmarks" role="group">
+    <div
+      ref={layer}
+      className={a.marks}
+      aria-label="Visible landmarks"
+      role="group"
+    >
       {places
         .filter((s) => s.place === place)
         .map((s) => (

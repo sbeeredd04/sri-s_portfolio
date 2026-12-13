@@ -66,14 +66,94 @@ export const places = islands.flatMap((site) =>
   }),
 );
 
-// One projection per visible landmark. No DOM measurements or React renders
-// in the frame loop. Suppress other rooms through the side walls.
+// The label sits above its anchor. Include the stem and expanding glint,
+// plus enough clearance for the keyboard focus ring.
+const overlaps = (a, b) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+// Reserve the moving silhouette, including the backpack and stride. The
+// first-person lens sits on the walker axis, with no avatar to protect.
+function walkerBounds(camera, body, point, width, height) {
+  if (Math.hypot(camera.position.x - body.x, camera.position.z - body.z) < 0.1)
+    return null;
+  point.set(body.x, 1.84, body.z).applyMatrix4(camera.matrixWorldInverse);
+  const pixels =
+    (height * camera.projectionMatrix.elements[5]) / (-2 * point.z);
+  point.applyMatrix4(camera.projectionMatrix);
+  const x = (1 + point.x) * width * 0.5;
+  const top = (1 - point.y) * height * 0.5;
+  point.set(body.x, 0, body.z).project(camera);
+  const feet = (1 + point.x) * width * 0.5;
+  return {
+    left: Math.min(x, feet) - pixels * 0.4,
+    right: Math.max(x, feet) + pixels * 0.4,
+    top: top - 8,
+    bottom: (1 - point.y) * height * 0.5 + 8,
+  };
+}
+
+// Keep each marker close to its subject. If there is no clear slot,
+// the Inspect action, keyboard shortcut and Places list stay available.
+function slot(u, v, width, height, near, walker, controls, used) {
+  const small = width <= 760;
+  const half = small ? (near ? 73 : 85) : near ? 91 : 106;
+  const up = small ? 59 : 64;
+  const down = 22;
+  if (u < half || u > width - half || v < up || v > height - down) return;
+  const box = {
+    left: u - half,
+    right: u + half,
+    top: v - up,
+    bottom: v + down,
+  };
+  if (walker && overlaps(box, walker)) {
+    const lift = box.bottom - walker.top;
+    if (lift > Math.max(90, height * 0.16)) return;
+    box.top -= lift;
+    box.bottom = walker.top;
+    v -= lift;
+  }
+  if (box.top < 0 || used.some((other) => overlaps(box, other))) return;
+  for (const control of controls) {
+    if (!overlaps(box, control)) continue;
+    // Nudge a clipped edge away from the notes, never detach a tag
+    // from its exhibit just to fit another label on a small screen.
+    const beside =
+      u > (control.right + control.left) / 2
+        ? control.right - box.left
+        : control.left - box.right;
+    const below = control.bottom - box.top;
+    const dx = Math.abs(beside) < below ? beside : 0;
+    const dy = dx ? 0 : below;
+    if (Math.abs(dx) > 32 || dy > 32) return;
+    u += dx;
+    v += dy;
+    box.left += dx;
+    box.right += dx;
+    box.top += dy;
+    box.bottom += dy;
+    if (
+      box.left < 0 ||
+      box.right > width ||
+      box.bottom > height ||
+      (walker && overlaps(box, walker)) ||
+      controls.some((a) => overlaps(box, a)) ||
+      used.some((a) => overlaps(box, a))
+    )
+      return;
+    break;
+  }
+  used.push(box);
+  return "translate3d(" + Math.round(u) + "px," + Math.round(v) + "px,0)";
+}
+
+// No DOM measurements or React renders in the frame loop.
 export function createMarkers() {
   const point = new Vector3(),
     used = [];
-  return (elements, camera, body, site, x, z, width, height, guide, hidden) => {
+  return (elements, camera, body, site, x, z, width, height, guide) => {
     if (!elements) return;
-    const small = width <= 760 || height <= 560;
+    const walker = walkerBounds(camera, body, point, width, height);
     const outside = z >= 7.72 || Math.abs(x) > 37;
     used.length = 0;
     for (const s of places) {
@@ -102,26 +182,21 @@ export function createMarkers() {
           point.project(camera);
           const u = (point.x + 1) * width * 0.5,
             v = (1 - point.y) * height * 0.5;
-          const margin = small ? 68 : 93;
-          const aboveNotes = small
-            ? v > Math.min(height * 0.38, 274)
-            : u > 390 || v < height * 0.28;
-          show =
+          const transform =
             point.z < 1 &&
             point.z > 0 &&
-            u >= margin &&
-            u <= width - margin &&
-            v > (small ? 153 : 155) &&
-            v < height - (small ? 144 : 175) &&
-            (hidden || aboveNotes) &&
-            !used.some(
-              (a) =>
-                Math.abs(a.u - u) < margin * 1.85 && Math.abs(a.v - v) < 70,
+            slot(
+              u,
+              v,
+              width,
+              height,
+              distance <= 3.8,
+              walker,
+              elements.obstacles ?? [],
+              used,
             );
+          show = !!transform;
           if (show) {
-            used.push({ u, v });
-            const transform =
-              "translate3d(" + Math.round(u) + "px," + Math.round(v) + "px,0)";
             if (el.style.transform !== transform)
               el.style.transform = transform;
             const name = facade ? "front" : "inside";

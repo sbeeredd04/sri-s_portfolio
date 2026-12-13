@@ -32,6 +32,63 @@ for (const [
   });
   const floor = meshes.find((o) => o.material.name === "Floor");
   const bounds = new Box3().setFromObject(floor, true);
+  test(`${slug}: the visitor can see the actual display surfaces from the desk camera`, () => {
+    const eye = new Vector3(...deskEye);
+    // Sample the finished artwork in world space. A screen hidden behind a
+    // bezel, a new prop or a reverse-facing decal is a failure.
+    const displays = {
+      foundry: [
+        ["Instrument scales", 0, 1.16, -2.48],
+        ["Instrument scales", -0.571, 1.633, -2.874],
+        ["Instrument scales", 0.571, 1.633, -2.874],
+        ["Instrument scales", 1.329, 1.093, -2.557],
+      ],
+      "after-hours": [
+        ["Letterpress", 1.246, 1.093, -3.421],
+        ["Shellac", 0.036, 1.021, -3.412],
+      ],
+      fieldnotes: [
+        ["Letterpress", 0.19, 0.89, -2.918],
+        ["Letterpress", 1.028, 1.272, -3.438],
+        // The last line used to disappear behind the books and cup.
+        ["Letterpress", 1.357, 1.165, -3.408],
+        ["Letterpress", -0.772, 0.837, -2.593],
+      ],
+    };
+    for (const [material, ...xyz] of displays[slug]) {
+      const target = new Vector3(...xyz);
+      const hit = new Raycaster(
+        eye,
+        target.clone().sub(eye).normalize(),
+        0,
+        eye.distanceTo(target) + 0.007,
+      ).intersectObjects(meshes)[0];
+      assert.equal(hit?.object.material.name, material, xyz.join(", "));
+      assert.ok(hit.point.distanceTo(target) < 0.007);
+      const normal = hit.face.normal
+        .clone()
+        .transformDirection(hit.object.matrixWorld);
+      assert.ok(normal.dot(hit.point.clone().sub(eye)) < 0);
+    }
+  });
+  test(`${slug}: the floor shades the plinths and the textiles share one woven finish`, () => {
+    const cloth = meshes.filter((o) => o.material.name === "Soft goods");
+    assert.equal(cloth.length, 1);
+    assert.ok(cloth[0].material.map && cloth[0].material.normalMap);
+    const [left, right, back, front] = blockers[walls.length];
+    const { color, position } = floor.geometry.attributes;
+    const brightness = [[], []];
+    for (let i = 0; i < position.count; i++) {
+      const { x, y, z } = floor.localToWorld(
+        floor.getVertexPosition(i, new Vector3()),
+      );
+      if (Math.abs(y) > 0.001 || x < left || x > right) continue;
+      if (z >= back && z <= front) brightness[0].push(color.getY(i));
+      if (z >= 0 && z <= 1) brightness[1].push(color.getY(i));
+    }
+    const average = (array) => array.reduce((s, n) => s + n, 0) / array.length;
+    assert.ok(average(brightness[0]) < 0.8 * average(brightness[1]));
+  });
   test(`${slug}: the print atlas remains mapped to the desk after compression`, () => {
     const names = ["Letterpress"];
     if (slug !== "fieldnotes") names.push("Instrument scales");

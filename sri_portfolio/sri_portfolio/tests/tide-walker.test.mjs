@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import R from "@dimforge/rapier3d-compat";
+import sharp from "sharp";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import {
   Group,
@@ -31,6 +32,7 @@ async function model() {
       "",
     )),
     length: src.length,
+    bytes: src,
   };
 }
 
@@ -252,6 +254,86 @@ test("Both eyes expose the iris, pupil and sclera above the cheeks, with the col
     if (p.z > 0.03 && Math.abs(p.x) < 0.05) lip = Math.max(lip, p.y);
   }
   assert.ok(lip > 1.438 && lip < 1.497, "at least 27 mm below the chin");
+});
+
+test("Blink draws the lids over both static pupils and closes across the whites", async () => {
+  const { scene } = await model();
+  scene.updateMatrixWorld(true);
+  const face = scene.getObjectByName("Human_HeadAndNeck");
+  const key = face.morphTargetDictionary.Blink;
+  assert.equal(face.morphTargetInfluences[key], 0, "eyes open at rest");
+  const color = face.geometry.attributes.color;
+  const ray = new Raycaster();
+  for (const side of [-1, 1]) {
+    for (const x of [0.019, 0.026, 0.032, 0.038, 0.042, 0.045]) {
+      ray.set(new Vector3(side * x, 1.619, 0.25), new Vector3(0, 0, -1));
+      const [open] = ray.intersectObject(face, false);
+      if (x === 0.032) assert.ok(color.getX(open.face.a) < 0.025, "pupil");
+      if (x === 0.019 || x >= 0.042)
+        assert.ok(color.getX(open.face.a) > 0.65, "white");
+      face.morphTargetInfluences[key] = 1;
+      const closed = ray.intersectObject(face, false);
+      const lid = color.getX(closed[0].face.a);
+      // The higher outer lash crosses this ray on only one side.
+      if (x === 0.045 && side === 1)
+        assert.ok(lid > 0.04 && lid < 0.09, "outer lash");
+      else assert.ok(lid > 0.27 && lid < 0.65, "lid skin");
+      assert.ok(closed[0].distance < open.distance, "lid over cornea");
+      const fixed = closed.find((hit) => hit.faceIndex === open.faceIndex);
+      assert.ok(
+        fixed && fixed.point.distanceTo(open.point) < 1e-6,
+        "eye stays put",
+      );
+      face.morphTargetInfluences[key] = 0;
+    }
+  }
+});
+
+test("the compressed stubble map stays on the jaw and off the neck and eyes", async () => {
+  const { scene, bytes, parser } = await model();
+  scene.updateMatrixWorld(true);
+  const head = scene.getObjectByName("Human_HeadAndNeck");
+  assert.ok(head.material.map && head.geometry.attributes.uv);
+  const gltf = parser.json;
+  const skin = gltf.materials.find((m) => m.name === head.material.name);
+  const texture =
+    gltf.textures[skin.pbrMetallicRoughness.baseColorTexture.index];
+  const image = gltf.images[texture.extensions.EXT_texture_webp.source];
+  const view = gltf.bufferViews[image.bufferView];
+  const start = 28 + bytes.readUInt32LE(12) + view.byteOffset;
+  const { data, info } = await sharp(
+    bytes.subarray(start, start + view.byteLength),
+  )
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  function sample(x, y) {
+    const ray = new Raycaster(new Vector3(x, y, 0.29), new Vector3(0, 0, -1));
+    const [hit] = ray.intersectObject(head, false);
+    const u = Math.floor(hit.uv.x * info.width);
+    const v = Math.floor(hit.uv.y * info.height);
+    const region = [];
+    for (let j = v - 5; j <= v + 5; j++) {
+      for (let i = u - 5; i <= u + 5; i++) {
+        region.push(data[(j * info.width + i) * info.channels]);
+      }
+    }
+    return {
+      min: Math.min(...region),
+      max: Math.max(...region),
+      mean: region.reduce((sum, b) => sum + b, 0) / region.length,
+    };
+  }
+  for (const sign of [-1, 1]) {
+    const jaw = sample(sign * 0.021, 1.54);
+    assert.ok(
+      jaw.mean < 235 && jaw.max - jaw.min > 48,
+      "short stubble over the cheek contour",
+    );
+    assert.ok(sample(sign * 0.019, 1.51).min > 248, "plain neck");
+    assert.ok(sample(sign * 0.032, 1.619).min > 248, "plain cornea");
+    assert.ok(sample(sign * 0.034, 1.596).mean > 245, "smooth cheek");
+  }
 });
 
 test("The live mixer uses measured travel and keeps sound on the planted foot as Shift changes the gait", async (t) => {

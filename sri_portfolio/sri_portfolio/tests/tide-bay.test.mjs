@@ -548,3 +548,34 @@ test("Market Street glazing is textured and the paired office lights sit against
     "the rolled metal crown needs multiple recessed light bands",
   );
 });
+
+test("the coastal horizon has three increasing tiers of relief and mixed conifer silhouettes", () => {
+  const { vertices } = parts.find(({ name }) => name === "Far_ridges");
+  const crests = [0, 0, 0];
+  for (const { x, y, z } of vertices) {
+    const r = Math.hypot(x + 35, z - 10);
+    const tier = r < 190 ? 0 : r < 235 ? 1 : 2;
+    crests[tier] = Math.max(crests[tier], y);
+  }
+  assert.ok(
+    crests[0] > 20 && crests[1] > crests[0] + 6 && crests[2] > crests[1] + 6,
+    `Indistinct headlands at ${crests} m`,
+  );
+  const {
+    attributes: { uv },
+    index,
+  } = scene.getObjectByName("Wooded_ridgelines").geometry;
+  const count = Array(8).fill(0);
+  for (let i = 0; i < index.count; i += 3) {
+    const cell = (j) => Math.floor(8 * uv.getX(index.getX(i + j)));
+    assert.ok(
+      cell(0) === cell(1) && cell(0) === cell(2),
+      "A conifer samples two different silhouettes",
+    );
+    count[cell(0)]++;
+  }
+  assert.ok(
+    count.every((n) => n > 40),
+    `Insufficient diversity in the hillside canopy: ${count}`,
+  );
+});

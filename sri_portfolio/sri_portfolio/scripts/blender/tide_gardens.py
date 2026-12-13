@@ -14,6 +14,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
 import tide_home as studio
+from tide_botany import leaf_atlas
 from tide_home import (
     APP,
     PALETTE,
@@ -59,12 +60,12 @@ studio.finishes.extend(
     ]
 )
 PALETTE.update(
-    spruce="2C753D",
-    ivy="518B40",
-    bay="73B94F",
-    sagebrush="91BB71",
-    light="B6DA68",
-    juniper="4A905F",
+    spruce="367755",
+    ivy="5E904A",
+    bay="77AB53",
+    sagebrush="96B679",
+    light="C0CF6E",
+    juniper="518D64",
     reed="DCC178",
     earth="756249",
     seafoam="71C3AC",
@@ -74,6 +75,7 @@ u = rng.uniform
 pick = rng.choice
 up = V((0, 1, 0))
 uv = []
+branch_uv = []
 
 
 def direction(a):
@@ -93,21 +95,28 @@ def transform(mark, fn):
 
 
 def spray(p, a, length, h, w, tone):
-    # Each fork forms two folded half sprays. UVs pick one of six
-    # independently painted leaf fans. Stem at the base, tips at the crown.
-    split = direction(a + pi / 2) * w
-    axis = direction(a) * length + up * h
+    # Fold the blade along a banked rib. Both sides meet the terminal
+    # twig at the same point. Offset the margins on opposing sides of it.
     n = rng.randrange(6)
+    side = direction(a + pi / 2)
+    axis = direction(a) * length + up * h
+    bank = sin(a * 4.77 + n) * 0.27
     for k in (-1, 0):
         pts = [(k, 0), (k, 1), (k + 1, 1), (k + 1, 0)]
         face(
             leaves,
-            [p + axis * t + split * b - up * (abs(b) * w * 0.23) for b, t in pts],
+            [
+                p
+                + axis * t
+                + side * (w * b * (0.74 + 0.23 * t))
+                + up * (w * (b * bank - abs(b) * (0.13 + 0.25 * t)))
+                for b, t in pts
+            ],
             tone,
         )
         uv.extend(
             [
-                ((n % 3 + 0.5 + 0.47 * b) / 4, 1 - (n // 3 + 0.97 - 0.94 * t) / 2)
+                ((n % 3 + 0.5 + 0.49 * b) / 3, (n // 3 + 0.002 + 0.996 * t) / 2)
                 for b, t in pts
             ]
         )
@@ -122,12 +131,29 @@ def branch(pts, radii, n):
         d = tang.cross(e).normalized()
         e = d.cross(tang)
         rows.append(
-            [p + r * (cos(i * tau / n) * e + sin(i * tau / n) * d) for i in range(n)]
+            [
+                p
+                + r
+                * (1 + 0.072 * sin(i * 17 + j * 0.49))
+                * (cos(i * tau / n) * e + sin(i * tau / n) * d)
+                for i in range(n)
+            ]
         )
-    for a, b in zip(rows, rows[1:]):
+    # Wrap bark around each bole and carry the grain along the branch
+    # instead of stretching a world projection over every horizontal limb.
+    y = 0
+    width = max(0.25, min(1.5, tau * radii[0] * 0.67))
+    for j, (a, b) in enumerate(zip(rows, rows[1:])):
+        tip = y + (pts[j + 1] - pts[j]).length * 0.71
         for i in range(n):
             face(bark, [a[i - 1], a[i], b[i], b[i - 1]], "cream")
+            u0, u1 = width * i / n, width * (i + 1) / n
+            branch_uv.extend([(u0, y), (u1, y), (u1, tip), (u0, tip)])
+        y = tip
     face(bark, rows[-1], "timber")
+    branch_uv.extend(
+        [(0.5 + 0.2 * cos(i * tau / n), 0.5 + 0.2 * sin(i * tau / n)) for i in range(n)]
+    )
 
 
 def tree(x, y, z, h, span):
@@ -195,11 +221,12 @@ def shrubs(x, y, z, rx, rz, count):
         for j in range(6):
             v = direction(j + a) * 0.295
             w = direction(j + a + 1.57) * 0.023
-            face(
-                matte,
-                [p - w, p + w, p + v + up * u(0.28, 0.69)],
-                pick(("ivy", "leaf", "reed")),
-            )
+            # Emerging sedge blades rise first and bow out at the tip.
+            height = u(0.28, 0.69)
+            hue = pick(("ivy", "leaf", "reed"))
+            shoulder = p + v * 0.34 + up * (height * 0.76)
+            face(matte, [p - w * 0.53, p + w * 0.53, shoulder + w, shoulder - w], hue)
+            face(matte, [shoulder - w, shoulder + w, p + v + up * height], hue)
 
 
 def grove(rect, i):
@@ -604,12 +631,11 @@ def foliage(obj):
     tree = mat.node_tree
     bs = tree.nodes.get("Principled BSDF")
     tex = tree.nodes.new("ShaderNodeTexImage")
-    tex.image = bpy.data.images.load(str(APP / "public/materials/home-oak-leaves.webp"))
-    tex.image.pack()
+    tex.image = leaf_atlas()
     tree.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
     mask = tree.nodes.new("ShaderNodeMath")
     mask.operation = "GREATER_THAN"
-    mask.inputs[1].default_value = 0.37
+    mask.inputs[1].default_value = 0.29
     tree.links.new(tex.outputs["Alpha"], mask.inputs[0])
     tree.links.new(mask.outputs[0], bs.inputs["Alpha"])
     layer = obj.data.uv_layers.new(name="Sprays")
@@ -629,9 +655,9 @@ def export():
         else:
             bake(obj, m, params[6] if len(params) > 6 else None, bvh)
         if m is bark:
-            for item in obj.data.uv_layers.active.data:
-                a, b = item.uv
-                item.uv = (b * 0.52, a * 0.52)
+            assert len(branch_uv) == len(obj.data.loops)
+            for item, coords in zip(obj.data.uv_layers.active.data, branch_uv):
+                item.uv = coords
     with tempfile.TemporaryDirectory() as folder:
         src = Path(folder) / "gardens.glb"
         bpy.ops.export_scene.gltf(

@@ -1,7 +1,7 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
-import { AnimationClip, Group, PerspectiveCamera } from "three";
+import { AnimationClip, Group, PerspectiveCamera, Vector3 } from "three";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import { places, createMarkers } from "../app/lib/tide-waypoints.mjs";
 import {
@@ -53,12 +53,13 @@ function walkRig(t, width, height) {
       assert.fail("unexpected detour to " + this.guide.key);
     },
   };
+  const camera = new PerspectiveCamera(58, width / height, 0.045, 720);
   const driver = tideDriver({
     R,
     ctl,
     avatar,
     shadow: new Group(),
-    camera: new PerspectiveCamera(58, width / height, 0.045, 720),
+    camera,
     assets: {
       animations: ["Idle", "Walk"].map(
         (name) => new AnimationClip(name, 1, []),
@@ -75,7 +76,7 @@ function walkRig(t, width, height) {
       paused: false,
       still: false,
     });
-  return { ctl, frame };
+  return { ctl, frame, camera };
 }
 
 test("Walk to reaches every Places destination on foot, including detours between districts", (t) => {
@@ -186,6 +187,51 @@ for (const [width, height] of [
       );
       show(x, z, target, undefined, true);
       assert.equal(el.hidden, true, dest.key);
+    }
+  });
+}
+
+for (const [width, height, guide] of [
+  [390, 844, { left: 20, right: 270, top: 117, bottom: 293 }],
+  [880, 613, { left: 30, right: 267, top: 196, bottom: 430 }],
+]) {
+  test(`Fieldnotes exits keep the control and glint off the walker and notes at ${width}px`, (t) => {
+    const { ctl, frame, camera } = walkRig(t, width, height);
+    ctl.place = ctl.id = "fieldnotes";
+    ctl.marks.obstacles = [guide];
+    for (const dest of places.filter((p) => p.place === ctl.place)) {
+      ctl.stop = dest.id;
+      for (const mode of ["desk", "walk"]) {
+        ctl.mode = ctl.view = mode;
+        ctl.sequence++;
+        for (let i = 0; i < 60; i++) frame();
+      }
+      const { body } = frame();
+      const crown = new Vector3(body.x, 1.82, body.z).project(camera);
+      const headTop = ((1 - crown.y) * height) / 2;
+      const el = ctl.marks[dest.key];
+      assert.equal(el.hidden, false, dest.key);
+      const [, x, y] = /translate3d\((\d+)px,(\d+)px/
+        .exec(el.style.transform)
+        .map(Number);
+      assert.ok(y + 20 < headTop, dest.key + " protects head");
+      const phone = width <= 760;
+      assert.ok(
+        y - (phone ? 53 : 58) > guide.bottom ||
+          x - (phone ? 68 : 86) > guide.right,
+        dest.key + " clears notes",
+      );
+      // A tall expanded card leaves no room. The tag should disappear
+      // without invalidating the stop, then return when the card folds.
+      ctl.marks.obstacles = [
+        { left: 0, top: 0, right: width, bottom: headTop },
+      ];
+      frame();
+      assert.equal(el.hidden, true, dest.key);
+      ctl.marks.obstacles = [guide];
+      frame();
+      assert.equal(el.hidden, false, dest.key);
+      assert.equal(el.dataset.near, "true", dest.key);
     }
   });
 }

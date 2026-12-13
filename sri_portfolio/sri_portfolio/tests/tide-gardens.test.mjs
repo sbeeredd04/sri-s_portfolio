@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import { Box3, Raycaster, Texture, Triangle, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -210,5 +211,48 @@ test("each outward tree collar straddles the actual granite surface at Fieldnote
       if (lower && upper) break;
     }
     assert.ok(lower && upper, `${x},${z} trunk straddles ground`);
+  }
+});
+
+test("the exported oak sprays contain separated leaflets, with clean gutters between variations", async () => {
+  // The geometry loader above stubs images. Decode the actual shipped alpha
+  // channel so a lost mask or bleeding atlas cannot pass as an intact canopy.
+  const size = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.toString("utf8", 20, 20 + size));
+  const oak = gltf.materials.find((m) => m.name === "Coast live oak");
+  const tex = gltf.textures[oak.pbrMetallicRoughness.baseColorTexture.index];
+  const image = gltf.images[tex.extensions.EXT_texture_webp.source];
+  const view = gltf.bufferViews[image.bufferView];
+  const start = 28 + size + view.byteOffset;
+  const { data, info } = await sharp(
+    bytes.subarray(start, start + view.byteLength),
+  )
+    .extractChannel("alpha")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const span = info.width / 3;
+  assert.ok(span >= 180 && span === info.height / 2);
+  for (let cell = 0; cell < 6; cell++) {
+    const left = (cell % 3) * span,
+      top = Math.floor(cell / 3) * span;
+    let opaque = 0,
+      edges = 0;
+    for (let y = 0; y < span; y++) {
+      let last = false;
+      for (let x = 0; x < span; x++) {
+        const leaf =
+          data[(top + y) * info.width + left + x] >= 255 * oak.alphaCutoff;
+        if (leaf) opaque++;
+        if (leaf !== last) edges++;
+        last = leaf;
+        if (!x || !y || x === span - 1 || y === span - 1)
+          assert.ok(!leaf, `Oak leaf reaches atlas edge in cell ${cell}`);
+      }
+    }
+    const coverage = opaque / (span * span);
+    assert.ok(
+      coverage > 0.2 && coverage < 0.62 && edges / span > 4,
+      `Cell ${cell} loses its leaf silhouette`,
+    );
   }
 });
