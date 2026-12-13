@@ -1367,22 +1367,12 @@
 .equalizer b:nth-child(3) {
   height: 18px;
 }
-@keyframes meter {
-  to {
-    transform: scaleY(0.38);
-  }
+.equalizer[data-playing="false"] b {
+  transform: scaleY(0.27);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .equalizer[data-playing="true"] b {
-    animation: meter 0.54s ease-in-out infinite alternate;
-  }
-  .equalizer[data-playing="true"] b:nth-child(even) {
-    animation-delay: -0.4s;
-    animation-duration: 0.32s;
-  }
-  .equalizer[data-playing="true"] b:nth-child(3) {
-    animation-delay: -0.19s;
-    animation-duration: 0.7s;
+  .equalizer b {
+    transition: transform 90ms ease-out;
   }
 }
 @media (max-width: 760px) {
@@ -1422,5 +1412,32 @@
 @media (max-width: 760px), (max-height: 560px) {
   .actions[data-mode="desk"] .lensButton[aria-pressed="false"] span {
     display: none;
+  }
+}
+
+/* The world renders its first view behind the print. Its interface arrives
+   after the flight, without exposing walking controls over the title. */
+.full .stage[data-arrival] > :not(.scene) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-arrival] .scene > div:first-child,
+  .stage[data-entered="true"] .scene > div:first-child {
+    animation: none;
+  }
+  .full
+    .stage[data-entered="true"]:not([data-arrival])
+    > :is(.bar, .tools, .tour, .dock) {
+    animation: meet 0.58s cubic-bezier(0.18, 0.8, 0.24, 1) both;
+  }
+}
+@keyframes meet {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }

@@ -192,3 +192,28 @@ The Blender export keeps the camera, strap, contact sheet and vase in the existi
 ### Verification
 
 Compare the exact Fieldnotes dusk fragment on a 1440 × 900 standard display and at native density. Check body and lens clicks, misses, reverse travel after a large rotation, the selected note, keyboard exit, pause, compact phones, the Writing shortcut and return to walking. Read the in-app 3D performance values at rest, with Power Saver, and on the Home studio approach at 1152 × 720. Separate the paced idle rate from active throughput. Clean-install, type-check, test and build the release tree, then compare the served model bytes to that build. Hardware validation on a physical phone and older laptop remains a separate check.
+
+## Waterfront opening and sound choice · December 13, 2026
+
+### First view
+
+Both main entries start with an original animated print of the bay. The sun rises, the bridge is drawn, a ferry crosses its reflection, and the city lights come into view. The type changes from Home to Build to Play to Write at 880 ms intervals. Each word uses a chapter face and its own line drawing. The hand-drawn signature and full name finish the 4.64-second sequence. The first rendered frame of the world and the end of the lettering are independent requirements. Loading early cannot cut off the animation. If loading takes longer, hold the print with a status message and an accessible story link.
+
+### How visitors enter
+
+- **Explore** waits at the completed print with Enter with sound, Enter silently, Replay intro and Read the story. There is no timeout on the decision. A returning listener also gets the silent hold. Skip and the first Escape during the titles advance to the choice. Escape at the choice enters silently. Replay restarts the lettering and the print together.
+- **Scroll** reveals the portfolio automatically over 1.5 seconds. The desk appears in the opening and settles alongside the text on wide screens and above it on narrow screens. Skip passes directly to the portfolio when ready.
+- **Direct routes** to articles, rooms, exhibits, the world map, text panels and specific non-Home chapter anchors stay direct. Keep /story available at every loading stage. Graphics failures must release the dialog so reading and work links remain usable.
+- Keep focus within the modal. Preserve a visitor's focus on the story link, move focus from Skip to the primary action when the choice appears and return it to the stage on arrival. Until landing, disable walks, gestures, shortcut keys and tour progress. Start the eight-second movement hint on landing. With reduced motion, show a settled print and skip camera travel. A hidden tab suspends the titles and camera.
+
+### Handoff to the live scene
+
+Use the period of the signature as a falling light. As it meets the sun, open a circular window through the print to the real rendered scene. Use the renderer's own clock with a maximum advance of 65 ms. Clear the aperture by 64.2% of the transition. On Explore the full descent lasts 2.35 seconds. Each district has its own starting angle and resolves to its existing player and follow camera. Preserve weather, the San Francisco clock and current destination. Reveal the navigation after landing. The approach only moves the eye and look target. The player's collision geometry and walkable surfaces remain unchanged.
+
+### Sound
+
+Resume audio directly during the affirmative gesture. Play a short stereo phrase of glass tones over a filtered swell. Music and interaction levels control their respective layers. Keep the existing volume, channel mutes and foreground media behavior. Silent entry disables listening, with the normal sound button available after landing. The five bars on this button sample the limited output every 90 ms while active. Reuse the analyser, stop sampling on pause or hide and keep the icon still under reduced motion.
+
+### Release checks
+
+Exercise both choices, replay, the direct reading path, keyboard focus, pointer entry, pause, resume, opening a desk, inspection and returning to walk. Inspect the full-size print, first live frame, final landing, HUD and compact guide in desktop and portrait captures. Check the four approaches against scene clearances and the standing avatar, cover timing and aperture clearance across frame rates, and verify the sound graph, channel mutes and cleanup. Browser meter activity verifies a signal in the app. Listening on physical speakers and measuring older hardware are separate checks.

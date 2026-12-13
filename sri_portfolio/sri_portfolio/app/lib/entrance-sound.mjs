@@ -65,3 +65,82 @@ export function playEntranceSound(engine, position = 0) {
     setTimeout(() => bus.disconnect(), release * 1000 + 50);
   };
 }
+
+// The opening and the district scores share D, A and E. The bell moves
+// across the bay as the view opens, with a short, darker reflection from
+// the opposite bank. All voices are clocked from the same audio sample.
+export function playBayEntry(engine) {
+  const { context, preferences, focus } = engine;
+  if (
+    engine.disposed ||
+    engine.hidden ||
+    focus.music ||
+    focus.quiet ||
+    !preferences.enabled ||
+    !preferences.volume ||
+    context.state !== "running"
+  )
+    return;
+
+  const origin = context.currentTime + 0.008;
+  function voice(at, hz, peak, attack, duration, pan, air = false) {
+    const start = origin + at;
+    const end = start + duration;
+    const source = air
+      ? context.createBufferSource()
+      : context.createOscillator();
+    const envelope = context.createGain();
+    const nodes = [source, envelope];
+    if (air) {
+      source.buffer = engine.noise;
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 0.65;
+      filter.frequency.setValueAtTime(hz, start);
+      filter.frequency.exponentialRampToValueAtTime(1350, start + attack);
+      filter.frequency.exponentialRampToValueAtTime(265, end);
+      source.connect(filter).connect(envelope);
+      nodes.push(filter);
+    } else {
+      source.type = "sine";
+      source.frequency.setValueAtTime(hz, start);
+      source.connect(envelope);
+    }
+    const level = envelope.gain;
+    level.setValueAtTime(0, start);
+    level.linearRampToValueAtTime(peak, start + attack);
+    level.exponentialRampToValueAtTime(peak * 0.002, end - 0.01);
+    level.linearRampToValueAtTime(0, end);
+    const bus = air ? engine.effects : engine.introBus;
+    if (pan && context.createStereoPanner) {
+      const stereo = context.createStereoPanner();
+      stereo.pan.setValueAtTime(pan, start);
+      envelope.connect(stereo).connect(bus);
+      nodes.push(stereo);
+    } else envelope.connect(bus);
+    engine.track(source, nodes);
+    source.start(start);
+    source.stop(end + 0.005);
+  }
+
+  if (preferences.music && preferences.musicLevel) {
+    // The low voices bloom slowly. Each glass strike has a brief, slightly
+    // stretched upper partial, leaving space for the streamed piano.
+    voice(0, 146.83, 0.085, 0.44, 2.16, 0);
+    voice(0.09, 220, 0.048, 0.51, 2.11, 0.13);
+    for (const [at, hz, peak, pan, length] of [
+      [0, 293.66, 0.085, -0.26, 1.56],
+      [0.23, 440, 0.057, -0.08, 1.43],
+      [0.525, 659.26, 0.042, 0.29, 1.08],
+      [0.9, 587.33, 0.05, 0.12, 1.4],
+    ]) {
+      voice(at, hz, peak, 0.025, length, pan);
+      voice(at, hz * 2.013, peak * 0.21, 0.014, 0.43, pan);
+    }
+    voice(1.19, 587.33, 0.012, 0.067, 1.13, -0.34);
+  }
+  // The swell belongs to Interactions. Ambience-only listeners still hear
+  // the air open up, while Music only gets the unaccompanied chord.
+  if (preferences.effects && preferences.effectsLevel)
+    voice(0.035, 334, 0.066, 0.425, 0.95, 0, true);
+}

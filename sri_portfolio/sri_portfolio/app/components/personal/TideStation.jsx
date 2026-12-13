@@ -6,6 +6,7 @@ import { Atlas, Marks } from "./TideAtlas";
 import { places } from "../../lib/tide-waypoints.mjs";
 import TideItinerary from "./TideItinerary";
 import TideEntrance from "./TideEntrance";
+import { firstArrival } from "../../lib/tide-arrival.mjs";
 import { SocialLinks } from "./TideShelf";
 import TideWebsite from "./TideWebsite";
 import { exploreRoomHref, pageByStop } from "../../lib/website-pages.mjs";
@@ -39,6 +40,42 @@ const movements = [
   "arrowright",
   "shift",
 ];
+function SoundMeter({ active, reduced, read }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!active || reduced) return;
+    const bars = ref.current.children;
+    const update = () => {
+      const levels = read();
+      if (!levels) return;
+      for (let i = 0; i < bars.length; i++) {
+        bars[i].style.transform =
+          "scaleY(" + (0.22 + levels[i] * 0.96).toFixed(2) + ")";
+      }
+    };
+    update();
+    const timer = setInterval(update, 90);
+    return () => {
+      clearInterval(timer);
+      for (const bar of bars) bar.style.removeProperty("transform");
+    };
+  }, [active, reduced, read]);
+  return (
+    <i
+      ref={ref}
+      className={s.equalizer}
+      data-playing={active}
+      aria-hidden="true"
+    >
+      <b />
+      <b />
+      <b />
+      <b />
+      <b />
+    </i>
+  );
+}
+
 export default function TideStation({ explore = false, initial, clock }) {
   const [route, setRoute] = useState(initial),
     { mode, panel, place } = route;
@@ -57,6 +94,9 @@ export default function TideStation({ explore = false, initial, clock }) {
     [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(true),
     [status, setStatus] = useState("loading");
+  const [entry, setEntry] = useState(() => firstArrival(initial));
+  const arrival = panel || status === "error" ? null : entry;
+  const entered = useRef(false);
   const dock = useRef(null),
     intro = useRef(false);
   const [itinerary, showItinerary] = useState(false);
@@ -100,6 +140,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     [hint, setHint] = useState(true);
   const wrap = useRef(null),
     stage = useRef(null),
+    viewport = useRef(null),
     sample = useRef(null),
     stick = useRef({ x: 0, d: 0 }),
     focus = useRef(null);
@@ -120,6 +161,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       : lens;
   const [screening, setScreening] = useState(false);
   const quiet =
+    (explore && arrival === "waiting") ||
     screening ||
     paused ||
     !visible ||
@@ -179,7 +221,20 @@ export default function TideStation({ explore = false, initial, clock }) {
       setRoute((prev) => (prev.place === id ? prev : { ...prev, place: id }));
     },
   }));
-  const blocked = !visible || !!panel || !!menu || itinerary || atlas;
+  const obscured = !visible || !!panel || !!menu || itinerary || atlas;
+  const blocked = obscured || !!arrival;
+  function enter(withSound, skip) {
+    if (entered.current || status !== "ready") return;
+    entered.current = true;
+    if (explore) audio.enterWorld(withSound);
+    ctl.arrivalProgress = 0;
+    setEntry(skip || audio.reducedMotion ? null : "entering");
+  }
+  useLayoutEffect(() => {
+    if (arrival || !entered.current) return;
+    stage.current?.focus({ preventScroll: true });
+  }, [arrival]);
+
   const stop = stopAt(place, mode === "desk" ? route.stop : near);
   const canInspectCamera =
     place === "fieldnotes" &&
@@ -367,6 +422,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     setPaused((v) => !v);
   };
   useLayoutEffect(() => {
+    ctl.finishArrival = () => setEntry(null);
     ctl.item = item;
     ctl.firstPerson = firstPerson;
     ctl.arrived = finishLeg;
@@ -380,6 +436,8 @@ export default function TideStation({ explore = false, initial, clock }) {
   });
   useLayoutEffect(() => {
     if (explore || !location.hash) return;
+    // Reading links and chapter anchors lead straight to their target.
+    if (location.hash !== "#home") setEntry(null);
     // A restored history entry already has its own scroll position. On a
     // new visit, finish the fragment jump before the first 3D frame.
     if (performance.getEntriesByType("navigation")[0]?.type === "back_forward")
@@ -421,6 +479,9 @@ export default function TideStation({ explore = false, initial, clock }) {
         previousHeight = b.height;
         position = -b.top / (b.height / 4);
       }
+      // A reload may restore the work index below the 3D section. Its
+      // paused canvas cannot drive a transition while it is off screen.
+      if (!explore && b.bottom <= 0) setEntry(null);
       setVisible(!document.hidden && b.bottom > 0 && b.top < innerHeight);
       if (!explore) {
         const progress = Math.max(0, Math.min(3.24, position));
@@ -439,6 +500,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       }
     };
     const back = () => {
+      setEntry(null);
       showItinerary(false);
       setAtlas(false);
       const next = tideRoute(new URLSearchParams(location.search), explore);
@@ -469,6 +531,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     };
   }, [ctl, explore]);
   useEffect(() => {
+    if (arrival) return;
     if (explore && status === "ready" && !intro.current) {
       intro.current = true;
       if (
@@ -485,7 +548,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     if (!explore || status !== "ready" || !hint) return;
     const t = setTimeout(() => setHint(false), 8000);
     return () => clearTimeout(t);
-  }, [explore, status, hint]);
+  }, [explore, status, hint, arrival]);
   useEffect(() => {
     if (blocked) return;
     const key = (e) => {
@@ -611,13 +674,11 @@ export default function TideStation({ explore = false, initial, clock }) {
       data-quiet
     >
       {audio.enabled ? (
-        <i className={s.equalizer} data-playing={!quiet} aria-hidden="true">
-          <b />
-          <b />
-          <b />
-          <b />
-          <b />
-        </i>
+        <SoundMeter
+          active={!quiet}
+          reduced={audio.reducedMotion}
+          read={audio.levels}
+        />
       ) : (
         <UiIcon name="muted" size={21} />
       )}
@@ -695,9 +756,23 @@ export default function TideStation({ explore = false, initial, clock }) {
       data-theme={place}
       className={explore ? s.full : s.scroll}
     >
-      <div className={s.stage} ref={stage} tabIndex={-1}>
+      {arrival && (
+        <TideEntrance
+          {...{ ready, explore, ctl, arrival, enter, viewport }}
+          reduced={audio.reducedMotion}
+        />
+      )}
+      <div
+        className={s.stage}
+        ref={stage}
+        tabIndex={-1}
+        inert={!!arrival}
+        data-arrival={arrival}
+        data-entered={entered.current}
+      >
         <div
           className={s.scene}
+          ref={viewport}
           data-ready={ready}
           onClick={
             !explore && ready && canInspectCamera && !blocked
@@ -713,6 +788,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   ctl,
                   stick,
                   cameraDetail,
+                  arrival,
                   explore,
                   weather,
                   sky,
@@ -728,18 +804,16 @@ export default function TideStation({ explore = false, initial, clock }) {
                   frame.night = sky === "night";
                   audio.drive(frame);
                 }}
-                active={!blocked}
+                active={!obscured && arrival !== "waiting"}
                 still={paused || audio.reducedMotion}
               />
             </GraphicsBoundary>
           )}
-          {status === "error" ? (
+          {status === "error" && (
             <div className={s.loading} role="status">
               3D is unavailable. <a href="/story">Read the story</a>{" "}
               <a href="/#work">See the work</a>
             </div>
-          ) : (
-            worldStarted && <TideEntrance ready={ready} explore={explore} />
           )}
         </div>
         {showing &&
@@ -1073,7 +1147,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   {i.label}
                 </button>
               ))}
-              {!(mode === "desk" && paused) && listen}
+              {mode !== "desk" && listen}
             </nav>
           </>
         ) : null}

@@ -1,7 +1,18 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
-import { AnimationClip, Group, PerspectiveCamera, Vector3 } from "three";
+import { readFile } from "node:fs/promises";
+import {
+  AnimationClip,
+  Box3,
+  Group,
+  PerspectiveCamera,
+  Texture,
+  Triangle,
+  Vector3,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "meshoptimizer";
 import { wayfinding } from "../app/lib/tide-trail.mjs";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
@@ -108,7 +119,7 @@ function rig(t, width, height) {
       sequence: ctl.sequence + 1,
     });
   }
-  return { camera, avatar, ctl, frame, setView, thresholds };
+  return { camera, avatar, ctl, frame, setView, thresholds, driver };
 }
 
 for (const [width, height] of [
@@ -906,3 +917,149 @@ test("The open reading card leaves the lens, shutter and film reachable", (t) =>
     assert.ok(Math.abs(left([-0.779, 0.992, -2.701]) - before) < 0.01);
   }
 });
+
+test("The visible-time flight holds at the sound choice and lands exactly at each walking camera", async (t) => {
+  const lanes = [];
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const { ctl, camera, setView, driver } = rig(t, w, h);
+    const step = (arrival, active = true, still = false) =>
+      driver.frame(1 / 60, { explore: true, active, still, arrival });
+    const pose = () => [...camera.matrixWorld.elements, camera.fov];
+    for (const site of islands) {
+      const label = site.id + " " + w;
+      setView(site.id, "walk", undefined, true);
+      const { body, elapsed } = step("waiting", false);
+      const { x, z } = body;
+      const opening = pose();
+      assert.ok(camera.position.y > 10);
+      ctl.held.add("w");
+      ctl.look(60, 30);
+      ctl.zoom(360);
+      ctl.tap(w / 2, h / 2);
+      assert.equal(step("waiting", false).elapsed, elapsed);
+      assert.deepEqual(pose(), opening);
+
+      // Keep a conservative swept box, including the full near plane.
+      const bounds = new Box3();
+      lanes.push({ label, bounds });
+      const previous = camera.position.clone();
+      const direction = camera.quaternion.clone();
+      for (let f = 0; f <= 141; f++) {
+        ctl.arrivalProgress = f / 141;
+        step("entering");
+        if (f === 0) assert.deepEqual(pose(), opening);
+        if (f === 64) {
+          const halfway = pose();
+          step("entering", false);
+          assert.deepEqual(pose(), halfway);
+        }
+        assert.deepEqual([body.x, body.z, body.speed], [x, z, 0]);
+        for (const point of [
+          [x, 0, z],
+          [x, 1.75, z],
+          globalPoint(site, [0, 1.5, 8]),
+        ]) {
+          const aim = new Vector3(...point).project(camera);
+          assert.ok(
+            Math.abs(aim.x) < 0.8 &&
+              Math.abs(aim.y) < 0.8 &&
+              Math.abs(aim.z) < 1,
+            label,
+          );
+        }
+        bounds.expandByPoint(camera.position);
+        assert.ok(camera.position.distanceTo(previous) < 0.28, label);
+        assert.ok(camera.quaternion.angleTo(direction) < 0.012, label);
+        previous.copy(camera.position);
+        direction.copy(camera.quaternion);
+      }
+      bounds.expandByScalar(0.18);
+      ctl.held.clear();
+      const landed = pose();
+      assert.ok(camera.position.y < 2.3);
+      step(null);
+      assert.ok(
+        pose().every((n, j) => Math.abs(n - landed[j]) < 1e-9),
+        label,
+      );
+      ctl.held.add("w");
+      assert.ok(step(null).body.speed > 0);
+      setView(site.id, "walk", undefined, true);
+      step("waiting", false, true);
+      assert.ok(
+        pose().every((n, j) => Math.abs(n - landed[j]) < 1e-9),
+        label,
+      );
+      step("entering", true, true);
+      assert.ok(
+        pose().every((n, j) => Math.abs(n - landed[j]) < 1e-9),
+        label,
+      );
+    }
+  }
+  await clearApproaches(lanes);
+});
+
+// Test the delivered coastal rock, foliage, rooftops and furniture, including
+// their transforms. Foliage and rock beyond a rail have no collision bodies.
+async function clearApproaches(lanes) {
+  const loader = new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .register((parser) => {
+      parser.loadTextureImage = () => Promise.resolve(new Texture());
+      return { name: "geometry_only" };
+    });
+  const tri = new Triangle(),
+    box = new Box3();
+  const names = [
+    "bay",
+    "gardens",
+    ...islands.flatMap((i) => [i.id, i.id + "-quarter"]),
+  ];
+  for (const name of names) {
+    const bytes = await readFile(
+      new URL("../public/tide/" + name + ".glb", import.meta.url),
+    );
+    const { scene } = await loader.parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+      "",
+    );
+    const site = islands.find((i) => name.startsWith(i.id));
+    if (site) {
+      scene.position.set(site.x, 0, site.z);
+      scene.rotation.y = site.yaw;
+    }
+    scene.updateMatrixWorld(true);
+    scene.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      const {
+        index,
+        attributes: { position },
+      } = mesh.geometry;
+      const corner = (v, j) =>
+        v
+          .fromBufferAttribute(position, index ? index.getX(j) : j)
+          .applyMatrix4(mesh.matrixWorld);
+      for (let j = 0; j < (index?.count ?? position.count); j += 3) {
+        corner(tri.a, j);
+        corner(tri.b, j + 1);
+        corner(tri.c, j + 2);
+        box
+          .makeEmpty()
+          .expandByPoint(tri.a)
+          .expandByPoint(tri.b)
+          .expandByPoint(tri.c);
+        for (const { label, bounds } of lanes) {
+          if (box.intersectsBox(bounds))
+            assert.ok(
+              !bounds.intersectsTriangle(tri),
+              label + " clips " + mesh.name,
+            );
+        }
+      }
+    });
+  }
+}

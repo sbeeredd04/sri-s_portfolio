@@ -1,4 +1,5 @@
 "use client";
+import { advanceArrival } from "../../lib/tide-arrival.mjs";
 import {
   use,
   Suspense,
@@ -445,6 +446,7 @@ function Harbor(props) {
     ctl.firstPerson,
     ctl.hidden,
     props.cameraDetail,
+    props.arrival,
   ]);
   useFrame(({ size }, delta) => {
     if (!driver.current) return;
@@ -478,6 +480,17 @@ function Harbor(props) {
     )
       composer.current.setSize(size.width, size.height);
     gl.info.reset();
+    const entering = props.arrival === "entering" && active;
+    if (entering && ctl.arrivalProgress < 1) {
+      ctl.arrivalProgress = advanceArrival(
+        ctl.arrivalProgress,
+        delta,
+        props.explore,
+        props.still,
+      );
+      ctl.paintArrival?.(ctl.arrivalProgress);
+      if (ctl.arrivalProgress === 1) ctl.finishArrival();
+    }
     const { elapsed, place, body } = driver.current.frame(delta, props);
     world.events.update(elapsed, props.sky, props.still, Date.now(), camera);
     world.entrance.update(body, props.view, props.still);
@@ -502,7 +515,7 @@ function Harbor(props) {
 
     const moving = refresh(world, camera, place, props, delta);
     travelling.current = Boolean(
-      moving || body.speed > 0.01 || ctl.guide || ctl.trail,
+      entering || moving || body.speed > 0.01 || ctl.guide || ctl.trail,
     );
     idle.current = clock.schedule(
       active,

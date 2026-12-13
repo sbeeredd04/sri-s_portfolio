@@ -1,243 +1,283 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { entranceChapters } from "../../lib/entrance-motion.mjs";
+import {
+  introBeat,
+  introLength,
+  openingFrame,
+} from "../../lib/tide-arrival.mjs";
 import PersonalSignature from "./PersonalSignature";
+import TidePrint from "./TidePrint";
 import UiIcon from "./UiIcon";
 import s from "./TideEntrance.module.css";
 
 const beats = entranceChapters.filter(({ id }) => id !== "wander");
+const marks = {
+  home: "M6 14 16 6l10 8v12H6Zm7 12V16h6v10",
+  build: "M6 10l7 6-7 6m10-1h10",
+  play: "M16 5a11 11 0 1 1 0 22a11 11 0 1 1 0-22M16 14a2 2 0 1 1 0 4a2 2 0 1 1 0-4M8 16a8 8 0 0 1 6-8",
+  write: "M6 26l2-7L22 5l5 5-14 14ZM18 9l5 5M16 26h11",
+};
 
-// The cables meet the deck at the far approaches and hang in a parabola
-// between the two towers. Only the lights and ferry move after the drawing.
-const suspenders = Array.from({ length: 55 }, (_, i) => {
-  const x = 60 + i * 20;
-  const dx = Math.abs(x - 600);
-  const y =
-    dx < 200
-      ? 274 - 157 * (dx / 200) ** 2
-      : 314 - 197 * ((560 - dx) / 360) ** 2;
-  return `M${x} ${y.toFixed(1)}V318`;
-}).join("");
-
-function BayPrint() {
+function Titles({ finish }) {
   return (
-    <svg
-      className={s.bay}
-      viewBox="0 0 1200 560"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="bay-ink" x2="0" y2="1">
-          <stop stopColor="#41435b" />
-          <stop offset="1" stopColor="#1e2438" />
-        </linearGradient>
-        <linearGradient id="bay-reflection" x2="0" y2="1">
-          <stop stopColor="#f7ab78" />
-          <stop offset="1" stopColor="#c16a54" stopOpacity="0" />
-        </linearGradient>
-        <g id="bay-tower" fill="#8e392d">
-          <path d="M-18 366L-13 105h8l-2 261zm36 0L13 105H5l2 261z" />
-          <path
+    <div className={s.type} aria-hidden="true">
+      {beats.map(({ id, word }, index) => (
+        <b key={id} data-chapter={id} style={{ "--step": index }}>
+          <svg
+            viewBox="0 0 32 32"
+            fill="none"
             stroke="currentColor"
-            strokeWidth="6"
-            d="M-9 120H9M-9 146H9M-9 176H9M-9 210H9M-10 248H10M-10 289H10"
-          />
-          <path d="M-24 358H24V367H-24Z" fill="#34314a" />
-          <path
-            d="M-14 107L-19 358 M6 107L8 358"
-            stroke="#fcbb83"
-            strokeWidth="2.5"
-          />
-          <circle r="3.5" cy="102" cx="-9" fill="#fff1ae" />
-          <circle r="3.5" cy="102" cx="9" fill="#fff1ae" />
-        </g>
-      </defs>
-      <g className={s.sun}>
-        <circle cx="600" cy="266" r="130" fill="#ffdaa0" opacity=".12" />
-        <circle cx="600" cy="266" r="112" fill="#ffd892" opacity=".28" />
-        <circle cx="600" cy="266" r="96" fill="#ffe0a1" />
-        <path
-          d="M425 227h139l-23 4H396m204 8h187l-27 4H573M508 201h74l-7 3h-88"
-          fill="#ffce9d"
-        />
-      </g>
-      <path
-        fill="#ad6871"
-        d="M0 255 75 230 112 240 161 215 239 269 311 242 390 289 451 270 500 306 562 319 660 292 716 263 839 288 938 213 991 224 1060 190 1200 143V405H0Z"
-      />
-      <path
-        fill="#81566b"
-        d="M0 200 103 243 144 229 237 243 298 292 375 300 471 350 602 313 645 330 697 324 740 302 814 315 909 275 960 253 1034 278 1200 194V390H0Z"
-      />
-      <path
-        fill="#534560"
-        d="M666 357 724 329h17v-19h15v10h8v-37h26v43h20v-48h24v20h14v-62q0-17 13-30 13 13 13 30v70h9v-46h26v24h9l16-107 15 107h8v-38h20v42h8v-29h27v41h16v-70h30v100l142-51v99H666Z"
-      />
-      <path
-        stroke="#fbc98d"
-        strokeDasharray="3 6 8 7"
-        strokeWidth="3"
-        fill="none"
-        d="M828 311h257M853 248h19M850 258h20M801 322h245M770 337h286"
-      />
-      <path
-        fill="#353149"
-        d="M0 222 143 270 179 265 236 304 321 331 374 357 435 371 680 369 772 359 880 325 999 300 1030 266 1100 243 1200 197V378H0Z"
-      />
-      <path fill="url(#bay-ink)" d="M0 365H1200V560H0Z" />
-      <path
-        fill="url(#bay-reflection)"
-        d="M507 365H693L664 370H701L646 377H683L651 382 695 386 630 390H670L626 401H661L622 409H645L611 415H643L604 438 559 422 590 418H578L595 414 541 403 586 398 560 397 524 389 571 384H543L514 377H554Z"
-      />
-      <path
-        fill="none"
-        stroke="#ddaba0"
-        strokeWidth="2"
-        opacity=".56"
-        d="M128 373h322m252 1h334M203 390h234m-60 7h109m210-9h205m-286 18h162m-84 27h169m-609-15h76m138 4h98m20 14h72m-186 4h94m-140 17h40m238 34h204M877 420h96"
-      />
-      <g color="#8e392d">
-        <path
-          d={suspenders}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          opacity=".85"
-        />
-        <path
-          className={s.cable}
-          pathLength="1"
-          stroke="currentColor"
-          fill="none"
-          strokeWidth="5"
-          d="M40 314Q220 314 400 117Q600 431 800 117Q980 314 1160 314"
-        />
-        <path fill="currentColor" d="M0 316H1200V325H0Z" />
-        <path
-          stroke="#ffdea0"
-          strokeDasharray="2.7 12"
-          strokeWidth="2.6"
-          d="M0 316H1200"
-        />
-        <use href="#bay-tower" x="400" />
-        <use href="#bay-tower" x="800" />
-        <circle className={s.beacon} cx="50" cy="311" r="5" fill="#fffac4" />
-      </g>
-      <g className={s.ferry}>
-        <path
-          d="M438 413h80l-8 10h-60zM453 401h44l10 11h-61zM470 394h15v6h-15z"
-          fill="#201f34"
-        />
-        <path
-          stroke="#ffdc97"
-          strokeDasharray="6 3"
-          strokeWidth="4"
-          d="M453 407h42"
-        />
-        <path
-          fill="none"
-          stroke="#ffd68f"
-          strokeWidth="1.5"
-          d="M386 424h123m-100 4h67"
-        />
-      </g>
-      <path
-        className={s.birds}
-        stroke="#4b3043"
-        strokeWidth="3"
-        strokeLinecap="round"
-        fill="none"
-        d="M683 129q10-4 17 7 6-13 22-14m-65 28q9-4 13 3 3-7 11-9m49 15q8-4 12 2 4-6 11-7"
-      />
-      <path
-        fill="#1e2438"
-        d="M0 278 151 318 240 331 273 369 350 389 249 399 176 453 315 489 424 560H0ZM1200 302 1040 328 991 381 847 408 942 427 1020 453 875 489 782 560H1200Z"
-      />
-    </svg>
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={marks[id]} pathLength="1" />
+          </svg>
+          {word}
+        </b>
+      ))}
+      <div
+        className={s.signature}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) finish();
+        }}
+      >
+        <PersonalSignature />
+        <span>Sri Ujjwal Reddy</span>
+      </div>
+    </div>
   );
 }
 
-export default function TideEntrance({ ready, explore }) {
-  const [phase, setPhase] = useState("opening");
+export default function TideEntrance({
+  ready,
+  explore,
+  ctl,
+  arrival,
+  enter,
+  viewport,
+  reduced,
+}) {
+  const dialog = useRef(null),
+    plate = useRef(null),
+    light = useRef(null),
+    words = useRef(null);
   const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    if (explore || phase === "skip" || phase === "gone") return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => {
-      if (motion.matches) setPhase("skip");
-      else setPlaying(!document.hidden);
-    };
-    const escape = (event) => {
-      if (event.key === "Escape" && !event.defaultPrevented) setPhase("skip");
-    };
-    update();
-    document.addEventListener("visibilitychange", update);
-    window.addEventListener("keydown", escape);
-    motion.addEventListener("change", update);
+  const [complete, setComplete] = useState(false);
+  const [skip, setSkip] = useState(false);
+  const [take, setTake] = useState(0);
+  const finished = complete || skip || reduced;
+  const entering = arrival === "entering";
+  const choose = explore && finished && ready;
+  const primary = useRef(null);
+  const jump = useRef(null);
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    const resume = () => setPlaying(!document.hidden);
+    resume();
+    document.addEventListener("visibilitychange", resume);
     return () => {
-      document.removeEventListener("visibilitychange", update);
-      window.removeEventListener("keydown", escape);
-      motion.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", resume);
+      node.close();
     };
-  }, [explore, phase]);
-
-  // If an extension disables CSS animations the end events never arrive.
-  // A hidden tab pauses the visible sequence and this fallback together.
+  }, []);
+  // The CSS signature is the last beat. If a user stylesheet has disabled
+  // animations, the visible-time fallback still leads to the sound choice.
   useEffect(() => {
-    if (!playing || !ready || phase === "skip" || phase === "gone") return;
-    const fallback = setTimeout(
-      () => setPhase("gone"),
-      phase === "hold" ? 900 : 5200,
-    );
-    return () => clearTimeout(fallback);
-  }, [playing, phase, ready]);
-
-  const still = explore || phase === "skip";
-  if ((ready && still) || phase === "gone") return null;
+    if (!playing || finished) return;
+    const timeout = setTimeout(() => setComplete(true), introLength + 650);
+    return () => clearTimeout(timeout);
+  }, [playing, finished, take]);
+  useEffect(() => {
+    if (!explore && playing && !entering && finished && ready)
+      enter(false, skip || reduced);
+  }, [explore, playing, entering, finished, ready, enter, skip, reduced]);
+  useLayoutEffect(() => {
+    if (!entering) return;
+    const paper = plate.current,
+      orb = light.current,
+      letters = words.current;
+    // Scroll's live viewport sits beside (or above) the text. Follow that
+    // viewport as the iris opens, without measuring the layout each frame.
+    const scene = explore ? null : viewport.current;
+    const view = scene?.getBoundingClientRect();
+    const dx = view ? view.left + view.width / 2 - window.innerWidth * 0.5 : 0;
+    const dy = view
+      ? view.top + view.height / 2 - window.innerHeight * 0.52
+      : 0;
+    const paint = (progress) => {
+      const f = openingFrame(progress);
+      if (scene && f.radius < 0.29) {
+        // Start on the desk even in the stacked portrait layout. Move
+        // the live view back to its slot before the iris reaches its edge.
+        const t = Math.min(1, f.radius / 0.28);
+        const offset = 1 - t * t * (3 - 2 * t);
+        scene.style.translate = -dx * offset + "px " + -dy * offset + "px";
+      } else if (scene?.style.translate)
+        scene.style.removeProperty("translate");
+      if (f.done) {
+        paper.style.display = "none";
+        return;
+      }
+      // The full stop falls from the signature onto the sun. One aperture
+      // then opens directly onto the frame the renderer is drawing now.
+      letters.style.opacity = f.fade;
+      letters.style.transform = "translateY(" + -18 * (1 - f.fade) + "px)";
+      orb.style.transform =
+        "translate(-50%, -50%) translate(" +
+        (1 - Math.pow(f.drop, 0.65)) * 0.682 +
+        "em, calc(" +
+        (1 - f.drop) * -29 +
+        "dvh + " +
+        (1 - f.drop) * 0.227 +
+        "em)) scale(" +
+        (1 + f.flare * 7) +
+        ")";
+      orb.style.opacity = f.radius > 0.024 ? 0 : 1;
+      paper.firstElementChild.style.transform =
+        "scale(" + (1 + f.approach * 0.96) + ")";
+      if (f.radius > 0) {
+        const radius = f.radius * 100;
+        const center = "radial-gradient(circle at 50% 52%,";
+        paper.style.maskImage =
+          center +
+          "transparent " +
+          radius +
+          "vmax,black " +
+          (radius + 0.23) +
+          "vmax)";
+        paper.lastElementChild.style.background =
+          center +
+          "#ffdea7 " +
+          radius +
+          "vmax,#ffbb75 " +
+          (radius + 0.42) +
+          "vmax,transparent " +
+          (radius + 3) +
+          "vmax)";
+      }
+    };
+    ctl.paintArrival = paint;
+    paint(ctl.arrivalProgress);
+    return () => {
+      ctl.paintArrival = null;
+      scene?.style.removeProperty("translate");
+    };
+  }, [entering, ctl, explore, viewport]);
+  useLayoutEffect(() => {
+    if (
+      entering ||
+      document.activeElement === dialog.current.querySelector("a")
+    )
+      return;
+    // Keep the keyboard on the primary action, never on the new Replay
+    // button that replaces Skip. Preserve a visitor's focus on reading.
+    const target = (choose ? primary : jump).current || dialog.current;
+    target.focus({ preventScroll: true });
+  }, [choose, finished, entering, take]);
+  function skipStep(event) {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (entering) ctl.finishArrival();
+    else if (!finished) setSkip(true);
+    else if (choose) enter(false, reduced);
+  }
+  const playAgain = () => {
+    setTake((i) => i + 1);
+    setComplete(false);
+    setSkip(false);
+  };
   return (
-    <div
+    <dialog
+      ref={dialog}
       className={s.cover}
-      data-still={still}
+      aria-label={
+        explore ? "Enter the waterfront" : "Sri Ujjwal Reddy’s portfolio"
+      }
+      data-audio-control=""
+      data-quiet=""
+      onKeyDownCapture={(e) => {
+        e.currentTarget.dataset.focus = "keys";
+        // Intercept the key before the browser dismisses the dialog.
+        // A native cancel request can be non-cancelable on a repeat.
+        if (e.key === "Escape") skipStep(e);
+      }}
+      onPointerDownCapture={(e) => {
+        delete e.currentTarget.dataset.focus;
+      }}
       data-playing={playing}
-      data-reveal={ready && phase === "hold"}
-      onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget) setPhase("gone");
+      data-still={skip || reduced}
+      data-entering={entering}
+      style={{ "--beat": introBeat + "ms", "--duration": introLength + "ms" }}
+      onCancel={skipStep}
+      onClose={() => {
+        // Keep native back/dismiss gestures on the current step, too.
+        const node = dialog.current;
+        if (node?.isConnected && !node.open) node.showModal();
       }}
     >
-      <BayPrint />
-      <div className={s.type} aria-hidden="true">
-        {beats.map(({ id, word }, index) => (
-          <b key={id} data-chapter={id} style={{ "--step": index }}>
-            {word}
-          </b>
-        ))}
-        <div
-          className={s.signature}
-          onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget) setPhase("hold");
-          }}
-        >
-          <PersonalSignature />
+      <div className={s.plate} ref={plate}>
+        <TidePrint key={"view" + take} />
+        <div ref={words} className={s.copy} inert={entering}>
+          <Titles key={take} finish={() => setComplete(true)} />
+          {choose && (
+            <div
+              className={s.options}
+              role="group"
+              aria-label="Choose how to enter"
+            >
+              <button
+                type="button"
+                ref={primary}
+                onClick={() => enter(true, reduced)}
+              >
+                <UiIcon name="sound" size={21} />
+                Enter with sound
+              </button>
+              <button
+                type="button"
+                title="Enter silently · Esc"
+                onClick={() => enter(false, reduced)}
+              >
+                <UiIcon name="muted" size={21} />
+                Enter silently
+              </button>
+            </div>
+          )}
+          <div className={s.foot}>
+            {!finished ? (
+              <button
+                key="skip"
+                ref={jump}
+                type="button"
+                onClick={() => setSkip(true)}
+              >
+                Skip intro <UiIcon name="arrowRight" size={16} />
+              </button>
+            ) : explore && !reduced ? (
+              <button key="replay" type="button" onClick={playAgain}>
+                <UiIcon name="replay" size={16} />
+                Replay intro
+              </button>
+            ) : (
+              <span />
+            )}
+            <a href="/story">
+              Read the story <UiIcon size={16} />
+            </a>
+          </div>
+          {!ready && (
+            <div role="status" className={s.loading}>
+              Bringing the bay into view
+            </div>
+          )}
         </div>
+        <i ref={light} className={s.period} aria-hidden="true" />
+        <i className={s.rim} aria-hidden="true" />
       </div>
-      {!ready && (
-        <span className={s.loading} role="status">
-          Bringing the bay into view
-        </span>
-      )}
-      {!still && (
-        <button
-          type="button"
-          className={s.skip}
-          data-sound="open"
-          onClick={() => setPhase("skip")}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          Skip intro <UiIcon name="arrowRight" size={15} />
-        </button>
-      )}
-    </div>
+    </dialog>
   );
 }

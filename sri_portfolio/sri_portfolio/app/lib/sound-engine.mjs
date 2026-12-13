@@ -7,7 +7,7 @@ import {
 import { playMorph } from "./morph-sound.mjs";
 import { voices } from "./sound-voices.mjs";
 import { StreamingScore } from "./streaming-score.mjs";
-import { playEntranceSound } from "./entrance-sound.mjs";
+import { playBayEntry, playEntranceSound } from "./entrance-sound.mjs";
 import { TideAcoustics } from "./tide-acoustics.mjs";
 import { playLocalTouch } from "./tide-foley.mjs";
 import { LineAcoustics } from "./line-acoustics.mjs";
@@ -69,6 +69,7 @@ export class SoundEngine {
     limiter.attack.value = 0.005;
     limiter.release.value = 0.18;
     this.master.connect(limiter).connect(context.destination);
+    this.output = limiter;
     this.score = new StreamingScore(context, this.master, createAudio);
     this.effects = context.createGain();
     this.effects.gain.value = initialMix.effects;
@@ -471,6 +472,10 @@ export class SoundEngine {
     if (["morph", "travel", "cancel-morph"].includes(kind))
       this.cancelMorph?.();
     if (kind === "cancel-morph" || this.focus.quiet) return;
+    if (kind === "bay-entry") {
+      playBayEntry(this);
+      return;
+    }
     if (kind === "audition") {
       if (
         this.coast?.accent?.(texture) &&
@@ -599,6 +604,33 @@ export class SoundEngine {
       source.stop(now + duration + 0.03);
       this.track(source, [source, gain]);
     });
+  }
+
+  // Tap the limited output once, only when a visible control needs it.
+  // The analyser has no route back to the speakers.
+  levels() {
+    if (this.hidden || this.disposed || !this.context.createAnalyser)
+      return null;
+    if (!this.meter) {
+      this.meter = this.context.createAnalyser();
+      this.meter.fftSize = 512;
+      this.meter.minDecibels = -92;
+      this.meter.maxDecibels = -24;
+      this.meter.smoothingTimeConstant = 0.46;
+      this.spectrum = new Uint8Array(this.meter.frequencyBinCount);
+      this.bands = new Float32Array(5);
+      this.output.connect(this.meter);
+      this.owned.push(this.meter);
+    }
+    this.meter.getByteFrequencyData(this.spectrum);
+    const edges = [0, 2, 5, 11, 26, 74];
+    for (let i = 0; i < this.bands.length; i++) {
+      let peak = 0;
+      for (let j = edges[i]; j < edges[i + 1]; j++)
+        peak = Math.max(peak, this.spectrum[j]);
+      this.bands[i] = peak / 255;
+    }
+    return this.bands;
   }
 
   async setHidden(hidden) {

@@ -51,6 +51,7 @@
 }
 .card .rail {
   flex: 1;
+  min-width: 0;
   display: flex;
   position: relative;
   touch-action: pan-y;
@@ -70,6 +71,8 @@
 }
 .card .rail button {
   flex: 1 0 0;
+  width: auto;
+  padding-inline: 0;
   min-width: 0;
   min-height: 38px;
   position: relative;

@@ -36,6 +36,7 @@ export default function useSoundscape(
     statusRef = useRef("off");
   const [preferences, setPreferences] = useState(sensoryDefaults);
   const settings = useRef(sensoryDefaults);
+  const listening = useRef(false);
   const [touchAvailable, setTouchAvailable] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [foreground, setForeground] = useState(false);
@@ -99,6 +100,7 @@ export default function useSoundscape(
       settings.current = next;
       setPreferences(next);
       engine.current?.update({ preferences: next });
+      if (waterfront && key === "enabled") listening.current = next.enabled;
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
         if (waterfront && key === "enabled") {
@@ -158,7 +160,12 @@ export default function useSoundscape(
             return false;
           }
           // A gesture, mute, or navigation may have won while autoplay waited.
-          if (!live.current || !settings.current.enabled || engine.current) {
+          if (
+            !live.current ||
+            !settings.current.enabled ||
+            focus.current.quiet ||
+            engine.current
+          ) {
             await context.close();
             releasePlayback();
             return false;
@@ -245,6 +252,22 @@ export default function useSoundscape(
     changeStatus("off");
   }, [setPreference, stop, changeStatus]);
 
+  const levels = useCallback(() => engine.current?.levels(), []);
+  const enterWorld = useCallback(
+    (withSound) => {
+      if (!withSound) {
+        disable();
+        return;
+      }
+      // Release the opening hold synchronously. Waiting for the scene's next
+      // render would move both resume() and media.play() out of the gesture.
+      focus.current.quiet = false;
+      if (engine.current?.focus.quiet) engine.current.update({ quiet: false });
+      return enable("bay-entry");
+    },
+    [disable, enable],
+  );
+
   const toggle = useCallback(() => {
     pulse("press");
     if (engine.current && ["on", "starting"].includes(statusRef.current)) {
@@ -271,20 +294,22 @@ export default function useSoundscape(
     // A saved mute wins; a browser-blocked attempt waits for activation below.
     // Live room previews share the parent tab. Only a deliberate sound
     // tap in this visit carries between Scroll and Explore.
-    let optedIn = false;
     try {
-      optedIn =
+      listening.current =
         waterfront && sessionStorage.getItem("sri-bay-listening") === "yes";
     } catch {}
-    const topLevel = window.self === window.top;
-    if (topLevel && (autoStart || optedIn) && settings.current.enabled)
-      start(null, true);
+    // A prior session choice must never start playback behind the entry
+    // screen. The same guard covers activation capture on touch and keyboard.
+    const canStart = () =>
+      window.self === window.top &&
+      (autoStart || listening.current) &&
+      settings.current.enabled &&
+      !focus.current.quiet;
+    if (canStart()) start(null, true);
     const beginOnGesture = (event) => {
       const inIntro = Boolean(event.target.closest?.(".world-loader"));
       if (
-        !topLevel ||
-        (!autoStart && !optedIn) ||
-        !settings.current.enabled ||
+        !canStart() ||
         (engine.current?.context.state === "running" &&
           (!engine.current.score.enabled ||
             !engine.current.score.audio.paused)) ||
@@ -439,6 +464,8 @@ export default function useSoundscape(
     place: soundPlaces[destination] || soundPlaces.planet,
     toggle,
     enable,
+    enterWorld,
+    levels,
     introduction,
     disable,
     cue,

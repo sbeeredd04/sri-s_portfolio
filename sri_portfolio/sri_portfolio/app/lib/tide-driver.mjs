@@ -53,6 +53,16 @@ const cameraLens = new Box3().setFromPoints([
 const detailEye = deskPoint([-0.34, 1.36, -1.16]);
 const detailTarget = deskPoint([-0.95, 0.947, -2.98]);
 
+// Local to each public landing, looking over the water toward its entrance.
+// Fieldnotes has a narrow slot between the two oak crowns. The two western
+// landings approach from opposite sides to include the suspension bridge.
+const approaches = {
+  home: [15.5, 13.4, 35],
+  foundry: [12, 12.5, 31],
+  "after-hours": [-10.5, 11.4, 30],
+  fieldnotes: [2.1, 12, 34],
+};
+
 // The next turn limits pace before the walker reaches it. Keeping each
 // original vertex means the capsule never takes a shortcut across a planter.
 function routePace(p, [q, next], running) {
@@ -127,7 +137,8 @@ export function tideDriver({
     elapsed = 0,
     sequence = -1,
     progress = ctl.progress;
-  let mapAngle = 0,
+  let arriving = false,
+    mapAngle = 0,
     inspectX = 0,
     inspectY = 0,
     zoom = 1,
@@ -226,6 +237,7 @@ export function tideDriver({
     transition = 1;
   }
   ctl.center = () => {
+    if (arriving) return;
     inspectX = inspectY = 0;
     zoom = 1;
     if (mode === "walk") {
@@ -235,7 +247,7 @@ export function tideDriver({
     }
   };
   ctl.look = (dx, dy) => {
-    if (ctl.cameraDetail && readingDesk()) return;
+    if (arriving || (ctl.cameraDetail && readingDesk())) return;
     if (mode === "world") mapAngle -= dx * 0.005;
     if (mode === "desk") {
       inspectX -= dx * 0.0052;
@@ -253,7 +265,7 @@ export function tideDriver({
     }
   };
   ctl.zoom = (amount) => {
-    if (ctl.cameraDetail && readingDesk()) return;
+    if (arriving || (ctl.cameraDetail && readingDesk())) return;
     zoom = clamp(
       zoom * Math.exp(amount * 0.0008),
       mode === "walk" && !ctl.firstPerson ? 0.37 : 0.62,
@@ -261,7 +273,7 @@ export function tideDriver({
     );
   };
   ctl.tap = (x, y) => {
-    if (mode === "world") return;
+    if (arriving || mode === "world") return;
     // A second ground tap replaces the destination without briefly hiding
     // the stop control. A guided tour must detach before a manual route.
     if (guide || ctl.guide) takeControl();
@@ -405,6 +417,10 @@ export function tideDriver({
       sequence = ctl.sequence;
       setView(ctl);
     }
+    arriving =
+      props.explore &&
+      mode === "walk" &&
+      (props.arrival === "waiting" || props.arrival === "entering");
     let fov = 58;
     avatar.visible = shadow.visible = false;
     let zone = "landing",
@@ -483,7 +499,7 @@ export function tideDriver({
         );
       }
     } else {
-      if (ctl.guide && ctl.guide !== guide && dt > 0) {
+      if (!arriving && ctl.guide && ctl.guide !== guide && dt > 0) {
         setTapWalking(false);
         guide = ctl.guide;
         route = walkingRoute(p, locationOf(guide.place, guide));
@@ -527,7 +543,7 @@ export function tideDriver({
       const previousAngle = p.angle,
         previousX = p.x,
         previousZ = p.z;
-      if (dt > 0)
+      if (!arriving && dt > 0)
         move(
           p,
           ctl,
@@ -536,7 +552,8 @@ export function tideDriver({
           motor,
           route.length ? routePace(p, route, ctl.held.has("shift")) : undefined,
         );
-      if (dt) transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
+      if (arriving) transition = 0;
+      else if (dt) transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
       place = nearest(p);
       nearestStop = listenerPosition(place, p);
       const { x, z } = nearestStop;
@@ -625,7 +642,7 @@ export function tideDriver({
         zoom;
       // Sweep the actual shoulder offset through the jamb, including the
       // lateral part of the opening shot. Retract immediately, ease back out.
-      const range = damp(p.range, desired, 9, dt);
+      const range = arriving ? desired : damp(p.range, desired, 9, dt);
       const radius = range * Math.cos(p.pitch);
       const extension = clamp((range - 1.32) * 0.43, 0, 1) * (1 - framing);
       const shoulder = extension * cinematic * (1 - small * 0.75);
@@ -679,6 +696,32 @@ export function tideDriver({
             lerp(29, 39, small),
             framing,
           );
+      if (arriving && !props.still) {
+        // The iris and this shot share the same visible-time clock. Ease
+        // toward the actual boom so the first controlled frame is identical.
+        const progress =
+          props.arrival === "waiting" ? 0 : ctl.arrivalProgress || 0;
+        const t = smoothstep(progress, 0.04, 0.95);
+        if (t < 1) {
+          const [side, height, reach] = approaches[place.id];
+          const across = side * (1 - 0.38 * small);
+          const back = reach + 4 * small;
+          spanEye.set(
+            place.x + dz * across + dx * back,
+            height,
+            place.z - dx * across + dz * back,
+          );
+          spanAim.set(place.x + 5.2 * dx, 2.65, place.z + 5.2 * dz);
+          // Let the boom sail out over the channel as it turns, then
+          // descend along the last stretch of boardwalk.
+          const arc = 4 * t * (1 - t);
+          eye.lerp(spanEye, 1 - t);
+          eye.x += arc * (2.4 * dx - across * 0.14 * dz);
+          eye.z += arc * (2.4 * dz + across * 0.14 * dx);
+          target.lerp(spanAim, 1 - t);
+          fov = lerp(lerp(49, 80, small), fov, t);
+        }
+      }
       avatar.visible = shadow.visible = !first;
       avatar.position.set(p.x, 0, p.z);
       avatar.rotation.set(0, p.angle, -bank, "YXZ");

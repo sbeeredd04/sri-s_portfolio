@@ -1,38 +1,162 @@
+:global(html):has(.cover:modal) {
+  overflow: hidden;
+}
 .cover {
+  --letter: clamp(66px, min(11vw, 15.2dvh), 202px);
+  --gutter: clamp(21px, 3.5vw, 72px);
+  position: fixed;
+  margin: 0;
+  inset: 0;
+  border: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  display: block;
+  z-index: 50;
+  overflow: hidden;
+  background: transparent;
+  color: #fff5dc;
+  font:
+    530 clamp(14px, 1.15vw, 18px)/1.3 var(--font-sans),
+    sans-serif;
+  isolation: isolate;
+  overscroll-behavior: none;
+}
+.cover::backdrop {
+  background: transparent;
+}
+.plate,
+.print,
+.copy,
+.rim {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  isolation: isolate;
-  color: #fff4df;
-  background:
-    radial-gradient(ellipse 58% 36% at 50% 68%, #ffcb80b0 0, transparent 100%),
-    linear-gradient(
-      #1a1d34 1%,
-      #453856 31%,
-      #c36e70 54%,
-      #f9ac75 69%,
-      #1e2438 92%
-    );
-  pointer-events: auto;
 }
-
-.bay {
+.print {
+  transform-origin: 50% 52%;
+  background:
+    radial-gradient(ellipse 48% 51% at 50% 62%, #fff09e8c, transparent 69%),
+    linear-gradient(
+      180deg,
+      #101a37 0%,
+      #31305a 18%,
+      #795279 34%,
+      #de7373 46%,
+      #ffb069 56%,
+      #ffdb95 66%,
+      #282339 67%
+    );
+}
+.print svg {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  display: block;
+  overflow: visible;
+}
+.skyline {
   width: 100%;
-  height: 61%;
+  height: 65%;
+  top: 0;
+  left: 0;
+}
+.sun {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(24dvh, 24vw);
+  aspect-ratio: 1;
+}
+.sun i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(#fff7c3, #ffd679 75%);
+  box-shadow:
+    0 0 0 1.4dvh #ffdf8c24,
+    0 0 0 3.5dvh #ffdf8c1a,
+    0 0 14dvh 3dvh #ffbe628c;
+}
+.city {
+  right: 4%;
+  bottom: 34.6%;
+  width: min(27%, 49dvh);
+}
+.bridge {
+  width: max(100%, min(216vw, 110dvh));
+  height: min(35dvh, 24vw);
+  bottom: 34.8%;
+  left: 50%;
+  translate: -50% 0;
+}
+.water {
+  width: 100%;
+  height: 35.15%;
+  left: 0;
+  bottom: 0;
+}
+.shore {
+  mask-image: linear-gradient(#000 47%, transparent 99%);
+  width: 100%;
+  height: min(43dvh, 31vw);
+  top: 52%;
+  left: 0;
+}
+.ferry {
+  width: clamp(66px, 10vw, 20dvh);
+  left: 39%;
+  bottom: 27.3%;
+}
+.birds {
+  width: clamp(62px, 9vw, 142px);
+  left: 59%;
+  top: 40%;
+  transform: translate(10%, -40%);
+}
+.copy,
+.plate {
+  pointer-events: none;
+}
+.copy button,
+.copy a {
+  pointer-events: auto;
+  cursor: pointer;
+  color: inherit;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font: inherit;
+  background: none;
+  border: 0;
+  line-height: 1.2;
+  gap: 10px;
+  min-height: 44px;
+}
+.cover[data-focus="keys"] .copy :is(button, a):focus,
+.copy :is(button, a):focus-visible {
+  outline: 2px solid #ffca79;
+  outline-offset: 5px;
+  border-radius: 48px;
+}
+.type,
+.period {
+  position: absolute;
+  left: 50%;
+  font-size: var(--letter);
+  pointer-events: none;
 }
 .type {
-  position: absolute;
-  width: 100%;
-  top: 31%;
-  translate: 0 -50%;
+  top: 23%;
+  translate: -50% -50%;
   display: grid;
   place-items: center;
   line-height: 1;
-  font-size: clamp(54px, min(11vw, 16svh), 208px);
-  letter-spacing: -0.057em;
+  letter-spacing: -0.055em;
 }
 .type > * {
   grid-area: 1/1;
@@ -43,6 +167,16 @@
     serif;
   letter-spacing: inherit;
   opacity: 0;
+  position: relative;
+  white-space: nowrap;
+}
+.type b svg {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.13em);
+  width: 0.34em;
+  translate: -50% 0;
+  color: #ffd298;
 }
 .type b[data-chapter="build"] {
   font:
@@ -60,7 +194,8 @@
     serif;
 }
 .signature {
-  width: 1.91em;
+  width: 2em;
+  position: relative;
 }
 .signature svg {
   width: 100%;
@@ -72,153 +207,263 @@
 .signature circle {
   transform-box: fill-box;
   transform-origin: center;
-  fill: #ffc992;
+  fill: #ffce8a;
 }
-.skip,
+.signature span {
+  display: block;
+  position: absolute;
+  top: 108%;
+  left: 50%;
+  translate: -50% 0;
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+  font:
+    590 clamp(11px, min(1.12vw, 1.82dvh), 17px)/1.35 var(--font-sans),
+    sans-serif;
+}
+.period {
+  width: 0.182em;
+  height: 0.182em;
+  top: 52%;
+  border-radius: 50%;
+  background: #ffcf86;
+  opacity: 0;
+  box-shadow: 0 0 16px 1px #ffd58577;
+}
+.cover[data-entering="true"] .signature circle:last-child {
+  visibility: hidden;
+}
+.options,
 .loading {
   position: absolute;
-  display: inline-flex;
+  left: 50%;
+  top: 82.8%;
+  translate: -50% -50%;
+  display: flex;
   align-items: center;
-  gap: 0.6em;
-  left: clamp(16px, 3.5vw, 56px);
-  font: 620 clamp(13px, 1.08vw, 17px)/1.4 var(--font-sans);
-  text-shadow: 0 1px 4px #1d2138;
-  color: #fff5e4;
+  gap: 14px;
+  white-space: nowrap;
 }
-.skip {
-  bottom: max(2.4svh, 12px);
-  min-height: 44px;
-  background: none;
-  padding: 0 4px;
+.options button {
+  padding: 0 clamp(21px, 2.1vw, 36px);
+  min-height: clamp(50px, 6.85dvh, 65px);
+  border-radius: 60px;
+  border: 1px solid #fff3dca6;
+  font-weight: 610;
+  background: #10193070;
+  box-shadow: 0 6px 28px #0e13252e;
+  line-height: 1;
 }
-.skip:is(:hover, :focus-visible) {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+.options button:first-child {
+  background: #fff1da;
+  border-color: #fff1da;
+  color: #242034;
+}
+.options button:hover {
+  background: #fff8ec;
+  color: #242034;
+}
+.options button:first-child:hover {
+  background: #ffdca7;
+}
+.options button:active {
+  scale: 0.96;
 }
 .loading {
-  bottom: calc(max(2.4svh, 12px) + 45px);
-  font-weight: 490;
+  font-size: 0.95em;
+  color: #ffeac5;
 }
-@media (max-width: 760px) and (min-height: 511px) {
-  .type {
-    font-size: min(19vw, 8.45svh);
-    top: 36%;
+.foot {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: max(2.1dvh, env(safe-area-inset-bottom), 10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(13px, 1.02vw, 16px);
+  color: #fff2df;
+}
+.foot :is(a, button) {
+  padding-inline: 4px;
+}
+.foot :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.31em;
+}
+.cover[data-entering="true"] .copy {
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  .cover {
+    --letter: min(22vw, 14dvh);
   }
-  .skip {
-    bottom: 8px;
+  .skyline {
+    width: 157%;
+    left: -28.5%;
   }
-  .loading {
-    bottom: 49px;
+  .bridge {
+    height: min(29dvh, 46vw);
+  }
+  .shore {
+    height: 30%;
+    top: 56%;
+  }
+  .city {
+    right: -7%;
+    width: 41%;
+  }
+  .sun {
+    width: min(42vw, 21dvh);
+  }
+  .birds {
+    left: 62%;
+    top: 42%;
+  }
+  .water {
+    width: 154%;
+    left: -27%;
+  }
+  .ferry {
+    left: 30%;
+  }
+}
+@media (max-width: 560px) {
+  .options {
+    gap: 9px;
+    width: min(92vw, 380px);
+    font-size: clamp(12px, 3.4vw, 14px);
+    justify-content: center;
+  }
+  .options button {
+    padding: 0 min(4vw, 20px);
+    gap: 7px;
+    min-height: 49px;
+  }
+  .options svg {
+    width: 18px;
+  }
+  .foot {
+    font-size: 13px;
+  }
+}
+@media (max-height: 530px) {
+  .cover {
+    --letter: 14dvh;
+  }
+  .foot {
+    bottom: 6px;
     font-size: 12px;
   }
+  .options {
+    font-size: 13px;
+    gap: 10px;
+  }
+  .options button {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+  .signature span {
+    font-size: 10px;
+  }
 }
-@media (min-aspect-ratio: 2/1) {
-  .bay {
-    height: 70%;
+@media (max-height: 530px) and (max-width: 640px) {
+  .options {
+    top: 78%;
+  }
+  .foot {
+    bottom: 5px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cover[data-still="false"] {
-    --beat: 0.76s;
-    --sign: calc(4 * var(--beat));
-    --arrive: cubic-bezier(0.23, 0.79, 0.2, 1);
-  }
   .cover[data-still="false"] .type b {
-    animation: turn var(--beat) ease-in-out calc(var(--step) * var(--beat)) both;
+    animation: turn var(--beat) cubic-bezier(0.35, 0.12, 0.25, 1)
+      calc(var(--step) * var(--beat)) both;
   }
-  /* The last frames hold the finished signature in place before the reveal. */
+  .cover[data-still="false"] .type b path {
+    stroke-dasharray: 1;
+    animation: draw calc(0.47 * var(--beat)) ease-out
+      calc(var(--step) * var(--beat)) both;
+  }
   .cover[data-still="false"] .signature {
-    animation: resolve 0.97s var(--arrive) var(--sign) both;
+    animation: resolve 1.12s ease-out calc(4 * var(--beat)) both;
   }
   .cover[data-still="false"] .signature path {
     stroke-dasharray: 1;
-    animation: draw 0.55s var(--arrive) var(--sign) both;
+    animation: draw 0.68s cubic-bezier(0.23, 0.79, 0.2, 1) calc(4 * var(--beat))
+      both;
   }
   .cover[data-still="false"] .signature circle {
-    animation: dot 0.29s var(--arrive) calc(var(--sign) + 0.3s) both;
+    animation: dot 0.4s ease-out calc(4 * var(--beat) + 0.32s) both;
   }
   .cover[data-still="false"] .signature circle:last-child {
-    animation-delay: calc(var(--sign) + 0.43s);
+    animation-delay: calc(4 * var(--beat) + 0.51s);
   }
-  .cover[data-still="false"] .sun {
-    animation: sunrise 3.6s var(--arrive) both;
+  .cover[data-still="false"] .signature span {
+    animation: caption 0.56s ease-out calc(4 * var(--beat) + 0.45s) both;
+  }
+  .cover[data-still="false"] .sun i {
+    animation: rise 4s cubic-bezier(0.19, 0.64, 0.22, 1) both;
+  }
+  .cover[data-still="false"] .clouds {
+    animation: drift var(--duration) ease-out both;
+  }
+  .cover[data-still="false"] .city {
+    animation: emerge 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  }
+  .cover[data-still="false"] .span {
+    animation: emerge 1.65s cubic-bezier(0.19, 0.72, 0.24, 1) both;
   }
   .cover[data-still="false"] .cable {
     stroke-dasharray: 1;
-    animation: draw 1.4s var(--arrive) backwards;
+    animation: draw 2.2s ease-out backwards;
+  }
+  .cover[data-still="false"] .ripples {
+    animation: shimmer 1.2s ease-in-out 3 alternate;
   }
   .cover[data-still="false"] .ferry {
-    animation: cross 4.1s ease-out both;
-  }
-  .cover[data-still="false"] .beacon {
-    animation: light 3.65s linear both;
+    animation: cross var(--duration) cubic-bezier(0.15, 0.5, 0.3, 1) both;
   }
   .cover[data-still="false"] .birds {
-    animation: glide 4.1s ease-out both;
+    animation: flight var(--duration) ease-out both;
+  }
+  .cover[data-still="false"] .beacon {
+    animation: lights 4.2s ease-out both;
+  }
+  .options {
+    animation: choices 0.5s cubic-bezier(0.17, 0.88, 0.22, 1) both;
+  }
+  .options button {
+    transition:
+      background 0.22s,
+      color 0.22s,
+      scale 0.2s;
   }
   .cover[data-playing="false"] * {
     animation-play-state: paused !important;
   }
-  .cover[data-reveal="true"] {
-    animation: lift 0.59s cubic-bezier(0.71, 0, 0.19, 1) forwards;
-    pointer-events: none;
-  }
+}
+.cover[data-still="true"] .beacon {
+  display: none;
 }
 @keyframes turn {
   0% {
     opacity: 0;
-    transform: translateY(0.21em) rotate(-4deg);
-    clip-path: inset(0 0 94% 0);
+    transform: translateY(0.19em) scale(0.94) rotate(-4deg);
+    clip-path: inset(0 0 100% 0);
   }
   28%,
   73% {
     opacity: 1;
     transform: none;
-    clip-path: inset(-15%);
+    clip-path: inset(-63% -14% -15%);
   }
-  to {
+  100% {
     opacity: 0;
-    transform: translateY(-0.17em) rotate(2deg);
-    clip-path: inset(94% 0 0 0);
-  }
-}
-@keyframes sunrise {
-  from {
-    transform: translateY(94px);
-  }
-}
-@keyframes cross {
-  to {
-    transform: translateX(162px);
-  }
-}
-@keyframes glide {
-  to {
-    transform: translate(-72px, -37px);
-  }
-}
-@keyframes light {
-  from {
-    opacity: 0;
-  }
-  20%,
-  80% {
-    opacity: 1;
-  }
-  to {
-    transform: translateX(1090px);
-    opacity: 0;
-  }
-}
-@keyframes resolve {
-  from {
-    opacity: 0;
-    transform: translateY(0.14em);
-  }
-  34%,
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(-0.14em) scale(1.04) rotate(2deg);
+    clip-path: inset(100% 0 0);
   }
 }
 @keyframes draw {
@@ -229,21 +474,103 @@
     stroke-dashoffset: 0;
   }
 }
+@keyframes resolve {
+  from {
+    opacity: 0;
+    transform: translateY(0.12em);
+  }
+  28%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes dot {
   from {
     opacity: 0;
-    transform: translateY(-9px) scale(0.3);
+    transform: translateY(-0.32em) scale(0.15);
+  }
+  65% {
+    transform: translateY(0.04em) scale(1.2);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes lift {
+@keyframes caption {
   from {
-    clip-path: inset(0);
+    opacity: 0;
+    transform: translateY(12px);
+    letter-spacing: 0.45em;
   }
   to {
-    clip-path: inset(0 0 100% 0);
+    opacity: 1;
+    transform: none;
+    letter-spacing: 0.21em;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(17dvh) scale(0.89);
+  }
+}
+@keyframes emerge {
+  from {
+    transform: translateY(85px);
+    opacity: 0.1;
+  }
+}
+.clouds {
+  transform-origin: center;
+}
+@keyframes drift {
+  from {
+    transform: scaleX(1.1) translateX(-48px);
+    opacity: 0.36;
+  }
+}
+@keyframes cross {
+  from {
+    transform: translateX(-190%);
+  }
+}
+@keyframes lights {
+  from {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  17%,
+  83% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(1390px);
+  }
+}
+@keyframes shimmer {
+  from {
+    transform: translateX(-7px);
+    opacity: 0.58;
+  }
+  to {
+    transform: translateX(5px);
+    opacity: 0.93;
+  }
+}
+@keyframes flight {
+  from {
+    transform: translate(110%, 80%);
+  }
+}
+@keyframes choices {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
