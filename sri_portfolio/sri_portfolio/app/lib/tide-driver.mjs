@@ -23,8 +23,9 @@ import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { selectedObject } from "./tide-gallery.mjs";
 import { createMarkers } from "./tide-waypoints.mjs";
+import { passers } from "./tide-passers.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
-import { move } from "./line-driver.mjs";
+import { move, walkingInput } from "./line-driver.mjs";
 import { makeWalk, boom, clamp } from "./night-walk.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
@@ -38,6 +39,31 @@ const cameraWalls = walls.map(([l, r, b, f]) => [
   f + 0.13,
 ]);
 const ground = new Plane(new Vector3(0, 1, 0), 0);
+
+// The boots are rigidly weighted to their foot bones. Cache their actual
+// vertices in joint space once, including the GLB's quantized bind scale.
+// During gait blends only the Y row needs evaluating, with no GPU readback.
+function bootClearance(avatar, side) {
+  const boot = avatar.getObjectByName("Human_Shoe_" + side);
+  if (!boot?.isSkinnedMesh) return () => 0;
+  const foot = avatar.getObjectByName("Foot_" + side);
+  const { bones, boneInverses } = boot.skeleton;
+  const bind = boneInverses[bones.indexOf(foot)]
+    .clone()
+    .multiply(boot.bindMatrix);
+  const vertices = boot.geometry.attributes.position;
+  const local = Array.from({ length: vertices.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(vertices, i).applyMatrix4(bind),
+  );
+  return () => {
+    foot.updateWorldMatrix(true, false);
+    const m = foot.matrixWorld.elements;
+    let lowest = 0;
+    for (const p of local)
+      lowest = Math.min(lowest, m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]);
+    return -lowest;
+  };
+}
 
 // Reading desk, in the local coordinates of the Fieldnotes model. Use
 // separate body and barrel bounds so the film is still a distinct target.
@@ -87,6 +113,7 @@ function routePace(p, [q, next], running) {
 }
 
 export function tideDriver({
+  root,
   R,
   assets,
   avatar,
@@ -102,6 +129,12 @@ export function tideDriver({
   // One pair of eyelids, independent of the four looping gait clips.
   const head = avatar.getObjectByName("Human_HeadAndNeck");
   const blink = head?.morphTargetDictionary?.Blink;
+  const spine = avatar.getObjectByName("Spine");
+  const neck = avatar.getObjectByName("Neck");
+  const spinePose = spine?.quaternion.clone();
+  const neckPose = neck?.quaternion.clone();
+  const leftBoot = bootClearance(avatar, "L");
+  const rightBoot = bootClearance(avatar, "R");
   let nextBlink = 2.7;
   const idle = mixer
     .clipAction(AnimationClip.findByName(assets.animations, "Idle"))
@@ -123,6 +156,7 @@ export function tideDriver({
   const data = avatar.getObjectByName("NightWalker").userData;
   const walking =
     data.walkStride ?? data.metresPerSecond * walk.getClip().duration;
+  const traffic = root && passers(root, assets, shadow, walking);
   const jogging = data.jogStride ?? walking;
   const running = data.runStride ?? jogging;
   let phase = 0;
@@ -162,11 +196,21 @@ export function tideDriver({
     tapWalking = false,
     guidedLens = 0,
     lead = 0,
+    chaseRate = 0,
+    chaseAge = 0,
+    inputBearing = 0,
     sprint = 0,
     bank = 0,
+    glance = 0,
     previousDistance = -1,
     idleTime = 0,
     gazeDelay = 0;
+  // The camera can turn all the way behind the walker. Keep the input
+  // axes fixed during the turn or a held side key would trace a circle.
+  function inheritLens() {
+    p.yaw += lead;
+    lead = chaseRate = chaseAge = 0;
+  }
   function setTapWalking(active) {
     if (active === tapWalking) return;
     tapWalking = active;
@@ -231,7 +275,8 @@ export function tideDriver({
     p.target = null;
     p.vx = p.vz = p.speed = 0;
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
-    framing = guidedLens = lead = sprint = bank = 0;
+    framing = guidedLens = lead = chaseAge = chaseRate = 0;
+    sprint = bank = glance = 0;
     tucked = looking = false;
     gazeDelay = 0;
     transition = 1;
@@ -243,7 +288,7 @@ export function tideDriver({
     if (mode === "walk") {
       p.yaw = place.yaw;
       p.pitch = 0.095;
-      cinematic = lead = 0;
+      cinematic = lead = chaseAge = chaseRate = 0;
     }
   };
   ctl.look = (dx, dy) => {
@@ -256,8 +301,8 @@ export function tideDriver({
     if (mode === "walk") {
       if (!dx && !dy) return;
       takeControl();
-      p.yaw += lead - dx * 0.004;
-      lead = 0;
+      inheritLens();
+      p.yaw -= dx * 0.004;
       p.pitch = clamp(p.pitch + dy * 0.0038, -1.3, 1.32);
       p.target = null;
       gazeDelay = 1.6;
@@ -543,7 +588,26 @@ export function tideDriver({
       const previousAngle = p.angle,
         previousX = p.x,
         previousZ = p.z;
-      if (!arriving && dt > 0)
+      if (!arriving && dt > 0) {
+        const axes = walkingInput(ctl, stick.current);
+        const moving = Math.hypot(axes.x, axes.f) > 0.06;
+        const bearing = Math.atan2(axes.x, axes.f);
+        const changed = Math.cos(bearing - inputBearing) < 0.82;
+        // After a sustained turn, a new key or stick direction should be
+        // relative to the new screen. Quick sidesteps keep the old basis.
+        if (
+          !moving ||
+          ctl.firstPerson ||
+          props.still ||
+          (changed && Math.abs(lead) > 0.45 && Math.abs(chaseRate) < 0.9)
+        )
+          inheritLens();
+        if (changed || !chaseAge) {
+          inputBearing = bearing;
+          chaseAge = 0;
+        }
+        if (moving && !gazeDelay && !ctl.firstPerson && !props.still)
+          chaseAge += dt;
         move(
           p,
           ctl,
@@ -551,7 +615,12 @@ export function tideDriver({
           dt,
           motor,
           route.length ? routePace(p, route, ctl.held.has("shift")) : undefined,
+          axes,
         );
+        // A reversal needs a planted pivot, not a one-frame half-turn.
+        p.angle =
+          previousAngle + clamp(p.angle - previousAngle, -13 * dt, 13 * dt);
+      }
       if (arriving) transition = 0;
       else if (dt) transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
       place = nearest(p);
@@ -605,16 +674,27 @@ export function tideDriver({
       const close = ctl.firstPerson ? 0 : 1 - smoothstep(zoom, 0.37, 0.66);
       if (dt) {
         framing = props.still ? close : damp(framing, close, 10, dt);
-        // Offset only the boom, leaving the WASD axes stable even when a
-        // strafe key is held down. A drag takes over this heading directly.
         const free =
           !ctl.firstPerson && !gazeDelay && !route.length && !props.still;
-        const sideways =
-          ((p.z - previousZ) * Math.sin(p.yaw) -
-            (p.x - previousX) * Math.cos(p.yaw)) /
-          Math.max(0.001, p.speed * dt);
         const follow = smoothstep(p.speed, 0.28, 2.05) * (1 - framing);
-        lead = damp(lead, free ? sideways * follow * 0.43 : 0, 5.4, dt);
+        if (free && chaseAge > 0) {
+          // Follow the actual turn (including sliding along a wall), not
+          // the pressed key. Ramp up after a short tap, then brake gently
+          // at the heading. Angular speed is bounded even on a reversal.
+          const offset = turn(lead, p.angle - Math.PI - p.yaw, 1) - lead;
+          const limit = lerp(1.7, 2.5, smoothstep(p.speed, 1.2, 4.85));
+          const weight =
+            smoothstep(chaseAge, 0.13, 0.43) *
+            smoothstep(p.speed, 0.15, 1.15) *
+            (1 - framing);
+          chaseRate = damp(
+            chaseRate,
+            clamp(offset * 4.8, -limit, limit) * weight,
+            15,
+            dt,
+          );
+          lead += chaseRate * dt;
+        }
         sprint = damp(
           sprint,
           free ? smoothstep(p.speed, 2.85, 4.7) * follow : 0,
@@ -627,6 +707,16 @@ export function tideDriver({
           bank,
           props.still ? 0 : turnRate * 0.013 * smoothstep(p.speed, 1.35, 4),
           9,
+          dt,
+        );
+        const strideYaw = Math.atan2(p.x - previousX, p.z - previousZ);
+        const ahead = turn(p.angle, strideYaw, 1) - p.angle;
+        glance = damp(
+          glance,
+          props.still
+            ? 0
+            : clamp(ahead, -0.5, 0.5) * smoothstep(p.speed, 0.1, 1.35),
+          16,
           dt,
         );
       }
@@ -724,7 +814,7 @@ export function tideDriver({
       }
       avatar.visible = shadow.visible = !first;
       avatar.position.set(p.x, 0, p.z);
-      avatar.rotation.set(0, p.angle, -bank, "YXZ");
+      avatar.rotation.set(0, p.angle, -bank * 0.25, "YXZ");
       shadow.position.set(p.x, 0.012, p.z);
       // All clips plant the left heel at 0 and the right at 0.5. One distance
       // clock keeps the feet and audio aligned through changes of gait.
@@ -741,7 +831,23 @@ export function tideDriver({
           phase * jog.getClip().duration;
       if (run)
         run.setEffectiveWeight(blend * r).time = phase * run.getClip().duration;
+      // Save the sampled pose separately. The mixer skips identical writes
+      // while paused, so additive turns must never build up on the last pose.
+      if (spine) spine.quaternion.copy(spinePose);
+      if (neck) neck.quaternion.copy(neckPose);
       if (!props.still || p.speed > 0 || blend > 0.001) mixer.update(dt);
+      if (spine) {
+        spinePose.copy(spine.quaternion);
+        spine.rotateZ(-bank * 2.4);
+      }
+      if (neck) {
+        neckPose.copy(neck.quaternion);
+        neck.rotateY(glance).rotateZ(bank * 1.7);
+      }
+      // Mixing the knee and ankle quaternions can put a sole through
+      // the deck during starts, stops and turns. Only correct penetration,
+      // preserving the airborne part of a jog or sprint.
+      if (blend > 0.001) avatar.position.y = Math.max(leftBoot(), rightBoot());
       if (blink !== undefined) {
         const age = elapsed - nextBlink;
         if (age >= 0.224)
@@ -811,13 +917,31 @@ export function tideDriver({
         eye.z - Math.cos(yaw),
       );
     }
-    // Reserve space on the left for notes, maintaining the lens axis.
+    // Frame exhibits in the space between the actual guide and previews.
+    // In portrait, both panels sit below the view. Never move the optical
+    // axis of the standalone detail lens or the walking camera.
+    const margins = props.explore && mode === "desk" ? ctl.deskMargins : null;
     const offset = mode === "desk" && notesVisible ? 1 - pull : 0;
-    const inset = sideCard
-      ? (offset * sideCard) / 2
-      : gl.domElement.clientWidth > 760
-        ? offset * Math.min(0.16, 153 / gl.domElement.clientWidth)
-        : 0;
+    const inset =
+      margins && (margins.left || margins.right)
+        ? ((margins.left - margins.right) * (1 - pull)) / 2
+        : sideCard
+          ? (offset * sideCard) / 2
+          : gl.domElement.clientWidth > 760
+            ? offset * Math.min(0.16, 153 / gl.domElement.clientWidth)
+            : 0;
+    if (
+      margins?.right &&
+      place.id === "foundry" &&
+      stop.id !== "agent-garden"
+    ) {
+      const fraction = Math.max(0.18, 1 - margins.left - margins.right);
+      const fit = stop.id === "workshop" ? 0.58 : 0.64;
+      const tangent = Math.tan(MathUtils.degToRad(fov / 2));
+      fov = MathUtils.radToDeg(
+        2 * Math.atan(tangent * clamp(fit / fraction, 1, 1.75)),
+      );
+    }
     const lift =
       !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1
         ? (offset * 0.122) / camera.aspect
@@ -846,6 +970,13 @@ export function tideDriver({
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    traffic?.update(
+      camera,
+      props.explore && mode === "walk" ? p : null,
+      dt,
+      props.economy,
+      props.still,
+    );
     ctl.projectExhibit?.(camera, place, stop, mode);
     if (mode === "walk" && ctl.marks) {
       const { x: u, z: v } = nearestStop ?? listenerPosition(place, p);
@@ -889,7 +1020,7 @@ export function tideDriver({
       tramZ: 0,
       x: eye.x,
       z: eye.z,
-      yaw: p.yaw,
+      yaw: p.yaw + lead,
       paused: !props.active || props.paused,
       // Follow the visitor through doorways even when the chase camera
       // stays outside. Scroll and Coffee's wide shot travel with the lens.
@@ -912,6 +1043,7 @@ export function tideDriver({
     dispose() {
       ctl.cancelWalk = ctl.look = ctl.tap = ctl.zoom = ctl.center = null;
       resetGuide();
+      traffic?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(avatar);
       motor.free();

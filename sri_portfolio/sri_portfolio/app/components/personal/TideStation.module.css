@@ -1061,20 +1061,6 @@
 .touring button {
   color: var(--glint);
 }
-.quiz button {
-  border: 1px solid #fff6;
-  min-width: 56px;
-  margin: 8px 7px 0 0;
-  border-radius: 9px;
-}
-.quiz [aria-pressed="true"] {
-  background: var(--glint);
-  color: var(--accent);
-}
-.quiz p {
-  margin: 8px 0;
-  font-size: 13px;
-}
 @media (prefers-reduced-motion: no-preference) {
   .switch,
   .dock,
@@ -1388,25 +1374,26 @@
     top: calc(var(--header) + 45px);
   }
 }
-/* Leave the guide and walk controls in place unless the list would cover them. */
-@media (max-width: 540px) and (min-height: 561px) {
-  .stage:has(.web [data-quick-links="open"]) .notes[data-mode="walk"] {
-    visibility: hidden;
+/* Keep the guide beside the actual width of the open previews. */
+@media (max-width: 760px) {
+  .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
+    width: min(
+      290px,
+      calc(100vw - 2 * var(--edge) - var(--preview-edge, 30vw) - 19px)
+    );
+    top: calc(var(--header) + 44px);
   }
 }
-@media (max-width: 395px) and (max-height: 560px) {
-  .stage:has(.web [data-quick-links="open"]) .notes {
-    visibility: hidden;
+@media (max-height: 560px) {
+  .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
+    width: min(265px, 38vw);
   }
-}
-@media (max-height: 415px) {
-  .stage:has(.web [data-quick-links="open"]) .actions[data-mode="walk"] {
-    visibility: hidden;
+  .full .notes[data-mode="walk"] .leaf {
+    padding-top: 8px;
+    padding-bottom: 4px;
   }
-}
-@media (max-height: 355px) {
-  .stage:has(.web [data-quick-links="open"]) :is(.dock, .actions) {
-    visibility: hidden;
+  .full .notes[data-mode="walk"] .turn {
+    margin-top: 2px;
   }
 }
 @media (min-width: 761px) and (max-width: 1210px) {
@@ -1449,7 +1436,17 @@
   .full
     .stage[data-entered="true"]:not([data-arrival])
     > :is(.bar, .tools, .tour, .dock) {
-    animation: meet 0.58s cubic-bezier(0.18, 0.8, 0.24, 1) both;
+    animation: meet 0.58s cubic-bezier(0.18, 0.8, 0.24, 1) var(--beat, 0s)
+      backwards;
+  }
+  .full .stage > .tools {
+    --beat: 0.08s;
+  }
+  .full .stage > .tour {
+    --beat: 0.14s;
+  }
+  .full .stage > .dock {
+    --beat: 0.2s;
   }
 }
 @keyframes meet {
@@ -1460,5 +1457,76 @@
   to {
     opacity: 1;
     translate: 0 0;
+  }
+}
+.full .actions .trace > span,
+.full .actions .trace > span span {
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+  border-radius: 0;
+}
+.full .actions .trace > span {
+  font: 650 15px/1 var(--font-sans);
+}
+@media (max-width: 480px) {
+  .full[data-theme="foundry"] .actions:has(.trace) button {
+    padding-inline: 7px;
+  }
+  .full .actions .trace > span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .full .actions:has(.trace) button:first-child svg,
+  .full .actions:has(.trace) button:nth-child(3) svg {
+    display: none;
+  }
+}
+@media (max-height: 440px) and (min-width: 560px) {
+  .full .stage .actions[data-mode="walk"] {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+.full[data-theme="foundry"] .actions .trace {
+  flex: none;
+}
+.full .actions .trace > span {
+  width: max-content;
+}
+.full .actions .trace svg {
+  max-width: none !important;
+}
+.full .dock .dotLabel {
+  font-size: max(13px, 1em);
+}
+.full .actions .trace svg,
+.dock .dotLabel svg {
+  stroke-width: 0.97;
+}
+@media (max-width: 760px) and (min-height: 561px),
+  (max-width: 560px) and (orientation: portrait) {
+  .full .stage .notes[data-mode="desk"] {
+    top: auto;
+    bottom: calc(var(--floor) + 61px);
+    width: min(380px, calc(100vw - 2 * var(--edge)));
+  }
+  .full .stage .notes[data-mode="desk"] .leaf {
+    max-height: 38dvh;
+  }
+  .full .stage:has(.web [data-quick-links="open"]) .notes[data-mode="desk"] {
+    width: min(
+      380px,
+      calc(100vw - 2 * var(--edge) - var(--preview-edge, 26vw) - 16px)
+    );
+  }
+  .full
+    .stage:has(.web [data-quick-links="open"])
+    .notes[data-mode="desk"]
+    .leaf {
+    max-height: 38dvh;
+    padding-inline: 12px;
   }
 }

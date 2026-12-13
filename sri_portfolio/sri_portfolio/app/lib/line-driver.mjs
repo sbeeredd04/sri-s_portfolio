@@ -39,20 +39,32 @@ const desk = () =>
     pitch: 0.24,
     seated: true,
   });
-export function move(p, ctl, stick, dt, motor, routeSpeed) {
+export function walkingInput(ctl, stick) {
   const pressed = (k) => Number(ctl.held.has(k) || (ctl.taps.get(k) || 0) > 0);
-  let x =
+  const x =
     pressed("d") +
     pressed("arrowright") -
     pressed("a") -
     pressed("arrowleft") +
     stick.x;
-  let f =
+  const f =
     pressed("w") +
     pressed("arrowup") -
     pressed("s") -
     pressed("arrowdown") +
     stick.d;
+  return { x, f };
+}
+export function move(
+  p,
+  ctl,
+  stick,
+  dt,
+  motor,
+  routeSpeed,
+  axes = walkingInput(ctl, stick),
+) {
+  const { x, f } = axes;
   for (const [k, t] of ctl.taps)
     if (t <= dt) ctl.taps.delete(k);
     else ctl.taps.set(k, t - dt);

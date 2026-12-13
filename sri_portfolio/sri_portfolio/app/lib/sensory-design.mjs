@@ -1,14 +1,14 @@
-import { tideProfiles } from "./tide-sound.mjs";
+import { defaultAmbience, tideProfiles } from "./tide-sound.mjs";
 export const sensoryDefaults = {
   volume: 0.42,
   enabled: true,
   musicLevel: 1,
-  environmentLevel: 1,
+  environmentLevel: defaultAmbience,
   effectsLevel: 1,
   hapticStrength: 0.5,
   music: true,
   effects: true,
-  haptics: false,
+  haptics: true,
 };
 export const soundPlaces = {
   ...tideProfiles,
@@ -281,6 +281,9 @@ export function soundMix(
 }
 
 const tactileDurations = {
+  step: 4,
+  stride: 6,
+  link: 8,
   ripple: 7,
   press: 5,
   object: 7,

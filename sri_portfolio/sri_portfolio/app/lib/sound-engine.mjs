@@ -9,6 +9,7 @@ import { voices } from "./sound-voices.mjs";
 import { StreamingScore } from "./streaming-score.mjs";
 import { playBayEntry, playEntranceSound } from "./entrance-sound.mjs";
 import { TideAcoustics } from "./tide-acoustics.mjs";
+import { tideCue } from "./tide-sound.mjs";
 import { playLocalTouch } from "./tide-foley.mjs";
 import { LineAcoustics } from "./line-acoustics.mjs";
 
@@ -502,7 +503,9 @@ export class SoundEngine {
     const now = context.currentTime;
     // Micro feedback cannot swallow the next intentional click. A ceiling also
     // bounds rapid navigation and release tails on slower devices.
-    const micro = kind === "type" || kind === "hover";
+    const reveal = kind === "reveal" || kind === "nearby";
+    if (reveal && (this.focus.music || !this.preferences.effectsLevel)) return;
+    const micro = kind === "type" || kind === "hover" || reveal;
     if (this.nodes.size > 32) return;
     if (micro) {
       if (now - this.lastMicroCue < 0.12 || now - this.lastCue < 0.1) return;
@@ -557,7 +560,10 @@ export class SoundEngine {
       if (kind !== "basket-bounce") return;
       kind = "press";
     }
-    const cue = interactionCues[kind] || interactionCues.press;
+    const cue =
+      tideCue(this.place, kind) ||
+      interactionCues[kind] ||
+      interactionCues.press;
     cue.notes.forEach((hz, i) => {
       const source = context.createOscillator(),
         gain = context.createGain();
@@ -577,9 +583,9 @@ export class SoundEngine {
       );
       gain.gain.exponentialRampToValueAtTime(0.0001, start + cue.duration);
       source.connect(gain).connect(this.effects);
+      this.track(source, [source, gain]);
       source.start(start);
       source.stop(start + cue.duration + 0.02);
-      this.track(source, [source, gain]);
     });
   }
 

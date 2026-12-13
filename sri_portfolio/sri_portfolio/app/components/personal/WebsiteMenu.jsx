@@ -14,6 +14,7 @@ import {
   roomHints,
 } from "../../lib/site-directory.mjs";
 import UiIcon from "./UiIcon";
+import TideReader from "./TideReader";
 import s from "./WebsiteMenu.module.css";
 
 const room = (id) => roomPages.find((page) => page.id === id);
@@ -100,16 +101,7 @@ function LiveRoom({ page, back }) {
   );
 }
 
-function Pages({
-  current,
-  preferred,
-  close,
-  panel,
-  journey,
-  project,
-  site,
-  fromShelf,
-}) {
+function Pages({ current, preferred, close, panel, journey, project, site }) {
   const [active, select] = useState(() =>
     pageForMenu({ project, site, preferred, current }),
   );
@@ -117,13 +109,11 @@ function Pages({
   const previewButton = useRef(null),
     liveButton = useRef(null);
   const hovering = useRef(null);
-  // The menu may open under a stationary pointer. A nearby room shortcut
-  // is an explicit selection, just like clicking a room inside the menu.
-  const pinned = useRef(Boolean(fromShelf || project || site));
+  // Keep explicit selections pinned even if the pointer rests over another page.
+  const pinned = useRef(Boolean(project || site));
   useEffect(() => {
     if (project || site) liveButton.current?.focus({ preventScroll: true });
-    else if (fromShelf) previewButton.current?.focus({ preventScroll: true });
-  }, [project, site, fromShelf]);
+  }, [project, site]);
   const external = active.embeddable;
   const walk = !external && journey?.(active.id);
   const cancel = () => clearTimeout(hovering.current);
@@ -387,8 +377,10 @@ export default function WebsiteMenu({
   const nav = useRef(null),
     trigger = useRef(null);
   const id = useId();
+  const reading = expanded && shelf?.selected ? room(shelf.selected) : null;
+  const directoryOpen = expanded && !reading;
   useEffect(() => {
-    if (!expanded) return;
+    if (!directoryOpen) return;
     const dismiss = (e) => {
       if (!nav.current?.contains(e.target)) setExpanded(false);
     };
@@ -410,7 +402,7 @@ export default function WebsiteMenu({
       document.removeEventListener("focusin", dismiss);
       document.removeEventListener("pointerdown", dismiss);
     };
-  }, [expanded, setExpanded, opener]);
+  }, [directoryOpen, setExpanded, opener]);
   function close() {
     (opener?.isConnected ? opener : trigger.current)?.focus({
       preventScroll: true,
@@ -426,30 +418,34 @@ export default function WebsiteMenu({
       <button
         type="button"
         ref={trigger}
-        aria-expanded={expanded}
-        aria-controls={expanded ? id : undefined}
+        aria-expanded={directoryOpen}
+        aria-controls={directoryOpen ? id : undefined}
         onClick={() => setExpanded(!expanded)}
       >
-        Website <UiIcon name={expanded ? "chevronUp" : "chevronDown"} />
+        Website <UiIcon name={directoryOpen ? "chevronUp" : "chevronDown"} />
       </button>
       {shelf && (
         <TideShelf
-          key={shelf.place}
           place={shelf.place}
-          hidden={expanded}
+          hidden={directoryOpen}
           mode={shelf.mode}
-          stop={shelf.stop}
           preferred={preferred}
-          expanded={shelf.selected}
           open={(page, opener) => setExpanded({ page, opener })}
         />
       )}
-      {expanded && (
+      {reading && (
+        <TideReader
+          page={reading}
+          opener={opener}
+          dismiss={close}
+          Reader={LiveRoom}
+        />
+      )}
+      {directoryOpen && (
         <nav id={id} aria-label="Website pages" className={s.menu}>
           <Pages
             project={project}
             site={site}
-            fromShelf={!!shelf?.selected}
             preferred={preferred}
             journey={journey}
             current={current}

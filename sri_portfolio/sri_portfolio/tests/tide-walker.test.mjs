@@ -147,7 +147,7 @@ test("Both soles plant without drift, then Jog and Run lift into distinct flight
     ["Idle", 1, 0, 0.001, 0],
     ["Walk", 15 / 28, 0.06, 0.085, 0],
     ["Jog", 9 / 24, 0.12, 0.16, 0.012],
-    ["Run", 8 / 32, 0.2, 0.24, 0.03],
+    ["Run", 7 / 32, 0.2, 0.24, 0.03],
   ]) {
     const clip = animations.find((a) => a.name === name);
     const stride = data[name.toLowerCase() + "Stride"] || 0;
@@ -187,6 +187,51 @@ test("Both soles plant without drift, then Jog and Run lift into distinct flight
     );
     poses.stopAllAction();
   }
+});
+
+test("Each boot travels back before landing and the arms pump progressively higher at speed", async () => {
+  const { scene, animations } = await model();
+  const data = scene.getObjectByName("NightWalker").userData;
+  const poses = new AnimationMixer(scene);
+  const point = new Vector3();
+  function height(name) {
+    return scene.getObjectByName(name).getWorldPosition(point).y;
+  }
+  let previous = -Infinity;
+  for (const [name, speed] of [
+    ["Walk", 1.16],
+    ["Jog", 2.32],
+    ["Run", 4.85],
+  ]) {
+    const clip = animations.find((animation) => animation.name === name);
+    const stepsPerMinute = (120 * speed) / data[name.toLowerCase() + "Stride"];
+    assert.ok(stepsPerMinute > 115 && stepsPerMinute < 225);
+    poses.clipAction(clip).play();
+    let heightAtDrive = Infinity;
+    for (const side of ["L", "R"]) {
+      const ankle = scene.getObjectByName("Foot_" + side);
+      const offset = side === "L" ? 1 : 0.5;
+      const ankleZ = (phase) => {
+        poses.setTime((phase + offset) * clip.duration);
+        return ankle.getWorldPosition(point).z;
+      };
+      const extended = ankleZ(-0.05);
+      assert.ok(
+        extended > ankleZ(0) + 0.01,
+        name + " foot sweeps into contact",
+      );
+      const hand = "Hand_" + side;
+      const back = scene.getObjectByName(hand).getWorldPosition(point).z;
+      ankleZ(-0.56);
+      const reach = scene.getObjectByName(hand).getWorldPosition(point).z;
+      assert.ok(back < -0.12 && reach > 0.18, name + " opposite arm leads");
+      heightAtDrive = Math.min(heightAtDrive, height(hand) - height("Hips"));
+    }
+    assert.ok(heightAtDrive > previous + 0.06, name + " elbow folds");
+    previous = heightAtDrive;
+    poses.stopAllAction();
+  }
+  assert.ok(previous > 0.2, "running wrist clears the hip by 20 cm");
 });
 
 // Sample horizontal sections of both hips through every cycle. This caught
@@ -407,4 +452,48 @@ test("The live mixer uses measured travel and keeps sound on the planted foot as
   const phase = sample.phase;
   driver.frame(1 / 60, { ...options, paused: true });
   assert.equal(sample.phase, phase);
+
+  // A clean contact in each GLB clip does not guarantee a clean result
+  // after blending the actual hip, knee and ankle rotations in flight.
+  Object.assign(ctl, {
+    sequence: 1,
+    place: "foundry",
+    id: "foundry",
+    reset: true,
+  });
+  stick.current.d = 0;
+  ctl.held.delete("w");
+  ctl.held.add("d");
+  const shoes = ["L", "R"].map((side) =>
+    avatar.getObjectByName("Human_Shoe_" + side),
+  );
+  const neck = avatar.getObjectByName("Neck");
+  let previous,
+    turn = 0;
+  for (let j = 0; j < 100; j++) {
+    if (j === 30) {
+      ctl.held.delete("d");
+      ctl.held.add("a");
+    }
+    if (j === 58) ctl.held.clear();
+    const { body } = driver.frame(1 / 60, options);
+    if (j) assert.ok(Math.abs(body.angle - previous) <= 13 / 60 + 1e-6);
+    previous = body.angle;
+    avatar.updateMatrixWorld(true);
+    for (const shoe of shoes) {
+      assert.ok(
+        new Box3().setFromObject(shoe, true).min.y > -0.001,
+        "sole above deck",
+      );
+    }
+    turn = Math.max(turn, Math.abs(neck.rotation.y));
+    if (j === 40) {
+      const pose = neck.quaternion.clone();
+      for (let k = 0; k < 10; k++)
+        driver.frame(1 / 60, { ...options, paused: true });
+      assert.ok(pose.equals(neck.quaternion), "no additive pose drift");
+    }
+  }
+  assert.ok(turn > 0.2 && turn < 0.51, "eyes lead the turn");
+  assert.ok(Math.abs(neck.rotation.y) < 0.01, "neck settles to neutral");
 });

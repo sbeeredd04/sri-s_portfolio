@@ -13,6 +13,7 @@ import {
   weatherLabel,
 } from "../../lib/weather.mjs";
 import TideMixer from "./TideMixer";
+import MatrixText from "./MatrixText";
 import NightFoundry from "./NightFoundry";
 import NightPlaces from "./NightPlaces";
 import UiIcon from "./UiIcon";
@@ -337,17 +338,22 @@ function Settings({
           </p>
         </details>
       )}
-      <p>
-        {tide ? (
-          "In Explore, drag to look around and walk with WASD, the movement stick or a tap. Shift runs. Pinch, use the wheel or press + and − to zoom. R resets the camera. E brings the exhibit into focus. Escape returns you to the walk. Press P to pause."
-        ) : (
-          <>
-            Drag to look around. Walk with WASD, the movement stick or a tap on
-            the pavement. Hold Shift to run. At a door, press E to enter. Select
-            the cable car for a ride. Escape returns to the previous view.
-          </>
-        )}
-      </p>
+      {tide ? (
+        <details>
+          <summary>Explore controls</summary>
+          <p>
+            Drag to look around. Walk with WASD, the movement stick or a tap.
+            Hold Shift to run. Pinch, scroll or use + and − to zoom. Press R to
+            reset the camera, E to inspect, Escape to return and P to pause.
+          </p>
+        </details>
+      ) : (
+        <p>
+          Drag to look around. Walk with WASD, the movement stick or a tap on
+          the pavement. Hold Shift to run. At a door, press E to enter. Select
+          the cable car for a ride. Escape returns to the previous view.
+        </p>
+      )}
     </div>
   );
   return tide ? (
@@ -370,6 +376,16 @@ export default function NightPanel({
     destinations.find((x) => x.id === panel)?.label ||
     { settings: "View & sound", index: "Index", search: "Search" }[panel];
   const extra = ["settings", "index", "search"].includes(panel);
+  const scene =
+    panel === "settings" && settings?.tide ? settings.scene.id : undefined;
+  const area = {
+    "bay-home": "Home",
+    "bay-foundry": "Foundry",
+    "bay-after-hours": "After hours",
+    "bay-cinema": "After hours",
+    "bay-fieldnotes": "Fieldnotes",
+    "bay-map": "World map",
+  }[scene];
   useEffect(() => {
     const dialog = ref.current;
     const previous = document.body.style.overflow;
@@ -388,6 +404,7 @@ export default function NightPanel({
       ref={ref}
       aria-label={name}
       data-kind={panel}
+      data-scene={scene}
       onCancel={(event) => {
         event.preventDefault();
         close();
@@ -407,7 +424,16 @@ export default function NightPanel({
       {extra ? (
         <section className={s.simple}>
           <header>
-            <h2>{name}</h2>
+            {area ? (
+              <div key={area} className={s.areaHeading}>
+                <span>{area}</span>
+                <h2>
+                  {scene === "bay-foundry" ? <MatrixText text={name} /> : name}
+                </h2>
+              </div>
+            ) : (
+              <h2>{name}</h2>
+            )}
             <button aria-label="Close" onClick={close}>
               <UiIcon name="close" size={21} />
             </button>

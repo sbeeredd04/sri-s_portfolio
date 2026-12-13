@@ -175,13 +175,13 @@ class Batch:
             uv = mesh.uv_layers.new(name="Market Street")
             for i, loop in enumerate(mesh.loops):
                 uv.data[i].uv = glazing_uv.get(loop.vertex_index, (0.002, 0.002))
-        if self in (rock, shore, mainland):
+        if self in (rock, shore, mainland, seawall):
             tex = nodes.new("ShaderNodeTexImage")
-            tex.image = texture[0]
+            tex.image = texture[5 if self is seawall else 0]
             normal = nodes.new("ShaderNodeNormalMap")
             normal.inputs["Strength"].default_value = 0.73
             bump = nodes.new("ShaderNodeTexImage")
-            bump.image = texture[1]
+            bump.image = texture[6 if self is seawall else 1]
             mat.node_tree.links.new(bump.outputs["Color"], normal.inputs["Color"])
             mat.node_tree.links.new(normal.outputs["Normal"], bs.inputs["Normal"])
             mat.node_tree.links.new(tex.outputs["Color"], bs.inputs["Base Color"])
@@ -197,7 +197,16 @@ class Batch:
                     polar = atan2(poly.center.x - RIDGE_X, -poly.center.y - RIDGE_Z)
                 for i in poly.loop_indices:
                     p = mesh.vertices[mesh.loops[i].vertex_index].co
-                    if self is shore:
+                    if self is seawall:
+                        # The bedding stays level as the quay bends. Unwrap
+                        # the returns and the paving separately from the face.
+                        s, t = self.uv[mesh.loops[i].vertex_index]
+                        if abs(normal.z) > 0.7:
+                            t = (quay(p.x) + p.y + 10) / 16
+                        elif abs(normal.x) > 0.9:
+                            s = (p.y + 4) / 64
+                        uv.data[i].uv = s, t
+                    elif self is shore:
                         xx, zz = p.x - RIDGE_X, -p.y - RIDGE_Z
                         radius = hypot(xx, zz)
                         angle = atan2(xx, zz)
@@ -1403,6 +1412,7 @@ for side in [-1, 1]:
 # Continuous rocky headlands support each district back to the continental
 # divide. The last section dives below the far ridge on the inland side.
 mainland = Batch("Mainland waterfront", True)
+seawall = Batch("Embarcadero stone")
 
 
 def taper(x):
@@ -1463,9 +1473,13 @@ for district_site in survey["islands"]:
 
 
 # A long civil shoreline joins the two east-facing districts to the hilly
-# downtown peninsula. The street grid has a staggered edge above a seawall.
+# downtown peninsula. The promenade runs to the foot of the eastern ridge.
 def quay(x):
     return -43.8 + 7 * cos(0.047 * x) + 17.4 * taper((x - 43) / 36) + 2 * sin(0.187 * x)
+
+
+def promenade(x):
+    return 3.82 + 0.86 * sin((x - 39) * 0.083)
 
 
 rows = []
@@ -1482,6 +1496,13 @@ for z in range(93, -136, -3):
             taper((x - 112) / 28), taper((-z - 106) / 24), taper((z - 75) / 16)
         )
         y += u(-0.23, 0.23)
+        # Ease the land into the back of the promenade without raising the
+        # sea floor, or cutting through the paving at its outer edge.
+        if 3 <= x <= 63:
+            grade = promenade(x) - 0.14
+            band = taper((z - quay(x) + 5.8) / 3.1)
+            y += (min(grade, y + 1.86) - y) * band * taper((quay(x) - z) / 1.2)
+            y = min(y, grade + max(0, abs(z - quay(x)) - 3.5))
         c = mix(
             (132, 123, 104), (115, 135, 95), 0.48 + 0.46 * sin(0.173 * x + 0.14 * z)
         )
@@ -1916,18 +1937,110 @@ for i in range(12):
         )
         kind = "loft" if h < 12 else "blade" if (i + j) % 3 == 1 else "step"
         tower(x, z, h, lots.uniform(2.49, 3.18), kind)
-for i in range(36):
-    x = 8 + i * 2.7
-    z = quay(x) - 1.4
-    p = V((x, terrain_level(distant, x, z), z))
-    if p.y < -3:
-        continue
-    village.box(x, p.y - 2.75, z, 3.14, 6.17, 2.3, (128, 113, 89))
-    lamp = p + up * 1.75
-    village.pipe([p, lamp], 0.055, dark, 4)
-    gold.box(x, lamp.y, z, 0.212, 0.16, 0.19, shell)
 
-# Pockets of firs, talus and short retaining walls break up the seawall.
+
+def dressed_stone(folder):
+    # One 64 m run of cut granite. Offset the joints every second course
+    # and vary the length, mineral tint and tool marks on individual blocks.
+    width, height = 1536, 384
+    rng = np.random.default_rng(734)
+    y, x = np.mgrid[0:height, 0:width] + 0.5
+    course = (y // 16).astype(int)
+    seams = 48 * np.arange(-1, 34) + 24 * (np.arange(24)[:, None] % 2)
+    seams = seams + rng.uniform(-8, 8, seams.shape)
+    block = np.vstack([np.searchsorted(row, x[0]) for row in seams])[course, x.astype(int)]
+    dx = np.minimum(x - seams[course, block - 1], seams[course, block] - x)
+    dy = np.minimum(y % 16, 16 - y % 16)
+    grain = rng.normal(0, 1, x.shape)
+    edge = np.minimum(dx, dy) + 0.19 * grain
+    bevel = np.clip((edge - 0.64) / 2.3, 0, 1)
+    stone = np.clip((edge - 0.38) / 1.09, 0, 1)
+    # Broad mottling breaks up the sunlight and leaves the lower beds damp.
+    def variation(scale):
+        grid = rng.normal(size=(height // scale + 1, width // scale + 1))
+        u, v = (x // scale).astype(int), (y // scale).astype(int)
+        a, b = x / scale - u, y / scale - v
+        return (
+            (grid[v, u] * (1 - a) + grid[v, u + 1] * a) * (1 - b)
+            + (grid[v + 1, u] * (1 - a) + grid[v + 1, u + 1] * a) * b
+        )
+
+    veins = variation(6)
+    weathering = variation(48)
+    gain = rng.uniform(0.62, 0.88, seams.shape)[course, block]
+    tint = rng.uniform(-0.04, 0.04, seams.shape)[course, block]
+    shade = gain + 0.032 * veins + 0.048 * weathering + 0.014 * grain
+    shade *= 0.83 + 0.17 * np.clip((y - 100 + 6 * weathering) / 62, 0, 1)
+    shade = 0.32 * (1 - stone) + shade * stone * (0.78 + 0.22 * bevel)
+    color = np.stack((shade + tint, shade, shade - tint), axis=2)
+    # Recessed mortar, chipped bevels and a gently uneven split face.
+    gy, gx = np.gradient(0.93 * bevel + 0.14 * veins + 0.024 * grain)
+    normal = np.stack((-gx, -gy, np.ones_like(gx)), axis=2)
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    for kind, pixels in [("ashlar", color), ("mortar", normal * 0.5 + 0.5)]:
+        tex = bpy.data.images.new(kind, width, height, alpha=False)
+        tex.colorspace_settings.name = "Non-Color"
+        tex.filepath_raw = folder + "/" + kind + ".png"
+        tex.file_format = "PNG"
+        rgba = np.ones((height, width, 4), dtype=np.float32)
+        rgba[:, :, :3] = np.clip(pixels, 0, 1)
+        tex.pixels.foreach_set(rgba.ravel())
+        tex.save()
+        image = bpy.data.images.load(tex.filepath_raw)
+        if kind == "mortar":
+            image.colorspace_settings.name = "Non-Color"
+        yield image
+
+
+# Each section shares its full profile with the next. A broad splayed toe
+# meets the talus below the tide. The upper coping projects over a shadow
+# recess and the promenade returns into solid ground at both ends.
+def waterfront_wall():
+    sections = []
+    rails = [[], []]
+    arc = 0
+    for i in range(63):
+        x = 6.0 + i * 0.9
+        z, h = quay(x), promenade(x)
+        if i:
+            arc += hypot(0.9, z - quay(x - 0.9))
+        profile = [
+            (1.78, -7.3, (58, 71, 75)),
+            (1.38, -4.28, (77, 91, 87)),
+            (1.26, -3.72, (127, 131, 114)),
+            (1.10, -3.62, (144, 147, 132)),
+            (0.75, h - 0.57, (157, 154, 140)),
+            (0.67, h - 0.48, (96, 100, 97)),
+            (0.67, h - 0.33, (86, 88, 83)),
+            (0.85, h - 0.33, (136, 133, 113)),
+            (0.85, h - 0.09, (194, 183, 162)),
+            (0.76, h, (219, 209, 187)),
+            (-1.56, h, (171, 164, 147)),
+            (-1.56, -7.3, (75, 85, 78)),
+        ]
+        sections.append([seawall.vert((x, y, z + d), c) for d, y, c in profile])
+        seawall.uv.extend(((arc + 2) / 64, (y + 8.3) / 16) for d, y, c in profile)
+        foot = V((x, h, z + 0.43))
+        for rail, height in zip(rails, (0.48, 1.04)):
+            rail.append(foot + up * height)
+        if i % 2 == 0:
+            village.pipe([foot, rails[1][-1]], 0.044, dark, 5)
+        if i % 8 == 3:
+            pole = foot - V((0, 0, 1.52))
+            lamp = pole + up * 2.48
+            village.pipe([pole, lamp], [0.076, 0.048], dark, 6)
+            gold.box(x, lamp.y, lamp.z, 0.23, 0.31, 0.23, shell)
+            village.box(x, lamp.y + 0.18, lamp.z, 0.34, 0.08, 0.34, dark)
+    seawall.sheet(sections, True, True)
+    seawall.face(*sections[0])
+    seawall.face(*sections[-1][::-1])
+    for rail in rails:
+        village.pipe(rail, 0.042, dark, 5)
+
+
+waterfront_wall()
+
+# Pockets of firs and talus soften the foot of the seawall.
 for i in range(67):
     z = -42 - i * 1.14
     x = 4.96 - 2.24 * sin(z * 0.167) - 1.09 * cos(z * 0.42)
@@ -2139,6 +2252,7 @@ batches = [
     panes,
     highway,
     mainland,
+    seawall,
     towers,
     lights_west,
     lights_east,
@@ -2178,6 +2292,7 @@ def build():
             grass_atlas(folder + "/sedge.png"),
             cedar_atlas(folder + "/woods.png"),
             curtain_wall(folder + "/glass.png"),
+            *dressed_stone(folder),
         )
         tree = ao_tree()
         for batch in batches:

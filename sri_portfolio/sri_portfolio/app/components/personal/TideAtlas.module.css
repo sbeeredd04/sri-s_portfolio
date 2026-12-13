@@ -29,8 +29,8 @@
     background 0.2s,
     color 0.2s;
 }
-.marks button[data-view="front"] span + span,
-.marks button[data-view="inside"] span:first-of-type {
+.marks button[data-view="front"] > span + span,
+.marks button[data-view="inside"] > span:first-of-type {
   display: none;
 }
 .marks small {
@@ -71,6 +71,16 @@
   border: 1px solid var(--glint);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .marks button:not([hidden]) {
+    transform-origin: bottom center;
+    animation: pin 0.42s var(--motion-ease) backwards;
+  }
+  @keyframes pin {
+    from {
+      opacity: 0;
+      scale: 0.84;
+    }
+  }
   .marks i:after {
     animation: shine 2.6s infinite ease-out;
   }

@@ -1,3 +1,4 @@
+import TideCursor from "./components/personal/TideCursor";
 import localFont from "next/font/local";
 import "./globals.css";
 // Both documents must opt in, including the return from a room to Explore.
@@ -139,6 +140,7 @@ export default function RootLayout({ children }) {
     <html lang="en" data-scroll-behavior="smooth" className={fontVariables}>
       <body>
         {children}
+        <TideCursor />
         <Analytics />
         <SpeedInsights />
       </body>

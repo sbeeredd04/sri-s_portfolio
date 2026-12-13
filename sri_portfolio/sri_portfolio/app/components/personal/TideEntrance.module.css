@@ -193,6 +193,16 @@
     italic 425 0.96em/1 var(--font-newsreader),
     serif;
 }
+.crossing {
+  display: none;
+  position: absolute;
+  width: 2.4em;
+  left: 50%;
+  top: calc(50% + 0.61em);
+  translate: -50% 0;
+  overflow: visible;
+  transform-origin: center;
+}
 .signature {
   width: 2em;
   position: relative;
@@ -387,6 +397,25 @@
     animation: draw calc(0.47 * var(--beat)) ease-out
       calc(var(--step) * var(--beat)) both;
   }
+  .cover[data-still="false"] .crossing {
+    display: block;
+    animation: gather 0.56s cubic-bezier(0.65, 0, 0.28, 1)
+      calc(4 * var(--beat) - 0.05s) both;
+  }
+  .thread,
+  .traveller {
+    stroke-dasharray: 1;
+    animation: draw calc(3 * var(--beat)) linear calc(0.24 * var(--beat)) both;
+  }
+  .traveller {
+    stroke-dasharray: 0.001 1;
+    animation-name: trace;
+  }
+  .flare {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: glint var(--beat) ease-out calc(var(--step) * var(--beat)) both;
+  }
   .cover[data-still="false"] .signature {
     animation: resolve 1.12s ease-out calc(4 * var(--beat)) both;
   }
@@ -472,6 +501,45 @@
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes glint {
+  from {
+    opacity: 0;
+    transform: scale(0.15) rotate(-45deg);
+  }
+  24% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.79);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(0.49);
+  }
+}
+@keyframes gather {
+  from {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.85;
+  }
+  to {
+    /* The period of the 88 × 44 signature is at (74, 32). */
+    transform: translate(0.682em, -0.52em) scale(0.04);
+    opacity: 0;
   }
 }
 @keyframes resolve {

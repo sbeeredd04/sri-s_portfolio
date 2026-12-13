@@ -1,3 +1,4 @@
+import { stagedDiff, draft, revision } from "./tide-review.mjs";
 import {
   CanvasTexture,
   Group,
@@ -317,7 +318,7 @@ function monitor(ctx, index, side) {
 
 // A worked example only. These are scripted inputs, model outputs and checks.
 // No repository access, model request, commit or approval is performed.
-const stagedDiff = ["− query.toLowerCase()", "+ query.trim().toLowerCase()"];
+
 const exampleTrace = [
   {
     state: "READ ONLY",
@@ -326,7 +327,7 @@ const exampleTrace = [
   },
   {
     state: "UNCHECKED DRAFT",
-    lines: ["Improve search and ranking"],
+    lines: [draft],
     note: "The model’s proposal still needs evidence.",
   },
   {
@@ -341,7 +342,7 @@ const exampleTrace = [
   },
   {
     state: "AWAITING APPROVAL",
-    lines: ["Trim whitespace in note searches"],
+    lines: [revision],
     note: "The edit trims whitespace. Ranking is unchanged.",
   },
 ];
@@ -378,17 +379,7 @@ function invitation(ctx) {
   ctx.fillStyle = "#22373a";
   ctx.fillRect(70, 290, 1208, 1);
   type(ctx, "notes/search.ts", 75, 355, 35, "#c9ddd6", mono, 580, "left");
-  type(
-    ctx,
-    "+ query.trim().toLowerCase()",
-    73,
-    440,
-    60,
-    "#98efcf",
-    mono,
-    1200,
-    "left",
-  );
+  type(ctx, stagedDiff[1], 73, 440, 60, "#98efcf", mono, 1200, "left");
   type(
     ctx,
     "Follow the diff from model to human review.",

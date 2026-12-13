@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import { roomPages } from "../../lib/website-pages.mjs";
 import { biomeRooms } from "../../lib/reading-rooms.mjs";
-import SiteIcon from "./SiteIcon";
+import WindowGrip from "./WindowGrip";
 import UiIcon from "./UiIcon";
 import s from "./TideShelf.module.css";
 
@@ -12,66 +12,61 @@ const shelves = {
   fieldnotes: biomeRooms.future,
 };
 
-export function TideShelf({
-  place,
-  open,
-  expanded,
-  mode,
-  stop,
-  preferred,
-  hidden,
-}) {
-  const [unfolded, setUnfolded] = useState(false);
+export function TideShelf({ place, open, mode, preferred, hidden }) {
+  const [unfolded, setUnfolded] = useState(true);
   const root = useRef(null);
   const trigger = useRef(null);
   const list = useRef(null);
   const listId = useId();
-  const shown = unfolded && !hidden;
 
-  useEffect(() => {
-    if (!shown) return;
-    function dismiss(event) {
-      if (!root.current?.contains(event.target)) setUnfolded(false);
-    }
-    function escape(event) {
-      if (event.key !== "Escape") return;
-      // Close this layer before the waterfront handles Escape as travel.
-      event.preventDefault();
-      setUnfolded(false);
-      trigger.current?.focus({ preventScroll: true });
-    }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("focusin", dismiss);
-    document.addEventListener("keydown", escape);
+  useLayoutEffect(() => {
+    const node = root.current;
+    const stage = node.closest("#tide");
+    if (!stage) return;
+    const observer = new ResizeObserver(() => {
+      stage.style.setProperty("--preview-edge", node.offsetWidth + "px");
+    });
+    observer.observe(node);
     return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("focusin", dismiss);
-      document.removeEventListener("keydown", escape);
+      observer.disconnect();
+      stage.style.removeProperty("--preview-edge");
     };
-  }, [shown]);
+  }, []);
 
   function navigate(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const { key } = event;
-    if (shown && (key === "ArrowLeft" || key === "ArrowRight")) {
+    if (key === "Escape" && unfolded) {
+      event.preventDefault();
+      setUnfolded(false);
+      trigger.current.focus({ preventScroll: true });
+      return;
+    }
+    if (key === "ArrowLeft" || key === "ArrowRight") {
       event.preventDefault();
       return;
     }
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
-    if (!shown && (key === "Home" || key === "End")) return;
     event.preventDefault();
     const rows = Array.from(list.current.children);
     const current = rows.indexOf(event.target);
     const last = rows.length - 1;
-    let next;
-    if (key === "Home") next = 0;
-    else if (key === "End") next = last;
-    else if (key === "ArrowDown") next = current === last ? 0 : current + 1;
-    else next = current <= 0 ? last : current - 1;
+    const next =
+      key === "Home"
+        ? 0
+        : key === "End"
+          ? last
+          : key === "ArrowDown"
+            ? (current + 1) % rows.length
+            : current <= 0
+              ? last
+              : current - 1;
     setUnfolded(true);
-    requestAnimationFrame(() => rows[next]?.focus());
+    requestAnimationFrame(() => {
+      rows[next]?.focus({ preventScroll: true });
+      rows[next]?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
   }
-
   return (
     <div
       ref={root}
@@ -79,48 +74,68 @@ export function TideShelf({
       aria-label="Nearby websites"
       className={s.shelf}
       data-mode={mode}
-      data-stop={stop}
-      data-quick-links={shown ? "open" : "closed"}
-      aria-hidden={hidden}
+      data-quick-links={unfolded ? "open" : "closed"}
+      inert={hidden}
       onKeyDown={navigate}
     >
       <button
+        className={s.toggle}
         type="button"
         ref={trigger}
-        tabIndex={hidden ? -1 : 0}
-        aria-expanded={shown}
+        aria-expanded={unfolded}
         aria-controls={listId}
-        onClick={() => setUnfolded(!shown)}
+        onClick={() => setUnfolded(!unfolded)}
       >
-        <SiteIcon id="catalog" size={16} className={s.symbol} />
-        Quick links
-        <UiIcon name="chevronDown" size={15} className={s.chevron} />
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 20 20"
+          stroke="currentColor"
+          fill="none"
+          strokeWidth="1.55"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <rect x="2" y="3" width="16" height="10" rx="2" />
+          <path d="M5 16h10" />
+        </svg>
+        Quick links <UiIcon name="chevronDown" size={14} />
       </button>
-      <div className={s.fold} id={listId} inert={!shown}>
-        <div ref={list} className={s.list}>
+      <div id={listId} className={s.fold} inert={!unfolded}>
+        <div className={s.list} ref={list} key={place}>
           {shelves[place].map((id) => {
             const page = roomPages.find((p) => p.id === id);
             return (
               <button
                 type="button"
-                aria-expanded={expanded === id}
                 key={id}
-                data-current={preferred === id}
-                onClick={() => {
-                  setUnfolded(false);
-                  open(id, trigger.current);
-                }}
-                title={"Preview " + page.label}
+                className={s.tile + " room-tone"}
+                data-room={id}
+                aria-label={"Open " + page.label}
+                aria-haspopup="dialog"
+                data-current={id === preferred}
+                onClick={(e) => open(id, e.currentTarget)}
                 data-sound="open"
               >
-                <SiteIcon id={id} size={16} className={s.symbol} />
-                {page.label}
-                <UiIcon name="arrowRight" size={15} />
+                <img
+                  alt=""
+                  width="720"
+                  height="446"
+                  draggable={false}
+                  decoding="async"
+                  src={"/room-previews/" + id + ".webp"}
+                />
+                <span>
+                  {page.label}
+                  <UiIcon size={14} />
+                </span>
               </button>
             );
           })}
         </div>
       </div>
+      {unfolded && <WindowGrip frame={root} className={s.grip} />}
     </div>
   );
 }

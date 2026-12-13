@@ -21,6 +21,50 @@ const marks = {
   write: "M6 26l2-7L22 5l5 5-14 14ZM18 9l5 5M16 26h11",
 };
 
+// The route follows the bridge cable below it. Its four lamps land on the
+// four title beats before the span folds into the dot of the signature.
+const crossing = "M8 20Q47 19 84 7Q122 30 160 7Q197 19 236 20";
+function Crossing() {
+  return (
+    <svg
+      className={s.crossing}
+      viewBox="0 0 244 28"
+      fill="none"
+      strokeLinecap="round"
+    >
+      <path d={crossing} stroke="#ffe6bc" strokeDasharray="1 4" opacity=".52" />
+      <path className={s.thread} d={crossing} pathLength="1" stroke="#ffda9f" />
+      <path
+        className={s.traveller}
+        d={crossing}
+        pathLength="1"
+        stroke="#fff8dc"
+        strokeWidth="3.4"
+      />
+      {beats.map(({ id }, index) => (
+        <g
+          key={id}
+          transform={
+            "translate(" +
+            (8 + 76 * index) +
+            " " +
+            (index === 0 || index === 3 ? 20 : 7) +
+            ")"
+          }
+          style={{ "--step": index }}
+        >
+          <circle r="1.8" fill="#ffebca" opacity=".75" />
+          <path
+            className={s.flare}
+            d="M0-8Q.6-.8 7 0Q.6.8 0 8Q-.6.8-7 0Q-.6-.8 0-8Z"
+            fill="#fff7d7"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function Titles() {
   return (
     <div className={s.type} aria-hidden="true">
@@ -39,6 +83,7 @@ function Titles() {
           {word}
         </b>
       ))}
+      <Crossing />
       <div className={s.signature}>
         <PersonalSignature />
         <span>Sri Ujjwal Reddy</span>

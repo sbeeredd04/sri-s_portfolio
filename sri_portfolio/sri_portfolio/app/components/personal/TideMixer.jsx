@@ -45,8 +45,8 @@ export default function TideMixer({
     if (!paused || !audio.enabled) audio.toggle();
   }
   return (
-    <div data-quiet className={s.mixer} data-scene={scene.id}>
-      <nav aria-label="Settings">
+    <div className={s.mixer} data-scene={scene.id}>
+      <nav aria-label="Settings" data-view={view}>
         <button aria-pressed={!view} onClick={() => setView(false)}>
           <UiIcon name="sound" size={18} />
           Sound
@@ -60,7 +60,7 @@ export default function TideMixer({
         children
       ) : (
         <>
-          <section className={s.record}>
+          <section className={s.record} data-quiet>
             <div>
               <small role="status">{status}</small>
               <h3>{scene.title}</h3>
@@ -109,17 +109,20 @@ export default function TideMixer({
           {audio.touchAvailable && (
             <button
               className={s.haptic}
+              data-quiet
+              aria-label="Walking & tap feedback"
               disabled={audio.reducedMotion}
               aria-pressed={p.haptics && !audio.reducedMotion}
               onClick={() => audio.setPreference("haptics", !p.haptics)}
             >
-              Touch feedback{" "}
+              Walking &amp; tap feedback
               <span>
                 {audio.reducedMotion
                   ? "Reduced motion"
                   : p.haptics
                     ? "On"
                     : "Off"}
+                <i aria-hidden="true" />
               </span>
             </button>
           )}

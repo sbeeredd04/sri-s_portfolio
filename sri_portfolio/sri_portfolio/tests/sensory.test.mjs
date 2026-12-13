@@ -104,7 +104,7 @@ test("score and effects can be muted independently while keeping atmosphere", ()
   );
 });
 
-test("haptics are brief, opt-in, device-aware and never follow ambient or simulated events", () => {
+test("haptics are brief, device-aware and independent of ambient events", () => {
   const allow = {
     enabled: true,
     supported: true,
@@ -263,6 +263,8 @@ test("late asset loads cannot restore the sound of a place the visitor already l
   await flush();
   assert.equal(engine.loops.has("open-air"), false);
   assert.ok(engine.loops.get("lakeside").gain.gain.value > 0);
+  assert.equal(engine.weather.gain.value, sensoryDefaults.environmentLevel);
+  engine.update({ preferences: { ...sensoryDefaults, environmentLevel: 1 } });
   assert.equal(engine.weather.gain.value, 1);
   engine.update({ reading: true });
   assert.ok(engine.weather.gain.value < 0.5);
@@ -1099,4 +1101,38 @@ test("Quiet mode pauses the waterfront score and blocks cues until resumed", asy
   silent();
   assert.equal(engine.score.audio.removed, true);
   assert.equal(engine.nodes.size, 0);
+});
+
+test("A nearby cue sounds once per approach and leaves the next press available", (t) => {
+  const { engine, ctx } = waterfrontEngine(t);
+  const walk = (distance) =>
+    engine.drive({
+      ...waterfrontFrame,
+      speed: 1.45,
+      distance: 0.029,
+      phase: 0.25,
+      waterfront: { ...waterfrontFrame.waterfront, distance },
+    });
+  walk(7);
+  const before = ctx.oscillators.length;
+  const active = engine.nodes.size;
+  walk(3.99);
+  assert.equal(ctx.oscillators.length, before + 2);
+  walk(4.2);
+  walk(3.9);
+  assert.equal(ctx.oscillators.length, before + 2);
+  engine.cue("press");
+  assert.equal(ctx.oscillators.length, before + 4);
+  assert.equal(engine.nodes.size, active);
+  for (const state of [
+    { quiet: true },
+    { quiet: false, music: true },
+    { music: false, preferences: { ...sensoryDefaults, effectsLevel: 0 } },
+  ]) {
+    engine.update(state);
+    const silent = ctx.oscillators.length;
+    ctx.currentTime += 2;
+    engine.cue("reveal");
+    assert.equal(ctx.oscillators.length, silent);
+  }
 });

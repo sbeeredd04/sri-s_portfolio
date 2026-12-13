@@ -34,6 +34,7 @@ const world = (i, [x, z]) => {
   const [u, , v] = globalPoint(i, [x, 0, z]);
   return [u, v];
 };
+export const terraces = {};
 export const rails = [],
   paving = [];
 const cuts = Object.fromEntries(islands.map((i) => [i.id, {}]));
@@ -81,7 +82,8 @@ for (const i of islands) {
   const [min, max] = districts[i.id].bounds;
   const l = Math.min(-12, min - 1),
     r = Math.max(12, max + 1);
-  paving.push([w(r, 8), w(l, 8), w(l, 13.5), w(r, 13.5)]);
+  terraces[i.id] = [w(r, 8), w(l, 8), w(l, 13.5), w(r, 13.5)];
+  paving.push(terraces[i.id]);
   const wing = (d) => w(d * i.wing, 8);
   rails.push([wing(12), wing(14), false], [wing(37), wing(38), false]);
   const edge = (a, b, cut, points) => {

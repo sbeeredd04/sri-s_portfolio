@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useId, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useId, useState } from "react";
+import { stagedDiff, draft, revision } from "../../lib/tide-review.mjs";
 import { gallery } from "../../lib/tide-gallery.mjs";
 import { shows } from "../../json/personal";
 import { showClips } from "../../json/show-clips.mjs";
@@ -31,7 +32,7 @@ const notes = {
   college: "The people and projects that shaped my time at Arizona State.",
   photos: "A photograph from my student days, at the far end of the gallery.",
   foundry:
-    "Step up to the project bench. To the right, follow an LLM through the Harness lab.",
+    "Open the project bench for my work, or try a GitCue code review in the Harness lab.",
   systems:
     "Three ways to bring an AI assistant into work that’s already in progress.",
   workshop:
@@ -141,12 +142,12 @@ const exhibits = {
     },
     {
       title: "Evaluation",
-      body: "Does this change affect how results are ranked? Compare the draft with the single changed line.",
+      body: "Which commit message can you defend from this change?",
       quiz: true,
     },
     {
       title: "Human review",
-      body: "“Trim whitespace in note searches” matches the evidence. A developer can edit or approve it before committing.",
+      body: "The edit trims spaces. Ranking is unchanged. I’d keep the shorter claim and let the developer decide whether to commit.",
       href: "/projects/gitcue",
       action: "About GitCue",
     },
@@ -245,21 +246,16 @@ const exhibits = {
     },
   ],
 };
-function Evaluation() {
-  const [answer, choose] = useState(null);
+function Evaluation({ review }) {
+  const [retry, setRetry] = useState(false);
   return (
-    <div className={s.quiz}>
-      <button aria-pressed={answer === false} onClick={() => choose(false)}>
-        No
-      </button>
-      <button aria-pressed={answer === true} onClick={() => choose(true)}>
-        Yes
-      </button>
-      {answer !== null && (
+    <div className={n.review}>
+      <code>{stagedDiff[1]}</code>
+      <button onClick={() => setRetry(true)}>{draft}</button>
+      <button onClick={review}>{revision}</button>
+      {retry && (
         <p role="status">
-          {answer
-            ? "Check again. The only new operation removes spaces."
-            : "Exactly. The diff changes whitespace, so the ranking claim needs to go."}
+          Look at trim(). It removes spaces. Does the order of results change?
         </p>
       )}
     </div>
@@ -413,6 +409,10 @@ export default function TideNotes({
       (app) => app.id === (id === "workshop" ? "gitcue" : entry.project),
     );
   const travelling = guide?.following;
+  const content = useRef(null);
+  useLayoutEffect(() => {
+    content.current.scrollTop = 0;
+  }, [id, close, item, travelling]);
   const change = (d) =>
     close
       ? select(item + d)
@@ -447,95 +447,97 @@ export default function TideNotes({
         {hidden && stop.title}
       </button>
       <div className={s.leaf + " " + n.page} hidden={hidden}>
-        <MorphHeading
-          biome={section.biome}
-          stop={
-            travelling
-              ? "tour-" + guide.index
-              : id + "-" + (close ? item : "walk")
-          }
-          motion={motion && !hidden && !suspended}
-          turnPages
-          eyebrow={
-            travelling
-              ? guide.custom
-                ? `Walking to / ${guide.target.label}`
-                : `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
-              : (close
-                  ? `${String(1 + item).padStart(2, "0")} of ${String(entries.length).padStart(2, "0")}`
-                  : distance <= 2
-                    ? "Nearby"
-                    : distance + " m") +
-                " / " +
-                label
-          }
-          title={
-            travelling ? guide.target.title : close ? entry.title : stop.title
-          }
-          description={
-            travelling ? guide.target.body : close ? entry.body : notes[id]
-          }
-        />
-        {close && id === "bindery" && (
-          <p className={n.source}>{writingArchive.title}</p>
-        )}
-        {site && (
-          <button
-            type="button"
-            className={n.trySite}
-            onClick={(e) => openSite(site.id, e.currentTarget)}
-          >
-            <SiteIcon id={site.id} size={19} />
-            <span>
-              Try {site.label}
-              <small>{site.domain}</small>
-            </span>
-            <UiIcon name="arrowRight" size={16} />
-          </button>
-        )}
-        {close && entry.quiz && <Evaluation />}
-        {close &&
-          (id === "cinema" ? (
-            <div className={n.project} data-quiet>
-              <button onClick={watch} aria-pressed={screening}>
-                {screening ? "Stop clip" : "Watch official clip"}
-              </button>
-              <a href={href} target="_blank" rel="noreferrer">
-                YouTube <UiIcon size={14} />
-              </a>
-            </div>
-          ) : entry.audio ? (
-            <Player suspended={suspended || hidden} />
-          ) : entry.tab ? (
+        <div ref={content} className={n.content}>
+          <MorphHeading
+            biome={section.biome}
+            stop={
+              travelling
+                ? "tour-" + guide.index
+                : id + "-" + (close ? item : "walk")
+            }
+            motion={motion && !hidden && !suspended}
+            turnPages
+            eyebrow={
+              travelling
+                ? guide.custom
+                  ? `Walking to / ${guide.target.label}`
+                  : `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
+                : (close
+                    ? `${String(1 + item).padStart(2, "0")} of ${String(entries.length).padStart(2, "0")}`
+                    : distance <= 2
+                      ? "Nearby"
+                      : distance + " m") +
+                  " / " +
+                  label
+            }
+            title={
+              travelling ? guide.target.title : close ? entry.title : stop.title
+            }
+            description={
+              travelling ? guide.target.body : close ? entry.body : notes[id]
+            }
+          />
+          {close && id === "bindery" && (
+            <p className={n.source}>{writingArchive.title}</p>
+          )}
+          {site && !entry.quiz && (
             <button
-              className={s.details}
-              onClick={() => open("foundry", entry.tab)}
+              type="button"
+              className={n.trySite}
+              onClick={(e) => openSite(site.id, e.currentTarget)}
             >
-              {entry.action} <UiIcon />
+              <SiteIcon id={site.id} size={19} />
+              <span>
+                Try {site.label}
+                <small>{site.domain}</small>
+              </span>
+              <UiIcon name="arrowRight" size={16} />
             </button>
-          ) : entry.project ? (
-            <div className={n.project}>
+          )}
+          {close && entry.quiz && <Evaluation review={() => select(4)} />}
+          {close &&
+            (id === "cinema" ? (
+              <div className={n.project} data-quiet>
+                <button onClick={watch} aria-pressed={screening}>
+                  {screening ? "Stop clip" : "Watch official clip"}
+                </button>
+                <a href={href} target="_blank" rel="noreferrer">
+                  YouTube <UiIcon size={14} />
+                </a>
+              </div>
+            ) : entry.audio ? (
+              <Player suspended={suspended || hidden} />
+            ) : entry.tab ? (
               <button
-                onClick={(e) => readProject(entry.project, e.currentTarget)}
-                aria-label={"Read " + entry.title + " here"}
+                className={s.details}
+                onClick={() => open("foundry", entry.tab)}
               >
-                <UiIcon name="page" size={14} /> Read here
+                {entry.action} <UiIcon />
               </button>
-              <a
-                href={href}
-                aria-label={
-                  "Project details for " + entry.title + " on the full page"
-                }
-              >
-                Full page <UiIcon size={14} />
+            ) : entry.project ? (
+              <div className={n.project}>
+                <button
+                  onClick={(e) => readProject(entry.project, e.currentTarget)}
+                  aria-label={"Read " + entry.title + " here"}
+                >
+                  <UiIcon name="page" size={14} /> Read here
+                </button>
+                <a
+                  href={href}
+                  aria-label={
+                    "Project details for " + entry.title + " on the full page"
+                  }
+                >
+                  Full page <UiIcon size={14} />
+                </a>
+              </div>
+            ) : href ? (
+              <a className={s.details} href={href}>
+                {entry.action}
+                <UiIcon />
               </a>
-            </div>
-          ) : href ? (
-            <a className={s.details} href={href}>
-              {entry.action}
-              <UiIcon />
-            </a>
-          ) : null)}
+            ) : null)}
+        </div>
         {travelling ? (
           <div className={s.touring}>
             <span>

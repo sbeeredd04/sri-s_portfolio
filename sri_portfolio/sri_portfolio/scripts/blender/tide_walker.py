@@ -1513,9 +1513,9 @@ def bake(rig):
 # Each gait covers one complete left-to-left stride. Integral contact frames
 # keep heel-strikes on samples for the clip mixer and the spatial audio.
 GAITS = {
-    "Walk": (28, 15, 0.609, 0.277, 0.074, 20),
-    "Jog": (24, 9, 0.604, 0.261, 0.138, 28),
-    "Run": (32, 8, 0.603, 0.256, 0.215, 37),
+    "Walk": (28, 15, 0.595, 0.266, 0.074, 20),
+    "Jog": (24, 9, 0.598, 0.261, 0.138, 28),
+    "Run": (32, 7, 0.574, 0.25, 0.215, 37),
 }
 
 
@@ -1531,20 +1531,33 @@ def step(shoe, side, t, gait):
         angle = heel * (1 - smooth(0, 0.23, u)) + toe * smooth(0.58, 1, u)
     else:
         u = (t - k) / (1 - k)
-        # The trailing heel folds up first, then the shin opens for landing.
-        h = u if gait == "Walk" else smooth(0.11, 0.98, u)
-        z = lead - travel + travel * smooth(0, 1, h)
+        # The heel keeps travelling back after toe-off. Recover the leg
+        # under the hip, extend the shin, then sweep the sole *back* before
+        # contact. Cubic endpoints match the stance velocity on both sides.
+        backward = {"Walk": 0.018, "Jog": 0.012, "Run": 0.019}[gait]
+        forward = {"Walk": 0.023, "Jog": 0.032, "Run": 0.043}[gait]
+        speed = travel * (1 - k) / k
+        fold, reach = 3 * backward / speed, 3 * forward / speed
+        h = smooth(fold, 1 - reach, u)
+        z = lead - travel - backward + (travel + backward + forward) * h
+        z += backward * max(0, 1 - u / fold) ** 3
+        z -= forward * max(0, 1 - (1 - u) / reach) ** 3
         lift = (
-            clearance * sin(pi * u) ** (2.4 if run else 1.45) * (1 + 0.25 * cos(pi * u))
+            clearance * sin(pi * u) ** (2.15 if run else 1.45) * (1 + 0.4 * cos(pi * u))
         )
-        angle = toe + (10 if gait == "Walk" else 26) * sin(pi * u) * (1 - u) ** 2
-        angle += (heel - toe) * smooth(0.15, 0.91, u)
+        angle = toe + (15 if gait == "Walk" else 32) * sin(pi * u) * (1 - u) ** 2
+        angle += (heel - toe) * smooth(0.16, 0.89, u)
     pitch = math.radians(angle)
     sign = 1 if side == "L" else -1
     rest = actor.V(sign * 0.093, 0.09, 0)
     q = Quaternion((1, 0, 0), pitch)
     offset = -min((q @ (v - rest)).z for v in shoe.verts)
-    return actor.V(sign * 0.083, offset + lift, z), pitch
+    # Narrow the track as pace increases. Swing wide enough to clear the
+    # loaded calf, coming back in under the hips at the next heel strike.
+    track = {"Walk": 0.081, "Jog": 0.075, "Run": 0.069}[gait]
+    if t > k:
+        track += 0.015 * sin(pi * u) ** 2
+    return actor.V(sign * track, offset + lift, z), pitch
 
 
 def posture(rig, shoes, t, gait):
@@ -1567,8 +1580,8 @@ def posture(rig, shoes, t, gait):
             - 0.034 * strength
             - (0.019 + 0.013 * strength) * cos(2 * a - (0.53 + strength * 0.92))
         )
-        twist = -0.063 * cos(a - 0.12)
-        roll = (0.025 - 0.013 * strength) * sin(a + 0.4)
+        twist = -(0.067 + 0.035 * strength) * cos(a + 0.14 * strength)
+        roll = (0.031 - 0.013 * strength) * sin(a + 0.4)
         lean = 0.038 + 0.129 * strength + 0.012 * sin(2 * a - 0.58)
     hip = rig.data.bones["Hips"]
     root = hip.head_local + actor.V(sway, drop, 0)
@@ -1588,7 +1601,7 @@ def posture(rig, shoes, t, gait):
     pitch = (1, 0, 0)
     lateral = (0, 1, 0)
     turn("Spine", yaw, -twist * 0.87)
-    turn("Chest", yaw, -twist * (0.63 + strength * 0.53))
+    turn("Chest", yaw, -twist * (0.78 + strength * 0.42))
     turn("Spine", pitch, lean * 0.65)
     turn("Chest", pitch, lean * 0.35)
     turn("Chest", lateral, -roll * 1.65)
@@ -1618,21 +1631,22 @@ def posture(rig, shoes, t, gait):
             swing = 0.052 + 0.028 * sin(a + sign)
             elbow = -0.123 + 0.015 * cos(a + sign)
         else:
-            swing = (
-                0.103
-                + strength * 0.413
-                + (0.32 + 0.145 * strength) * cos(beat + 0.08 + strength * 0.28)
+            # Opposite shoulder leads the advancing knee. The elbow folds
+            # on recovery and opens on the backswing, trailing the shoulder.
+            drive = beat + 0.12 + strength * 0.39
+            swing = 0.095 + 0.255 * strength + (0.32 + 0.29 * strength) * cos(drive)
+            if gait == "Jog":
+                swing += 0.124 * smooth(-0.35, 0.89, -cos(drive))
+            elbow = -0.245 - 1.23 * strength + (0.094 + 0.248 * strength) * cos(
+                drive - 0.54
             )
-            elbow = (
-                -0.214
-                - 1.022 * strength
-                + (0.082 + 0.036 * strength) * cos(beat - 0.52)
-            )
+            turn("Clavicle_" + side, lateral, sign * 0.042 * sin(drive - 0.11))
         turn("UpperArm_" + side, pitch, swing)
         turn("Forearm_" + side, pitch, elbow)
-        turn("Forearm_" + side, yaw, -sign * (0.038 + 0.24 * strength))
-        turn("Hand_" + side, pitch, 0.045 + 0.055 * sin(beat))
-        turn("Hand_" + side, yaw, sign * 0.082)
+        fold = 0 if idle else smooth(0.34, 0.95, -cos(drive))
+        turn("Forearm_" + side, yaw, -sign * (0.038 + 0.336 * strength * fold))
+        turn("Hand_" + side, pitch, 0.045 + 0.055 * sin(beat) - 0.125 * strength)
+        turn("Hand_" + side, yaw, sign * (0.082 - 0.265 * strength * fold))
 
 
 def motion(rig, shoes, name, frames):

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Footfalls } from "../../lib/line-acoustics.mjs";
 import { SoundEngine } from "../../lib/sound-engine.mjs";
 import {
   acquirePlaybackSession,
@@ -26,7 +27,13 @@ export default function useSoundscape(
   section = null,
   detail = null,
   weather = null,
-  { autoStart = true, quiet = false, waterfront = false } = {},
+  {
+    autoStart = true,
+    quiet = false,
+    waterfront = false,
+    paused = false,
+    revealed = false,
+  } = {},
 ) {
   const reading = Boolean(section);
   const destination = soundDestination(biome, section, detail);
@@ -36,6 +43,7 @@ export default function useSoundscape(
     statusRef = useRef("off");
   const [preferences, setPreferences] = useState(sensoryDefaults);
   const settings = useRef(sensoryDefaults);
+  const [steps] = useState(() => new Footfalls());
   const listening = useRef(false);
   const [touchAvailable, setTouchAvailable] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -65,6 +73,7 @@ export default function useSoundscape(
     current?.destroy(immediate);
   }, []);
   const pulse = useCallback((kind) => {
+    if (!tactile.current.supported || !settings.current.haptics) return;
     const now = performance.now();
     const duration = hapticPulse(kind, {
       ...tactile.current,
@@ -89,10 +98,30 @@ export default function useSoundscape(
     },
     [pulse],
   );
-  const drive = useCallback((frame) => {
-    if (frame.waterfront) latest.current = frame;
-    engine.current?.drive(frame);
-  }, []);
+  const drive = useCallback(
+    (frame) => {
+      if (frame.waterfront) {
+        latest.current = frame;
+        // Use the rig's heel-strike clock even when there is no AudioContext.
+        // A cut, pause or interruption must never replay missed footsteps.
+        if (
+          frame.view !== "walk" ||
+          frame.paused ||
+          focus.current.quiet ||
+          !tactile.current.supported ||
+          tactile.current.reducedMotion ||
+          !settings.current.haptics ||
+          document.hidden
+        ) {
+          if (steps.phase !== null) steps.reset();
+        } else if (steps.advance(frame, performance.now() / 1000)) {
+          pulse(frame.speed > 2.6 ? "stride" : "step");
+        }
+      }
+      engine.current?.drive(frame);
+    },
+    [steps, pulse],
+  );
   const setPreference = useCallback(
     (key, value) => {
       const patch = typeof key === "string" ? { [key]: value } : key;
@@ -400,6 +429,14 @@ export default function useSoundscape(
     weather?.fog,
   ]);
 
+  // Let the camera settle before answering the incoming district label.
+  // A rapid scroll cancels intervening calls. Ambient reveals never vibrate.
+  useEffect(() => {
+    if (!waterfront || !revealed) return;
+    const id = setTimeout(() => engine.current?.cue("reveal"), 225);
+    return () => clearTimeout(id);
+  }, [destination, waterfront, revealed]);
+
   const press = useCallback(
     (event) => {
       const control = event.target.closest?.("button, a, summary");
@@ -419,9 +456,15 @@ export default function useSoundscape(
     // Shared by world, standalone rooms and articles. Existing semantic handlers
     // fire first; the engine suppresses the bubbling fallback for the same click.
     const click = (event) => {
-      if (event.target.closest?.("[data-quiet]")) return;
       const control = event.target.closest?.("button,a,summary");
-      if (control && !control.matches(":disabled,[aria-disabled='true']"))
+      if (!control || control.matches(":disabled,[aria-disabled='true']"))
+        return;
+      // Opening a reader quiets its parent before this event bubbles. Preserve
+      // tactile feedback for that gesture, independent of the sound setting.
+      if (waterfront && !paused && !control.closest("[data-audio-control]")) {
+        pulse(control.matches("a") ? "link" : control.dataset.sound || "press");
+      }
+      if (!control.closest("[data-quiet]"))
         cue(control.dataset.sound || "press");
     };
     const type = (event) => {
@@ -452,7 +495,7 @@ export default function useSoundscape(
       window.removeEventListener("input", type);
       window.removeEventListener("pointerover", hover);
     };
-  }, [cue, waterfront]);
+  }, [cue, waterfront, pulse, paused]);
   return {
     enabled: status === "starting" || status === "on",
     error: status === "error",

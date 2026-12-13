@@ -25,6 +25,7 @@ before(async () => R.init());
 
 function rig(t, width, height) {
   const camera = new PerspectiveCamera(58, width / height, 0.045, 720);
+  const stick = { current: { x: 0, d: 0 } };
   const avatar = new Group();
   avatar.name = "NightWalker";
   const head = new Group();
@@ -62,7 +63,7 @@ function rig(t, width, height) {
         (name) => new AnimationClip(name, 1, []),
       ),
     },
-    stick: { current: { x: 0, d: 0 } },
+    stick,
     gl: {
       domElement: {
         clientWidth: width,
@@ -119,7 +120,7 @@ function rig(t, width, height) {
       sequence: ctl.sequence + 1,
     });
   }
-  return { camera, avatar, ctl, frame, setView, thresholds, driver };
+  return { camera, avatar, ctl, stick, frame, setView, thresholds, driver };
 }
 
 for (const [width, height] of [
@@ -692,6 +693,77 @@ test("Running leads a strafe without steering the input axes, and free look take
   }
 });
 
+test("A sustained side turn settles directly behind the walker without orbiting the path", (t) => {
+  for (const touch of [false, true]) {
+    const { camera, ctl, stick, frame, setView } = rig(
+      t,
+      touch ? 390 : 1280,
+      touch ? 844 : 800,
+    );
+    setView("foundry", "walk", undefined, true);
+    const body = frame().body;
+    ctl.center();
+    for (let j = 0; j < 40; j++) frame();
+    const startX = body.x,
+      startZ = body.z;
+    const forward = () =>
+      camera.getWorldDirection(new Vector3()).setY(0).normalize();
+    let previous = forward();
+    if (touch) stick.current.x = 1;
+    else {
+      ctl.held.add("shift");
+      ctl.held.add("d");
+    }
+    for (let i = 0; i < 125; i++) {
+      frame();
+      const look = forward();
+      assert.ok(previous.angleTo(look) < 2.51 / 60, "bounded turn rate");
+      if (i < 7) assert.ok(look.x < -0.9999, "brief taps leave the lens alone");
+      if (i === 35) {
+        assert.ok(look.z < -0.28 && look.x < -0.5, "partial follow");
+        for (let k = 0; k < 8; k++) frame(true, true);
+        assert.ok(look.distanceTo(forward()) < 1e-6, "no yaw during pause");
+      }
+      if (i > 100) assert.ok(look.z < -0.999, "camera settles");
+      assert.ok(Math.abs(body.x - startX) < 0.01, "no curved path");
+      previous = look;
+    }
+    assert.ok(body.z < startZ - 4);
+    const z = body.z;
+    if (touch) {
+      stick.current.x = 0;
+      for (let i = 0; i < 24; i++) frame();
+      stick.current.d = 1;
+    } else {
+      ctl.held.delete("d");
+      ctl.held.add("w");
+    }
+    for (let i = 0; i < 20; i++) frame();
+    assert.ok(body.z < z - 0.45, "forward now continues down the visible path");
+    assert.ok(Math.abs(body.x - startX) < 0.015);
+  }
+});
+
+test("Reversing on a bridge turns the chase lens but leaves first person under manual control", (t) => {
+  for (const first of [false, true]) {
+    const { camera, ctl, frame } = rig(t, 1100, 720);
+    const body = frame().body;
+    ctl.center();
+    ctl.firstPerson = first;
+    ctl.held.add("s");
+    ctl.held.add("shift");
+    const previous = camera.getWorldDirection(new Vector3());
+    for (let i = 0; i < 145; i++) {
+      frame();
+      const look = camera.getWorldDirection(new Vector3());
+      if (i > 0) assert.ok(look.angleTo(previous) < 0.044);
+      previous.copy(look);
+    }
+    assert.ok(body.z > 29 && Math.abs(body.x) < 0.01);
+    assert.ok(first ? previous.z < -0.98 : previous.z > 0.98);
+  }
+});
+
 test("Shift accelerates the guide, which eases to a walk at its destination", (t) => {
   const { ctl, frame, setView } = rig(t, 1280, 800);
   setView("foundry", "walk", undefined, true);
@@ -1063,3 +1135,33 @@ async function clearApproaches(lanes) {
     });
   }
 }
+
+test("GitCue stays between the note card and the resizable page previews", (t) => {
+  const lab = islands.find((i) => i.id === "foundry");
+  const { ctl, frame, camera, setView } = rig(t, 1050, 710);
+  const {
+    center: [x, y, z],
+    width,
+    height,
+  } = quarterScreens.workshop;
+  setView("foundry", "desk", "workshop");
+  for (const right of [0.21, 0.33, 0.39]) {
+    const left = 0.26;
+    ctl.deskMargins = { left, right };
+    for (let i = 0; i < 95; i++) frame();
+    for (const dx of [-0.5, 0.5])
+      for (const dy of [-0.5, 0.5]) {
+        const pt = new Vector3(
+          ...globalPoint(lab, [x + dx * width, y + dy * height, z]),
+        ).project(camera);
+        const edge = (pt.x + 1) / 2;
+        assert.ok(
+          edge > left && edge < 1 - right,
+          [edge, left, right].join(","),
+        );
+      }
+  }
+  setView("foundry", "walk");
+  frame();
+  assert.ok(!camera.view?.enabled);
+});

@@ -29,3 +29,25 @@
 @import "./styles/entrance.css";
 
 @import "./styles/mobile-world.css";
+
+/* Keep overflow operable with touch, wheel and keyboard without an OS gutter. */
+html, html * { scrollbar-width: none !important; }
+html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; width:0; height:0; }
+
+@media (pointer: fine) and (hover: hover) and (forced-colors: none) {
+  html body, html body [data-waterfront-view], html body [data-waterfront-view] canvas, html body dialog {
+    cursor: url("/brand/point.svg") 3 3, auto;
+  }
+  html body :is(a[href],button:not(:disabled),summary,[role="button"],select):not([data-resize]) {
+    cursor: url("/brand/point-active.svg") 3 3, pointer !important;
+  }
+  html body :is(input:not([type=range]),textarea,[contenteditable=true]) { cursor:text }
+}
+.tide-pointer-echo {
+  position:fixed; z-index:2147483647;pointer-events:none;opacity:0;
+  width:30px;height:30px;margin:-15px;border:1.5px solid #ffe1a7;border-radius:50%;
+  box-shadow:0 0 0 1px #17121444, 0 0 10px #fff6da49;
+}
+.tide-pointer-echo[data-tone="foundry"] { border-radius:6px;border-color:#85f9e5 }
+.tide-pointer-echo[data-tone="after-hours"] { border-color:#ffac93 }
+.tide-pointer-echo[data-tone="fieldnotes"] { border-color:#e2f4b5 }

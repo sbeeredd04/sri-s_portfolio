@@ -1,118 +1,295 @@
 .shelf {
   --offset: 51px;
+  --max-list: calc(100dvh - var(--header) - var(--offset) - 160px);
   position: absolute;
   right: 0;
   top: calc(50% + var(--header) * 0.5 + var(--offset));
-  width: 148px;
-  background: #1a1d24f5;
-  border: 1px solid #fff3;
+  min-width: 140px;
+  max-width: min(372px, 38vw);
+  width: var(--requested-width, clamp(156px, min(16.5vw, 24dvh), 235px));
+  border: 1px solid #fffae53b;
   color: #fffaf0;
-  box-shadow: 0 6px 21px #080b1221;
-  padding: 4px;
-  border-radius: 22px;
+  background: color-mix(in srgb, var(--card) 92%, #0b0e13);
+  backdrop-filter: blur(16px) saturate(115%);
+  box-shadow: 0 8px 23px #080b1229;
+  border-radius: min(var(--corner), 20px);
+  padding: 0 6px;
   pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+.shelf[inert] {
+  visibility: hidden;
 }
 .shelf[data-mode="scroll"] {
   --offset: 0px;
-}
-.shelf[data-quick-links="open"] {
-  width: 196px;
-  box-shadow: 0 12px 32px #080b1233;
+  --max-list: calc(100dvh - var(--header) - 133px);
 }
 .shelf.shelf button {
-  display: flex;
-  width: 100%;
-  gap: 10px;
-  padding: 6px 12px;
-  align-items: center;
-  font: 590 13px/1.2 var(--font-sans);
-  white-space: nowrap;
-  text-shadow: none;
   color: inherit;
-  min-height: 40px;
-  background: none;
-  border-radius: 16px;
+  text-shadow: none;
+  white-space: nowrap;
+  padding: 0;
+  gap: 8px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  font: 620 13px/1.2 var(--font-sans);
+  border-radius: min(14px, var(--corner));
 }
-.shelf button svg {
-  flex: none;
+.shelf.shelf button:focus-visible {
+  outline-offset: -3px;
 }
-.shelf button svg:last-child {
+.shelf.shelf .toggle {
+  padding: 0 10px;
+  min-height: 42px;
+}
+.toggle svg:first-child {
+  color: var(--glint);
+}
+.toggle svg:last-child {
   margin-left: auto;
 }
-.shelf .symbol {
-  color: #efd0a4;
-}
-.shelf[data-quick-links="open"] .chevron {
+.toggle[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
+}
+.shelf.shelf .toggle:hover {
+  color: var(--glint);
+}
+.shelf[data-quick-links="closed"] {
+  width: 140px;
 }
 .fold {
   display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  overflow: hidden;
-}
-.shelf[data-quick-links="open"] .fold {
   grid-template-rows: 1fr;
   opacity: 1;
+  overflow: hidden;
+}
+.fold[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
 }
 .list {
+  display: grid;
   min-height: 0;
-  max-height: calc(100dvh - var(--header) - var(--offset) - 65px);
+  max-height: var(--max-list);
+  gap: 6px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  scroll-snap-type: y proximity;
 }
-.list::before {
-  content: "";
+.shelf.shelf .tile {
+  flex-direction: column;
+  position: relative;
+  color: var(--door-ink);
+  background: var(--door-paper);
+  border-radius: min(13px, calc(var(--corner) * 0.63));
+  gap: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.tile:last-child {
+  margin-bottom: 6px;
+}
+.shelf .tile img {
   display: block;
-  height: 1px;
-  background: #fff2;
-  margin: 3px 12px 6px;
+  width: 100%;
+  height: auto;
+  max-height: calc((var(--max-list) - 114px) / 3);
+  min-height: 50px;
+  object-fit: cover;
+  object-position: top center;
 }
-.shelf.shelf .list button {
-  min-height: 44px;
+.tile span {
+  width: 100%;
+  padding: 0 10px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  position: relative;
+  background: inherit;
+  font: 650 12px/1.1 var(--font-sans);
+  letter-spacing: -0.015em;
 }
-.shelf.shelf button[data-current="true"] {
-  background: #fff1db;
-  color: #352815;
+.tile[data-current="true"] span:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 100%;
+  margin-right: 4px;
 }
-.shelf button[data-current="true"] .symbol {
-  color: #724727;
+.tile span svg {
+  margin-left: auto;
 }
-.shelf.shelf button:is(:hover, :focus-visible) {
-  box-shadow: inset 0 0 0 1px #f3cf92;
-  background: #584a39;
-  color: white;
+.tile:is(:hover, :focus-visible) span {
+  background: var(--surface);
+  color: var(--accent);
 }
-.shelf.shelf button:focus-visible {
-  outline-offset: -2px;
+.shelf.shelf .grip {
+  position: absolute;
+  left: -13px;
+  top: calc(50% - 33px);
+  min-height: 66px;
+  width: 24px;
+  justify-content: center;
+  touch-action: none;
+  cursor: ew-resize;
 }
-.shelf button:is(:hover, :focus-visible) .symbol {
-  color: inherit;
+.grip i {
+  width: 5px;
+  height: 34px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--card);
+  background: #fffafaad;
 }
-.shelf[aria-hidden="true"],
-.shelf[aria-hidden="true"] button {
-  opacity: 0;
-  pointer-events: none;
+.grip:is(:hover, :focus-visible, :active) i {
+  height: 52px;
+  background: var(--glint);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shelf {
+  .shelf:not([data-sizing]) {
     transition:
-      width 210ms ease-out,
-      box-shadow 210ms;
+      width 0.29s var(--motion-ease),
+      background-color 0.45s,
+      border-radius 0.45s;
   }
-  .chevron {
-    transition: transform 210ms ease-out;
+  .toggle svg,
+  .grip i {
+    transition:
+      transform 0.32s var(--motion-ease),
+      height 0.25s;
   }
   .fold {
     transition:
-      grid-template-rows 210ms ease-out,
-      opacity 150ms;
+      grid-template-rows 0.38s var(--motion-ease),
+      opacity 0.24s;
   }
-  .shelf.shelf button {
-    transition:
-      background 150ms,
-      color 150ms;
+  .tile img,
+  .tile svg {
+    transition: transform 0.32s var(--motion-ease);
+  }
+  .tile:hover img {
+    transform: scale(1.045);
+  }
+  .tile:hover svg {
+    transform: translate(2px, -2px);
+  }
+  .shelf[data-quick-links="open"] .tile {
+    animation: unpack 0.5s var(--motion-ease) backwards;
+  }
+  .shelf[data-quick-links="open"] .tile:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .shelf[data-quick-links="open"] .tile:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  @keyframes unpack {
+    from {
+      opacity: 0;
+      transform: translateY(-9px) scale(0.97);
+    }
+  }
+}
+@media (max-width: 760px) {
+  .shelf {
+    --offset: 44px;
+    --max-list: calc(100dvh - var(--header) - 228px);
+    min-width: 110px;
+    max-width: min(220px, 41vw);
+    width: var(--requested-width, clamp(110px, 30vw, 145px));
+    border-radius: 15px;
+    padding: 0 4px;
+  }
+  .shelf[data-mode="desk"] {
+    --max-list: max(147px, calc(62dvh - var(--floor) - 226px));
+  }
+  .shelf[data-mode="scroll"] {
+    --max-list: calc(50svh - var(--header) - 97px);
+  }
+  .shelf.shelf .toggle {
+    gap: 2px;
+    padding: 0 7px;
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .toggle svg:first-child {
+    display: none;
+  }
+  .shelf[data-quick-links="closed"] {
+    width: 110px;
+  }
+  .shelf .tile span {
+    font-size: 11px;
+    padding: 0 6px;
+    min-height: 27px;
+  }
+  .shelf .tile span:before {
+    display: none;
+  }
+  .shelf .tile img {
+    min-height: 31px;
+    max-height: calc((var(--max-list) - 96px) / 3);
+  }
+  .list {
+    gap: 4px;
+  }
+  .shelf .tile {
+    border-radius: 9px;
+  }
+}
+@media (max-height: 560px) {
+  .shelf[data-mode] {
+    --max-list: max(96px, calc(100dvh - var(--header) - var(--offset) - 151px));
+  }
+  .shelf[data-mode="scroll"] {
+    --max-list: calc(100dvh - var(--header) - 100px);
+  }
+}
+@media (max-height: 560px), (max-width: 760px) and (max-height: 735px) {
+  .shelf.shelf .tile {
+    flex-direction: row;
+    min-height: 37px;
+    gap: 0;
+  }
+  .shelf.shelf .tile img {
+    width: 33%;
+    height: clamp(37px, calc((var(--max-list) - 16px) / 3), 53px);
+    min-height: 37px;
+    object-fit: cover;
+    object-position: 0 0;
+  }
+  .shelf .tile span {
+    font-size: 11px;
+    white-space: normal;
+    text-align: left;
+    padding-inline: 5px;
+    min-height: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .shelf .tile span :is(svg),
+  .shelf .tile span:before {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (max-height: 735px) {
+  .shelf {
+    min-width: 126px;
+  }
+  .shelf.shelf .tile span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .shelf.shelf .tile span {
+    font-size: 10px;
+  }
+  .shelf.shelf .tile span svg {
+    display: none;
   }
 }
 .social,
@@ -161,16 +338,6 @@
   .social {
     display: none;
   }
-  .shelf {
-    --offset: 44px;
-    width: 135px;
-    padding: 2px;
-  }
-  .shelf.shelf button {
-    font-size: 12px;
-    padding-inline: 10px;
-    gap: 8px;
-  }
   .inside.inside a {
     font-size: 11px;
     gap: 3px;
@@ -178,6 +345,60 @@
 }
 @media (min-width: 761px) {
   .inside {
+    display: none;
+  }
+}
+@media (max-height: 440px) and (min-width: 560px) {
+  .shelf[data-mode] {
+    --max-list: max(
+      127px,
+      calc(100dvh - var(--header) - var(--offset) - 115px)
+    );
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-arrival] .shelf[data-quick-links="open"] .tile {
+    animation: none;
+  }
+}
+/* In a vertical close-up the 3D display occupies the upper half. Dock the
+   thumbnails beside the notes so both remain available without covering it. */
+@media (max-width: 760px) and (min-height: 561px),
+  (max-width: 560px) and (orientation: portrait) {
+  .shelf[data-mode="desk"][data-quick-links="open"] {
+    top: calc(50% - var(--header) * 0.5 + 100dvh - var(--floor) - 61px);
+    transform: translateY(-100%);
+    width: var(--requested-width, clamp(91px, 25vw, 155px));
+    min-width: 90px;
+    max-width: clamp(90px, calc(100vw - 274px), 220px);
+    --max-list: max(163px, calc(38dvh - 40px));
+  }
+  .shelf[data-mode="desk"] .toggle {
+    gap: 1px;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 0 3px;
+  }
+  .shelf[data-mode="desk"] .toggle svg:last-child {
+    margin-left: 0;
+    width: 12px;
+  }
+  .shelf[data-mode="desk"] .tile {
+    flex-direction: column;
+  }
+  .shelf[data-mode="desk"] .list .tile img {
+    width: 100%;
+    min-height: 24px;
+    height: auto;
+    max-height: calc((var(--max-list) - 90px) / 3);
+  }
+  .shelf[data-mode="desk"] .tile span {
+    min-height: 25px;
+    font-size: 11px;
+    padding-inline: 4px;
+    justify-content: center;
+  }
+  .shelf[data-mode="desk"] .tile span svg {
     display: none;
   }
 }

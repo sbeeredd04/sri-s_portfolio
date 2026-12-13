@@ -579,3 +579,39 @@ test("the coastal horizon has three increasing tiers of relief and mixed conifer
     `Insufficient diversity in the hillside canopy: ${count}`,
   );
 });
+
+test("the downtown quay has a continuous dry coping, textured face and a submerged foot", () => {
+  const stone = scene.getObjectByName("Embarcadero_stone");
+  assert.ok(stone.material.map && stone.material.normalMap);
+  const mainland = scene.getObjectByName("Mainland_waterfront");
+  assert.notEqual(stone.material.map, mainland.material.map);
+  assert.notEqual(stone.material.normalMap, mainland.material.normalMap);
+  const ray = new Raycaster();
+  let previous, previousU, course;
+  for (let j = 0; j < 220; j++) {
+    const x = 6.1 + j * 0.25;
+    ray.ray.direction.set(0, 0, -1);
+    ray.ray.origin.set(x, 0, 0);
+    const { point: face, uv } = ray.intersectObject(stone)[0];
+    // One continuous masonry run, with horizontal courses at sea level.
+    course ??= uv.y;
+    assert.ok(Math.abs(uv.y - course) < 0.001);
+    assert.ok(uv.x > 0 && uv.x < 1);
+    if (previousU !== undefined) {
+      assert.ok(uv.x - previousU > 0.003 && uv.x - previousU < 0.006);
+    }
+    previousU = uv.x;
+    ray.ray.origin.y = -6.9;
+    assert.ok(ray.intersectObject(stone)[0].point.z > face.z);
+    ray.ray.direction.set(0, -1, 0);
+    const levels = [0.41, 1.27, 2.23].map((depth) => {
+      ray.ray.origin.set(x, 10, face.z - depth);
+      return ray.intersectObject(stone)[0].point.y;
+    });
+    assert.ok(
+      levels[0] > 2.8 && Math.max(...levels) - Math.min(...levels) < 0.012,
+    );
+    if (previous) assert.ok(Math.abs(previous - levels[0]) < 0.026);
+    previous = levels[0];
+  }
+});

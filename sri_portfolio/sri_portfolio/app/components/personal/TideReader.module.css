@@ -1,0 +1,138 @@
+:global(html):has(.window:modal) {
+  overflow: hidden;
+}
+.window {
+  --wash: var(--door-paper);
+  position: fixed;
+  margin: auto;
+  inset: 0;
+  padding: 0;
+  width: var(--requested-width, min(1130px, 92vw));
+  height: var(--requested-height, 88dvh);
+  min-width: min(368px, 96vw);
+  min-height: min(340px, 96dvh);
+  max-width: 96vw;
+  max-height: 96dvh;
+  color: #28251f;
+  box-shadow: 0 25px 90px #0005;
+  background: var(--surface);
+  border: 1px solid #ffffff88;
+  border-radius: min(var(--corner), 24px);
+  overflow: hidden;
+  pointer-events: auto;
+  text-shadow: none;
+  text-align: left;
+  color-scheme: light;
+}
+.window[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.window::backdrop {
+  background: #0c11196b;
+  backdrop-filter: blur(7px);
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 22px;
+  color: var(--accent);
+  font: 600 15px var(--font-sans);
+}
+.title strong {
+  font: 650 17px var(--face);
+  letter-spacing: -0.025em;
+}
+.window .title :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-shadow: none;
+  padding: 0 8px;
+  color: inherit;
+  font: 630 13px var(--font-sans);
+}
+.title a {
+  margin-left: auto;
+}
+.window .title button {
+  background: #1918130e;
+  width: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+}
+.window .title :is(a, button):hover {
+  color: inherit;
+  background: #19181318;
+  border-radius: 18px;
+}
+.document {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--door-paper);
+}
+.document > div {
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  animation: none;
+}
+.window.window .grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  min-height: 29px;
+  width: 29px;
+  color: var(--accent);
+  background: var(--surface);
+  border-radius: 13px 0 0;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.window[data-sizing] iframe {
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .window {
+    width: 96vw;
+    height: 95dvh;
+    border-radius: 18px;
+  }
+  .title {
+    padding: 4px 8px 4px 12px;
+    gap: 5px;
+  }
+  .title strong {
+    font-size: 14px;
+  }
+  .window .title a {
+    font-size: 11px;
+    padding: 0 3px;
+  }
+  .window.window .grip {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .window::backdrop {
+    animation: shade 0.32s both;
+  }
+  .window[data-closing]::backdrop {
+    animation: clear 0.24s both;
+  }
+  @keyframes shade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes clear {
+    to {
+      opacity: 0;
+    }
+  }
+}

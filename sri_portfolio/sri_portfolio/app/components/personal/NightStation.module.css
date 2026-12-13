@@ -453,7 +453,6 @@
   }
 }
 .panel {
-  scrollbar-color: #998a784a transparent;
   --ink: #30291e;
   --paper: #f4efe6;
   color-scheme: light;
@@ -469,14 +468,10 @@
   width: min(900px, calc(100vw - 42px));
   max-width: none;
   box-shadow: 0 30px 100px #0005;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 .panel::-webkit-scrollbar {
-  width: 6px;
-}
-.panel::-webkit-scrollbar-thumb {
-  border-radius: 5px;
-  background: #8c7d6266;
+  display: none;
 }
 .panel[open] {
   animation: sheet 0.28s cubic-bezier(0.12, 0.8, 0.33, 1);
@@ -538,8 +533,8 @@
   border-radius: 50%;
   background: #65533812;
 }
-.simple a:hover,
-.simple button:hover {
+.panel:not([data-scene]) .simple a:hover,
+.panel:not([data-scene]) .simple button:hover {
   color: #8d4624;
 }
 .find {
@@ -965,4 +960,148 @@
 .station :global(.skip-link):not(:focus) {
   clip-path: inset(50%);
   pointer-events: none;
+}
+
+/* A dialog stays in the top layer but inherits the current waterfront. */
+.panel[data-scene] {
+  --ink: color-mix(in srgb, var(--accent) 70%, #101418);
+  --paper: color-mix(in srgb, var(--surface) 62%, white);
+  --divider: color-mix(in srgb, var(--ink) 15%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: var(--corner);
+  background-color: var(--paper);
+  box-shadow:
+    0 22px 78px #080c1259,
+    inset 0 1px 0 #ffffffa3;
+}
+.panel[data-scene="bay-map"] {
+  --accent: #234760;
+  --surface: #e3f2ff;
+  --glint: #aad7ff;
+  --face: var(--font-bricolage), var(--font-sans);
+}
+.panel[data-scene] .simple {
+  padding: clamp(18px, 4vw, 26px);
+}
+.panel[data-scene] .simple header {
+  margin: 0 0 18px;
+}
+.panel[data-scene] .simple header button {
+  flex: none;
+  background: var(--soft);
+  color: var(--ink);
+}
+.panel[data-scene] .simple header button:hover {
+  color: var(--paper);
+  background: var(--accent);
+}
+.areaHeading {
+  min-width: 0;
+}
+.areaHeading > span {
+  display: block;
+  font: 550 10px/1.4 var(--font-mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.areaHeading h2 {
+  font: 580 clamp(29px, 8vw, 38px)/1.09 var(--face);
+  color: var(--ink);
+}
+.panel[data-scene="bay-foundry"] .areaHeading h2 {
+  font-size: clamp(25px, 8vw, 38px);
+  line-height: 1;
+}
+.panel:is(
+    [data-scene="bay-after-hours"],
+    [data-scene="bay-cinema"],
+    [data-scene="bay-fieldnotes"]
+  )
+  .areaHeading
+  h2 {
+  font-style: italic;
+  font-weight: 475;
+}
+.panel[data-scene] :is(a, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--focus-ink, var(--accent));
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.panel[data-scene] .controls fieldset {
+  min-inline-size: 0;
+  margin-bottom: 14px;
+  border-color: var(--divider);
+  padding-bottom: 14px;
+}
+.panel[data-scene] .controls legend {
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 7px;
+}
+.panel[data-scene] .controls fieldset div,
+.panel[data-scene] .controls .weather select {
+  background: var(--soft);
+  border-radius: min(22px, var(--corner));
+  border-color: var(--divider);
+}
+.panel[data-scene] .controls fieldset button {
+  color: var(--ink);
+  min-height: 38px;
+  padding: 5px;
+  font-size: 13px;
+  border-radius: min(20px, calc(var(--corner) - 3px));
+}
+.panel[data-scene] .controls fieldset button:hover {
+  background: var(--soft);
+}
+.panel[data-scene] .controls fieldset button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.panel[data-scene] .controls p {
+  color: color-mix(in srgb, var(--ink) 80%, var(--paper));
+  margin-top: 7px;
+  line-height: 1.45;
+}
+.panel[data-scene] .controls summary {
+  padding-block: 9px;
+  font-weight: 600;
+}
+.panel[data-scene] .controls details {
+  border-top: 1px solid var(--divider);
+}
+.panel[data-scene] .controls :is(summary, a, button):hover {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-scene] {
+    transition:
+      color 0.42s,
+      background-color 0.42s,
+      border-radius 0.42s;
+  }
+  .panel[data-scene] .areaHeading h2 {
+    animation: dial-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .panel[data-scene] .controls {
+    animation: sheet 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .panel[data-scene] .controls fieldset button {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+}
+@keyframes dial-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    letter-spacing: 0.05em;
+    clip-path: inset(0 75% -10% 0);
+  }
+  80% {
+    clip-path: inset(0 0 -10% 0);
+  }
 }

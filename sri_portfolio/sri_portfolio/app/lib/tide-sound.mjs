@@ -102,8 +102,79 @@ export function localTexture({ place, stop, presence }) {
     : "harbor";
 }
 
+// Give the shoreline a little space behind the score. A manual ambience
+// level can still bring all layers up to their original full gain.
+export const defaultAmbience = 0.5;
+
 export const mixChoices = [
-  { name: "Full mix", musicLevel: 1, environmentLevel: 1, effectsLevel: 1 },
-  { name: "Ambience", musicLevel: 0, environmentLevel: 1, effectsLevel: 0.55 },
+  {
+    name: "Full mix",
+    musicLevel: 1,
+    environmentLevel: defaultAmbience,
+    effectsLevel: 1,
+  },
+  {
+    name: "Ambience",
+    musicLevel: 0,
+    environmentLevel: defaultAmbience,
+    effectsLevel: 0.55,
+  },
   { name: "Music only", musicLevel: 1, environmentLevel: 0, effectsLevel: 0 },
 ];
+
+// All motifs share the entry chord. The silhouette of the first interval
+// identifies the district even with the music fader at zero.
+const motifs = {
+  "bay-home": [293.66, 440, 587.33],
+  "bay-foundry": [440, 659.26, 880],
+  "bay-after-hours": [329.63, 293.66, 220],
+  "bay-fieldnotes": [220, 329.63, 440],
+  "bay-cinema": [196, 293.66, 392],
+  "bay-map": [146.83, 220, 293.66],
+};
+
+export function tideCue(place, kind) {
+  const motif = motifs[place];
+  if (!motif) return;
+  const quick = place === "bay-foundry";
+  if (kind === "press")
+    return {
+      notes: [motif[0] / 2, motif[1]],
+      weights: [1, 0.19],
+      attack: quick ? 0.005 : 0.009,
+      spacing: 0.009,
+      duration: quick ? 0.095 : 0.155,
+      gain: 0.075,
+    };
+  if (kind === "reveal" || kind === "nearby")
+    return {
+      notes: kind === "reveal" ? motif : motif.slice(0, 2),
+      spacing: quick ? 0.054 : 0.088,
+      attack: quick ? 0.012 : 0.024,
+      duration: quick ? 0.19 : 0.36,
+      gain: kind === "reveal" ? 0.031 : 0.021,
+    };
+}
+
+// Hysteresis around the exhibit clearance keeps the signal from retriggering
+// each time the visitor changes direction along the same boundary.
+export class ExhibitCue {
+  ready = true;
+  last = -Infinity;
+
+  advance({ view, paused, speed, waterfront }, now) {
+    const { place, stop, distance, presence } = waterfront;
+    if (view !== "walk" || paused || distance > 6) {
+      this.ready = true;
+      return false;
+    }
+    if (distance > 4 || presence < 0.25) return false;
+    if (!this.ready && this.place === place && this.stop === stop) return false;
+    this.place = place;
+    this.stop = stop;
+    this.ready = false;
+    if (speed < 0.1 || now - this.last < 2.5) return false;
+    this.last = now;
+    return true;
+  }
+}

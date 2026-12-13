@@ -1,6 +1,6 @@
 import { LineAcoustics } from "./line-acoustics.mjs";
 import { playLocalAccent } from "./tide-foley.mjs";
-import { localTexture } from "./tide-sound.mjs";
+import { ExhibitCue, localTexture } from "./tide-sound.mjs";
 
 const ease = (param, value, time, tau = 0.14) =>
   param?.setTargetAtTime(value, time, tau);
@@ -19,11 +19,11 @@ export function waterfrontMix(listener, weather, t, night) {
     texture,
     cutoff: 15800 * Math.pow(0.07, indoor),
     outside: 1 - 0.68 * indoor,
-    breeze: (0.032 + 0.135 * wind) * gust * (night ? 0.8 : 1),
+    breeze: (0.023 + 0.095 * wind) * gust * (night ? 0.8 : 1),
     hz: 245 + 414 * wind + 120 * rain,
     windPan:
       0.48 * Math.sin(((weather?.windDirection ?? 290) * Math.PI) / 180 + yaw),
-    surf: (0.026 + 0.094 * shore + 0.025 * wind) * wave,
+    surf: (0.02 + 0.07 * shore + 0.019 * wind) * wave,
     waterPan: 0.76 * waterPan,
     localPan: texture === "harbor" ? 0.68 * waterPan : 0.72 * pan,
     fan: indoor * (0.018 + (mechanical ? 0.066 : 0.014) * presence),
@@ -41,6 +41,7 @@ export class TideAcoustics extends LineAcoustics {
     super(engine, { railway: false });
     this.local = this.pan(this.room);
     this.previewAt = -Infinity;
+    this.exhibit = new ExhibitCue();
   }
 
   refresh() {
@@ -122,6 +123,7 @@ export class TideAcoustics extends LineAcoustics {
       e.nodes.size > 26
     )
       return;
+    if (this.enabled && this.exhibit.advance(frame, now)) e.cue("nearby");
     if (this.ambient && now >= this.nextAccent) this.accent();
     if (
       this.enabled &&

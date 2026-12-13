@@ -1,24 +1,8 @@
 .mixer {
-  --tone: #563825;
-  --glint: #f6c186;
+  --tone: var(--accent);
+  --round: min(22px, var(--corner));
+  --pill: min(20px, calc(var(--corner) - 3px));
   font-size: 14px;
-}
-.mixer[data-scene="bay-foundry"] {
-  --tone: #153f44;
-  --glint: #8ee1d5;
-}
-.mixer[data-scene="bay-after-hours"],
-.mixer[data-scene="bay-cinema"] {
-  --tone: #442e49;
-  --glint: #ffbad3;
-}
-.mixer[data-scene="bay-fieldnotes"] {
-  --tone: #273f2b;
-  --glint: #d4e6a2;
-}
-.mixer[data-scene="bay-map"] {
-  --tone: #1e3957;
-  --glint: #acd7ff;
 }
 .mixer button {
   background: transparent;
@@ -34,8 +18,24 @@
   gap: 4px;
 }
 .mixer nav {
-  border-bottom: 1px solid #74533033;
+  position: relative;
+  isolation: isolate;
+  background: var(--soft);
+  padding: 4px;
+  border-radius: var(--round);
   margin-bottom: 18px;
+}
+.mixer nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 6px);
+  border-radius: var(--pill);
+  background: var(--tone);
+}
+.mixer nav[data-view="true"]::before {
+  transform: translateX(calc(100% + 4px));
 }
 .mixer nav button {
   display: flex;
@@ -43,16 +43,17 @@
   justify-content: center;
   gap: 8px;
   flex: 1;
-  height: 43px;
-  border-bottom: 2px solid transparent;
-  color: #675949;
+  min-height: 39px;
+  border-radius: var(--pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .mixer nav button[aria-pressed="true"] {
-  border-color: var(--tone);
-  font-weight: 650;
-  color: var(--tone);
+  color: white;
 }
 .record {
+  --focus-ink: white;
   position: relative;
   isolation: isolate;
   background: linear-gradient(118deg, #080d1777, transparent 95%), var(--tone);
@@ -62,7 +63,7 @@
   gap: 8px;
   padding: 18px 18px 10px 20px;
   color: #fff9ef;
-  border-radius: 17px;
+  border-radius: var(--round);
   overflow: hidden;
 }
 .record::before {
@@ -86,7 +87,8 @@
   letter-spacing: 0.1em;
 }
 .record h3 {
-  font: 500 32px/1.05 var(--font-serif);
+  font: 530 30px/1.1 var(--face);
+  overflow-wrap: anywhere;
   letter-spacing: -0.035em;
   margin: 5px 0 0;
 }
@@ -114,10 +116,6 @@
   color: #fff;
   text-decoration: underline;
 }
-.record button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
 .record .turn {
   display: grid;
   place-items: center;
@@ -128,25 +126,23 @@
   height: 66px;
   font-size: 12px;
   font-weight: 650;
-  background: #fff2d9;
+  background: var(--paper);
   color: var(--tone);
   margin-bottom: 5px;
-  transition: transform 0.16s;
 }
 .record .turn:hover {
   background: #fff9ef;
   color: var(--tone);
-  transform: scale(1.035);
 }
 .options {
   margin: 18px 0 10px;
   padding: 4px;
-  background: #67543312;
-  border-radius: 30px;
+  background: var(--soft);
+  border-radius: var(--round);
 }
 .options button {
   flex: 1;
-  border-radius: 24px;
+  border-radius: var(--pill);
   min-height: 37px;
   font-size: 13px;
 }
@@ -163,7 +159,7 @@
   font-size: 14px;
 }
 .faders label:first-child {
-  border-bottom: 1px solid #74533033;
+  border-bottom: 1px solid var(--divider);
   padding-bottom: 6px;
   margin-bottom: 6px;
   font-weight: 650;
@@ -186,7 +182,11 @@
     padding: 15px 12px 8px 15px;
   }
   .record h3 {
-    font-size: 27px;
+    font-size: 25px;
+  }
+  .mixer nav button {
+    font-size: 12px;
+    gap: 4px;
   }
   .record::before {
     background-position: 6px 0;
@@ -213,7 +213,93 @@
   justify-content: space-between;
   width: 100%;
   min-height: 44px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 13px;
 }
 .haptic span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 650;
+}
+.haptic i {
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 48%, var(--paper));
+  padding: 3px;
+}
+.haptic i::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+}
+.haptic[aria-pressed="true"] i {
+  background: var(--tone);
+}
+.haptic[aria-pressed="true"] i::after {
+  transform: translateX(14px);
+}
+.mixer[data-scene="bay-foundry"] .record::before {
+  background: radial-gradient(circle, #b8ffea55 1px, transparent 1.5px) 0 0 /
+    8px 8px;
+}
+.mixer[data-scene="bay-fieldnotes"] .record::before {
+  background: repeating-radial-gradient(
+    ellipse at 104% 110%,
+    transparent 0 7px,
+    #dcffa233 8px,
+    transparent 9px 11px
+  );
+}
+.mixer:is(
+    [data-scene="bay-fieldnotes"],
+    [data-scene="bay-after-hours"],
+    [data-scene="bay-cinema"]
+  )
+  h3 {
+  font-style: italic;
+}
+.mixer[data-scene="bay-foundry"] h3 {
+  font-size: clamp(20px, 5vw, 25px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mixer nav::before,
+  .haptic i::after {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mixer nav button,
+  .options button,
+  .haptic i {
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+  }
+  .record,
+  .options,
+  .faders {
+    animation: cue-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .options {
+    animation-delay: 45ms;
+  }
+  .faders {
+    animation-delay: 85ms;
+  }
+  .record .turn {
+    transition: transform 0.16s;
+  }
+  .record .turn:hover {
+    transform: scale(1.035);
+  }
+}
+@keyframes cue-in {
+  from {
+    transform: translateY(7px);
+    opacity: 0;
+  }
 }
