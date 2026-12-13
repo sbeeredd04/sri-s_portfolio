@@ -964,6 +964,7 @@
 
 /* A dialog stays in the top layer but inherits the current waterfront. */
 .panel[data-scene] {
+  font-family: var(--reading);
   --ink: color-mix(in srgb, var(--accent) 70%, #101418);
   --paper: color-mix(in srgb, var(--surface) 62%, white);
   --divider: color-mix(in srgb, var(--ink) 15%, transparent);
@@ -1014,11 +1015,7 @@
   font-size: clamp(25px, 8vw, 38px);
   line-height: 1;
 }
-.panel:is(
-    [data-scene="bay-after-hours"],
-    [data-scene="bay-cinema"],
-    [data-scene="bay-fieldnotes"]
-  )
+.panel:is([data-scene="bay-after-hours"], [data-scene="bay-cinema"])
   .areaHeading
   h2 {
   font-style: italic;

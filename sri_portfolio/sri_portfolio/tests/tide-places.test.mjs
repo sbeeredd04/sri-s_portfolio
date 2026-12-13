@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { Box3, Texture, Raycaster, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
-import { places, walls, footprint } from "../app/lib/tide-places.mjs";
+import { places, walls, footprint, entrance } from "../app/lib/tide-places.mjs";
+import { matrixText } from "../app/lib/matrix-text.mjs";
 
 const loader = new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder)
@@ -32,6 +33,38 @@ for (const [
   });
   const floor = meshes.find((o) => o.material.name === "Floor");
   const bounds = new Box3().setFromObject(floor, true);
+  if (slug === "foundry") {
+    test("Foundry's entrance spells the interface's dot pattern from the approach", () => {
+      const { path, width } = matrixText("FOUNDRY");
+      const pitch = 3.6 / width;
+      const eye = new Vector3(0, 1.65, 15);
+      const ray = new Raycaster();
+      let bulbs = 0;
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < width; col++) {
+          const lit = path.includes(`M${col + 0.5} ${row + 0.5}h`);
+          const target = new Vector3(
+            (col + 0.5 - width / 2) * pitch,
+            entrance.heights.foundry - entrance.signDrop + (3 - row) * pitch,
+            lit ? 7.949 : 7.942,
+          );
+          ray.set(eye, target.clone().sub(eye).normalize());
+          const hit = ray.intersectObjects(meshes)[0];
+          assert.equal(
+            hit?.object.material.name,
+            lit ? "Gilded type" : "Black oxide",
+            `Cell ${col},${row} is missing or occluded`,
+          );
+          assert.ok(hit.point.distanceTo(target) < 0.002);
+          if (lit) {
+            assert.ok(hit.object.material.emissive.r > 0);
+            bulbs++;
+          }
+        }
+      }
+      assert.equal(bulbs, 108);
+    });
+  }
   test(`${slug}: the visitor can see the actual display surfaces from the desk camera`, () => {
     const eye = new Vector3(...deskEye);
     // Sample the finished artwork in world space. A screen hidden behind a

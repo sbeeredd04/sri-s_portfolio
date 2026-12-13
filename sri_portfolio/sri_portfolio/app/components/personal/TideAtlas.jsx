@@ -2,7 +2,6 @@ import { useState, useRef, useLayoutEffect } from "react";
 import { exhibitTitles } from "./TideNotes";
 import { places } from "../../lib/tide-waypoints.mjs";
 import { islands } from "../../lib/tide-survey.mjs";
-import MatrixText from "./MatrixText";
 import UiIcon from "./UiIcon";
 import a from "./TideAtlas.module.css";
 import shelfStyle from "./TideShelf.module.css";
@@ -78,13 +77,7 @@ export function Marks({ ctl, choose, place }) {
             onClick={() => choose(s)}
           >
             <i aria-hidden="true" />
-            <span>
-              {s.building === "Foundry" ? (
-                <MatrixText text={s.building} />
-              ) : (
-                s.building
-              )}
-            </span>
+            <span>{s.building}</span>
             <span>{s.title}</span>
             <small />
           </button>

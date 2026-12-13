@@ -73,8 +73,8 @@ function rig(t, width, height) {
   });
   t.after(() => driver.dispose());
   const thresholds = new Set();
-  function frame(explore = true, paused = false, still = false) {
-    const { body, place, elapsed } = driver.frame(1 / 60, {
+  function frame(explore = true, paused = false, still = false, dt = 1 / 60) {
+    const { body, place, elapsed } = driver.frame(dt, {
       active: true,
       explore,
       paused,
@@ -178,9 +178,9 @@ for (const [width, height] of [
         if (step()[2] <= 11.55) break;
       }
       ctl.held.delete("w");
-      ctl.held.add("d");
+      ctl.held.add("arrowright");
       for (let i = 0; i < 38; i++) step();
-      ctl.held.delete("d");
+      ctl.held.delete("arrowright");
       ctl.held.add("w");
       for (let i = 0; i < 67; i++) step();
       const [x, , z] = step();
@@ -661,7 +661,7 @@ test("Running leads a strafe without steering the input axes, and free look take
       return Math.atan2(-axis.x, -axis.z);
     };
     ctl.held.add("shift");
-    ctl.held.add("d");
+    ctl.held.add("arrowright");
     let lean = 0;
     for (let i = 0; i < 65; i++) {
       walk();
@@ -693,7 +693,7 @@ test("Running leads a strafe without steering the input axes, and free look take
   }
 });
 
-test("A sustained side turn settles directly behind the walker without orbiting the path", (t) => {
+test("A straight stick or arrow strafe settles the lens without orbiting the path", (t) => {
   for (const touch of [false, true]) {
     const { camera, ctl, stick, frame, setView } = rig(
       t,
@@ -712,7 +712,7 @@ test("A sustained side turn settles directly behind the walker without orbiting 
     if (touch) stick.current.x = 1;
     else {
       ctl.held.add("shift");
-      ctl.held.add("d");
+      ctl.held.add("arrowright");
     }
     for (let i = 0; i < 125; i++) {
       frame();
@@ -735,12 +735,109 @@ test("A sustained side turn settles directly behind the walker without orbiting 
       for (let i = 0; i < 24; i++) frame();
       stick.current.d = 1;
     } else {
-      ctl.held.delete("d");
+      ctl.held.delete("arrowright");
       ctl.held.add("w");
     }
     for (let i = 0; i < 20; i++) frame();
     assert.ok(body.z < z - 0.45, "forward now continues down the visible path");
     assert.ok(Math.abs(body.x - startX) < 0.015);
+  }
+});
+
+test("Held A/D steers feet and chase lens beyond a full turn, then releases cleanly", (t) => {
+  for (const fps of [20, 60, 120]) {
+    for (const key of ["a", "d"]) {
+      const { camera, ctl, frame, setView } = rig(t, 1280, 800);
+      setView("foundry", "walk", undefined, true);
+      const step = () => frame(true, false, false, 1 / fps).body;
+      const body = step();
+      ctl.center();
+      for (let i = 0; i < fps; i++) step();
+      const direction = key === "a" ? 1 : -1;
+      const run = key === "d";
+      const yaw = () => {
+        const axis = camera.getWorldDirection(new Vector3());
+        return Math.atan2(-axis.x, -axis.z);
+      };
+      const diff = (a, b) =>
+        direction * Math.atan2(Math.sin(b - a), Math.cos(b - a));
+      let lens = yaw(),
+        feet = body.angle,
+        total = 0;
+      const start = new Vector3(body.x, 0, body.z);
+      ctl.held.add(key);
+      if (run) {
+        ctl.held.add("w");
+        ctl.held.add("shift");
+      }
+      for (let i = 0; i < 5 * fps; i++) {
+        if (i === fps * 2) {
+          const paused = camera.position.clone();
+          for (let j = 0; j < 8; j++) frame(true, true);
+          assert.ok(paused.distanceTo(camera.position) < 1e-6);
+          assert.equal(body.angle, feet);
+          if (run) ctl.held.delete("w");
+          else ctl.held.add("w");
+        }
+        step();
+        const next = yaw();
+        const change = diff(lens, next);
+        assert.ok(change >= -1e-6 && change < 2.66 / fps, "bounded chase");
+        if (i === 0)
+          assert.ok(start.distanceTo(new Vector3(body.x, 0, body.z)) > 0);
+        if (i >= fps * 2) {
+          const rate = run ? 1.7 : 1.44;
+          assert.ok(Math.abs(change * fps - rate) < 0.05, "lens keeps turning");
+          assert.ok(
+            Math.abs(diff(feet, body.angle) * fps - rate) < 0.05,
+            "feet keep turning",
+          );
+        }
+        total += change;
+        lens = next;
+        feet = body.angle;
+      }
+      assert.ok(total > Math.PI * 2, "no cap at the original side heading");
+      ctl.held.delete(key);
+      for (let i = 0; i < fps; i++) step();
+      assert.ok(Math.abs(diff(lens, yaw())) < 0.035, "no spin on release");
+      // Reverse the same run. Switching hands must not reuse the old
+      // direction or its angular velocity, even without a reset.
+      ctl.held.add(key === "a" ? "d" : "a");
+      for (let i = 0; i < fps; i++) step();
+      assert.ok(diff(lens, yaw()) < -0.8, "opposite key reverses the turn");
+      ctl.look(20, 0);
+      step();
+      const manual = yaw();
+      for (let i = 0; i < fps; i++) step();
+      assert.ok(
+        Math.abs(diff(manual, yaw())) < 1e-6,
+        "drag overrides a held turn",
+      );
+    }
+  }
+});
+
+test("Quick lateral taps, first person, reduced motion and free look never steer the lens", (t) => {
+  for (const mode of ["tap", "first", "still", "look"]) {
+    const { camera, ctl, frame, setView } = rig(t, 1280, 800);
+    setView("foundry", "walk", undefined, true);
+    const body = frame().body;
+    ctl.center();
+    ctl.firstPerson = mode === "first";
+    if (mode === "look") ctl.look(30, 0);
+    const walk = () => frame(true, false, mode === "still");
+    walk();
+    const lens = camera.getWorldDirection(new Vector3());
+    const origin = body.z;
+    if (mode === "tap") ctl.taps.set("d", 0.1);
+    else ctl.held.add("d");
+    for (let i = 0; i < 60; i++) walk();
+    assert.ok(body.z < origin - 0.1, mode + " immediate strafe");
+    assert.ok(
+      lens.angleTo(camera.getWorldDirection(new Vector3())) < 1e-6,
+      mode,
+    );
   }
 });
 

@@ -13,7 +13,6 @@ import {
   weatherLabel,
 } from "../../lib/weather.mjs";
 import TideMixer from "./TideMixer";
-import MatrixText from "./MatrixText";
 import NightFoundry from "./NightFoundry";
 import NightPlaces from "./NightPlaces";
 import UiIcon from "./UiIcon";
@@ -342,9 +341,11 @@ function Settings({
         <details>
           <summary>Explore controls</summary>
           <p>
-            Drag to look around. Walk with WASD, the movement stick or a tap.
-            Hold Shift to run. Pinch, scroll or use + and − to zoom. Press R to
-            reset the camera, E to inspect, Escape to return and P to pause.
+            Drag to look around. Walk with WASD, the movement stick or a tap. In
+            third person, hold A or D to keep turning. Use the left and right
+            arrows to step sideways. Hold Shift to run. Pinch, scroll or use +
+            and − to zoom. Press R to reset the camera, E to inspect, Escape to
+            return and P to pause.
           </p>
         </details>
       ) : (
@@ -427,9 +428,7 @@ export default function NightPanel({
             {area ? (
               <div key={area} className={s.areaHeading}>
                 <span>{area}</span>
-                <h2>
-                  {scene === "bay-foundry" ? <MatrixText text={name} /> : name}
-                </h2>
+                <h2>{name}</h2>
               </div>
             ) : (
               <h2>{name}</h2>

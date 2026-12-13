@@ -232,7 +232,10 @@
 }
 .trySite small {
   display: block;
-  font: 480 11px/1.4 var(--font-sans);
+  font:
+    480 11px/1.4 var(--font-jetbrains),
+    monospace;
+  letter-spacing: -0.035em;
   color: #fff;
   overflow-wrap: anywhere;
 }
@@ -352,6 +355,7 @@
   flex-shrink: 0;
 }
 .content {
+  container-type: inline-size;
   min-height: 0;
   min-width: 0;
   overflow: auto;
@@ -359,6 +363,21 @@
   margin: -4px;
   padding: 4px;
   scroll-padding-block: 4px;
+}
+@container (max-width: 215px) {
+  .card .page .trySite {
+    position: relative;
+    padding-inline: 6px;
+  }
+  .card .page .trySite svg:first-child {
+    display: none;
+  }
+  /* Keep the arrow beside the action, leaving the full second line for the domain. */
+  .card .page .trySite svg:last-child {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+  }
 }
 @media (max-width: 415px) {
   .card .project {

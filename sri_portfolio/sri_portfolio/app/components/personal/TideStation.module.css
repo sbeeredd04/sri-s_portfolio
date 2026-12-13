@@ -46,10 +46,8 @@
 .full .scene {
   inset: 0;
   touch-action: none;
-  cursor: grab;
-}
-.full .scene:active {
-  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .scene:after {
   content: "";
@@ -587,9 +585,7 @@
 .notes[data-place="foundry"] :global(.biome-title) {
   font-size: clamp(20px, 1.75vw, 28px);
 }
-.notes[data-place="fieldnotes"] :global(.biome-title) {
-  font-style: italic;
-}
+
 .notes :global(.eyebrow) {
   margin: 0 18px 0 0;
   color: #f4dbb4;
@@ -866,7 +862,7 @@
     width: 13px;
   }
   .notes[data-mode="desk"] .leaf {
-    max-height: 38dvh;
+    max-height: min(45dvh, 362px);
   }
   .full .world button {
     height: 36px;
@@ -925,7 +921,8 @@
   --accent: #584330;
   --card: #291e1cde;
   --glint: #ffdbac;
-  --face: var(--font-bricolage), var(--font-sans);
+  --face: var(--font-bricolage), sans-serif;
+  --reading: var(--face);
   --corner: 30px;
 }
 .full[data-theme="foundry"],
@@ -934,7 +931,7 @@
   --accent: #114446;
   --card: #102428e8;
   --glint: #9ce3d8;
-  --face: var(--font-jetbrains), monospace;
+  --face: "Foundry Signal", var(--font-jetbrains), monospace;
   --corner: 13px;
 }
 .full[data-theme="after-hours"],
@@ -952,7 +949,8 @@
   --accent: #2b5039;
   --card: #152e22e3;
   --glint: #dcebaa;
-  --face: var(--font-newsreader), serif;
+  --face: var(--font-caveat), cursive;
+  --reading: var(--font-newsreader), serif;
   --corner: 19px;
 }
 .links .pages,
@@ -981,12 +979,12 @@
 }
 .full[data-theme="foundry"]
   :is(.switch a, .dock button, .actions[data-mode="desk"] button) {
-  font-size: 0.91em;
+  font-size: 1em;
 }
 .full[data-theme="fieldnotes"]
   :is(.switch a, .dock button, .actions[data-mode="desk"] button) {
-  font-size: 1.12em;
-  padding-top: 0.15em;
+  font-size: 1.29em;
+  font-weight: 690;
 }
 .full .notes .leaf {
   background: var(--card);
@@ -1111,7 +1109,7 @@
     font-size: clamp(10px, 3vw, 14px) !important;
   }
   .full[data-theme="foundry"] .dock button {
-    font-size: clamp(10px, 2.69vw, 14px) !important;
+    font-size: clamp(11px, 3.06vw, 14px) !important;
   }
   .full[data-theme="foundry"] .actions[data-mode="desk"] button {
     font-size: 11px;
@@ -1459,22 +1457,9 @@
     translate: 0 0;
   }
 }
-.full .actions .trace > span,
-.full .actions .trace > span span {
-  padding: 0;
-  background: none;
-  backdrop-filter: none;
-  border-radius: 0;
-}
-.full .actions .trace > span {
-  font: 650 15px/1 var(--font-sans);
-}
 @media (max-width: 480px) {
   .full[data-theme="foundry"] .actions:has(.trace) button {
     padding-inline: 7px;
-  }
-  .full .actions .trace > span {
-    font-size: 13px;
   }
 }
 @media (max-width: 365px) {
@@ -1493,19 +1478,6 @@
 .full[data-theme="foundry"] .actions .trace {
   flex: none;
 }
-.full .actions .trace > span {
-  width: max-content;
-}
-.full .actions .trace svg {
-  max-width: none !important;
-}
-.full .dock .dotLabel {
-  font-size: max(13px, 1em);
-}
-.full .actions .trace svg,
-.dock .dotLabel svg {
-  stroke-width: 0.97;
-}
 @media (max-width: 760px) and (min-height: 561px),
   (max-width: 560px) and (orientation: portrait) {
   .full .stage .notes[data-mode="desk"] {
@@ -1514,7 +1486,7 @@
     width: min(380px, calc(100vw - 2 * var(--edge)));
   }
   .full .stage .notes[data-mode="desk"] .leaf {
-    max-height: 38dvh;
+    max-height: min(45dvh, 362px);
   }
   .full .stage:has(.web [data-quick-links="open"]) .notes[data-mode="desk"] {
     width: min(
@@ -1526,7 +1498,298 @@
     .stage:has(.web [data-quick-links="open"])
     .notes[data-mode="desk"]
     .leaf {
-    max-height: 38dvh;
+    max-height: min(45dvh, 362px);
     padding-inline: 12px;
+  }
+}
+
+/* Leave the approach sign above both panels and frame the walker between them. */
+@media (max-width: 560px) and (min-height: 561px) {
+  .full .stage {
+    --approach: 34dvh;
+    --guide-width: 42vw;
+  }
+  /* The library name sits on the lower lintel, just above its glass doors. */
+  .full[data-theme="fieldnotes"] .stage {
+    --approach: 37dvh;
+    --guide-width: 39vw;
+  }
+  .full .stage .web [data-quick-links][data-mode="walk"] {
+    --offset: calc(var(--approach) - var(--header));
+    --max-list: calc(100dvh - var(--approach) - var(--floor) - 175px);
+  }
+  .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
+    top: var(--approach);
+    width: min(
+      var(--guide-width),
+      calc(100vw - 2 * var(--edge) - var(--preview-edge, 30vw) - 19px)
+    );
+  }
+  .full .stage .notes[data-mode="walk"] .leaf {
+    padding: 9px 11px 5px;
+    max-height: calc(100dvh - var(--approach) - var(--floor) - 192px);
+  }
+  .full .stage .notes[data-mode="walk"] :global(.biome-title) {
+    font-size: clamp(17px, 4.65vw, 23px);
+  }
+  .full[data-theme="fieldnotes"]
+    .stage
+    .notes[data-mode="walk"]
+    :global(.biome-title) {
+    font-size: clamp(20px, 5.55vw, 25px);
+  }
+  .full .stage .notes[data-mode="walk"] .turn {
+    margin-top: 2px;
+  }
+}
+/* One alphabet for the station, a separate one for reading longer copy.
+   Keep the signature, the actual websites and the opening titles independent. */
+@font-face {
+  font-family: "Foundry Signal";
+  src: url("/brand/foundry.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+.stage {
+  --font-sans: var(--reading);
+  font-family: var(--reading);
+}
+.bar .brand {
+  --font-sans: var(--font-manrope), sans-serif;
+}
+.stage .tools {
+  border-radius: var(--corner);
+}
+.stage
+  :is(
+    .switch a,
+    .dock button,
+    .tour button,
+    .links > button,
+    .links > a,
+    .web > button,
+    [data-quick-links] > button:first-child,
+    [data-quick-links] [data-room] span,
+    .actions button,
+    .world button
+  ) {
+  font-family: var(--face);
+}
+.stage .notes :global(.eyebrow) {
+  font-family: var(--reading);
+}
+[data-theme="foundry"] .stage {
+  font-synthesis: none;
+  font-variation-settings: "DOTT" 68;
+}
+[data-theme="foundry"]
+  .stage
+  :is(
+    .switch a,
+    .dock button,
+    .tour button,
+    .links > button,
+    .links > a,
+    .web > button,
+    .tools button,
+    .actions button,
+    [data-quick-links] > button:first-child,
+    [data-quick-links] [data-room] span
+  ) {
+  letter-spacing: 0;
+  font-weight: 400;
+  font-variation-settings: "DOTT" 61;
+}
+[data-theme="foundry"] .stage :is(.notes :global(.biome-title), dialog h2) {
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variation-settings: "DOTT" 100;
+  line-height: 1.2;
+}
+/* At small sizes use a denser master to resist subpixel breakup. */
+[data-theme="foundry"]
+  .stage
+  :is(
+    .tools button,
+    .notes :global(.eyebrow),
+    .notes button,
+    .notes a,
+    [data-quick-links] [data-room] span,
+    dialog :is(p, label, button, summary)
+  ) {
+  font-variation-settings: "DOTT" 32;
+  -webkit-text-stroke: 0.12px currentColor;
+}
+@media (max-width: 760px) {
+  [data-theme="foundry"]
+    .stage
+    :is(
+      .dock button,
+      .tour button,
+      .actions button,
+      [data-quick-links] > button:first-child
+    ) {
+    font-variation-settings: "DOTT" 40;
+    -webkit-text-stroke: 0.14px currentColor;
+  }
+}
+[data-theme="foundry"] .stage .notes .leaf {
+  background-image: radial-gradient(circle, #92fcf016 0.8px, transparent 1px);
+  background-size: 9px 9px;
+}
+[data-theme="foundry"] .stage .notes :global(.narrative-copy) {
+  font-variation-settings: "DOTT" 27;
+  line-height: 1.48;
+}
+[data-theme="after-hours"]
+  .stage
+  :is(
+    .switch a,
+    .dock button,
+    .links > a,
+    .links > button,
+    .web > button,
+    .tour button,
+    .actions button,
+    [data-quick-links] button span
+  ) {
+  font-style: italic;
+  font-weight: 580;
+}
+[data-theme="after-hours"] .stage .notes .leaf {
+  background-image: repeating-radial-gradient(
+    circle at 108% -12%,
+    transparent 0 6px,
+    #ffccb516 7px,
+    transparent 8px 10px
+  );
+  background-size: 40% 76px;
+  background-repeat: no-repeat;
+  background-position: top right;
+  border-radius: 23px 23px 9px 9px;
+}
+[data-theme="fieldnotes"] .stage .notes .leaf {
+  box-shadow:
+    inset 4px 0 #c8dd956b,
+    0 8px 30px #110c132e;
+  background-image: repeating-linear-gradient(
+    transparent 0 21px,
+    #d0e6af10 21px 22px
+  );
+  border-radius: 7px 19px 19px 7px;
+}
+[data-theme="fieldnotes"] .stage .notes :global(.biome-title) {
+  font-weight: 690;
+  font-style: normal;
+  letter-spacing: 0;
+  font-size: clamp(26px, 2.4vw, 37px);
+  line-height: 1.05;
+}
+[data-theme="fieldnotes"] .stage .notes :global(.eyebrow) {
+  font-family: var(--font-courier), monospace;
+}
+[data-theme="fieldnotes"]
+  .stage
+  :is(
+    .links > a,
+    .links > button,
+    .web > button,
+    .tour button,
+    .actions[data-mode="walk"] button,
+    [data-quick-links] > button:first-child,
+    [data-quick-links] [data-room] span
+  ) {
+  font-size: clamp(16px, 1.45vw, 22px);
+  font-weight: 690;
+  line-height: 1.05;
+}
+@media (min-width: 761px) {
+  [data-theme="fieldnotes"] .stage .notes :global(.narrative-copy) {
+    font-size: clamp(15px, 1.16vw, 18px);
+  }
+}
+@media (max-width: 760px) {
+  .full[data-theme="fieldnotes"] .dock button {
+    font-size: clamp(13px, 3.72vw, 17px) !important;
+  }
+  [data-theme="fieldnotes"]
+    .stage
+    :is(.tour button, [data-quick-links] [data-room] span) {
+    font-size: 14px;
+  }
+}
+
+/* All masters share advance widths. Open each row of lamps without
+   rebuilding the links or moving the selected control out of focus. */
+@keyframes switchOn {
+  from {
+    font-variation-settings: "DOTT" 0;
+    opacity: 0.65;
+  }
+  60% {
+    font-variation-settings: "DOTT" 100;
+    opacity: 1;
+  }
+}
+@keyframes lift {
+  from {
+    translate: 0 3px;
+    opacity: 0.65;
+  }
+}
+@keyframes ink {
+  from {
+    translate: -4px 1px;
+    opacity: 0.55;
+  }
+}
+@keyframes swing {
+  from {
+    rotate: -3deg;
+    translate: 0 3px;
+    opacity: 0.65;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage :is(.tour, .tools) {
+    --cue: 65ms;
+  }
+  .stage :is(.actions, [data-quick-links]) {
+    --cue: 120ms;
+  }
+  .stage .dock {
+    --cue: 175ms;
+  }
+  .stage
+    :is(
+      .dock button,
+      .switch a,
+      .tour button,
+      .tools button span,
+      .links > button,
+      .links > a,
+      .web > button,
+      .actions button,
+      [data-quick-links] > button:first-child,
+      [data-quick-links] [data-room] span
+    ) {
+    animation: lift 450ms cubic-bezier(0.18, 0.75, 0.24, 1) var(--cue, 0ms)
+      backwards;
+
+    [data-theme="foundry"] & {
+      animation-name: switchOn;
+      animation-duration: 650ms;
+    }
+    [data-theme="fieldnotes"] & {
+      animation-name: ink;
+    }
+    [data-theme="after-hours"] & {
+      animation-name: swing;
+    }
+  }
+  [data-theme="foundry"]
+    .stage
+    :is(.notes :global(.narrative-copy), .notes :global(.eyebrow), dialog h2) {
+    animation: switchOn 650ms ease backwards;
   }
 }

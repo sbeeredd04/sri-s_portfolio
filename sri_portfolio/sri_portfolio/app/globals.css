@@ -34,12 +34,27 @@
 html, html * { scrollbar-width: none !important; }
 html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; width:0; height:0; }
 
-@media (pointer: fine) and (hover: hover) and (forced-colors: none) {
-  html body, html body [data-waterfront-view], html body [data-waterfront-view] canvas, html body dialog {
-    cursor: url("/brand/point.svg") 3 3, auto;
+@media (any-pointer: fine) and (forced-colors: none) {
+  html body {
+    --point: url("/brand/point.svg") 3 3, default;
+    --engaged: url("/brand/point-active.svg") 3 3, default;
+    cursor: var(--point);
   }
-  html body :is(a[href],button:not(:disabled),summary,[role="button"],select):not([data-resize]) {
-    cursor: url("/brand/point-active.svg") 3 3, pointer !important;
+  html body dialog,
+  html body [data-waterfront-view] {
+    cursor: var(--point);
+  }
+  /* The canvas wins hit testing, but its parent takes pointer capture.
+     Use the same hotspot on both sides of that handoff and on release. */
+  html body [data-waterfront-view] :is(div, canvas) {
+    cursor: inherit;
+  }
+  html body [data-waterfront-view]:active,
+  html body :is(a[href], button:not(:disabled), summary, [role="button"], select, input[type="range"]):not([data-resize]) {
+    cursor: var(--engaged) !important;
+  }
+  html body :is(a[href], button:not(:disabled), summary, [role="button"]):not([data-resize]) :is(img, span, svg, path) {
+    cursor: inherit;
   }
   html body :is(input:not([type=range]),textarea,[contenteditable=true]) { cursor:text }
 }

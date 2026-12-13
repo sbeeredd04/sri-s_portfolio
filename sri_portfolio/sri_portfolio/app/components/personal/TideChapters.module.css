@@ -68,11 +68,11 @@
 }
 .page[data-island="foundry"],
 .stop[data-island="foundry"] {
-  --heading: var(--font-bricolage), var(--font-sans);
-  --size: min(8.19vw, 12svh);
+  --heading: "Foundry Signal", var(--font-jetbrains), monospace;
+  --size: min(6.95vw, 11svh);
   --pigment: #125559;
-  --weight: 580;
-  --spacing: -0.064em;
+  --weight: 400;
+  --spacing: 0em;
 }
 .page[data-island="after-hours"],
 .stop[data-island="after-hours"] {
@@ -85,12 +85,12 @@
 }
 .page[data-island="fieldnotes"],
 .stop[data-island="fieldnotes"] {
-  --heading: var(--font-newsreader), var(--font-serif);
-  --size: min(6.13vw, 11svh);
-  --weight: 440;
+  --heading: var(--font-caveat), cursive;
+  --size: min(6.95vw, 11svh);
+  --weight: 670;
   --pigment: #355d34;
-  --style: italic;
-  --spacing: -0.058em;
+  --style: normal;
+  --spacing: -0.02em;
 }
 .page {
   position: relative;
@@ -340,6 +340,22 @@
   font: 610 clamp(13px, min(1.2vw, 2.52svh), 21px)/1.26 var(--font-sans);
   letter-spacing: -0.022em;
   text-align: left;
+}
+/* Short chapter actions echo the room. Keep the long-form copy and source diff legible. */
+.page:not([data-island="home"])
+  :is(.visit, .contents button, .contents a, .review) {
+  font-family: var(--heading);
+  font-style: var(--style);
+}
+.page[data-island="fieldnotes"] :is(.visit, .contents button, .contents a) {
+  font-size: clamp(17px, 1.65vw, 26px);
+  letter-spacing: 0;
+}
+.page[data-island="foundry"]
+  :is(.visit, .contents button, .contents a, .review) {
+  font-variation-settings: "DOTT" 58;
+  font-synthesis: none;
+  letter-spacing: 0;
 }
 .contents svg {
   opacity: 0.61;
@@ -728,8 +744,9 @@
       backwards;
   }
   .page[data-current="true"][data-island="foundry"] .glyph {
+    font-variation-settings: "DOTT" 100;
     animation-name: decode;
-    animation-duration: 0.29s;
+    animation-duration: 0.58s;
   }
   .page[data-current="true"] .glyph[data-code]::before {
     content: attr(data-code);
@@ -824,6 +841,7 @@
 }
 @keyframes decode {
   from {
+    font-variation-settings: "DOTT" 0;
     color: transparent;
     transform: translateY(0.12em);
   }

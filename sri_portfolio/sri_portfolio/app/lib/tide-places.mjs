@@ -1,5 +1,11 @@
 // Local metres. The open door faces +Z. Each base and all furnishings are
 // authored against this same plan by scripts/blender/tide_places.py.
+// Shared with Blender and the projected doorway labels. Metres above the floor.
+export const entrance = {
+  heights: { foundry: 6.4, "after-hours": 5.27, fieldnotes: 5.394 },
+  signDrop: 0.864,
+  signDepth: 7.929,
+};
 export const footprint = [-12, 12, -8, 8];
 export const walls = [
   [-12, -11.25, -8, 8],

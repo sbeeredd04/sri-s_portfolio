@@ -256,12 +256,7 @@
     transparent 9px 11px
   );
 }
-.mixer:is(
-    [data-scene="bay-fieldnotes"],
-    [data-scene="bay-after-hours"],
-    [data-scene="bay-cinema"]
-  )
-  h3 {
+.mixer:is([data-scene="bay-after-hours"], [data-scene="bay-cinema"]) h3 {
   font-style: italic;
 }
 .mixer[data-scene="bay-foundry"] h3 {

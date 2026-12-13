@@ -11,6 +11,7 @@ Each finish is joined into one batch. Each named appliance has its own local piv
 
 import json
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -469,7 +470,9 @@ survey = json.loads(
             "node",
             "--input-type=module",
             "-e",
-            "import {places,footprint,walls} from './app/lib/tide-places.mjs';console.log(JSON.stringify({places,footprint,walls}))",
+            "import {places,footprint,walls,entrance} from './app/lib/tide-places.mjs';"
+            "import {matrixText} from './app/lib/matrix-text.mjs';"
+            "console.log(JSON.stringify({places,footprint,walls,entrance,foundrySign:matrixText('FOUNDRY')}))",
         ],
         cwd=APP,
     )
@@ -742,7 +745,31 @@ def glaze_sections(a, b, h, front=False):
         )
 
 
-def envelope(h, name, skin, material):
+def foundry_sign(y):
+    # Read the lamp centres from the same SVG path used by the interface.
+    # Each lens meets the black oxide plate at its edge, then rises 7 mm.
+    # Both materials are already on the facade, so no new draw calls.
+    sign = survey["foundrySign"]
+    pitch = 3.6 / sign["width"]
+    radius = pitch * 0.405
+    bevel(ink, 0, y, 7.924, 3.812, 0.806, 0.036, 0.007, "oil")
+    bulbs = re.findall(r"M([\d.]+) ([\d.]+)", sign["path"])
+    if not bulbs:
+        raise ValueError("Foundry sign path has no lamp positions")
+    for col, row in bulbs:
+        x = (float(col) - sign["width"] * 0.5) * pitch
+        cy = y + (3.5 - float(row)) * pitch
+        rim = [
+            (x + radius * cos(tau * j / 12), cy + radius * sin(tau * j / 12), 7.942)
+            for j in range(12)
+        ]
+        for j, point in enumerate(rim):
+            P(lamp, [rim[j - 1], point, (x, cy, 7.949)], "ivory")
+
+
+def envelope(district, name, skin, material):
+    entry = survey["entrance"]
+    h = entry["heights"][district]
     for s in [-1, 1]:
         glaze_sections((s * 11.571, -7.665), (s * 11.571, 7.665), h)
         glaze_sections((s * 2.113, 7.665), (s * 11.571, 7.665), h, True)
@@ -751,7 +778,10 @@ def envelope(h, name, skin, material):
     glaze_sections((-11.575, -7.665), (11.575, -7.665), h)
     box(material, 0, h - 0.82, 7.654, 4.725, 1.64, 0.514, skin)
     box(opal, 0, h - 1.593, 7.96, 4.348, 0.033, 0.03, "ivory")
-    text(lamp, name, 0, h - 0.864, 7.929, 3.296, 0.375, "ivory")
+    if name == "FOUNDRY":
+        foundry_sign(h - entry["signDrop"])
+    else:
+        text(lamp, name, 0, h - entry["signDrop"], entry["signDepth"], 3.296, 0.375, "ivory")
     for x in [-1.97, 1.97]:
         for y in [h - 0.42, h - 1.3]:
             disk(metal, x, y, 7.914, 0.032, 0.037, "brass", 8, "z")
@@ -899,7 +929,7 @@ def bench(frame, top, h, c, top_grid=None):
 
 
 def foundry():
-    envelope(6.4, "FOUNDRY", "charcoal", steel)
+    envelope("foundry", "FOUNDRY", "charcoal", steel)
     # A pair of folded high roofs. The west rake continues past the curtain
     # wall, forming the knife edge of each tooth above the heavy base.
     for x0, x1, y0, y1 in [(-12.39, -3.78, 14.42, 8.11), (-3.72, 12.39, 16.03, 7.14)]:
@@ -1518,7 +1548,7 @@ def run(slug, fn):
 
 
 def after_hours():
-    envelope(5.27, "AFTER HOURS", "walnut", wood)
+    envelope("after-hours", "AFTER HOURS", "walnut", wood)
 
     def roof(x, z):
         return (
@@ -2025,7 +2055,7 @@ def after_hours():
 
 
 def fieldnotes():
-    envelope(5.394, "FIELDNOTES", "cedar", wood)
+    envelope("fieldnotes", "FIELDNOTES", "cedar", wood)
     # The overhanging reading gallery and sunken clerestory are carried
     # on paired glulam knees rising from the full-height column capitals.
     box(wood, 0, 5.641, 0, 24.947, 0.383, 17.409, "cedar")

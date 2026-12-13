@@ -1,10 +1,19 @@
 import { Vector3 } from "three";
+import { entrance } from "./tide-places.mjs";
 import { stops } from "./tide-stops.mjs";
 import { islands, globalPoint } from "./tide-survey.mjs";
 import { locationOf } from "./tide-tour.mjs";
 
 // Exterior labels attach to a real entrance. Interior marks use the same
 // target as the inspection lens. Only one mark per entrance is shown outside.
+// A projected tag rises above its anchor. Attach the glint to the opening
+// beneath the name plate so the tag never sits on top of the lettering at arrival.
+const doorway = (id, label) => [
+  0,
+  entrance.heights[id] - entrance.signDrop - 2.55,
+  8.01,
+  label,
+];
 const fronts = {
   home: {
     desk: [0, 3.86, 8.01, "Home studio"],
@@ -12,17 +21,17 @@ const fronts = {
     experience: [34, 4.74, 6.97, "The Study"],
   },
   foundry: {
-    desk: [0, 4.16, 8.01, "Foundry"],
+    desk: doorway("foundry", "Foundry"),
     systems: [19.75, 3.64, 6.5],
     workshop: [31.25, 3.64, 6.5],
   },
   "after-hours": {
-    desk: [0, 3.81, 8.01, "After hours"],
+    desk: doorway("after-hours", "After hours"),
     stage: [-19.75, 3.86, 6.5],
     cinema: [-31.25, 3.86, 6.5],
   },
   fieldnotes: {
-    desk: [0, 3.96, 8.01, "Fieldnotes"],
+    desk: doorway("fieldnotes", "Fieldnotes"),
     lookout: [-19.75, 3.64, 6.5],
     bindery: [-31.25, 3.64, 6.5],
   },

@@ -10,6 +10,7 @@ import {
   globalPoint,
   localPoint,
 } from "../app/lib/tide-survey.mjs";
+import { entrance } from "../app/lib/tide-places.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 
 function elements() {
@@ -113,7 +114,7 @@ for (const [width, height] of [
   [390, 844],
 ]) {
   test(`Arriving in each district at ${width}px reveals its entrance and clears stale tags`, (t) => {
-    const { ctl, frame } = walkRig(t, width, height);
+    const { ctl, frame, camera } = walkRig(t, width, height);
     for (const site of islands) {
       ctl.place = ctl.id = site.id;
       ctl.sequence++;
@@ -125,6 +126,19 @@ for (const [width, height] of [
         site.id,
       );
       assert.ok(visible.every((dest) => dest.place === site.id));
+      if (site.id in entrance.heights) {
+        const tag = ctl.marks[site.id + "/desk"];
+        const y = Number(tag.style.transform.match(/,(-?\d+)px,/)[1]);
+        const edge = entrance.heights[site.id] - entrance.signDrop - 0.32;
+        for (const side of [-1.8, 1.8]) {
+          const sign = new Vector3(
+            ...globalPoint(site, [side, edge, entrance.signDepth]),
+          ).project(camera);
+          const clearance =
+            y - (width <= 760 ? 59 : 64) - ((1 - sign.y) * height) / 2;
+          assert.ok(clearance > 0, site.id + " sign clearance: " + clearance);
+        }
+      }
     }
   });
 

@@ -151,10 +151,21 @@ export default function MorphHeading({
               [
                 {
                   opacity: 0,
+                  ...(turnPages &&
+                    biome === "projects" && {
+                      fontVariationSettings: '"DOTT" 0',
+                    }),
                   transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
                 },
                 { opacity: 0.7, offset: 0.35 },
-                { opacity: 1, transform: "translate(0,0) scale(1)" },
+                {
+                  opacity: 1,
+                  transform: "translate(0,0) scale(1)",
+                  ...(turnPages &&
+                    biome === "projects" && {
+                      fontVariationSettings: '"DOTT" 100',
+                    }),
+                },
               ],
               {
                 duration: turn ? 210 : 330,
@@ -176,8 +187,11 @@ export default function MorphHeading({
               biome,
             );
           });
-        decode();
-        timer = setInterval(decode, 50);
+        // A page turn keeps the real title readable throughout the handoff.
+        if (!turnPages) {
+          decode();
+          timer = setInterval(decode, 50);
+        }
         for (const element of content.querySelectorAll(
           ".eyebrow,.narrative-copy",
         )) {

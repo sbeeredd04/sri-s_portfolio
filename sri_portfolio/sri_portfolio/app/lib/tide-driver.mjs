@@ -198,6 +198,7 @@ export function tideDriver({
     lead = 0,
     chaseRate = 0,
     chaseAge = 0,
+    steerAge = 0,
     inputBearing = 0,
     sprint = 0,
     bank = 0,
@@ -205,11 +206,11 @@ export function tideDriver({
     previousDistance = -1,
     idleTime = 0,
     gazeDelay = 0;
-  // The camera can turn all the way behind the walker. Keep the input
-  // axes fixed during the turn or a held side key would trace a circle.
+  // Keep the movement basis independent of the chase lens. Only a held
+  // A/D steers it. Arrows and sticks still travel along a straight line.
   function inheritLens() {
     p.yaw += lead;
-    lead = chaseRate = chaseAge = 0;
+    lead = chaseRate = chaseAge = steerAge = 0;
   }
   function setTapWalking(active) {
     if (active === tapWalking) return;
@@ -275,7 +276,7 @@ export function tideDriver({
     p.target = null;
     p.vx = p.vz = p.speed = 0;
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
-    framing = guidedLens = lead = chaseAge = chaseRate = 0;
+    framing = guidedLens = lead = chaseAge = chaseRate = steerAge = 0;
     sprint = bank = glance = 0;
     tucked = looking = false;
     gazeDelay = 0;
@@ -288,7 +289,7 @@ export function tideDriver({
     if (mode === "walk") {
       p.yaw = place.yaw;
       p.pitch = 0.095;
-      cinematic = lead = chaseAge = chaseRate = 0;
+      cinematic = lead = chaseAge = chaseRate = steerAge = 0;
     }
   };
   ctl.look = (dx, dy) => {
@@ -588,26 +589,48 @@ export function tideDriver({
       const previousAngle = p.angle,
         previousX = p.x,
         previousZ = p.z;
+      let steering = 0;
       if (!arriving && dt > 0) {
         const axes = walkingInput(ctl, stick.current);
         const moving = Math.hypot(axes.x, axes.f) > 0.06;
         const bearing = Math.atan2(axes.x, axes.f);
         const changed = Math.cos(bearing - inputBearing) < 0.82;
-        // After a sustained turn, a new key or stick direction should be
-        // relative to the new screen. Quick sidesteps keep the old basis.
+        const side = Number(ctl.held.has("a")) - Number(ctl.held.has("d"));
+        const canFollow = !ctl.firstPerson && !props.still && !gazeDelay;
+        const direction = canFollow && side * axes.x < 0 ? side : 0;
+        const held = direction * steerAge > 0 ? Math.abs(steerAge) : 0;
+        const tap = 0.16;
+        // Preserve the curve when W joins or leaves a held turn. On key-up
+        // hand the lens back to free movement without residual rotation.
+        if (changed && held > tap) {
+          const shift = bearing - inputBearing;
+          p.yaw += shift;
+          lead -= shift;
+        }
         if (
           !moving ||
           ctl.firstPerson ||
           props.still ||
-          (changed && Math.abs(lead) > 0.45 && Math.abs(chaseRate) < 0.9)
+          (!held && Math.abs(steerAge) > tap) ||
+          (!held &&
+            changed &&
+            Math.abs(lead) > 0.45 &&
+            Math.abs(chaseRate) < 0.9)
         )
           inheritLens();
         if (changed || !chaseAge) {
           inputBearing = bearing;
-          chaseAge = 0;
+          if (held <= tap) chaseAge = 0;
         }
-        if (moving && !gazeDelay && !ctl.firstPerson && !props.still)
-          chaseAge += dt;
+        if (moving && canFollow) chaseAge += dt;
+        // Taps move immediately. Integrate the turn at the frame midpoint
+        // so the radius stays consistent across render rates. The camera
+        // catches up independently instead of feeding back into the turn.
+        steerAge = direction * (held + dt);
+        steering = direction * smoothstep(held + dt * 0.5, tap, 0.59);
+        const arc = steering * (ctl.held.has("shift") ? 1.7 : 1.44) * dt;
+        p.yaw += arc;
+        lead -= arc;
         move(
           p,
           ctl,
@@ -617,6 +640,13 @@ export function tideDriver({
           route.length ? routePace(p, route, ctl.held.has("shift")) : undefined,
           axes,
         );
+        // A rail can block travel, but the player can still turn away.
+        if (steering)
+          p.angle = turn(
+            previousAngle,
+            p.yaw + Math.PI - bearing,
+            1 - Math.exp(-18 * dt),
+          );
         // A reversal needs a planted pivot, not a one-frame half-turn.
         p.angle =
           previousAngle + clamp(p.angle - previousAngle, -13 * dt, 13 * dt);
@@ -682,11 +712,12 @@ export function tideDriver({
           // the pressed key. Ramp up after a short tap, then brake gently
           // at the heading. Angular speed is bounded even on a reversal.
           const offset = turn(lead, p.angle - Math.PI - p.yaw, 1) - lead;
-          const limit = lerp(1.7, 2.5, smoothstep(p.speed, 1.2, 4.85));
+          const limit = steering
+            ? 2.65
+            : lerp(1.7, 2.5, smoothstep(p.speed, 1.2, 4.85));
           const weight =
             smoothstep(chaseAge, 0.13, 0.43) *
-            smoothstep(p.speed, 0.15, 1.15) *
-            (1 - framing);
+            (steering ? 1 : smoothstep(p.speed, 0.15, 1.15) * (1 - framing));
           chaseRate = damp(
             chaseRate,
             clamp(offset * 4.8, -limit, limit) * weight,

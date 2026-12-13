@@ -6,7 +6,6 @@ import { Atlas, Marks } from "./TideAtlas";
 import { places } from "../../lib/tide-waypoints.mjs";
 import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
-import MatrixText from "./MatrixText";
 import TideEntrance from "./TideEntrance";
 import { firstArrival } from "../../lib/tide-arrival.mjs";
 import { SocialLinks } from "./TideShelf";
@@ -1158,7 +1157,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                               : "Follow GitCue from a staged change to human review"
                           }
                         >
-                          <MatrixText text={traceLabel} />
+                          {traceLabel}
                         </button>
                       )}
                     {cameraDetail ? null : arrived ? (
@@ -1182,7 +1181,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   <>
                     {hint && (
                       <span>
-                        WASD to walk · Shift to run · Select a tag to visit
+                        WASD to walk · Hold A/D to turn · Shift to run
                       </span>
                     )}
                     <button onClick={() => inspect()}>
@@ -1217,11 +1216,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   }
                   onClick={() => go(i.id)}
                 >
-                  {i.id === "foundry" && place === i.id ? (
-                    <MatrixText text={i.label} className={s.dotLabel} />
-                  ) : (
-                    i.label
-                  )}
+                  {i.label}
                 </button>
               ))}
               {mode !== "desk" && listen}
@@ -1238,7 +1233,7 @@ export default function TideStation({ explore = false, initial, clock }) {
               ? stop.title
               : mode === "world"
                 ? "World map"
-                : "Walk with WASD. Drag to look. Press E to inspect."}
+                : "Walk with WASD. Hold A or D to steer. Drag to look. Press E to inspect."}
           </span>
         )}
         {panel && (
