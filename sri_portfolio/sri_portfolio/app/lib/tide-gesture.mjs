@@ -14,9 +14,15 @@ export function sceneGesture() {
       fingers.set(pointerId, { x, y });
       return true;
     },
-    move({ pointerId, clientX: x, clientY: y }, ctl) {
+    move({ pointerId, pointerType, buttons, clientX: x, clientY: y }, ctl) {
       const p = fingers.get(pointerId);
       if (!p) return false;
+      // On a lost release the browser can resume delivering hover events
+      // with the old pointer id. Never interpret them as a fresh camera drag.
+      if (pointerType === "mouse" && !(buttons & 1)) {
+        fingers.delete(pointerId);
+        return false;
+      }
       const dx = x - p.x,
         dy = y - p.y;
       const before = fingers.size === 2 ? span() : 0;

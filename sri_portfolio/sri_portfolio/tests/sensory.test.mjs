@@ -933,3 +933,170 @@ test("Spatial playback respects saved mute, separate effects and atmosphere leve
   await engine.setHidden(false);
   assert.equal(engine.coast.motion.gain.value, 1);
 });
+
+const waterfrontFrame = {
+  view: "walk",
+  dt: 0.02,
+  speed: 0,
+  distance: 0,
+  paused: false,
+  night: false,
+  waterfront: {
+    place: "home",
+    stop: "coffee",
+    surface: "timber",
+    yaw: 0,
+    indoor: 1,
+    pan: -0.5,
+    shore: 0,
+    presence: 1,
+    waterPan: 0.5,
+    distance: 0,
+  },
+};
+
+function waterfrontEngine(t) {
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true,
+    arrayBuffer: async () => new ArrayBuffer(8),
+  }));
+  const ctx = context();
+  ctx.sampleRate = 48000;
+  ctx.createStereoPanner = () =>
+    Object.assign(new Node(), { pan: new Param() });
+  const engine = new SoundEngine(ctx, {
+    place: "bay-home",
+    preferences: sensoryDefaults,
+  });
+  t.after(() => engine.destroy(true));
+  return { engine, ctx };
+}
+
+test("Waterfront arrivals reuse the score player and unload the previous ambience", async (t) => {
+  const { engine } = waterfrontEngine(t);
+  const player = engine.score.audio;
+  const tracks = new Set();
+  const stops = [
+    "home",
+    "foundry",
+    "after-hours",
+    "cinema",
+    "fieldnotes",
+    "map",
+  ];
+  for (const id of stops) {
+    const place = `bay-${id}`;
+    engine.update({ place });
+    await engine.prepare();
+    const { track, bed } = soundPlaces[place];
+    assert.equal(engine.score.audio, player);
+    assert.equal(player.src, `/audio/${track}.mp3`);
+    assert.equal(player.paused, false);
+    assert.deepEqual([...engine.loops.keys()], [bed]);
+    assert.ok(engine.loops.get(bed).gain.gain.value > 0);
+    for (const file of [track, bed])
+      assert.ok(
+        statSync(new URL(`../public/audio/${file}.mp3`, import.meta.url)).size,
+      );
+    tracks.add(track);
+  }
+  assert.equal(tracks.size, stops.length);
+
+  // Once the scene is active the previous phrase fades first. Crossing the
+  // Foundry on the way home should never start its score in between.
+  engine.drive(waterfrontFrame);
+  const prior = player.src;
+  engine.update({ place: "bay-foundry" });
+  engine.update({ place: "bay-home" });
+  assert.equal(player.src, prior);
+  await new Promise((resolve) => setTimeout(resolve, 310));
+  assert.equal(player.src, `/audio/${soundPlaces["bay-home"].track}.mp3`);
+  assert.equal(player.paused, false);
+});
+
+test("Turning at the café moves the cup and surf independently on a fixed audio graph", (t) => {
+  const { engine, ctx } = waterfrontEngine(t);
+  engine.drive(waterfrontFrame);
+  const { coast } = engine;
+  assert.ok(coast.local.pan.value < 0 && coast.surf.pan.value > 0);
+  const graph = () => [
+    engine.owned.length,
+    ctx.sources.length,
+    ctx.oscillators.length,
+  ];
+  const before = graph();
+  for (let i = 0; i < 50; i++) {
+    ctx.currentTime += waterfrontFrame.dt;
+    engine.drive({
+      ...waterfrontFrame,
+      waterfront: { ...waterfrontFrame.waterfront, pan: 0.5, waterPan: -0.5 },
+    });
+  }
+  assert.ok(coast.local.pan.value > 0 && coast.surf.pan.value < 0);
+  assert.deepEqual(graph(), before);
+  // Leave time for an automatic accent, then ensure it cannot retrigger
+  // every frame and its one-shots have all left the registry.
+  ctx.currentTime += 2;
+  const active = engine.nodes.size;
+  engine.drive(waterfrontFrame);
+  const accent = graph();
+  assert.ok(accent[1] > before[1]);
+  engine.drive(waterfrontFrame);
+  assert.deepEqual(graph(), accent);
+  assert.equal(engine.nodes.size, active);
+  engine.destroy(true);
+  assert.ok(coast.local.disconnected);
+  assert.ok(ctx.sources.every((s) => s.stopped && s.disconnected));
+});
+
+test("Exhibit feedback follows effects and listening previews follow ambience", (t) => {
+  const { engine, ctx } = waterfrontEngine(t);
+  engine.drive(waterfrontFrame);
+  const plays = (kind) => {
+    ctx.currentTime += 2;
+    const before = ctx.sources.length;
+    engine.cue(kind, { texture: "coffee" });
+    return ctx.sources.length > before;
+  };
+  engine.update({ preferences: { ...sensoryDefaults, effects: false } });
+  assert.equal(plays("exhibit"), false);
+  assert.equal(plays("audition"), true);
+  engine.update({ preferences: { ...sensoryDefaults, environmentLevel: 0 } });
+  assert.equal(plays("exhibit"), true);
+  assert.equal(plays("audition"), false);
+  engine.update({ preferences: sensoryDefaults, music: true });
+  assert.equal(plays("exhibit"), false);
+  assert.equal(plays("audition"), false);
+});
+
+test("Quiet mode pauses the waterfront score and blocks cues until resumed", async (t) => {
+  const { engine, ctx } = waterfrontEngine(t);
+  await engine.prepare();
+  engine.drive(waterfrontFrame);
+  assert.equal(engine.score.audio.paused, false);
+  const silent = () => {
+    const count = ctx.sources.length + ctx.oscillators.length;
+    for (const kind of ["exhibit", "audition", "press"]) {
+      ctx.currentTime++;
+      engine.cue(kind, { texture: "coffee" });
+    }
+    assert.equal(ctx.sources.length + ctx.oscillators.length, count);
+  };
+  engine.update({ quiet: true });
+  assert.equal(engine.master.gain.value, 0);
+  assert.equal(engine.score.audio.paused, true);
+  silent();
+  engine.update({ quiet: false });
+  assert.ok(engine.master.gain.value > 0);
+  assert.equal(engine.score.audio.paused, false);
+  await engine.setHidden(true);
+  silent();
+  await engine.setHidden(false);
+  const before = ctx.sources.length;
+  engine.cue("exhibit", { texture: "coffee" });
+  assert.ok(ctx.sources.length > before);
+  engine.destroy(true);
+  silent();
+  assert.equal(engine.score.audio.removed, true);
+  assert.equal(engine.nodes.size, 0);
+});

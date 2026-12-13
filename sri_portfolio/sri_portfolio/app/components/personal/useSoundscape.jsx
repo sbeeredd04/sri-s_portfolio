@@ -26,7 +26,7 @@ export default function useSoundscape(
   section = null,
   detail = null,
   weather = null,
-  { autoStart = true } = {},
+  { autoStart = true, quiet = false, waterfront = false } = {},
 ) {
   const reading = Boolean(section);
   const destination = soundDestination(biome, section, detail);
@@ -44,13 +44,15 @@ export default function useSoundscape(
     reducedMotion: false,
     last: -Infinity,
   });
-  const focus = useRef({ reading, music: false });
+  const focus = useRef({ reading, quiet, music: false });
+  const latest = useRef(null);
   const intro = useRef({ playing: false, position: 0, at: 0 });
   const weatherRef = useRef(weather);
   weatherRef.current = weather;
   const place = useRef(destination);
   place.current = destination;
   focus.current.reading = reading;
+  focus.current.quiet = quiet;
 
   const changeStatus = useCallback((value) => {
     statusRef.current = value;
@@ -81,22 +83,28 @@ export default function useSoundscape(
   }, []);
   const cue = useCallback(
     (kind = "press", options) => {
-      pulse(kind);
+      if (!focus.current.quiet) pulse(kind === "exhibit" ? "object" : kind);
       engine.current?.cue(kind, options);
     },
     [pulse],
   );
   const drive = useCallback((frame) => {
+    if (frame.waterfront) latest.current = frame;
     engine.current?.drive(frame);
   }, []);
   const setPreference = useCallback(
     (key, value) => {
-      const next = sensoryPreferences({ ...settings.current, [key]: value });
+      const patch = typeof key === "string" ? { [key]: value } : key;
+      const next = sensoryPreferences({ ...settings.current, ...patch });
       settings.current = next;
       setPreferences(next);
       engine.current?.update({ preferences: next });
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
+        if (waterfront && key === "enabled") {
+          if (value) sessionStorage.setItem("sri-bay-listening", "yes");
+          else sessionStorage.removeItem("sri-bay-listening");
+        }
       } catch {}
       if (key === "haptics") {
         if (next.haptics) pulse("press");
@@ -107,7 +115,7 @@ export default function useSoundscape(
         }
       }
     },
-    [pulse],
+    [pulse, waterfront],
   );
   const start = useCallback(
     async (arrivalCue = "press", automatic = false) => {
@@ -168,6 +176,7 @@ export default function useSoundscape(
           },
         });
         engine.current = current;
+        if (latest.current) current.drive({ ...latest.current, dt: 0 });
         changeStatus("starting");
         context.onstatechange = () => {
           if (
@@ -260,11 +269,21 @@ export default function useSoundscape(
     changeStatus(settings.current.enabled ? "ready" : "off");
     // Try on every entry route, including a return from a full reading page.
     // A saved mute wins; a browser-blocked attempt waits for activation below.
-    if (autoStart && settings.current.enabled) start(null, true);
+    // Live room previews share the parent tab. Only a deliberate sound
+    // tap in this visit carries between Scroll and Explore.
+    let optedIn = false;
+    try {
+      optedIn =
+        waterfront && sessionStorage.getItem("sri-bay-listening") === "yes";
+    } catch {}
+    const topLevel = window.self === window.top;
+    if (topLevel && (autoStart || optedIn) && settings.current.enabled)
+      start(null, true);
     const beginOnGesture = (event) => {
       const inIntro = Boolean(event.target.closest?.(".world-loader"));
       if (
-        !autoStart ||
+        !topLevel ||
+        (!autoStart && !optedIn) ||
         !settings.current.enabled ||
         (engine.current?.context.state === "running" &&
           (!engine.current.score.enabled ||
@@ -342,10 +361,10 @@ export default function useSoundscape(
       } catch {}
       stop(true);
     };
-  }, [stop, changeStatus, start, autoStart]);
+  }, [stop, changeStatus, start, autoStart, waterfront]);
   useEffect(() => {
     engine.current?.update({ place: destination, ...focus.current });
-  }, [destination, reading]);
+  }, [destination, reading, quiet]);
   useEffect(() => {
     engine.current?.update({ weather: weatherRef.current });
   }, [
@@ -389,7 +408,7 @@ export default function useSoundscape(
         cue("type");
     };
     const hover = (event) => {
-      if (event.pointerType !== "mouse") return;
+      if (waterfront || event.pointerType !== "mouse") return;
       const control = event.target.closest?.("button,a,summary");
       if (
         !control ||
@@ -408,7 +427,7 @@ export default function useSoundscape(
       window.removeEventListener("input", type);
       window.removeEventListener("pointerover", hover);
     };
-  }, [cue]);
+  }, [cue, waterfront]);
   return {
     enabled: status === "starting" || status === "on",
     error: status === "error",

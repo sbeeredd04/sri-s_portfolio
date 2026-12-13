@@ -6,6 +6,25 @@ import { stops } from "../app/lib/tide-stops.mjs";
 import { arrival, walls, rails } from "../app/lib/tide-plan.mjs";
 import { tour, walkingRoute, locationOf } from "../app/lib/tide-tour.mjs";
 import { makeWalk } from "../app/lib/night-walk.mjs";
+test("Successive tap and tour searches do not reuse predecessors or mutate an active route", () => {
+  const start = arrival(islands[0]);
+  const stand = locationOf(tour[1].place, tour[1]);
+  const path = walkingRoute(start, stand);
+  const reference = structuredClone(path);
+  assert.ok(path.length > 2);
+  for (let i = 0; i < 8; i++) {
+    const other = walkingRoute(stand, start);
+    other.shift();
+    assert.deepEqual(walkingRoute(start, { x: 900, z: 900 }), []);
+    const tap = { x: i * 0.25, z: 10 };
+    const short = walkingRoute(start, tap);
+    assert.deepEqual(short.at(-1), tap);
+    assert.deepEqual(path, reference);
+    const repeated = walkingRoute(start, stand);
+    assert.deepEqual(repeated, reference);
+    assert.notEqual(repeated[0], path[0]);
+  }
+});
 test("The public tour and all optional detours reach their marked stands on the collision mesh", async () => {
   await R.init();
   const motor = makeWalk(R, false, { walls, rails });

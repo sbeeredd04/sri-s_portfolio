@@ -1,3 +1,4 @@
+import { tideProfiles } from "./tide-sound.mjs";
 export const sensoryDefaults = {
   volume: 0.42,
   enabled: true,
@@ -10,6 +11,7 @@ export const sensoryDefaults = {
   haptics: false,
 };
 export const soundPlaces = {
+  ...tideProfiles,
   planet: {
     track: "world-thread",
     label: "A little further out",

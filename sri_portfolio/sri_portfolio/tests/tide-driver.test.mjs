@@ -8,6 +8,7 @@ import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 import { plans, walls } from "../app/lib/tide-plan.mjs";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
+import { quarterScreens } from "../app/lib/tide-quarters.mjs";
 
 before(async () => R.init());
 
@@ -51,7 +52,12 @@ function rig(t, width, height) {
       ),
     },
     stick: { current: { x: 0, d: 0 } },
-    gl: { domElement: { clientWidth: width } },
+    gl: {
+      domElement: {
+        clientWidth: width,
+        getBoundingClientRect: () => ({ left: 0, top: 0, width, height }),
+      },
+    },
   });
   t.after(() => driver.dispose());
   const thresholds = new Set();
@@ -540,4 +546,214 @@ test("The actual trail stays clear of the walker and the tour controls on the Fo
       }
       assert.ok(samples > 24);
     }
+});
+
+test("A ground tap around the Foundry jamb lights the surveyed path and a new input cancels it", (t) => {
+  const { camera, ctl, frame, setView } = rig(t, 1280, 800);
+  const states = [];
+  ctl.tapWalking = (active) => states.push(active);
+  const site = islands.find((i) => i.id === "foundry");
+  setView(site.id, "walk", undefined, true);
+  frame();
+  ctl.center();
+  for (let i = 0; i < 100; i++) frame();
+  const goal = new Vector3(...globalPoint(site, [6, 0, 2]));
+  const screen = goal.clone().project(camera);
+  assert.ok(Math.abs(screen.x) < 1 && Math.abs(screen.y) < 1);
+  const click = () => ctl.tap((1 + screen.x) * 640, (1 - screen.y) * 400);
+  click();
+  click();
+  assert.deepEqual(states, [true]);
+  ctl.cancelWalk();
+  ctl.cancelWalk();
+  assert.deepEqual(states, [true, false]);
+  click();
+  frame();
+  assert.ok(ctl.trail?.length > 1);
+  frame(true, true);
+  assert.deepEqual(states, [true, false, true]);
+  ctl.taps.set("d", 0.1);
+  frame();
+  assert.equal(ctl.trail, null);
+  assert.deepEqual(states, [true, false, true, false]);
+  ctl.taps.clear();
+  setView(site.id, "walk", undefined, true);
+  const walker = frame().body;
+  ctl.center();
+  for (let i = 0; i < 100; i++) frame();
+  click();
+  frame();
+  assert.ok(ctl.trail?.length > 1);
+  for (let i = 0; i < 520 && ctl.trail; i++) {
+    frame();
+    const [x, , z] = localPoint(site, [walker.x, 0, walker.z]);
+    if (z > 7.38 && z < 8) assert.ok(Math.abs(x) < 2 - BODY_RADIUS);
+  }
+  assert.equal(ctl.trail, null);
+  assert.ok(Math.hypot(walker.x - goal.x, walker.z - goal.z) < 0.29);
+  assert.deepEqual(states, [true, false, true, false, true, false]);
+});
+
+test("Stopping a tap walk or replacing it with a tour clears only the active route", (t) => {
+  const { camera, ctl, frame, setView } = rig(t, 390, 844);
+  const states = [];
+  let detours = 0;
+  ctl.tapWalking = (active) => states.push(active);
+  ctl.detour = () => {
+    detours++;
+    ctl.guide = null;
+  };
+  setView("home", "walk", undefined, true);
+  const { body } = frame();
+  ctl.center();
+  const walk = () => {
+    const pt = new Vector3(0, 0, 11).project(camera);
+    ctl.tap((1 + pt.x) * 195, (1 - pt.y) * 422);
+    frame();
+  };
+  walk();
+  assert.ok(ctl.trail?.length);
+  ctl.cancelWalk();
+  assert.equal(body.target, null);
+  assert.equal(ctl.trail, null);
+  assert.equal(ctl.place, "home");
+  assert.equal(detours, 0);
+  walk();
+  ctl.guide = tour[1];
+  frame();
+  assert.ok(ctl.trail?.length);
+  assert.deepEqual(states, [true, false, true, false]);
+  ctl.cancelWalk();
+  assert.equal(detours, 1);
+  assert.equal(ctl.trail, null);
+  walk();
+  setView("home", "world");
+  frame();
+  assert.equal(ctl.trail, null);
+  assert.deepEqual(states, [true, false, true, false, true, false]);
+});
+
+test("Running leads a strafe without steering the input axes, and free look takes priority", (t) => {
+  for (const still of [false, true]) {
+    const { camera, ctl, frame, setView, avatar } = rig(t, 1280, 800);
+    setView("foundry", "walk", undefined, true);
+    const walk = () => frame(true, false, still).body;
+    const body = walk();
+    ctl.center();
+    for (let i = 0; i < 80; i++) walk();
+    const origin = body.x,
+      baseFov = camera.fov,
+      anchor = body.yaw;
+    const angle = () => {
+      const axis = camera.getWorldDirection(new Vector3());
+      return Math.atan2(-axis.x, -axis.z);
+    };
+    ctl.held.add("shift");
+    ctl.held.add("d");
+    let lean = 0;
+    for (let i = 0; i < 65; i++) {
+      walk();
+      lean = Math.max(lean, Math.abs(avatar.rotation.z));
+    }
+    assert.ok(Math.abs(body.x - origin) < 0.01);
+    assert.equal(body.yaw, anchor);
+    assert.ok(body.speed > 4.8);
+    if (still) {
+      assert.ok(Math.abs(angle() - anchor) < 1e-6);
+      assert.equal(lean, 0);
+      assert.ok(Math.abs(camera.fov - baseFov) < 0.01);
+    } else {
+      assert.ok(angle() < anchor - 0.3);
+      assert.ok(camera.fov > baseFov + 2.5);
+      assert.ok(lean > 0.003 && lean < 0.04);
+    }
+    const before = angle();
+    ctl.look(40, 0);
+    for (let i = 0; i < 15; i++) walk();
+    assert.ok(Math.abs(angle() - before + 0.16) < 1e-6);
+    const pose = avatar.rotation.clone(),
+      position = camera.position.clone(),
+      fov = camera.fov;
+    for (let i = 0; i < 12; i++) frame(true, true, true);
+    assert.ok(position.distanceTo(camera.position) < 1e-6);
+    assert.equal(camera.fov, fov);
+    assert.ok(pose.equals(avatar.rotation));
+  }
+});
+
+test("Shift accelerates the guide, which eases to a walk at its destination", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  setView("foundry", "walk", undefined, true);
+  let arrived;
+  ctl.arrived = (s) => {
+    arrived = s;
+    ctl.guide = null;
+  };
+  ctl.guide = tour[1];
+  ctl.held.add("shift");
+  ctl.taps.set("shift", 0.1);
+  const { body } = frame();
+  let peak = 0;
+  for (let i = 0; i < 1300 && !arrived; i++) {
+    frame();
+    peak = Math.max(peak, body.speed);
+  }
+  assert.equal(arrived, tour[1]);
+  assert.ok(peak > 4.8);
+  assert.ok(body.speed < 1.5);
+});
+
+test("The direct mobile lab lens centres the physical display on arrival and after a return from Scroll", (t) => {
+  const lab = islands.find((i) => i.id === "foundry");
+  for (const [width, height] of [
+    [390, 844],
+    [355, 824],
+    [430, 932],
+  ]) {
+    const { ctl, frame, setView, camera } = rig(t, width, height);
+    const display = quarterScreens.workshop;
+    const [x, y, z] = display.center;
+    const project = (dx, dy) =>
+      new Vector3(
+        ...globalPoint(lab, [
+          x + dx * display.width,
+          y + dy * display.height,
+          z,
+        ]),
+      ).project(camera);
+    let projected;
+    ctl.projectExhibit = (lens, place, stop, mode) => {
+      if (mode !== "desk") return;
+      assert.equal(lens, camera);
+      assert.equal(place, lab);
+      assert.equal(stop.id, "workshop");
+      projected = project(0, 0);
+    };
+    for (let pass = 0; pass < 2; pass++) {
+      setView("foundry", "desk", "workshop");
+      for (let i = 0; i < 75; i++) {
+        frame();
+        assert.ok(Math.abs(projected.x) < 0.05, projected.toArray().join(","));
+        for (const dx of [-0.5, 0.5])
+          for (const dy of [-0.5, 0.5]) {
+            const pt = project(dx, dy);
+            assert.ok(
+              Math.abs(pt.x) < 0.95 && pt.y > -0.14 && pt.y < 0.63,
+              [width, height, pt.x, pt.y].join(","),
+            );
+          }
+      }
+      const centre = projected.clone();
+      ctl.look(90, 0);
+      frame();
+      assert.ok(Math.abs(projected.x) > 0.4);
+      ctl.center();
+      frame();
+      assert.ok(projected.distanceTo(centre) < 0.001);
+      ctl.look(-90, 13);
+      ctl.zoom(-410);
+      setView("home", "scroll");
+      frame(false);
+    }
+  }
 });

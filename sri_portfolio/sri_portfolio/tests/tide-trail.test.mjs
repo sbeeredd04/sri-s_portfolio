@@ -50,6 +50,20 @@ test("Turn pins and the landing stay fixed as the visitor advances, pauses or le
   );
   assert.equal(uniforms.remaining.value, 12);
   assert.equal(group.material.forceSinglePass, true);
+  // The forward coordinate of the turn ink must point down the next leg,
+  // here east and then south, without rotating the physical floor stamps.
+  const ink = group.geometry.attributes.route;
+  for (const [patch, axis] of [
+    [1, 0],
+    [3, 1],
+  ]) {
+    const offset = group.geometry.index.getX(patch * 6);
+    const points = initial[patch].corners;
+    const centre = (points[0][axis] + points[3][axis]) / 2;
+    points.forEach((p, k) =>
+      assert.ok(Math.abs(p[axis] - centre - ink.getY(offset + k)) < 1e-6),
+    );
+  }
   trail.update({ x: 0, z: 1.5 }, path, 1);
   assert.equal(uniforms.clock.value, 1);
   assert.equal(uniforms.remaining.value, 10.5);

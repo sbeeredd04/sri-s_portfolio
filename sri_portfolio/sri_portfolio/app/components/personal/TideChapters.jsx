@@ -9,15 +9,15 @@ import s from "./TideChapters.module.css";
 
 const sections = {
   home: {
-    label: "Home",
+    label: "Harness engineering",
     title: "Sri Ujjwal Reddy",
-    body: "Harness engineer in San Francisco",
+    body: "As a Founding Engineer at Offseason, I build tools for AI agents and ways to review their work.",
     walk: "Take the guided tour",
   },
   foundry: {
-    label: "Work",
+    label: "Software factory",
     title: "Foundry",
-    body: "I build harnesses for AI agents at Offseason. Follow a model from its first tool call to human review.",
+    body: "I built GitCue to draft commit messages. Can trim() really improve search ranking?",
     walk: "Explore the Foundry",
     links: [
       ["Projects", "foundry", "projects"],
@@ -39,7 +39,7 @@ const sections = {
     ],
   },
   fieldnotes: {
-    label: "Writing",
+    label: "Writing & research",
     title: "Fieldnotes",
     body: "Notes on building AI systems, experiments in software, and the people I’ve learned from.",
     walk: "Explore the reading room",
@@ -89,6 +89,55 @@ const elevations = {
 // camera and the round nib, including during a jump across several chapters.
 const route = "M45 72 C85 72 95 54 135 54 S185 72 225 72 S275 54 315 54";
 
+// A resize preserves manual scroll progress, which can interrupt a smooth
+// anchor jump halfway there. Keep its destination until arrival or new input.
+function followChapter(event) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  const { hash } = event.currentTarget;
+  const chapter = document.getElementById(hash.slice(1));
+  if (!chapter || Math.abs(chapter.getBoundingClientRect().top) < 1) return;
+
+  const { offsetHeight, offsetWidth } = chapter;
+  const input = new AbortController();
+  const observer = new ResizeObserver(() => {
+    if (
+      chapter.offsetHeight === offsetHeight &&
+      chapter.offsetWidth === offsetWidth
+    )
+      return;
+    release();
+    if (chapter.isConnected && location.hash === hash)
+      chapter.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+  const timeout = setTimeout(release, 1500);
+  function release() {
+    clearTimeout(timeout);
+    observer.disconnect();
+    input.abort();
+  }
+  observer.observe(chapter, { box: "border-box" });
+  for (const name of ["wheel", "pointerdown", "keydown", "pagehide"])
+    window.addEventListener(name, release, {
+      passive: true,
+      signal: input.signal,
+    });
+  window.addEventListener(
+    "scrollend",
+    () => {
+      if (Math.abs(chapter.getBoundingClientRect().top) < 1) release();
+    },
+    { signal: input.signal },
+  );
+}
+
 function Itinerary({ place }) {
   return (
     <nav
@@ -124,6 +173,8 @@ function Itinerary({ place }) {
             className={s.stop}
             data-island={id}
             href={"#" + id}
+            onClick={followChapter}
+            data-sound="travel"
             aria-current={place === id ? "location" : undefined}
           >
             <svg
@@ -142,6 +193,109 @@ function Itinerary({ place }) {
       </div>
     </nav>
   );
+}
+
+// Three small prints sit in the negative space of the display type. Each
+// one opens the project, recording or writing that inspired it.
+function ChapterPrint({ id }) {
+  if (id === "home")
+    return (
+      <a
+        className={s.postmark}
+        href="/story#harness-engineering"
+        aria-label="My story in San Francisco and how I got into harness engineering"
+        title="Read my story"
+        data-sound="open"
+      >
+        <svg
+          viewBox="0 0 100 100"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <circle cx="50" cy="50" r="48" strokeWidth="1.8" />
+          <circle cx="50" cy="50" r="33" />
+          <g fill="currentColor" stroke="none">
+            <path id="sf-edition" fill="none" d="M11 50a39 39 0 0 1 78 0" />
+            <path id="sf-origin" fill="none" d="M6 50a44 44 0 0 0 88 0" />
+            <text textAnchor="middle">
+              <textPath href="#sf-edition" startOffset="50%">
+                SAN FRANCISCO
+              </textPath>
+            </text>
+            <text textAnchor="middle">
+              <textPath href="#sf-origin" startOffset="50%">
+                MY STORY
+              </textPath>
+            </text>
+            <circle cx="10" cy="54" r="2.2" />
+            <circle cx="90" cy="54" r="2.2" />
+          </g>
+          <g strokeWidth="2">
+            <path d="M19 56h62M34 63V35h5v28m22 0V35h5v28M18 53q11-3 18-17 14 26 28 0 6 14 18 17M46 47v9m8-9v9" />
+            <path d="M28 65q5-3 11 0t11 0 11 0 11 0m-35 5q5-3 11 0t11 0" />
+          </g>
+          <circle cx="50" cy="33" r="5.6" fill="currentColor" />
+        </svg>
+      </a>
+    );
+  if (id === "after-hours")
+    return (
+      <a
+        className={s.record}
+        href="/rooms/music"
+        aria-label="Listen to my song"
+        title="Listen to my song"
+        data-sound="open"
+      >
+        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#321e27" />
+          <g stroke="#f6c8b6" strokeWidth=".6" opacity=".37">
+            {[25, 28, 30, 33, 36, 39, 41, 43, 45].map((r) => (
+              <circle key={r} cx="50" cy="50" r={r} />
+            ))}
+          </g>
+          <path
+            fill="#fcd9ba"
+            opacity=".21"
+            d="m50 50 2-46 18 5zm0 0-2 46-18-5z"
+          />
+          <circle cx="50" cy="50" r="20" fill="#d4513c" />
+          <path
+            stroke="#f7dcc7"
+            strokeWidth="2"
+            d="M38 42q11-14 24 0M43 61h14m-11 3h8"
+          />
+          <circle cx="50" cy="50" r="3" fill="var(--paper)" />
+        </svg>
+      </a>
+    );
+  if (id === "fieldnotes")
+    return (
+      <a
+        className={s.journal}
+        href="/rooms/writing"
+        aria-label="Open my writing room"
+        title="Open my writing room"
+        data-sound="open"
+      >
+        <svg
+          viewBox="0 0 100 100"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path fill="#9fb198" d="M18 16h52q7 0 7 7v66H21q-7 0-7-7V21Z" />
+          <path fill="#fff3df" d="M22 11h47q5 0 5 6v66H18V15Z" />
+          <path d="M27 14v68M35 28h30M35 38h19M35 56h27M35 66h25M12 23h9M12 36h9M12 49h9M12 62h9M12 75h9" />
+          <path fill="#d5a859" d="M86 23l7 3-18 47-7 7 1-10Z" />
+          <path d="M68 70l7 3M84 29l6 3" />
+        </svg>
+      </a>
+    );
+  return null;
 }
 
 function Title({ id, title }) {
@@ -185,7 +339,7 @@ function Title({ id, title }) {
 
 export default function Chapters({ open, place, viewHref = tideAddress }) {
   return (
-    <div className={s.pages}>
+    <div className={s.pages} data-place={place}>
       <Itinerary place={place} />
       <div className={s.story}>
         {islands.map(({ id, label }, i) => {
@@ -213,10 +367,72 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
                   <i aria-hidden="true" />
                   {section.label}
                 </div>
-                <Title id={id} title={section.title} />
-                <p>{section.body}</p>
+                <div className={s.display}>
+                  <Title id={id} title={section.title} />
+                  <ChapterPrint id={id} />
+                </div>
+                <p>
+                  {section.body}
+                  {id === "foundry" && (
+                    <>
+                      {" "}
+                      <a
+                        className={s.review}
+                        href={viewHref({
+                          place: id,
+                          mode: "desk",
+                          stop: "workshop",
+                        })}
+                        data-sound="travel"
+                      >
+                        Review a draft <UiIcon size={15} />
+                      </a>
+                    </>
+                  )}
+                </p>
+                {id === "foundry" && (
+                  <div
+                    role="group"
+                    className={s.diff}
+                    aria-label="GitCue example change"
+                  >
+                    <code>− query.toLowerCase()</code>
+                    <code>
+                      + query.<mark>trim()</mark>.toLowerCase()
+                    </code>
+                  </div>
+                )}
+                {id === "home" && (
+                  <a
+                    className={s.project}
+                    href="/projects/aether"
+                    data-sound="open"
+                  >
+                    <svg
+                      className={s.branch}
+                      viewBox="0 0 36 26"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.55"
+                      aria-hidden="true"
+                    >
+                      <path
+                        pathLength="1"
+                        d="M7 13 C21 13 13 5 28 5 M7 13 C21 13 13 21 28 21"
+                      />
+                      <circle cx="4" cy="13" r="3" />
+                      <circle cx="31" cy="5" r="3" />
+                      <circle cx="31" cy="21" r="3" />
+                    </svg>
+                    <span>
+                      Aether <small>Branching AI chats</small>
+                    </span>
+                    <UiIcon />
+                  </a>
+                )}
                 <a
                   className={s.visit}
+                  data-sound="travel"
                   href={viewHref({
                     place: id,
                     mode: "walk",
@@ -240,6 +456,7 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
                         <button
                           key={name}
                           type="button"
+                          data-sound="open"
                           onClick={() => open(to, tab)}
                         >
                           {name}

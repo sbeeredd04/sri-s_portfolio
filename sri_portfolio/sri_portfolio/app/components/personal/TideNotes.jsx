@@ -164,15 +164,15 @@ const exhibits = {
   "agent-garden": [
     {
       title: "What can it see?",
-      body: "A harness decides which instructions, files and prior results enter the model’s context.",
+      body: "Inside a software factory, the harness gives a model its working context. In GitCue, I start with the staged diff.",
     },
     {
       title: "What can it do?",
-      body: "A tool call is a request. The harness can check its inputs and limit what changes an agent can make.",
+      body: "A tool call is a request. Try the GitCue lab next door. The model can read the diff and draft a message, but only you can commit.",
     },
     {
       title: "Did it work?",
-      body: "Compare the result to the task. Keep evidence for review and ask a person to resolve uncertainty.",
+      body: "Does the draft promise a change the code never made? I check the claim against the diff and leave the final call to a person.",
       href: "/story#harness-engineering",
       action: "How I work",
     },
@@ -180,8 +180,8 @@ const exhibits = {
   "listening-grove": [
     track,
     {
-      title: "A different mix",
-      body: "Explore how I’ve worked with music and recommendations.",
+      title: "From Song Rec to Amano",
+      body: "I wanted Spotify to pick my next track from what I actually played. I tried it in Song Rec, then Amano. Now I use Spotify DJ every day.",
       href: "/projects/song-rec",
       action: "Song Rec",
     },
@@ -380,6 +380,8 @@ function PageRail({ pages, current, pick, close }) {
 }
 
 export default function TideNotes({
+  screening,
+  watch,
   route,
   distance,
   guide,
@@ -471,7 +473,16 @@ export default function TideNotes({
         )}
         {close && entry.quiz && <Evaluation />}
         {close &&
-          (entry.audio ? (
+          (id === "cinema" ? (
+            <div className={n.project} data-quiet>
+              <button onClick={watch} aria-pressed={screening}>
+                {screening ? "Stop clip" : "Watch official clip"}
+              </button>
+              <a href={href} target="_blank" rel="noreferrer">
+                YouTube <UiIcon size={14} />
+              </a>
+            </div>
+          ) : entry.audio ? (
             <Player suspended={suspended || hidden} />
           ) : entry.tab ? (
             <button

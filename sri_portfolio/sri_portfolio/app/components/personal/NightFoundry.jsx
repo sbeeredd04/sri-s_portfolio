@@ -61,6 +61,7 @@ function ProjectLink({ project, projectHref, className, children }) {
   return (
     <a
       className={className}
+      data-sound="open"
       href={projectHref ? projectHref(project) : project.href}
     >
       {children}
@@ -68,42 +69,136 @@ function ProjectLink({ project, projectHref, className, children }) {
   );
 }
 
-function ProjectList({ results, featured, projectHref }) {
+function Chronology() {
   return (
-    <ul className={s.list}>
-      {results.map((project) => {
-        const lead = featured && project.slug === "aether";
+    <nav className={s.chronology} aria-label="Foundry history">
+      <a href="/rooms/work#foundry-timeline" data-sound="open">
+        <svg
+          className={s.historyLine}
+          viewBox="0 0 52 34"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 25h10q4 0 7-4l7-10q1-2 5-2h17"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          <g fill="var(--paper)" stroke="currentColor" strokeWidth="1.8">
+            <circle cx="4" cy="25" r="3" />
+            <circle cx="23" cy="17" r="3" />
+            <circle cx="48" cy="9" r="3" fill="currentColor" />
+          </g>
+        </svg>
+        <span>Project timeline</span>
+        <UiIcon size={15} />
+      </a>
+      <a href="/rooms/work#portfolio-history" data-sound="open">
+        <span className={s.prints} aria-hidden="true">
+          <img
+            src="/portfolio/history/field-station.webp"
+            width="64"
+            height="40"
+            alt=""
+          />
+          <img
+            src="/portfolio/history/agentex.webp"
+            width="64"
+            height="40"
+            alt=""
+          />
+        </span>
+        <span>Portfolio history</span>
+        <UiIcon size={15} />
+      </a>
+    </nav>
+  );
+}
+
+// These sketches illustrate the specific decision behind each project.
+// Keep the normal project URL so Back recovers the visitor’s desk and tab.
+const spotlights = [
+  {
+    slug: "aether",
+    sketch: "aether-branches",
+    subject: "Conversation context",
+    detail:
+      "I built a chat canvas where you can branch from an earlier message and compare answers without losing the original thread.",
+  },
+  {
+    slug: "gitcue",
+    sketch: "gitcue-changes",
+    subject: "Agent controls",
+    detail:
+      "GitCue can commit code from VS Code. I added a waiting period so one more edit cancels the pending commit.",
+  },
+];
+
+function ProjectList({ results, featured, projectHref }) {
+  const leads = featured ? spotlights : [];
+  const rows = results.filter(
+    (project) => !leads.some(({ slug }) => slug === project.slug),
+  );
+  return (
+    <ul className={s.list} data-featured={featured}>
+      {leads.map(({ slug, sketch, subject, detail }) => {
+        const project = portfolioProject(slug);
         return (
-          <li key={project.slug}>
+          <li key={slug} className={s.spotlight}>
             <ProjectLink
               project={project}
               projectHref={projectHref}
-              className={lead ? s.lead : s.row}
+              className={s.lead}
             >
-              {lead && (
-                <img
-                  width="900"
-                  height="678"
-                  src="/portfolio/aether-branches.webp"
-                  alt="Sketch of three conversation branches in Aether"
-                />
-              )}
-              <div className={s.identity}>
-                <h3>{project.name}</h3>
-                {project.year && <span>{project.year}</span>}
-              </div>
-              <div className={s.detail}>
-                <p>{project.description}</p>
-                {project.stack && <small>{project.stack.join("  ·  ")}</small>}
-              </div>
+              <img
+                width="900"
+                height="678"
+                src={`/portfolio/${sketch}.webp`}
+                alt=""
+              />
+              <span className={s.subject}>
+                {subject}
+                {project.year && " · " + project.year}
+              </span>
+              <h3>{project.name}</h3>
+              <p>{detail}</p>
               <span className={s.next}>
-                {lead && "View project"}
-                <UiIcon name="arrowRight" size={18} />
+                View project <UiIcon name="arrowRight" size={16} />
               </span>
             </ProjectLink>
+            <a
+              href={project.url}
+              className={s.code}
+              aria-label={`View ${project.name} source on GitHub`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Source <UiIcon size={14} />
+            </a>
           </li>
         );
       })}
+      {rows.map((project) => (
+        <li key={project.slug}>
+          <ProjectLink
+            project={project}
+            projectHref={projectHref}
+            className={s.row}
+          >
+            <div className={s.identity}>
+              <h3>{project.name}</h3>
+              {project.year && <span>{project.year}</span>}
+            </div>
+            <div className={s.detail}>
+              <p>{project.description}</p>
+              {project.stack && <small>{project.stack.join("  ·  ")}</small>}
+            </div>
+            <span className={s.next}>
+              <UiIcon name="arrowRight" size={18} />
+            </span>
+          </ProjectLink>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -310,6 +405,7 @@ export default function NightFoundry({
           <h2 id="night-foundry-title">The Foundry</h2>
           <button
             type="button"
+            data-sound="close"
             className={s.close}
             onClick={onClose}
             aria-label="Close Foundry"
@@ -328,6 +424,7 @@ export default function NightFoundry({
               <button
                 type="button"
                 role="tab"
+                data-sound="open"
                 key={value}
                 id={id + value}
                 aria-selected={selected === value}
@@ -343,6 +440,7 @@ export default function NightFoundry({
             Résumé <UiIcon size={15} />
           </a>
         </div>
+        <Chronology />
       </header>
       <div
         className={s.directory}

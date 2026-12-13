@@ -1,10 +1,10 @@
-// Official broadcaster / show / artist channels, verified 2026-09-16.
+// Official show clips and studio trailers. Only load media on request.
 // Embed in place; never download or rehost the video or audio.
 export const showClips = [
   {
-    video: "58bRNmxUSUg",
-    title: "Brooklyn Nine-Nine · the lineup cold open",
-    source: "Brooklyn Nine-Nine",
+    video: "g119rFgUpYk",
+    title: "Brooklyn Nine-Nine · season five cold opens",
+    source: "Still Watching Netflix",
     label: "Watch a familiar cold open",
   },
   {
@@ -20,9 +20,9 @@ export const showClips = [
     label: "A moment with Friends",
   },
   {
-    video: "3Kz2vYa5ZPA",
-    title: "The Fresh Prince of Bel-Air reunion trailer",
-    source: "Will Smith",
+    video: "ghMFFe2Q9hA",
+    title: "The Fresh Prince of Bel-Air · reunion trailer",
+    source: "IGN",
     label: "Watch the reunion trailer",
   },
   {

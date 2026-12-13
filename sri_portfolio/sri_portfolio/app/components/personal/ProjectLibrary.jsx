@@ -4,6 +4,7 @@ import UiIcon from "./UiIcon";
 import FoundryDesk from "./FoundryDesk";
 import WorkCaseFile from "./WorkCaseFile";
 import WorkIndex from "./WorkIndex";
+import WorkHistory from "./WorkHistory";
 import WorkNav from "./WorkNav";
 import WorkShelf from "./WorkShelf";
 import useWorkMotion from "./useWorkMotion";
@@ -28,6 +29,7 @@ const sections = [
     label: "Selected work",
     count: byId.projects.items.length,
   },
+  { id: "foundry-timeline", label: "Timeline" },
   {
     id: "shelf-mobile",
     label: "iPhone & iPad",
@@ -226,8 +228,8 @@ export default function ProjectLibrary({
           <>
             <div className="foundry-aside">
               <p className="foundry-lede">
-                Builds, hackathon weekends, iPhone apps and experiments. The
-                finished ones come first; everything else is in the index.
+                I build tools for AI agents at Offseason. Follow the projects
+                that led me to harness engineering, or browse the full index.
               </p>
               <p className="foundry-links">
                 <a href="/resume">My résumé</a>
@@ -278,10 +280,19 @@ export default function ProjectLibrary({
 
       {!compact && (
         <>
+          <section className="work-block" aria-labelledby="foundry-timeline">
+            <SectionHead
+              id="foundry-timeline"
+              no="02"
+              title="How I got here"
+              note="Open a date to follow a project back to its code, demo or original pitch."
+            />
+            <WorkHistory />
+          </section>
           <section className="work-block" aria-labelledby="shelf-mobile">
             <SectionHead
               id="shelf-mobile"
-              no="02"
+              no="03"
               title={byId.mobile.label}
               note="Aatram pairs focus sessions with daily check-ins. SimSim explores photo search on the device."
             />
@@ -290,7 +301,7 @@ export default function ProjectLibrary({
           <section className="work-block" aria-labelledby="shelf-hackathons">
             <SectionHead
               id="shelf-hackathons"
-              no="03"
+              no="04"
               title={byId.hackathons.label}
               note="Ideas I tested through hackathons, from Devils Invent to AZ Spark and Voxel51."
             />
@@ -299,7 +310,7 @@ export default function ProjectLibrary({
           <section className="work-block" aria-labelledby="foundry-desk">
             <SectionHead
               id="foundry-desk"
-              no="04"
+              no="05"
               title="Try an idea"
               note="A small, illustrated walkthrough of how four of the builds work."
             />
@@ -316,7 +327,7 @@ export default function ProjectLibrary({
         >
           <SectionHead
             id="work-index-title"
-            no={compact ? "02" : "05"}
+            no={compact ? "02" : "06"}
             title="The index"
             note="Everything in one sortable list: hackathons, iPhone apps, experiments and the beginnings that stayed with me."
           />

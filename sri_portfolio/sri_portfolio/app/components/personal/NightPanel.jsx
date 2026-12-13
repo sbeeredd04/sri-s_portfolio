@@ -11,6 +11,7 @@ import {
   weatherKinds,
   weatherLabel,
 } from "../../lib/weather.mjs";
+import TideMixer from "./TideMixer";
 import NightFoundry from "./NightFoundry";
 import NightPlaces from "./NightPlaces";
 import UiIcon from "./UiIcon";
@@ -150,8 +151,9 @@ function Settings({
   setPaused,
   sample,
   tide,
+  scene,
 }) {
-  return (
+  const controls = (
     <div className={s.controls}>
       <fieldset>
         <legend>San Francisco light</legend>
@@ -209,43 +211,59 @@ function Settings({
       </fieldset>
       <button onClick={() => setPaused(!paused)}>
         <UiIcon name={paused ? "play" : "pause"} />
-        {paused ? "Resume motion" : "Pause motion"}
+        {tide
+          ? paused
+            ? "Resume world"
+            : "Pause world"
+          : paused
+            ? "Resume motion"
+            : "Pause motion"}
       </button>
-      <button onClick={audio.toggle} aria-pressed={audio.enabled} data-quiet>
-        <UiIcon name={audio.enabled ? "sound" : "muted"} />
-        {audio.enabled ? "Mute this world" : "Listen to this world"}
-      </button>
-      {audio.error && <p role="status">Sound is unavailable. Tap to retry.</p>}
-      {[
-        ["volume", "Master volume"],
-        ["environmentLevel", "Environment"],
-        ["musicLevel", "Music", "music"],
-        ["effectsLevel", "Interaction sounds", "effects"],
-      ].map(([id, title, gate]) => {
-        const value =
-          gate && !audio.preferences[gate]
-            ? 0
-            : Math.round(100 * audio.preferences[id]);
-        return (
-          <label key={id}>
-            {title}
-            <output>{value}%</output>
-            <input
-              aria-label={title}
-              type="range"
-              min="0"
-              max="100"
-              value={value}
-              onChange={(e) => {
-                const level = Number(e.target.value) / 100;
-                if (gate && level > 0 && !audio.preferences[gate])
-                  audio.setPreference(gate, true);
-                audio.setPreference(id, level);
-              }}
-            />
-          </label>
-        );
-      })}
+      {!tide && (
+        <>
+          <button
+            onClick={audio.toggle}
+            aria-pressed={audio.enabled}
+            data-quiet
+          >
+            <UiIcon name={audio.enabled ? "sound" : "muted"} />
+            {audio.enabled ? "Mute this world" : "Listen to this world"}
+          </button>
+          {audio.error && (
+            <p role="status">Sound is unavailable. Tap to retry.</p>
+          )}
+          {[
+            ["volume", "Master volume"],
+            ["environmentLevel", "Environment"],
+            ["musicLevel", "Music", "music"],
+            ["effectsLevel", "Interaction sounds", "effects"],
+          ].map(([id, title, gate]) => {
+            const value =
+              gate && !audio.preferences[gate]
+                ? 0
+                : Math.round(100 * audio.preferences[id]);
+            return (
+              <label key={id}>
+                {title}
+                <output>{value}%</output>
+                <input
+                  aria-label={title}
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={value}
+                  onChange={(e) => {
+                    const level = Number(e.target.value) / 100;
+                    if (gate && level > 0 && !audio.preferences[gate])
+                      audio.setPreference(gate, true);
+                    audio.setPreference(id, level);
+                  }}
+                />
+              </label>
+            );
+          })}
+        </>
+      )}
       {sample && (
         <details>
           <summary>3D performance</summary>
@@ -271,6 +289,11 @@ function Settings({
         )}
       </p>
     </div>
+  );
+  return tide ? (
+    <TideMixer {...{ audio, scene, paused, setPaused }}>{controls}</TideMixer>
+  ) : (
+    controls
   );
 }
 export default function NightPanel({

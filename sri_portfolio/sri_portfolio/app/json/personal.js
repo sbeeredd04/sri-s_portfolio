@@ -34,12 +34,12 @@ export const projects = [
     stack: ["JavaScript", "Chrome APIs", "LaTeX", "Node.js"],
     story: [
       {
-        title: "Stay with the application",
-        body: "Agentex puts a floating editor beside the page you’re already reading. Add a job description and a LaTeX resume, generate a tailored draft, then inspect the source or compile a PDF. Configuration lives in a separate side panel.",
+        title: "Two tabs, one application",
+        body: "In March 2025 I was working on a Chrome extension to bring my LaTeX résumé into the tab where I was reading a job description. Agentex opens an editor beside the posting. I can ask for a tailored draft, inspect the source and compile the PDF right there.",
       },
       {
-        title: "Keep the person behind the resume",
-        body: "The prompts are written to preserve existing facts and draw relevant experience from a personal knowledge base. The original resume, tailored text, and PDF preview stay available for review. Model choice and custom instructions let the user guide the draft.",
+        title: "Give the reviewer the original",
+        body: "A polished sentence can still misrepresent what I did. The prompt asks the model to draw on my existing experience, and I can compare the draft with my original résumé before I use it. That simple review step still influences how I build tools around agents.",
       },
     ],
   },
@@ -54,8 +54,8 @@ export const projects = [
     stack: ["Node.js", "Git", "VS Code API", "Gemini"],
     story: [
       {
-        title: "A small interruption, handled",
-        body: "Auto-Git watches a repository and uses the changes to generate commit messages. GitCue brings the same workflow into VS Code, with commands for committing, watching files, and opening a control panel.",
+        title: "An early agent that could ship code",
+        body: "Auto-Git started with a narrow job. Watch my edits, write a message from the diff, commit and optionally push to a branch. I brought the controls into VS Code as GitCue. On July 18, 2025, GitCue committed changes to the timeline on this very website.",
       },
       {
         title: "Wait for a useful stopping point",
@@ -136,14 +136,15 @@ export const experiments = [
   {
     name: "Amano",
     category: "Music + ML",
+    year: "2024–25",
     description:
       "An experiment in music recommendations that respond to mood and feedback.",
     url: "https://github.com/sbeeredd04/Amano",
     stack: ["Next.js", "Flask", "PyTorch", "Spotify"],
     story: [
       {
-        title: "Music meets the machine-learning notebook",
-        body: "Amano explores a question close to something I already love: music. Could a recommendation respond to how someone feels, as well as what they have listened to? The prototype brings a mood interface, playlists, and feedback into the same workflow.",
+        title: "The second version of Song Rec",
+        body: "I wanted Spotify to know what to put on without asking me to choose a playlist. I started with listening patterns in Song Rec. For Amano I wanted to change the answer without changing my history. What would I listen to after a long day? What if I were heading out with friends?",
       },
       {
         title: "A recommendation is a loop",
@@ -200,16 +201,38 @@ export const experiments = [
   {
     name: "Prom10",
     category: "Browser tools",
+    year: "2024–25",
     description:
       "A prompt-assistant Chrome extension, with a companion website.",
     url: "https://github.com/sbeeredd04/promen",
+    story: [
+      {
+        title: "The text field was already there",
+        body: "I built Prom10 to rephrase or expand a prompt where I was typing it. The extension detects a text field and offers help in the page. The code lives under its earlier name, Promen.",
+      },
+      {
+        title: "From typing to dictation",
+        body: "Now I often dictate instructions to a coding agent with Handy. When automatic paste failed, I had to hunt for the transcript. I submitted a patch to keep the final text on the clipboard when that preference is enabled, so I could paste it myself.",
+      },
+    ],
   },
   {
     name: "Song Rec",
     category: "Music + ML",
+    year: "2024",
     description:
       "Exploring music recommendations with Spotify’s Million Playlist Dataset.",
     url: "https://github.com/sbeeredd04/Song_Rec",
+    story: [
+      {
+        title: "What would I put on next?",
+        body: "I wanted a Spotify recommendation that picked up on my listening habits. In January 2024 I started exploring that question with the Million Playlist Dataset. It was a way to study which tracks people put together. My own listening history was the motivation.",
+      },
+      {
+        title: "A question for the next version",
+        body: "A playlist can tell me two songs belong together. It can’t tell me which one I want today. In September I opened a new repository, Amano, to explore mood and feedback. These days I use Spotify DJ every day.",
+      },
+    ],
   },
   {
     name: "Zsh Autocomplete",

@@ -60,7 +60,14 @@ export const places = islands.flatMap((site) =>
       body,
       building: front?.[3] || stop.title,
       outside: front && new Vector3(...globalPoint(site, front)),
-      anchor: new Vector3(...globalPoint(site, stop.target)),
+      // Raise the interaction point above the centre of the physical display.
+      anchor: new Vector3(...globalPoint(site, stop.target)).add(
+        new Vector3(
+          0,
+          stop.id === "workshop" ? 0.78 : stop.id === "cinema" ? 1.28 : 0,
+          0,
+        ),
+      ),
       standWorld: locationOf(site.id, stop),
     };
   }),

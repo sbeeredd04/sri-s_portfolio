@@ -17,7 +17,8 @@ import {
   nearest,
   onDeck,
 } from "./tide-plan.mjs";
-import { stops, stopAt, closest } from "./tide-stops.mjs";
+import { stops, stopAt } from "./tide-stops.mjs";
+import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { selectedObject } from "./tide-gallery.mjs";
 import { createMarkers } from "./tide-waypoints.mjs";
@@ -36,6 +37,29 @@ const cameraWalls = walls.map(([l, r, b, f]) => [
   f + 0.13,
 ]);
 const ground = new Plane(new Vector3(0, 1, 0), 0);
+
+// The next turn limits pace before the walker reaches it. Keeping each
+// original vertex means the capsule never takes a shortcut across a planter.
+function routePace(p, [q, next], running) {
+  const x = q.x - p.x,
+    z = q.z - p.z;
+  const distance = Math.hypot(x, z);
+  let pace = 1.76;
+  if (next) {
+    const u = next.x - q.x,
+      v = next.z - q.z;
+    const length = Math.hypot(u, v);
+    if (length > 0.2) {
+      const cosine = (x * u + z * v) / (distance * length);
+      pace = lerp(1.86, 3.62, smoothstep(cosine, 0, 0.94));
+    }
+  }
+  return lerp(
+    pace,
+    running ? 4.85 : 3.62,
+    smoothstep(distance, 0.4, running ? 2.35 : 1.58),
+  );
+}
 
 export function tideDriver({
   R,
@@ -105,21 +129,41 @@ export function tideDriver({
     transition = 0;
   let route = [],
     guide,
+    tapWalking = false,
     guidedLens = 0,
+    lead = 0,
+    sprint = 0,
+    bank = 0,
     previousDistance = -1,
     idleTime = 0,
     gazeDelay = 0;
+  function setTapWalking(active) {
+    if (active === tapWalking) return;
+    tapWalking = active;
+    ctl.tapWalking?.(active);
+  }
+  function advanceRoute() {
+    while (
+      route.length &&
+      Math.hypot(route[0].x - p.x, route[0].z - p.z) < 0.225
+    )
+      route.shift();
+    return route.length > 0;
+  }
   const resetGuide = () => {
     route = [];
     guide = null;
     ctl.trail = null;
     p.target = null;
+    setTapWalking(false);
   };
   function takeControl() {
-    if (!guide && !ctl.guide) return;
+    if (!guide && !ctl.guide && !route.length) return;
+    const cancel = guide || ctl.guide;
     resetGuide();
-    ctl.detour?.();
+    if (cancel) ctl.detour?.();
   }
+  ctl.cancelWalk = takeControl;
   function setView(command) {
     resetGuide();
     const { id, view, reset } = command;
@@ -156,7 +200,7 @@ export function tideDriver({
     p.target = null;
     p.vx = p.vz = p.speed = 0;
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
-    framing = guidedLens = 0;
+    framing = guidedLens = lead = sprint = bank = 0;
     tucked = looking = false;
     gazeDelay = 0;
     transition = 1;
@@ -167,7 +211,7 @@ export function tideDriver({
     if (mode === "walk") {
       p.yaw = place.yaw;
       p.pitch = 0.095;
-      cinematic = 0;
+      cinematic = lead = 0;
     }
   };
   ctl.look = (dx, dy) => {
@@ -179,7 +223,8 @@ export function tideDriver({
     if (mode === "walk") {
       if (!dx && !dy) return;
       takeControl();
-      p.yaw -= dx * 0.004;
+      p.yaw += lead - dx * 0.004;
+      lead = 0;
       p.pitch = clamp(p.pitch + dy * 0.0038, -1.3, 1.32);
       p.target = null;
       gazeDelay = 1.6;
@@ -195,7 +240,9 @@ export function tideDriver({
   };
   ctl.tap = (x, y) => {
     if (mode === "world") return;
-    takeControl();
+    // A second ground tap replaces the destination without briefly hiding
+    // the stop control. A guided tour must detach before a manual route.
+    if (guide || ctl.guide) takeControl();
     const box = gl.domElement.getBoundingClientRect();
     pointer.set(
       (2 * (x - box.left)) / box.width - 1,
@@ -218,12 +265,15 @@ export function tideDriver({
         ray.ray.distanceToPoint(focus) < (s.id === "desk" ? 1.2 : 0.94)
       );
     });
-    if (hit) return ctl.focusDesk(hit.id);
+    if (hit) {
+      takeControl();
+      return ctl.focusDesk(hit.id);
+    }
     if (
       !ray.ray.intersectPlane(ground, point) ||
       point.distanceTo(camera.position) > 60
     )
-      return;
+      return takeControl();
     const landing = nearest(point);
     const [u, , v] = localPoint(landing, point.toArray());
     const [l, r, b, f] = (Math.abs(u) >= 38 ? gardens : districts)[landing.id]
@@ -232,8 +282,15 @@ export function tideDriver({
       onDeck(point.x, point.z) ||
       (u > l && u < r && v > b && v < f) ||
       (Math.abs(u) < 12 && Math.abs(v) < 8)
-    )
-      p.target = point.clone();
+    ) {
+      // Use the guide's surveyed route, including its animated inlays, for
+      // a ground tap. Stop at the last safe cell if the hit is at a rail.
+      route = walkingRoute(p, point);
+      route.pop();
+      if (!advanceRoute()) return resetGuide();
+      setTapWalking(true);
+      idleTime = gazeDelay = 0;
+    } else takeControl();
   };
   function closeUp(i, k = 0, data = stops[i.id][0]) {
     const main = data.id === "desk",
@@ -321,7 +378,8 @@ export function tideDriver({
     }
     let fov = 58;
     avatar.visible = shadow.visible = false;
-    let zone = "landing";
+    let zone = "landing",
+      nearestStop;
     if (!props.explore) {
       progress = props.still
         ? Math.round(ctl.progress)
@@ -339,7 +397,7 @@ export function tideDriver({
       target.set(-15, 0, lerp(17, 7, portrait));
       fov = 58;
     } else if (mode === "desk") {
-      transition = props.still ? 0 : damp(transition, 0, 5.25, dt);
+      if (dt) transition = props.still ? 0 : damp(transition, 0, 5.25, dt);
       fov = closeUp(place, transition * 0.34, stop);
       const street = Boolean(stop.promenade && ctl.item === 0);
       if (street !== coffeeWide) {
@@ -412,6 +470,7 @@ export function tideDriver({
       }
     } else {
       if (ctl.guide && ctl.guide !== guide && dt > 0) {
+        setTapWalking(false);
         guide = ctl.guide;
         route = walkingRoute(p, locationOf(guide.place, guide));
         previousDistance = -1;
@@ -422,20 +481,15 @@ export function tideDriver({
         }
       }
       if (
-        guide &&
-        (!ctl.guide ||
-          ctl.held.size ||
-          ctl.taps.size ||
+        route.length &&
+        ((guide && !ctl.guide) ||
+          ctl.held.size > Number(ctl.held.has("shift")) ||
+          ctl.taps.size > Number(ctl.taps.has("shift")) ||
           Math.hypot(stick.current.x, stick.current.d) > 0.06)
       )
         takeControl();
-      if (guide && dt > 0) {
-        while (
-          route.length &&
-          Math.hypot(route[0].x - p.x, route[0].z - p.z) < 0.225
-        )
-          route.shift();
-        if (route.length) {
+      if (route.length && dt > 0) {
+        if (advanceRoute()) {
           p.target = route[0];
           ctl.trail = route;
           const remaining = Math.ceil(
@@ -444,26 +498,35 @@ export function tideDriver({
               return sum + Math.hypot(q.x - prev.x, q.z - prev.z);
             }, 0),
           );
-          if (remaining !== previousDistance) {
+          if (guide && remaining !== previousDistance) {
             ctl.remaining?.(remaining);
             previousDistance = remaining;
           }
           idleTime = p.speed < 0.04 ? idleTime + dt : 0;
-          if (idleTime > 0.82) {
-            resetGuide();
-            ctl.detour?.();
-          }
+          if (idleTime > 0.82) takeControl();
         } else {
           const dest = guide;
           resetGuide();
-          ctl.arrived?.(dest);
+          if (dest) ctl.arrived?.(dest);
         }
       }
-      move(p, ctl, stick.current, dt, motor);
-      transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
+      const previousAngle = p.angle,
+        previousX = p.x,
+        previousZ = p.z;
+      if (dt > 0)
+        move(
+          p,
+          ctl,
+          stick.current,
+          dt,
+          motor,
+          route.length ? routePace(p, route, ctl.held.has("shift")) : undefined,
+        );
+      if (dt) transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
       place = nearest(p);
-      const [x, , z] = localPoint(place, [p.x, 0, p.z]);
-      const nearestStop = closest(place.id, x, z);
+      nearestStop = listenerPosition(place, p);
+      const { x, z } = nearestStop;
+      ctl.nearestExhibit = nearestStop.stop.id;
       const key = place.id + "/" + nearestStop.stop.id;
       const metres = Math.round(nearestStop.distance);
       if (metres !== lastRange) {
@@ -482,39 +545,66 @@ export function tideDriver({
       gazeDelay = Math.max(0, gazeDelay - dt);
       // A centred chase camera hides a straight route behind the walker.
       // Ease over one shoulder while guided, then hand back the regular boom.
-      guidedLens = damp(guidedLens, guide ? 1 : 0, 6, dt);
-      if (guide) p.pitch = damp(p.pitch, ctl.firstPerson ? 0.18 : 0.25, 5, dt);
-      if (p.target && p.speed > 0.2 && !gazeDelay) {
-        // Look half a second ahead through corners. The capsule still visits
-        // every waypoint, but the lens eases into the next heading early.
-        let heading = p.angle - Math.PI;
-        if (guide) {
-          let x = p.x,
-            z = p.z,
-            left = 1.8;
-          for (const q of route) {
-            const length = Math.hypot(q.x - x, q.z - z);
-            if (!length) continue;
-            const fraction = Math.min(1, left / length);
-            x = lerp(x, q.x, fraction);
-            z = lerp(z, q.z, fraction);
-            left -= length;
-            if (left <= 0) break;
-          }
-          heading = Math.atan2(p.x - x, p.z - z);
+      guidedLens = damp(guidedLens, route.length ? 1 : 0, 6, dt);
+      if (route.length && !gazeDelay) {
+        p.pitch = damp(p.pitch, ctl.firstPerson ? 0.18 : 0.25, 5, dt);
+        // Anticipate bends by a little over half a stride cycle. Turn the
+        // camera independently of the feet as they brake at the last pin.
+        let x = p.x,
+          z = p.z,
+          left = 1.6 + 0.39 * p.speed;
+        for (const q of route) {
+          const length = Math.hypot(q.x - x, q.z - z);
+          if (!length) continue;
+          const fraction = Math.min(1, left / length);
+          x = lerp(x, q.x, fraction);
+          z = lerp(z, q.z, fraction);
+          left -= length;
+          if (left <= 0) break;
         }
-        const next = turn(p.yaw, heading, 1 - Math.exp(-dt * 5));
-        p.yaw += clamp(next - p.yaw, -Math.PI * dt, Math.PI * dt);
+        if (Math.hypot(p.x - x, p.z - z) > 0.28) {
+          const heading = Math.atan2(p.x - x, p.z - z);
+          const next = turn(p.yaw, heading, 1 - Math.exp(-dt * 5));
+          p.yaw += clamp(next - p.yaw, -Math.PI * dt, Math.PI * dt);
+        }
       }
       const small = clamp((1.22 - camera.aspect) * 1.6, 0, 1);
-      const dx = Math.sin(p.yaw),
-        dz = Math.cos(p.yaw);
       // At the inner end of a deliberate wheel or pinch zoom, bring the
       // optical axis up to eye level. Retracting at a wall never triggers it.
       const close = ctl.firstPerson ? 0 : 1 - smoothstep(zoom, 0.37, 0.66);
-      framing = props.still ? close : damp(framing, close, 10, dt);
+      if (dt) {
+        framing = props.still ? close : damp(framing, close, 10, dt);
+        // Offset only the boom, leaving the WASD axes stable even when a
+        // strafe key is held down. A drag takes over this heading directly.
+        const free =
+          !ctl.firstPerson && !gazeDelay && !route.length && !props.still;
+        const sideways =
+          ((p.z - previousZ) * Math.sin(p.yaw) -
+            (p.x - previousX) * Math.cos(p.yaw)) /
+          Math.max(0.001, p.speed * dt);
+        const follow = smoothstep(p.speed, 0.28, 2.05) * (1 - framing);
+        lead = damp(lead, free ? sideways * follow * 0.43 : 0, 5.4, dt);
+        sprint = damp(
+          sprint,
+          free ? smoothstep(p.speed, 2.85, 4.7) * follow : 0,
+          5,
+          dt,
+        );
+        // Lean into a fast change of course, easing out as the feet align.
+        const turnRate = clamp((p.angle - previousAngle) / dt, -3, 3);
+        bank = damp(
+          bank,
+          props.still ? 0 : turnRate * 0.013 * smoothstep(p.speed, 1.35, 4),
+          9,
+          dt,
+        );
+      }
+      const yaw = p.yaw + (ctl.firstPerson ? 0 : lead);
+      const dx = Math.sin(yaw),
+        dz = Math.cos(yaw);
       const desired =
         (4.74 +
+          0.48 * sprint +
           small * 0.88 +
           cinematic * (place.id === "foundry" ? 1.62 : 0.54) +
           transition * 1.2 * cinematic) *
@@ -550,6 +640,7 @@ export function tideDriver({
       // Keep the third-person eye above the rails and below the transoms.
       const height =
         1.48 +
+        0.16 * sprint +
         p.range * Math.sin(p.pitch) +
         transition * 0.6 * cinematic +
         (first ? 0 : 0.143 * framing);
@@ -569,13 +660,14 @@ export function tideDriver({
         ? clamp(lerp(70, 87, small) * zoom, 42, 104)
         : lerp(
             lerp(55 + cinematic * 3, 77, small) +
+              3.4 * sprint +
               10 * (1 - smoothstep(safe, 1.32, 3)),
             lerp(29, 39, small),
             framing,
           );
       avatar.visible = shadow.visible = !first;
       avatar.position.set(p.x, 0, p.z);
-      avatar.rotation.y = p.angle;
+      avatar.rotation.set(0, p.angle, -bank, "YXZ");
       shadow.position.set(p.x, 0.012, p.z);
       // All clips plant the left heel at 0 and the right at 0.5. One distance
       // clock keeps the feet and audio aligned through changes of gait.
@@ -645,8 +737,9 @@ export function tideDriver({
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    ctl.projectExhibit?.(camera, place, stop, mode);
     if (mode === "walk" && ctl.marks) {
-      const [u, , v] = localPoint(place, [p.x, 0, p.z]);
+      const { x: u, z: v } = nearestStop ?? listenerPosition(place, p);
       const w = gl.domElement.clientWidth;
       projectMarks(
         ctl.marks,
@@ -689,13 +782,26 @@ export function tideDriver({
       z: eye.z,
       yaw: p.yaw,
       paused: !props.active || props.paused,
+      // Follow the visitor through doorways even when the chase camera
+      // stays outside. Scroll and Coffee's wide shot travel with the lens.
+      waterfront: waterfrontListener(
+        place,
+        props.explore ? mode : "scroll",
+        nearestStop ??
+          listenerPosition(
+            place,
+            !props.explore || (mode === "desk" && coffeeWide) ? eye : p,
+          ),
+        eye,
+        target,
+      ),
     });
     return { elapsed, place, body: p };
   }
   return {
     frame,
     dispose() {
-      ctl.look = ctl.tap = ctl.zoom = ctl.center = null;
+      ctl.cancelWalk = ctl.look = ctl.tap = ctl.zoom = ctl.center = null;
       resetGuide();
       mixer.stopAllAction();
       mixer.uncacheRoot(avatar);

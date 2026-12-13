@@ -1,0 +1,219 @@
+.mixer {
+  --tone: #563825;
+  --glint: #f6c186;
+  font-size: 14px;
+}
+.mixer[data-scene="bay-foundry"] {
+  --tone: #153f44;
+  --glint: #8ee1d5;
+}
+.mixer[data-scene="bay-after-hours"],
+.mixer[data-scene="bay-cinema"] {
+  --tone: #442e49;
+  --glint: #ffbad3;
+}
+.mixer[data-scene="bay-fieldnotes"] {
+  --tone: #273f2b;
+  --glint: #d4e6a2;
+}
+.mixer[data-scene="bay-map"] {
+  --tone: #1e3957;
+  --glint: #acd7ff;
+}
+.mixer button {
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+}
+.mixer nav,
+.options {
+  display: flex;
+  gap: 4px;
+}
+.mixer nav {
+  border-bottom: 1px solid #74533033;
+  margin-bottom: 18px;
+}
+.mixer nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  height: 43px;
+  border-bottom: 2px solid transparent;
+  color: #675949;
+}
+.mixer nav button[aria-pressed="true"] {
+  border-color: var(--tone);
+  font-weight: 650;
+  color: var(--tone);
+}
+.record {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(118deg, #080d1777, transparent 95%), var(--tone);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 18px 10px 20px;
+  color: #fff9ef;
+  border-radius: 17px;
+  overflow: hidden;
+}
+.record::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle at calc(100% - 51px) 53%,
+    transparent 0 4px,
+    #ffebca26 4.5px,
+    transparent 5px 6px
+  );
+  mask-image: linear-gradient(90deg, transparent 32%, black);
+}
+.record small {
+  display: block;
+  color: var(--glint);
+  font: 500 11px/1.4 var(--font-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.record h3 {
+  font: 500 32px/1.05 var(--font-serif);
+  letter-spacing: -0.035em;
+  margin: 5px 0 0;
+}
+.record .sample,
+.record span {
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  gap: 6px;
+  min-height: 37px;
+  font-size: 13px;
+}
+.record .sample {
+  color: var(--glint);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--glint), transparent 55%);
+  text-underline-offset: 3px;
+}
+.record .sample svg {
+  color: var(--glint);
+  flex-shrink: 0;
+}
+.record .sample:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.record button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.record .turn {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  border-radius: 50%;
+  flex: 0 0 66px;
+  height: 66px;
+  font-size: 12px;
+  font-weight: 650;
+  background: #fff2d9;
+  color: var(--tone);
+  margin-bottom: 5px;
+  transition: transform 0.16s;
+}
+.record .turn:hover {
+  background: #fff9ef;
+  color: var(--tone);
+  transform: scale(1.035);
+}
+.options {
+  margin: 18px 0 10px;
+  padding: 4px;
+  background: #67543312;
+  border-radius: 30px;
+}
+.options button {
+  flex: 1;
+  border-radius: 24px;
+  min-height: 37px;
+  font-size: 13px;
+}
+.options button[aria-pressed="true"] {
+  color: #fff9ed;
+  background: var(--tone);
+}
+.faders label {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  font-size: 14px;
+}
+.faders label:first-child {
+  border-bottom: 1px solid #74533033;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  font-weight: 650;
+}
+.faders input {
+  width: 100%;
+  height: 34px;
+  min-width: 0;
+  accent-color: var(--tone);
+  cursor: pointer;
+}
+.faders output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--tone);
+  font-size: 13px;
+}
+@media (max-width: 420px), (max-height: 660px) {
+  .record {
+    padding: 15px 12px 8px 15px;
+  }
+  .record h3 {
+    font-size: 27px;
+  }
+  .record::before {
+    background-position: 6px 0;
+  }
+  .mixer nav {
+    margin-bottom: 12px;
+  }
+  .faders label {
+    font-size: 13px;
+    gap: 5px;
+    min-height: 38px;
+  }
+  .options {
+    margin: 12px 0 8px;
+  }
+  .options button {
+    font-size: 12px;
+  }
+}
+
+.mixer .haptic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+}
+.haptic span {
+  font-weight: 650;
+}

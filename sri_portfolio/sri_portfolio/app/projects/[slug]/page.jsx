@@ -7,6 +7,7 @@ import {
 } from "../../lib/portfolio-projects";
 import "../../styles/portfolio.css";
 import UiIcon from "../../components/personal/UiIcon";
+import { projectFollowups } from "../../lib/work-history.mjs";
 
 export function generateStaticParams() {
   return portfolioProjects.map(({ slug }) => ({ slug }));
@@ -28,6 +29,7 @@ export default async function ProjectPage({ params, searchParams }) {
   const paramsQuery = await searchParams;
   const { q } = paramsQuery;
   const directory = foundryReturn(paramsQuery);
+  const followup = projectFollowups[project.slug];
   const query = typeof q === "string" && q ? `q=${encodeURIComponent(q)}` : "";
   const catalogHref = `/${query ? `?${query}` : ""}#catalog-${project.slug}`;
   const studioHref = query
@@ -75,6 +77,18 @@ export default async function ProjectPage({ params, searchParams }) {
             <p>{body}</p>
           </section>
         ))}
+        {followup && (
+          <ul className="portfolio-actions">
+            <li>
+              <a className="portfolio-button" href={followup[1]}>
+                {followup[0]} <UiIcon />
+              </a>
+            </li>
+            <li>
+              <a href="/rooms/work#foundry-timeline">Project timeline</a>
+            </li>
+          </ul>
+        )}
       </article>
     </main>
   );

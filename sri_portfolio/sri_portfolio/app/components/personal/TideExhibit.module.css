@@ -1,0 +1,63 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  visibility: hidden;
+}
+.layer iframe,
+.layer button {
+  pointer-events: auto;
+  position: absolute;
+}
+.layer iframe {
+  border: none;
+  background: #090909;
+  box-shadow:
+    0 0 0 3px #0a0e12,
+    0 3px 28px #0007;
+}
+.layer button {
+  transform: translate(-50%, -50%);
+  min-height: 41px;
+  background: #101e23f5;
+  box-shadow: 0 4px 17px #10181c66;
+  border: 1px solid #fff5;
+  color: #fcf5e9;
+  font: 600 clamp(11px, 3vw, 14px)/1 var(--font-sans);
+  padding: 0 clamp(7px, 1.6vw, 12px);
+  border-radius: 15px;
+  cursor: pointer;
+  transition:
+    background 0.23s,
+    color 0.23s;
+}
+.layer button span {
+  margin-right: 6px;
+  font: 500 10px monospace;
+  opacity: 0.8;
+}
+.layer button:is(:hover, [aria-pressed="true"]) {
+  color: #0d2831;
+  background: #a4eadf;
+  border-color: #d9ffff;
+  box-shadow: 0 0 23px #69dfd788;
+}
+.layer button::after {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 19px;
+  background: linear-gradient(transparent, #e7ffff);
+  bottom: 100%;
+  left: 50%;
+}
+.layer button:nth-child(2)::after {
+  top: 100%;
+  transform: rotate(180deg);
+}
+@media (max-width: 360px) {
+  .layer button span {
+    display: none;
+  }
+}

@@ -135,6 +135,15 @@ test("show, project and harness selections match their physical screen planes", 
     map.image.drawn.length = 0;
   }
   assert.equal(group.children.length, 5);
+  update("workshop", 0, true);
+  const lab = visible()[0].material.map;
+  const v = lab.version;
+  assert.ok(lab.image.drawn.includes("Would you ship this?"));
+  update("workshop", 0, true);
+  assert.equal(lab.version, v);
+  update("workshop", 0);
+  assert.equal(lab.version, v + 1);
+  assert.ok(lab.image.drawn.includes("READ ONLY"));
   update("workshop", 5);
   assert.equal(visible().length, 0);
   update("systems", 55);

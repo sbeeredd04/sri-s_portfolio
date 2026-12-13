@@ -682,15 +682,11 @@ for side in (-1, 1):
     def stereo(x, h):
         return (9.353 + cos(a) * x, Y + h, z - sin(a) * x)
 
-    box(oak, stereo(0, 1.072), (0.376, 0.912, 0.391), "oak", a)
-    box(paint, stereo(-0.193, 1.072), (0.02, 0.867, 0.354), "ink", a)
-    for h, r in [(0.852, 0.138), (1.151, 0.112), (1.381, 0.071)]:
-        for depth, radius, t, m in [
-            (0.21, r, "brass", metal),
-            (0.219, r * 0.898, "jet", paint),
-            (0.234, r * 0.293, "cold", paint),
-        ]:
-            R(m, stereo(-depth + 0.015, h), stereo(-depth, h), radius, t, 16)
+    from tide_era import era300
+    R(metal, stereo(0,.616),stereo(0,.632),.134,"ink",28)
+    R(metal, stereo(0,.632),stereo(0,1.055),.023,"cold",20)
+    R(metal, stereo(0,1.055),stereo(0,1.071),.091,"ink",24)
+    era300(matte,bulb,stereo(0,1.071),a-pi/2,"ivory","pebble","ink","white",distant=True)
 # Turned rug edging below the audio corner.
 for r, h, t in [
     (1, 0.004, "brown"),

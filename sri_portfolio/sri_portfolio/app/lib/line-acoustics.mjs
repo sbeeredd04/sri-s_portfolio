@@ -90,7 +90,7 @@ export class Footfalls {
 }
 
 export class LineAcoustics {
-  constructor(engine) {
+  constructor(engine, { railway = true } = {}) {
     this.engine = engine;
     const { context, master, effects, exterior, owned } = engine;
     const own = (node) => {
@@ -114,14 +114,14 @@ export class LineAcoustics {
     this.motion = gain(effects);
     this.sea = gain(exterior);
     this.room = gain(master);
-    this.car = gain(this.motion);
+    if (railway) this.car = gain(this.motion);
     this.pan = (dest) => {
       if (!context.createStereoPanner) return dest;
       const p = own(context.createStereoPanner());
       p.connect(dest);
       return p;
     };
-    this.tram = this.pan(this.car);
+    if (railway) this.tram = this.pan(this.car);
     this.left = this.pan(this.motion);
     this.right = this.pan(this.motion);
     if (this.left.pan) {
@@ -147,7 +147,7 @@ export class LineAcoustics {
     this.breeze = bed(this.sea, 350, 0.781, 0.65);
     this.surf = bed(this.sea, 625, 1.043, 0.54);
     this.fan = bed(this.room, 212, 0.923, 1.18);
-    this.rails = bed(this.tram, 130, 0.675, 1.16);
+    if (railway) this.rails = bed(this.tram, 130, 0.675, 1.16);
     this.steps = new Footfalls();
     this.lastBell = -Infinity;
     this.nextMix = 0;
@@ -203,7 +203,7 @@ export class LineAcoustics {
 
   // A rounded heel transient, a short sole scuff, then a quieter wet grit
   // layer outside. Change the resonance and decay on the studio's timber.
-  step(wood, speed) {
+  step(wood, speed, wet = true) {
     const { engine } = this;
     const { context } = engine;
     const t = context.currentTime;
@@ -231,7 +231,7 @@ export class LineAcoustics {
       out,
     );
     const rain = clamp(engine.weatherState?.rain ?? 0);
-    if (!wood && rain > 0.05)
+    if (wet && !wood && rain > 0.05)
       engine.noiseCue(1750 * pitch, 0.208, rain * 0.112, 0.035, out);
   }
 

@@ -28,3 +28,23 @@ test("Lifting either finger after a pinch never activates an exhibit or sends th
     assert.deepEqual(events, [0.5, [15, 0], "tap"]);
   }
 });
+
+test("A missed mouse release cannot turn a later hover into a camera drag or a tap", () => {
+  const g = sceneGesture(),
+    changes = [];
+  const ctl = { look: (x) => changes.push(x), tap: () => changes.push("tap") };
+  const event = (clientX, buttons) => ({
+    pointerType: "mouse",
+    pointerId: 1,
+    buttons,
+    clientX,
+    clientY: 33,
+  });
+  g.start(event(0, 1));
+  assert.equal(g.move(event(92, 0), ctl), false);
+  g.end(event(92, 0), ctl);
+  assert.deepEqual(changes, []);
+  g.start(event(92, 1));
+  assert.equal(g.move(event(104, 1), ctl), true);
+  assert.deepEqual(changes, [12]);
+});

@@ -242,8 +242,21 @@ test("the listening chair faces both speakers on a supported cabinet", () => {
       goal.clone().sub(ear).normalize(),
     ).intersectObjects(meshes, false)[0];
     assert.ok(first.point.distanceTo(goal) < 0.27);
+    // The new speaker sits on a plinth. Check the plinth's top, the
+    // exposed cabinet just outside it, and contact at the mounting plate.
+    for (const [dx, from, to] of [
+      [0.077, 0.67, 0.632],
+      [0, 1.28, 1.221],
+      [0.08, 1.075, 1.071],
+    ]) {
+      const hit = new Raycaster(
+        vec(goal.x + dx, from, goal.z),
+        vec(0, -1, 0),
+      ).intersectObjects(meshes, false)[0];
+      assert.ok(Math.abs(hit.point.y - to) < 0.003, String(hit.point.y));
+    }
     const support = new Raycaster(
-      vec(goal.x, 0.67, goal.z),
+      vec(goal.x + 0.154, 0.67, goal.z),
       vec(0, -1, 0),
     ).intersectObjects(meshes, false)[0];
     assert.ok(Math.abs(support.point.y - 0.616) < 0.002);

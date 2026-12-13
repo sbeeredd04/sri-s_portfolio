@@ -4,6 +4,7 @@ import { places } from "../../lib/tide-waypoints.mjs";
 import { islands } from "../../lib/tide-survey.mjs";
 import UiIcon from "./UiIcon";
 import a from "./TideAtlas.module.css";
+import shelfStyle from "./TideShelf.module.css";
 import hud from "./TideStation.module.css";
 
 const simplify = (value) =>
@@ -23,6 +24,7 @@ export function Marks({ ctl, choose, place }) {
     const controls = root.parentElement.querySelectorAll(
       [
         hud.bar,
+        shelfStyle.shelf,
         hud.tools,
         hud.tour,
         hud.notes,

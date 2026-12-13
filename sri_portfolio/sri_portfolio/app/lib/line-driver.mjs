@@ -39,7 +39,7 @@ const desk = () =>
     pitch: 0.24,
     seated: true,
   });
-export function move(p, ctl, stick, dt, motor) {
+export function move(p, ctl, stick, dt, motor, routeSpeed) {
   const pressed = (k) => Number(ctl.held.has(k) || (ctl.taps.get(k) || 0) > 0);
   let x =
     pressed("d") +
@@ -74,15 +74,19 @@ export function move(p, ctl, stick, dt, motor) {
       dz = b * scale;
     }
   }
-  const rate = ctl.held.has("shift") ? 4.85 : ctl.trail ? 3.62 : 2.32;
+  const rate =
+    routeSpeed ?? (ctl.held.has("shift") ? 4.85 : ctl.trail ? 3.62 : 2.32);
   p.vx = damp(p.vx, dx * rate, 14, dt);
   p.vz = damp(p.vz, dz * rate, 14, dt);
   p.speed = 0;
   if (Math.abs(p.vx) + Math.abs(p.vz) > 0.001 && dt > 0) {
+    const x0 = p.x,
+      z0 = p.z;
     p.speed = motor.move(p, p.vx * dt, p.vz * dt) / dt;
     if (p.speed < 0.025) p.target = null;
     if (p.speed > 0.06) {
-      const turn = Math.atan2(p.vx, p.vz) - p.angle;
+      // Face the actual slide along a wall or rail, including diagonal input.
+      const turn = Math.atan2(p.x - x0, p.z - z0) - p.angle;
       p.angle +=
         Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 18));
     }

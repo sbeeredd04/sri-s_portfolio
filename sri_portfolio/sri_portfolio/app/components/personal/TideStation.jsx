@@ -6,13 +6,16 @@ import { Atlas, Marks } from "./TideAtlas";
 import { places } from "../../lib/tide-waypoints.mjs";
 import TideItinerary from "./TideItinerary";
 import TideEntrance from "./TideEntrance";
+import { SocialLinks } from "./TideShelf";
 import TideWebsite from "./TideWebsite";
 import { exploreRoomHref, pageByStop } from "../../lib/website-pages.mjs";
+import TideExhibit from "./TideExhibit";
 import TideNotes, { cycleItem } from "./TideNotes";
 import { sceneGesture } from "../../lib/tide-gesture.mjs";
 import { tour } from "../../lib/tide-tour.mjs";
 import { stops, stopAt } from "../../lib/tide-stops.mjs";
-import { destinations, skyTime } from "../../lib/night-line.mjs";
+import { sceneFor } from "../../lib/tide-sound.mjs";
+import { skyTime } from "../../lib/night-line.mjs";
 import { islands, survey } from "../../lib/tide-survey.mjs";
 import { tideAddress, tideRoute } from "../../lib/tide-route.mjs";
 import { worldTime } from "../../lib/world-time.mjs";
@@ -49,6 +52,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     intro = useRef(false);
   const [itinerary, showItinerary] = useState(false);
   const [guided, setGuided] = useState(-1),
+    [tapWalking, setTapWalking] = useState(false),
     [following, setFollowing] = useState(false),
     [remaining, setRemaining] = useState(null),
     [firstPerson, setFirstPerson] = useState(false);
@@ -80,15 +84,32 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [gesture] = useState(sceneGesture);
   const live = useWeather({ readQuery: false }),
     weather = preview || live || fallbackWeather;
-  const audio = useSoundscape(
-    mode === "world"
-      ? "planet"
-      : destinations.find((i) => i.id === place)?.biome || "studio",
-    null,
-    null,
-    weather,
-    { autoStart: false },
+  const lens = sceneFor(
+    place,
+    mode,
+    mode === "walk" ? near : route.stop,
+    distance,
   );
+  // The first café view is a long shot down the pier. The next item
+  // takes the camera to the counter and brings the cup into earshot.
+  const scene =
+    mode === "desk" && route.stop === "coffee" && item === 0
+      ? sceneFor("home", "walk", "coffee", Infinity)
+      : lens;
+  const [screening, setScreening] = useState(false);
+  const quiet =
+    screening ||
+    paused ||
+    !visible ||
+    !!menu ||
+    (!!panel && panel !== "settings") ||
+    itinerary ||
+    atlas;
+  const audio = useSoundscape(scene.id, null, null, weather, {
+    autoStart: false,
+    quiet,
+    waterfront: true,
+  });
   const viewHref = (next) => {
     const [path, hash] = tideAddress(next).split("#");
     const url = new URL(path, "https://bay.invalid");
@@ -102,6 +123,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     mode: initial.mode,
     stop: initial.stop,
     nearby: setNear,
+    tapWalking: setTapWalking,
     remaining: setRemaining,
     distance: setDistance,
     view: initial.mode,
@@ -137,6 +159,11 @@ export default function TideStation({ explore = false, initial, clock }) {
   }));
   const blocked = !visible || !!panel || !!menu || itinerary || atlas;
   const stop = stopAt(place, mode === "desk" ? route.stop : near);
+  const showing =
+    mode === "desk" && !blocked && !paused && !hidden && status === "ready";
+  useEffect(() => {
+    if (!showing || stop.id !== "cinema") setScreening(false);
+  }, [showing, stop.id]);
   const list = stops[place];
   const reset = () => {
     ctl.held.clear();
@@ -177,11 +204,13 @@ export default function TideStation({ explore = false, initial, clock }) {
     setFollowing(false);
   }
   function command(id, view, spawn, stop) {
+    setScreening(false);
     detour();
     reset();
     setItem(0);
     if (view === "desk") {
       setHidden(false);
+      audio.cue("exhibit", { texture: sceneFor(id, view, stop).texture });
       setNear(stop || "desk");
     } else if (spawn) setNear("desk");
     Object.assign(ctl, {
@@ -275,8 +304,14 @@ export default function TideStation({ explore = false, initial, clock }) {
     setFollowing(true);
   }
   const select = (n = item + 1) => {
+    setScreening(false);
     setHidden(false);
-    setItem(cycleItem(place, stop, n));
+    const next = cycleItem(place, stop, n);
+    if (next !== item)
+      audio.cue("exhibit", {
+        texture: stop.id === "coffee" && next === 0 ? "harbor" : lens.texture,
+      });
+    setItem(next);
   };
   const inspect = (id = stop.id) =>
     go(place, "desk", false, id === "desk" ? undefined : id);
@@ -437,13 +472,15 @@ export default function TideStation({ explore = false, initial, clock }) {
         return;
       }
       if (k === "escape" && !e.repeat) {
-        if (paused) pause();
+        if (screening) setScreening(false);
+        else if (paused) pause();
         else if (following) detour();
+        else if (tapWalking) ctl.cancelWalk?.();
         else if (mode !== "walk") exit();
         else location.assign(viewHref({ place, mode: "scroll" }));
         return;
       }
-      if (paused) return;
+      if (paused || screening) return;
       if (k === "v" && !e.repeat && mode === "walk") {
         setFirstPerson((v) => !v);
         return;
@@ -488,7 +525,8 @@ export default function TideStation({ explore = false, initial, clock }) {
   });
   const pointer = {
     onPointerDown(e) {
-      if (e.button !== 0 || paused || blocked || !gesture.start(e)) return;
+      if (!ready || e.button !== 0 || paused || blocked || !gesture.start(e))
+        return;
       e.currentTarget.setPointerCapture(e.pointerId);
       stage.current.focus({ preventScroll: true });
     },
@@ -506,12 +544,23 @@ export default function TideStation({ explore = false, initial, clock }) {
   const listen = (
     <button
       className={s.sound}
+      title={(audio.enabled ? "Mute" : "Listen") + " · " + scene.title}
       onClick={audio.toggle}
       aria-label={audio.enabled ? "Mute sound" : "Listen to this world"}
       aria-pressed={audio.enabled}
       data-quiet
     >
-      <UiIcon name={audio.enabled ? "muted" : "sound"} size={21} />
+      {audio.enabled ? (
+        <i className={s.equalizer} data-playing={!quiet} aria-hidden="true">
+          <b />
+          <b />
+          <b />
+          <b />
+          <b />
+        </i>
+      ) : (
+        <UiIcon name="muted" size={21} />
+      )}
     </button>
   );
   const ready = status === "ready";
@@ -552,7 +601,7 @@ export default function TideStation({ explore = false, initial, clock }) {
         <div
           className={s.scene}
           data-ready={ready}
-          {...(explore ? pointer : {})}
+          {...(explore && !screening ? pointer : {})}
         >
           {status !== "error" && (
             <GraphicsBoundary fail={ctl.fail}>
@@ -560,25 +609,34 @@ export default function TideStation({ explore = false, initial, clock }) {
                 {...{ ctl, stick, explore, weather, sky, paused, sample }}
                 view={mode}
                 solar={light === "live" ? now.direction : null}
-                drive={audio.drive}
+                drive={(frame) => {
+                  // Settings freezes the canvas, but keeps the mixer audible.
+                  frame.paused = quiet;
+                  frame.night = sky === "night";
+                  audio.drive(frame);
+                }}
                 active={!blocked}
                 still={paused || audio.reducedMotion}
               />
             </GraphicsBoundary>
           )}
-          {!ready && (
+          {status === "error" ? (
             <div className={s.loading} role="status">
-              {status === "error" ? (
-                <>
-                  3D is unavailable. <a href="/story">Read the story</a>
-                  <a href="/#work">See the work</a>
-                </>
-              ) : (
-                <TideEntrance />
-              )}
+              3D is unavailable. <a href="/story">Read the story</a>{" "}
+              <a href="/#work">See the work</a>
             </div>
+          ) : (
+            <TideEntrance ready={ready} explore={explore} />
           )}
         </div>
+        {showing &&
+          (stop.id === "agent-garden" ||
+            (screening && stop.id === "cinema")) && (
+            <TideExhibit
+              {...{ ctl, item, select, setScreening }}
+              name={stop.id}
+            />
+          )}
         <header className={s.bar}>
           <a
             className={s.brand}
@@ -602,22 +660,29 @@ export default function TideStation({ explore = false, initial, clock }) {
             </a>
           </nav>
           <div className={s.links}>
+            <SocialLinks />
             <button onClick={() => open("foundry")}>Work</button>
             <a href="/resume">Résumé</a>
             <TideWebsite
+              shelf={
+                mode === "world" || paused || screening
+                  ? null
+                  : { place, mode, stop: stop.id, selected: menu?.page }
+              }
               expanded={!!menu}
               project={menu?.project}
               opener={menu?.opener}
               setExpanded={setMenu}
               open={open}
               preferred={
-                mode === "world"
+                menu?.page ||
+                (mode === "world"
                   ? "discoveries"
                   : pageByStop(
                       place,
                       explore ? stop.id : "desk",
                       mode === "desk" ? item : 0,
-                    )
+                    ))
               }
               journey={explore && ready && !paused ? roomJourney : undefined}
             />
@@ -703,6 +768,11 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {ready && mode !== "world" && !paused && (
               <TideNotes
+                screening={screening}
+                watch={() => {
+                  ctl.center?.();
+                  setScreening(!screening);
+                }}
                 readProject={(project, opener) => setMenu({ project, opener })}
                 {...{
                   route,
@@ -737,7 +807,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {ready && !paused && (
               <div className={s.tour}>
-                {!following && (
+                {!following && !tapWalking && (
                   <button
                     className={s.placesButton}
                     title="Find a place · M"
@@ -747,8 +817,10 @@ export default function TideStation({ explore = false, initial, clock }) {
                     <UiIcon name="search" size={15} /> Places
                   </button>
                 )}
-                {following ? (
-                  <button onClick={detour}>
+                {following || tapWalking ? (
+                  <button
+                    onClick={following ? detour : () => ctl.cancelWalk?.()}
+                  >
                     <UiIcon name="pause" />
                     Stop walking
                   </button>
@@ -909,6 +981,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             visit={visit}
             settings={{
               tide: true,
+              scene,
               audio,
               light,
               setLight,

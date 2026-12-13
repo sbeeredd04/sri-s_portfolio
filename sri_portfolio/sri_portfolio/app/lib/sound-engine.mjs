@@ -8,6 +8,8 @@ import { playMorph } from "./morph-sound.mjs";
 import { voices } from "./sound-voices.mjs";
 import { StreamingScore } from "./streaming-score.mjs";
 import { playEntranceSound } from "./entrance-sound.mjs";
+import { TideAcoustics } from "./tide-acoustics.mjs";
+import { playLocalTouch } from "./tide-foley.mjs";
 import { LineAcoustics } from "./line-acoustics.mjs";
 
 function soften(parameter, value, now, time = 0.65) {
@@ -31,6 +33,7 @@ export class SoundEngine {
       preferences,
       reading = false,
       music = false,
+      quiet = false,
       weather = null,
       onError = () => {},
       onDispose = () => {},
@@ -40,7 +43,7 @@ export class SoundEngine {
     this.context = context;
     this.place = place;
     this.preferences = sensoryPreferences(preferences);
-    this.focus = { reading, music };
+    this.focus = { reading, music, quiet };
     this.weatherState = weather;
     this.onError = onError;
     this.onDispose = onDispose;
@@ -58,7 +61,7 @@ export class SoundEngine {
     this.master = context.createGain();
     // Synthesised interaction feedback must not wait for streamed ambience.
     const initialMix = soundMix(place, this.preferences, this.focus);
-    this.master.gain.value = initialMix.master;
+    this.master.gain.value = quiet ? 0 : initialMix.master;
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -8;
     limiter.knee.value = 6;
@@ -242,7 +245,10 @@ export class SoundEngine {
   // visitor opts in. Other pages keep the original score and effects.
   drive(frame) {
     if (this.disposed || !this.preferences.enabled) return;
-    if (!this.coast) this.coast = new LineAcoustics(this);
+    if (!this.coast)
+      this.coast = frame.waterfront
+        ? new TideAcoustics(this)
+        : new LineAcoustics(this);
     this.coast.drive(frame);
   }
 
@@ -276,13 +282,14 @@ export class SoundEngine {
     preferences = this.preferences,
     reading = this.focus.reading,
     music = this.focus.music,
+    quiet = this.focus.quiet,
     weather = this.weatherState,
   } = {}) {
     if (this.disposed) return;
     this.place = place;
     this.weatherState = weather;
     this.preferences = sensoryPreferences(preferences);
-    this.focus = { reading, music };
+    this.focus = { reading, music, quiet };
     if (!this.preferences.enabled || !this.preferences.effects)
       this.cancelMorph?.();
     this.mix();
@@ -298,17 +305,46 @@ export class SoundEngine {
     const levels = soundMix(this.place, this.preferences, this.focus);
     const profile = soundPlaces[this.place] || soundPlaces.planet;
     const bed = profile.bed;
-    this.score.select(
-      profile.track || "somewhere-soft",
-      Boolean(levels.score && !this.hidden),
-    );
+    const silent = this.hidden || this.focus.quiet;
+    const track = profile.track || "somewhere-soft";
+    const playing = Boolean(levels.score && !silent);
+    // Preserve the single unlocked media element. During rapid scrubbing
+    // only the final district should replace the current phrase.
+    if (
+      this.coast instanceof TideAcoustics &&
+      playing &&
+      this.score.enabled &&
+      !this.score.audio.paused &&
+      this.score.track !== track
+    ) {
+      if (!this.changeTrack) {
+        soften(this.score.gain.gain, 0, now, 0.052);
+        this.changeTrack = setTimeout(() => {
+          this.changeTrack = null;
+          if (this.disposed || this.hidden || this.focus.quiet) return;
+          const target = soundPlaces[this.place];
+          this.score.select(target?.track || "somewhere-soft", true);
+          this.mix();
+          this.score.play().catch(() => {});
+        }, 260);
+      }
+    } else {
+      clearTimeout(this.changeTrack);
+      this.changeTrack = null;
+      this.score.select(track, playing);
+      soften(
+        this.score.gain.gain,
+        levels.score * (this.introActive ? 0.12 : 1),
+        now,
+        0.4,
+      );
+    }
     soften(
-      this.score.gain.gain,
-      levels.score * (this.introActive ? 0.12 : 1),
+      this.master.gain,
+      silent ? 0 : levels.master,
       now,
-      0.4,
+      silent ? 0.025 : 0.15,
     );
-    soften(this.master.gain, this.hidden ? 0 : levels.master, now, 0.15);
     soften(this.effects.gain, levels.effects, now, 0.06);
     soften(
       this.introBus.gain,
@@ -430,11 +466,26 @@ export class SoundEngine {
     this.nextCityCue = now + 24 + Math.random() * 30;
   }
 
-  cue(kind, { destination } = {}) {
+  cue(kind, { destination, texture } = {}) {
     const { context } = this;
     if (["morph", "travel", "cancel-morph"].includes(kind))
       this.cancelMorph?.();
-    if (kind === "cancel-morph") return;
+    if (kind === "cancel-morph" || this.focus.quiet) return;
+    if (kind === "audition") {
+      if (
+        this.coast?.accent?.(texture) &&
+        this.score.enabled &&
+        !this.changeTrack
+      ) {
+        // Bring a quiet detail, such as the stylus, out of the music. Gain
+        // automation is cancelled by the next volume or scene change.
+        const t = context.currentTime;
+        const level = soundMix(this.place, this.preferences, this.focus).score;
+        soften(this.score.gain.gain, level * 0.18, t, 0.021);
+        this.score.gain.gain.setTargetAtTime(level, t + 1.05, 0.25);
+      }
+      return;
+    }
     if (
       this.disposed ||
       this.hidden ||
@@ -454,6 +505,12 @@ export class SoundEngine {
     } else {
       if (kind !== "morph" && now - this.lastCue < 0.09) return;
       this.lastCue = now;
+    }
+    if (kind === "exhibit") {
+      playLocalTouch(this, this.effects, texture, {
+        night: this.coast?.frame?.night,
+      });
+      return;
     }
     if (kind === "harbor-bell") {
       if (this.focus.music) return;
@@ -574,6 +631,7 @@ export class SoundEngine {
     clearInterval(this.thunder);
     clearInterval(this.cityClock);
     clearTimeout(this.suspendTimer);
+    clearTimeout(this.changeTrack);
     this.abort.abort();
     this.score.destroy();
     const dispose = () => {

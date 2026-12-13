@@ -1,0 +1,209 @@
+.journey {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 80px);
+  padding-top: 8px;
+}
+.journey p,
+.journey figcaption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 61ch;
+}
+.entries details {
+  position: relative;
+  padding-left: 26px;
+}
+.entries details:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 24px;
+  height: 100%;
+  border-left: 1px solid var(--line-strong);
+}
+.entries summary {
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr) 18px;
+  gap: 12px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  cursor: pointer;
+}
+.entries summary::-webkit-details-marker {
+  display: none;
+}
+.entries summary::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 24px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.entries details[open] summary::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.entries details[open] summary {
+  padding-bottom: 10px;
+}
+.entries summary span,
+.history h4 {
+  margin: 0;
+  color: var(--ink);
+  font: 600 clamp(20px, 2vw, 27px)/1.08 var(--w-display);
+  font-variation-settings: "wdth" 86;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.journey time {
+  display: block;
+  color: var(--muted);
+  font: 500 12px/1.5 var(--font-mono);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+.entries details[open] time,
+.entries summary:hover span,
+.entries summary:hover svg,
+.history figcaption time {
+  color: var(--accent);
+}
+.entries details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.journey .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  padding: 5px 0 15px;
+}
+.journey .links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font: 500 13px/1.4 var(--font-mono);
+  color: var(--ink);
+  text-decoration: underline var(--line-strong);
+  text-underline-offset: 5px;
+}
+.journey .links a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+.history {
+  padding: clamp(16px, 2vw, 26px);
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border-radius: 14px;
+}
+.history h4 {
+  margin-bottom: 8px;
+  scroll-margin-top: 28px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 13px;
+  gap: 0 16px;
+}
+.choices button {
+  color: var(--muted);
+  padding: 0;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  font: 500 12px/1.2 var(--font-mono);
+  background: none;
+}
+.choices button:hover,
+.choices button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.history figure {
+  margin: 12px 0 0;
+}
+.preview {
+  position: relative;
+  display: block;
+}
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.6;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.preview span {
+  display: grid;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 50%;
+}
+.preview:hover span {
+  color: var(--accent);
+}
+.history figcaption time {
+  margin: 14px 0 6px;
+}
+.history .links {
+  padding-bottom: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entries summary svg {
+    transition: transform 0.22s var(--w-ease);
+  }
+  .preview img {
+    animation: archive-in 0.28s var(--w-ease);
+  }
+}
+@keyframes archive-in {
+  from {
+    opacity: 0.25;
+    transform: translateY(2px);
+  }
+}
+@container (max-width: 940px) {
+  .journey {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 580px) {
+  .entries summary {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 5px 14px;
+  }
+  .entries summary time {
+    grid-column: 1/-1;
+  }
+  .entries details {
+    padding-left: 21px;
+  }
+  .history {
+    padding-inline: 14px;
+  }
+  .choices {
+    gap: 0 10px;
+  }
+  .choices button {
+    font-size: 11px;
+  }
+}

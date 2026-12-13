@@ -43,9 +43,9 @@ function guidanceLight() {
         float left = remaining - ahead;
         float farFade = 1. - smoothstep(10.5, ${horizon.toFixed(1)}, ahead);
         float nearFade = smoothstep(.27, 1.05, ahead);
-        // Pin each mark to the exhibit, not the walker. A crest of light
-        // moves forward along the line while the inlays stay on the boards.
-        float wave = .5 + .5*cos(left*.95 + clock*2.16);
+        // Pin the brass line to the exhibit. Its moving highlight must
+        // overtake even a 4.85 m/s sprint or it looks like it runs backwards.
+        float wave = .5 + .5*cos(left*.76 + clock*4.46);
         float light = mix(.39, wave*wave*wave, motion);
         float across = abs(mark.x);
         float r = length(mark.xy);
@@ -69,11 +69,18 @@ function guidanceLight() {
           bool destination = mark.z > 1.5;
           // A pin on the turn, a larger two-ring landing at the exact stand.
           float ring = abs(r - (destination ? .293 : .128));
-          ink = max(stroke(r,destination ? .067 : .048,ar),stroke(ring,.021,ar));
+          ink = stroke(ring,.021,ar);
           if(destination){
-            ink = max(ink, stroke(abs(r-.223),.009,ar));
+            // A tightening ring marks the reachable goal as it approaches.
+            float finish = smoothstep(.4,4.,ahead);
+            ink = max(ink,stroke(r,.067,ar));
+            ink = max(ink, stroke(abs(r-mix(.126,.223,finish)),.011,ar));
             light = .77 + motion*.23*sin(3.65*clock);
           } else {
+            // Turn inlays point down the outgoing leg even on tight bends.
+            float tip = max(abs(mark.y + across*1.21 - .057)-.023,across-.071);
+            ink = max(ink,stroke(tip,0.,ar));
+            light = mix(light,1.,1.-smoothstep(1.,4.,ahead));
             farFade *= nearFade;
           }
           float border = destination ? .333 : .164;
@@ -124,12 +131,13 @@ export function wayfinding() {
     position.setXYZ(cursor, x + nx, 0.027, z + nz);
     route.setXYZW(cursor++, halfWidth, 0, 0, along);
   }
-  function stamp({ x, z }, along, kind, radius) {
+  function stamp({ x, z }, along, kind, radius, dx = 0, dz = 1) {
     for (let i = 0; i < 4; i++) {
       const u = i & 1 ? radius : -radius,
         v = i > 1 ? radius : -radius;
       position.setXYZ(cursor, x + u, 0.029, z + v);
-      route.setXYZW(cursor++, u, v, kind, along);
+      // Rotate only the ink. The ground footprint stays inside the route.
+      route.setXYZW(cursor++, u * dz - v * dx, u * dx + v * dz, kind, along);
     }
   }
 
@@ -179,12 +187,16 @@ export function wayfinding() {
         ex = -dz * halfWidth;
         ez = dx * halfWidth;
         const c = i + 2 === count ? end : path[i + 1];
-        let turn = false;
+        let turn = false,
+          outX,
+          outZ;
         if (i + 1 < count && step === d) {
           const next = distance(b, c);
           if (next > 0.0001) {
             const ux = (c.x - b.x) / next,
               uz = (c.z - b.z) / next;
+            outX = ux;
+            outZ = uz;
             const dot = dx * ux + dz * uz;
             // Limit the mitre at sharp or very short bends to stay within
             // the navigable footprint and avoid a spike beyond the corner.
@@ -199,7 +211,7 @@ export function wayfinding() {
         }
         edge(a.x + dx * step, a.z + dz * step, ex, ez, run);
         if (turn) {
-          stamp(b, run, 1, 0.206);
+          stamp(b, run, 1, 0.206, outX, outZ);
           prior = run;
         }
         a = b;

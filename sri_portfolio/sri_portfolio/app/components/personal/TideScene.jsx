@@ -18,6 +18,7 @@ import { haloMap } from "../../lib/line-street.mjs";
 import { weatherLight, bay } from "../../lib/line-bay.mjs";
 import { foilMotion } from "../../lib/tide-foil.mjs";
 import { entryDoors } from "../../lib/tide-entry.mjs";
+import { waterfrontEvents } from "../../lib/tide-events.mjs";
 import { neighborhood } from "../../lib/tide-neighborhood.mjs";
 import {
   aimShadow,
@@ -106,8 +107,9 @@ function build(loaded, maps, small, anisotropy) {
   const gardens = buildings.pop();
   root.add(gardens);
   const exhibits = displays(),
+    events = waterfrontEvents(small),
     trail = wayfinding();
-  root.add(trail.group);
+  root.add(trail.group, events.group);
   root.add(foil.group, exhibits.group);
   islands.forEach((i, j) => {
     for (const model of [buildings[j], buildings[j + islands.length]]) {
@@ -171,6 +173,7 @@ function build(loaded, maps, small, anisotropy) {
   return {
     avatar,
     exhibits,
+    events,
     trail,
     foil,
     coast,
@@ -295,6 +298,7 @@ function build(loaded, maps, small, anisotropy) {
     },
     dispose() {
       exhibits.dispose();
+      events.dispose();
       trail.dispose();
       foil.dispose();
       entrance.dispose();
@@ -441,6 +445,7 @@ function Harbor(props) {
     }
     gl.info.reset();
     const { elapsed, place, body } = driver.current.frame(delta, props);
+    world.events.update(elapsed, props.sky, props.still, Date.now(), camera);
     world.entrance.update(body, props.view, props.still);
     ctl.walker.x = body.x;
     ctl.walker.z = body.z;
@@ -450,9 +455,14 @@ function Harbor(props) {
       elapsed,
       props.still,
     );
+    const labApproach =
+      props.view === "walk" &&
+      place.id === "foundry" &&
+      ctl.nearestExhibit === "workshop";
     world.exhibits.update(
-      props.view === "desk" ? ctl.stop : undefined,
-      ctl.item || 0,
+      labApproach ? "workshop" : props.view === "desk" ? ctl.stop : undefined,
+      labApproach ? 0 : ctl.item || 0,
+      labApproach,
     );
     world.focus(place, elapsed, props.view, body);
 

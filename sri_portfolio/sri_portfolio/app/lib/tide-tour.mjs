@@ -160,10 +160,19 @@ function build() {
       },
     );
   }
-  return { floor, index, point, w };
+  return {
+    floor,
+    index,
+    point,
+    w,
+    queue: new Int32Array(floor.length),
+    via: new Int32Array(floor.length),
+    visited: 0,
+  };
 }
 export function walkingRoute(start, end) {
-  const { floor, index, point, w } = (cached ??= build());
+  const grid = (cached ??= build());
+  const { floor, index, point, w, queue, via } = grid;
   function nearest(p) {
     const k = index(p);
     let best = -1,
@@ -185,8 +194,9 @@ export function walkingRoute(start, end) {
   const origin = nearest(start),
     goal = nearest(end);
   if (origin < 0 || goal < 0) return [];
-  const queue = new Int32Array(floor.length),
-    via = new Int32Array(floor.length);
+  // Searches are synchronous and return independent waypoint objects. The
+  // previous queue is an exact list of cells whose predecessors need clearing.
+  for (let i = 0; i < grid.visited; i++) via[queue[i]] = 0;
   let head = 0,
     tail = 1;
   queue[0] = origin;
@@ -205,6 +215,7 @@ export function walkingRoute(start, end) {
       queue[tail++] = k;
     }
   }
+  grid.visited = tail;
   if (!via[goal]) return [];
   const path = [goal];
   // Reduce the staircase to clear line segments, without cutting a corner.

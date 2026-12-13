@@ -904,7 +904,7 @@
   }
 }
 @media (max-width: 760px) {
-  .notes[data-mode="walk"][data-near="false"] :global(.narrative-copy) {
+  .notes[data-mode="walk"][data-tour="false"] :global(.narrative-copy) {
     display: none;
   }
   .notes[data-mode="walk"] .leaf {
@@ -1345,4 +1345,62 @@
 .stage:has(.web > nav) :is(.tools, .tour, .actions, .dock, .notes) {
   opacity: 0;
   pointer-events: none;
+}
+
+.equalizer {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+}
+.equalizer b {
+  background: currentColor;
+  border-radius: 1px;
+  width: 2px;
+  height: 7px;
+}
+.equalizer b:nth-child(even) {
+  height: 13px;
+}
+.equalizer b:nth-child(3) {
+  height: 18px;
+}
+@keyframes meter {
+  to {
+    transform: scaleY(0.38);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .equalizer[data-playing="true"] b {
+    animation: meter 0.54s ease-in-out infinite alternate;
+  }
+  .equalizer[data-playing="true"] b:nth-child(even) {
+    animation-delay: -0.4s;
+    animation-duration: 0.32s;
+  }
+  .equalizer[data-playing="true"] b:nth-child(3) {
+    animation-delay: -0.19s;
+    animation-duration: 0.7s;
+  }
+}
+@media (max-width: 760px) {
+  .links > button {
+    display: none;
+  }
+  .full .notes[data-mode="walk"] {
+    top: calc(var(--header) + 91px);
+  }
+}
+@media (max-height: 560px) {
+  .full .notes[data-mode="walk"] {
+    top: calc(var(--header) + 45px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1210px) {
+  .scroll .links [aria-label="Connect with Sri"] {
+    color: var(--ink);
+    text-shadow: none;
+  }
 }

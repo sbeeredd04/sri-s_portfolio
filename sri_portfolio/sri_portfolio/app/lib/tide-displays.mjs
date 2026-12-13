@@ -345,11 +345,67 @@ const exampleTrace = [
     note: "The edit trims whitespace. Ranking is unchanged.",
   },
 ];
+// A working example on the approach. Keep the concrete diff visible even
+// before the camera docks. No redraws or texture uploads between selections.
+function invitation(ctx) {
+  ctx.fillStyle = "#112126";
+  ctx.fillRect(0, 0, 1344, 618);
+  ctx.fillStyle = "#ffb671";
+  ctx.fillRect(0, 0, 16, 618);
+  type(
+    ctx,
+    "GITCUE    /    SOFTWARE FACTORY",
+    72,
+    70,
+    34,
+    "#ffc078",
+    mono,
+    1000,
+    "left",
+    600,
+  );
+  type(
+    ctx,
+    "Would you ship this?",
+    67,
+    191,
+    109,
+    "#fff9ed",
+    serif,
+    1216,
+    "left",
+  );
+  ctx.fillStyle = "#22373a";
+  ctx.fillRect(70, 290, 1208, 1);
+  type(ctx, "notes/search.ts", 75, 355, 35, "#c9ddd6", mono, 580, "left");
+  type(
+    ctx,
+    "+ query.trim().toLowerCase()",
+    73,
+    440,
+    60,
+    "#98efcf",
+    mono,
+    1200,
+    "left",
+  );
+  type(
+    ctx,
+    "Follow the diff from model to human review.",
+    75,
+    553,
+    46,
+    "#fffbec",
+    sans,
+    1200,
+    "left",
+  );
+}
 function harness(ctx, index) {
   const entry = exampleTrace[index];
-  const accent = index === 4 ? gold : "#76deee";
+  const accent = index === 4 ? gold : "#91e6ce";
   const light = "#edfaf6";
-  ctx.fillStyle = "#081924";
+  ctx.fillStyle = "#112126";
   ctx.fillRect(0, 0, 1344, 618);
   type(
     ctx,
@@ -383,15 +439,15 @@ function harness(ctx, index) {
     harnessModules[index].label,
     64,
     215,
-    86,
+    91,
     light,
-    sans,
+    serif,
     664,
     "left",
     600,
   );
   type(ctx, entry.state, 1272, 215, 39, accent, mono, 490, "right", 600);
-  ctx.fillStyle = "#102d3e";
+  ctx.fillStyle = "#1b3236";
   ctx.fillRect(64, 296, 1216, 186);
   ctx.fillStyle = accent;
   ctx.fillRect(64, 296, 8, 186);
@@ -436,6 +492,7 @@ export function displays() {
   const panels = new Map();
   let current,
     selection,
+    approaching,
     disposed = false;
   // Allocate only for a visited exhibit. A selection reuses its canvas, texture
   // and material, so no fonts, videos or network assets enter the render loop.
@@ -457,7 +514,7 @@ export function displays() {
     group.add(mesh);
     return { mesh, ctx, texture };
   }
-  function update(stop, item = 0) {
+  function update(stop, item = 0, preview = false) {
     if (disposed) return;
     const print = gallery[stop];
     const limit = print
@@ -470,9 +527,14 @@ export function displays() {
             ? showClips.length
             : 0;
     if (!Number.isInteger(item) || item < 0 || item >= limit) stop = undefined;
-    if (stop === current && (!stop || item === selection)) return;
+    if (
+      stop === current &&
+      (!stop || (item === selection && approaching === preview))
+    )
+      return;
     current = stop;
     selection = item;
+    approaching = preview;
     for (const [id, list] of panels)
       for (const p of list) if (p) p.mesh.visible = stop === id;
     if (!stop) return;
@@ -507,7 +569,7 @@ export function displays() {
       if (print) drawPrint(ctx, print, item);
       else if (stop === "cinema") cinema(ctx, item);
       else if (stop === "systems") monitor(ctx, item, side);
-      else if (!side) harness(ctx, item);
+      else if (!side) preview ? invitation(ctx) : harness(ctx, item);
       else {
         placePanel(mesh, survey.foundry, harnessModules[item]);
         ctx.fillStyle = item === 4 ? gold : "#76deee";

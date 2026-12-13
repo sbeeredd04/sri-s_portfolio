@@ -102,3 +102,50 @@ The live San Francisco clock supplies the solar direction. View & sound offers l
 3. In the Codex browser, inspect Scroll, Explore, close and return on desktop and phone viewports. Check tour departure, detours, itinerary selection, evaluation, final skyline framing, the mobile menu, map labels, doorways, camera transitions, WASD, pointer and stick, pause/resume, note changes, project links, audio controls, deep links and focus restoration.
 4. Verify the connected Vercel preview before advancing main. On production, check the custom domain, Explore, writing, story, résumé, preview metadata, sitemap, social card and an unknown route.
 5. Record misses independently from automated results. A browser viewport cannot establish physical-phone performance, older-M1 performance, exact concept fidelity, or accessibility with every assistive technology. Finer stone, foliage and furniture detail remain art targets. The earlier specialist simulations have their own visual styles.
+
+## Listening to the waterfront
+
+A visitor can read the work without playing audio. Home leads with Sri’s role at Offseason, then offers Aether and the tour. Foundry links the GitCue example to its five-step illustrative review. The lab never writes to a repository. The illustrated chapter links should settle on their intended chapter even if the viewport changes during an animated jump. Direct manual input takes priority.
+
+### Score and space
+
+| Place | Music | Local sound and interaction |
+| --- | --- | --- |
+| Home | World Thread | Pencil strokes at the desk, steam and porcelain at the café, prints and a shutter in the gallery, rigging at the overlook |
+| Foundry | Workbench | Key switches and releases at the project bench, systems lab and GitCue console, leaves in the agent garden |
+| After hours | Somewhere Soft | Stylus, vinyl surface, felt piano and a sheltered grove. The close cinema lens switches to Blue Hour and the projector |
+| Fieldnotes | Paper Light | Turning pages, binding paper, leaves, and the sound of a line tapping a mast at the lookout |
+| Map and crossings | Shoreline for the map | Swash and wind carry over crossings. District scores change at district transitions |
+
+Use the visitor’s standing point in Explore, including the real walking route on a guided trip. Use the lens for Scroll and the café establishing shot. Use the actual camera heading for stereo direction. The exterior filter closes from 15.8 kHz to about 1.1 kHz with shelter. Shoreline level follows the bank, weather and a pair of slow swells. Walk contacts follow gait phase on timber, stone and gravel. Keep wet impacts outside. Garden bird calls rest at night and in storms.
+
+### Listening controls and limits
+
+- Start quiet on a new visit. Carry a deliberate sound choice between Scroll and Explore in the same tab where the browser permits. A saved mute wins. Keep the existing master and independent channel levels. Full mix, Ambience and Music only affect the channels without touching the master.
+- The sound panel identifies a place and offers a local sample with the score briefly dipped. The View & weather tab keeps the light, weather, pause, movement help and sampled rendering cost accessible.
+- An explicit pause, background tab or open website menu silences the waterfront. Embedded pages must wait for an explicit play action. A featured recording takes priority over score and ambient events.
+- Reuse the six existing tracks, weather beds, one streaming element and one noise buffer. Three filtered loops and at most five short voices per local event share the engine’s lifecycle. No per-exhibit media downloads. Frame updates smooth gains at about 11 Hz. Wait for a stable source before scheduling sparse accents. Do not replay missed events.
+- Check all 18 listener positions, changes of heading, both sides of doors, the bridges, a camera transition, level isolation, score changes and graph cleanup. In the browser compare audible playback, pause, resume and the live reader. Also test a phone-sized mixer, the keyboard, context restoration and the project links.
+
+## The engineering story and a walk through the exhibits · December 2026
+
+### Reading the portfolio
+
+- Keep Scroll, Explore and the text route at `/story` independently reachable. Use one San Francisco clock. In Scroll let the skyline, bridge drawing and word sequence finish even when the world is ready early. Keep Skip intro and reduced motion. Let scene readiness and the completion of the animation determine when the curtain lifts.
+- Home introduces harness engineering at Offseason, Aether and the guided walk. On the next spread the reader can see the exact GitCue diff, question the ranking claim, and enter the lab. After hours and Fieldnotes lead to the personal work and writing. Each chapter has its own heading, paper, scene, route drawing and selectable destinations.
+- Keep GitHub, LinkedIn, X and email in the desktop header. Group them under Website on compact screens. Keep the full Website directory available outside every exhibit. The three local shortcuts under the header change with the district. At Fieldnotes they open Writing, Social posts and Contact. Each offers Preview, Live and the full page. Switching to a page must leave the current world position intact until a visitor chooses to travel.
+- Work opens on projects with Aether and GitCue first. Keep the project, skills and GitHub tabs, search, collection filters and résumé. Put the project timeline and the site history above the results. Use repository and event milestones for dates. Distinguish an early personal experiment from a later contribution to another project. Avoid claims about launching ahead of other products without evidence.
+- `/rooms/work#foundry-timeline` connects hackathons, Song Rec and Amano, Agentex, Aether and Zsh, GitCue, Software Factory and the Handy contribution. `/rooms/work#portfolio-history` presents three actual retained views with repository links. The archive represents selected snapshots, not every release.
+
+### Walking, listening and watching
+
+- A ground tap chooses a walkable route in the same survey as the guide. Reuse the grid search buffers. Ease off at bends, look into turns, widen the lens on a sprint and respect manual look. A direct move or Stop walking cancels the route. Escape first cancels a tap walk without leaving Explore. Keep the trail visible during a walk, with a static treatment for reduced motion.
+- Test label placement against the avatar, header, local websites, notes and dock. Keep the phone walking card compact. The Harness lab display should pose a question while the visitor approaches, then show the selected evidence and stage when inspected. The visitor should be able to identify what the staged diff actually does. This is an illustrative trace with a human decision. No repository actions run in the demo.
+- In Agent Garden the three projected controls map to the lamp columns. Selecting Context, Tools or Review changes the same narrative as the page controls. Camera projection uses the survey pose, with bounded positions on small screens.
+- In the cinema, use the surveyed display corners to size a browser player in the scene. Use a larger target for phone transport controls. Keep the original YouTube link available. Do not load the player on approach. On request, give it audio focus and suspend the room mix. Switching items, pausing, hiding notes, changing location or leaving the tab removes the player. The clip supplier controls regional availability. Never rehost the media.
+- Model a pair of Era 300 speakers in the Home and After hours listening spaces. Check the cabinet, plinth, mounting plate and shell against the exported mesh. Retain the shared speaker orientation and listening seat. Phone vibration is optional, feature detected and disabled under reduced motion.
+- Schedule Christmas for December 1 through January 5, inclusive in San Francisco. Use the fixed Home lintel and the first four bays of the walkway toward Fieldnotes. Leave doors, full path width and seats clear. Use the existing light cycle, three draw batches, distance culling and no extra point lights. Future events need their own date bounds, supports, visibility rule and clearance checks.
+
+### Release checks
+
+Use a clean export of the proposed Git tree for dependency installation, type checking, the complete test suite and a production build. Inspect desktop and phone viewports separately in the in-app browser, including arrival, inspection, exit, cancellation and navigation with a panel open. Check audio focus, pause, selection and actual media availability. After publishing, compare each served world model with its release bytes and check the public routes, previews, social image, sitemap and the missing-page response. Keep hardware performance, physical phone haptics and future regional availability separate from browser verification.

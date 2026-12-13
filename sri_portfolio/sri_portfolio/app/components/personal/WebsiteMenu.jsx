@@ -6,6 +6,7 @@ import {
   roomPages,
   websiteGroups,
 } from "../../lib/website-pages.mjs";
+import { TideShelf, SocialLinks } from "./TideShelf";
 import UiIcon from "./UiIcon";
 import s from "./WebsiteMenu.module.css";
 
@@ -76,7 +77,15 @@ function LiveRoom({ page, back }) {
   );
 }
 
-function Pages({ current, preferred, close, panel, journey, project }) {
+function Pages({
+  current,
+  preferred,
+  close,
+  panel,
+  journey,
+  project,
+  fromShelf,
+}) {
   const [active, select] = useState(() =>
     project
       ? { ...room("work"), href: room("work").href + "#project-" + project }
@@ -89,7 +98,8 @@ function Pages({ current, preferred, close, panel, journey, project }) {
   const pinned = useRef(false);
   useEffect(() => {
     if (project) liveButton.current?.focus({ preventScroll: true });
-  }, [project]);
+    else if (fromShelf) previewButton.current?.focus({ preventScroll: true });
+  }, [project, fromShelf]);
   const walk = journey?.(active.id);
   const cancel = () => clearTimeout(hovering.current);
   useEffect(() => cancel, []);
@@ -154,6 +164,7 @@ function Pages({ current, preferred, close, panel, journey, project }) {
           <UiIcon name="close" size={19} />
         </button>
       </div>
+      {!live && panel && <SocialLinks inside />}
       {live ? (
         <LiveRoom page={active} back={() => showLive(false)} />
       ) : (
@@ -266,7 +277,7 @@ function Pages({ current, preferred, close, panel, journey, project }) {
                   Search <UiIcon name="search" />
                 </button>
                 <button type="button" onClick={() => panel("foundry", "repos")}>
-                  GitHub <UiIcon name="arrowRight" />
+                  Repos <UiIcon name="arrowRight" />
                 </button>
               </>
             )}
@@ -285,6 +296,7 @@ export default function WebsiteMenu({
   preferred,
   project,
   opener,
+  shelf,
   journey,
   className = "",
 }) {
@@ -336,10 +348,22 @@ export default function WebsiteMenu({
       >
         Website <UiIcon name={expanded ? "chevronUp" : "chevronDown"} />
       </button>
+      {shelf && (
+        <TideShelf
+          key={shelf.place}
+          place={shelf.place}
+          hidden={expanded}
+          mode={shelf.mode}
+          stop={shelf.stop}
+          expanded={shelf.selected}
+          open={(page, opener) => setExpanded({ page, opener })}
+        />
+      )}
       {expanded && (
         <nav id={id} aria-label="Website pages" className={s.menu}>
           <Pages
             project={project}
+            fromShelf={!!shelf?.selected}
             preferred={preferred}
             journey={journey}
             current={current}

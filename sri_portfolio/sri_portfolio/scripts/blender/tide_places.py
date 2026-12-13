@@ -1554,63 +1554,13 @@ def after_hours():
             if i % 3:
                 box(linen, x, 0.571, -2.988, 0.012, 0.085, 0.004, "ivory")
         x = s * 3.312
-        disk(metal, x, 0, -3.534, 0.297, 0.054, "brass", 24)
-        lathe(
-            wood,
-            x,
-            0.054,
-            -3.534,
-            [(0, 0.245), (0.09, 0.134), (0.714, 0.095), (0.789, 0.21)],
-            "walnut",
-        )
-        bevel(wood, x, 1.299, -3.532, 0.61, 0.937, 0.561, 0.125, "walnut")
-        bevel(linen, x, 1.299, -3.243, 0.542, 0.88, 0.063, 0.025, "ivory")
-        for r, y in [(0.198, 1.145), (0.103, 1.571)]:
-            disk(metal, x, y, -3.213, r * 1.084, 0.012, "brass", 32, "z")
-            for i in range(6):
-                t = tau * i / 6
-                disk(
-                    ink,
-                    x + 1.04 * r * cos(t),
-                    y + 1.04 * r * sin(t),
-                    -3.201,
-                    0.006,
-                    0.003,
-                    "oil",
-                    8,
-                    "z",
-                )
-            lathe(
-                ink,
-                x,
-                y,
-                -3.202,
-                [
-                    (0, r),
-                    (r * 0.131, r),
-                    (r * 0.162, r * 0.827),
-                    (r * 0.023, r * 0.431),
-                    (r * 0.164, r * 0.309),
-                ],
-                "oil",
-                24,
-                "z",
-            )
-            lathe(
-                metal,
-                x,
-                y,
-                -3.202,
-                [
-                    (0, 0.284 * r),
-                    (r * 0.19, 0.284 * r),
-                    (r * 0.247, r * 0.217),
-                    (r * 0.27, r * 0.08),
-                ],
-                "brass",
-                24,
-                "z",
-            )
+        from tide_era import era300
+        disk(metal, x, 0, -3.534, 0.205, 0.025, "oil", 28)
+        lathe(metal, x, 0.025, -3.534,
+              [(0,.121),(.043,.045),(.09,.025),(.892,.025),(.936,.078)],
+              "steel",24)
+        disk(metal,x,.961,-3.534,.093,.015,"oil",24)
+        era300(ink,lamp,(x,.976,-3.534),-.24*s,"ivory","haze","iron","gold")
     # An inset tambour face slides out behind a recessed finger pull.
     for x in [-1.153, -0.578, 0.578, 1.153]:
         bevel(wood, x, 0.431, -3.505, 0.56, 0.454, 1.058, 0.016, "walnut")
