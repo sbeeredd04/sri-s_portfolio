@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   advanceArrival,
+  advanceTitles,
   firstArrival,
   flightLength,
   introBeat,
@@ -120,4 +121,18 @@ test("even the last slow frame clears a square viewport before handoff", () => {
   const largestStep = advanceArrival(0, 10, false, false);
   const lastFrame = openingFrame(0.642 - largestStep);
   assert.ok(lastFrame.radius > Math.hypot(0.5, 0.52) + 0.03);
+});
+
+test("a blocked first draw cannot skip a chapter or finish the titles", () => {
+  let elapsed = advanceTitles(650, 3300);
+  assert.equal(elapsed, 715);
+  assert.equal(advanceTitles(elapsed, NaN), elapsed);
+  const visits = [0, 0, 0, 0, 0];
+  for (let frame = 0; frame < 300; frame++) {
+    if (elapsed === introLength) break;
+    visits[Math.min(4, Math.floor(elapsed / introBeat))]++;
+    elapsed = advanceTitles(elapsed, 1000 / 60);
+  }
+  assert.equal(elapsed, introLength);
+  assert.ok(visits.every((count) => count > 0));
 });

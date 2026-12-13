@@ -561,6 +561,9 @@ export default function TideScene(props) {
   // Canvas reconfigures on parent renders. Preserve the measured scale when
   // toggling interface panels instead of resetting it to the initial cap.
   const resolution = useRef([1, 1.5]);
+  // Module-level loaders above fetch and decode during the score. Reserve
+  // scene assembly and first shader compilation for the finished signature.
+  if (props.deferCanvas) return null;
   return (
     <Canvas
       gl={{

@@ -95,6 +95,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [visible, setVisible] = useState(true),
     [status, setStatus] = useState("loading");
   const [entry, setEntry] = useState(() => firstArrival(initial));
+  const [titlesDone, setTitlesDone] = useState(false);
   const arrival = panel || status === "error" ? null : entry;
   const entered = useRef(false);
   const dock = useRef(null),
@@ -760,6 +761,7 @@ export default function TideStation({ explore = false, initial, clock }) {
         <TideEntrance
           {...{ ready, explore, ctl, arrival, enter, viewport }}
           reduced={audio.reducedMotion}
+          onTitles={setTitlesDone}
         />
       )}
       <div
@@ -796,6 +798,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   sample,
                   economy,
                 }}
+                deferCanvas={arrival === "waiting" && !titlesDone}
                 view={mode}
                 solar={light === "live" ? now.direction : null}
                 drive={(frame) => {

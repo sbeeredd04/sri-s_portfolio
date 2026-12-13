@@ -217,3 +217,7 @@ Resume audio directly during the affirmative gesture. Play a short stereo phrase
 ### Release checks
 
 Exercise both choices, replay, the direct reading path, keyboard focus, pointer entry, pause, resume, opening a desk, inspection and returning to walk. Inspect the full-size print, first live frame, final landing, HUD and compact guide in desktop and portrait captures. Check the four approaches against scene clearances and the standing avatar, cover timing and aperture clearance across frame rates, and verify the sound graph, channel mutes and cleanup. Browser meter activity verifies a signal in the app. Listening on physical speakers and measuring older hardware are separate checks.
+
+### Timing on a fresh visit
+
+The initial browser check found a 3.3-second frame gap while the GPU prepared the waterfront. Replay was smooth, but a first visit could pass over the middle titles. Fetch and decode the models, materials and lighting in parallel with the opening. Drive the print and type from one visible animation clock capped at 65 ms per frame. Defer mounting the 3D canvas until the signature settles, the visitor skips, or reduced motion is active. Keep the completed artwork in view during first draw. On a fresh 390 × 844 browser run, all four words and the signature were visible in order, with the first sound choice ready around 8.5 seconds from navigation. This is a browser observation rather than a device guarantee. The remaining first-draw cost is separate from the 4.64-second animation.

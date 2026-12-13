@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { entranceChapters } from "../../lib/entrance-motion.mjs";
 import {
+  advanceTitles,
   introBeat,
   introLength,
   openingFrame,
@@ -20,7 +21,7 @@ const marks = {
   write: "M6 26l2-7L22 5l5 5-14 14ZM18 9l5 5M16 26h11",
 };
 
-function Titles({ finish }) {
+function Titles() {
   return (
     <div className={s.type} aria-hidden="true">
       {beats.map(({ id, word }, index) => (
@@ -38,12 +39,7 @@ function Titles({ finish }) {
           {word}
         </b>
       ))}
-      <div
-        className={s.signature}
-        onAnimationEnd={(e) => {
-          if (e.target === e.currentTarget) finish();
-        }}
-      >
+      <div className={s.signature}>
         <PersonalSignature />
         <span>Sri Ujjwal Reddy</span>
       </div>
@@ -58,6 +54,7 @@ export default function TideEntrance({
   arrival,
   enter,
   viewport,
+  onTitles,
   reduced,
 }) {
   const dialog = useRef(null),
@@ -84,13 +81,48 @@ export default function TideEntrance({
       node.close();
     };
   }, []);
-  // The CSS signature is the last beat. If a user stylesheet has disabled
-  // animations, the visible-time fallback still leads to the sound choice.
-  useEffect(() => {
-    if (!playing || finished) return;
-    const timeout = setTimeout(() => setComplete(true), introLength + 650);
-    return () => clearTimeout(timeout);
-  }, [playing, finished, take]);
+  // CSS supplies the keyframes. A single visible frame clock keeps the
+  // lettering, bridge and signature in step, even across decode stalls.
+  useLayoutEffect(() => {
+    if (finished) {
+      onTitles(true);
+      return;
+    }
+    const tracks = plate.current.getAnimations({ subtree: true });
+    if (!tracks.length) {
+      setComplete(true);
+      return;
+    }
+    for (const track of tracks) {
+      track.pause();
+      track.currentTime = 0;
+    }
+    let elapsed = 0,
+      previous,
+      frame;
+    const run = (now) => {
+      if (document.hidden) {
+        previous = undefined;
+        return;
+      }
+      elapsed = advanceTitles(elapsed, now - (previous ?? now));
+      previous = now;
+      for (const track of tracks) track.currentTime = elapsed;
+      if (elapsed === introLength) setComplete(true);
+      else frame = requestAnimationFrame(run);
+    };
+    const resume = () => {
+      cancelAnimationFrame(frame);
+      previous = undefined;
+      if (!document.hidden) frame = requestAnimationFrame(run);
+    };
+    resume();
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [take, finished, onTitles]);
   useEffect(() => {
     if (!explore && playing && !entering && finished && ready)
       enter(false, skip || reduced);
@@ -209,7 +241,7 @@ export default function TideEntrance({
         delete e.currentTarget.dataset.focus;
       }}
       data-playing={playing}
-      data-still={skip || reduced}
+      data-still={finished}
       data-entering={entering}
       style={{ "--beat": introBeat + "ms", "--duration": introLength + "ms" }}
       onCancel={skipStep}
@@ -222,7 +254,7 @@ export default function TideEntrance({
       <div className={s.plate} ref={plate}>
         <TidePrint key={"view" + take} />
         <div ref={words} className={s.copy} inert={entering}>
-          <Titles key={take} finish={() => setComplete(true)} />
+          <Titles key={take} />
           {choose && (
             <div
               className={s.options}

@@ -8,6 +8,14 @@ export const pageLength = 1500;
 export function firstArrival({ mode, panel }) {
   return !panel && (mode === "walk" || mode === "scroll") ? "waiting" : null;
 }
+// Advance only by time a visitor could actually see. Asset decoders and
+// shader compilation can monopolize the main thread for several seconds.
+export function advanceTitles(elapsed, deltaMs) {
+  return Math.min(
+    introLength,
+    elapsed + Math.min(65, Math.max(0, deltaMs || 0)),
+  );
+}
 export function advanceArrival(progress, delta, explore, still) {
   if (still) return 1;
   progress = Math.max(0, progress || 0);
