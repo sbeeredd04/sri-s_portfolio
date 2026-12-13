@@ -7,6 +7,12 @@ import {
   websiteGroups,
 } from "../../lib/website-pages.mjs";
 import { TideShelf, SocialLinks } from "./TideShelf";
+import SiteIcon from "./SiteIcon";
+import {
+  liveSites,
+  pageForMenu,
+  roomHints,
+} from "../../lib/site-directory.mjs";
 import UiIcon from "./UiIcon";
 import s from "./WebsiteMenu.module.css";
 
@@ -22,6 +28,9 @@ function LiveRoom({ page, back }) {
     return () => clearTimeout(timeout);
   }, [status]);
   function connect(event) {
+    // Cross-origin site documents own their navigation. Do not inspect them
+    // or proxy them into the portfolio origin.
+    if (page.embeddable) return setStatus("ready");
     const frame = event.currentTarget;
     const doc = frame.contentDocument;
     if (!doc?.getElementById("room-content")) return setStatus("error");
@@ -69,10 +78,24 @@ function LiveRoom({ page, back }) {
       {status === "loading" && <span role="status">Opening {page.label}…</span>}
       {status === "error" && (
         <span role="status">
-          Couldn’t load {page.label}. Use Open page to try again.
+          Couldn’t load {page.label}. Use{" "}
+          {page.embeddable ? "Open site" : "Open page"} to try again.
         </span>
       )}
-      <iframe src={page.href} title={"Live · " + page.label} onLoad={connect} />
+      {status !== "error" && (
+        <iframe
+          src={page.href}
+          title={"Live · " + page.label}
+          referrerPolicy="strict-origin-when-cross-origin"
+          sandbox={
+            page.embeddable
+              ? "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              : undefined
+          }
+          onError={() => setStatus("error")}
+          onLoad={connect}
+        />
+      )}
     </div>
   );
 }
@@ -84,32 +107,33 @@ function Pages({
   panel,
   journey,
   project,
+  site,
   fromShelf,
 }) {
   const [active, select] = useState(() =>
-    project
-      ? { ...room("work"), href: room("work").href + "#project-" + project }
-      : room(preferred) || room(current) || roomPages[0],
+    pageForMenu({ project, site, preferred, current }),
   );
-  const [live, setLive] = useState(!!project);
+  const [live, setLive] = useState(!!project || !!site);
   const previewButton = useRef(null),
     liveButton = useRef(null);
   const hovering = useRef(null);
   const pinned = useRef(false);
   useEffect(() => {
-    if (project) liveButton.current?.focus({ preventScroll: true });
+    if (project || site) liveButton.current?.focus({ preventScroll: true });
     else if (fromShelf) previewButton.current?.focus({ preventScroll: true });
-  }, [project, fromShelf]);
-  const walk = journey?.(active.id);
+  }, [project, site, fromShelf]);
+  const external = active.embeddable;
+  const walk = !external && journey?.(active.id);
   const cancel = () => clearTimeout(hovering.current);
   useEffect(() => cancel, []);
   function showLive(value) {
     cancel();
-    if (!value) select(room(active.id));
+    // Preserve deep links through Preview → Live, including a specific case study.
+    pinned.current = true;
     setLive(value);
-    (value ? liveButton : previewButton).current?.focus({
-      preventScroll: true,
-    });
+    const next = (value ? liveButton : previewButton).current;
+    next?.closest("nav")?.scrollTo(0, 0);
+    next?.focus({ preventScroll: true });
   }
   function choose(e, page) {
     cancel();
@@ -120,7 +144,30 @@ function Pages({
     // by tabbing backwards through the other rooms.
     if (e.detail === 0) liveButton.current?.focus({ preventScroll: true });
   }
+  function intent(page) {
+    return {
+      onPointerEnter(e) {
+        if (e.pointerType !== "mouse" || pinned.current) return;
+        cancel();
+        hovering.current = setTimeout(() => select(page), 150);
+      },
+      onPointerLeave: cancel,
+      onFocus(e) {
+        if (e.currentTarget.matches(":focus-visible")) {
+          cancel();
+          select(page);
+        }
+      },
+    };
+  }
   const label = active.label;
+  const locationLabel = external ? active.domain : active.href;
+  const image =
+    (external ? "/project-previews/" : "/room-previews/") + active.id + ".webp";
+  const liveLink = external
+    ? { target: "_blank", rel: "noopener noreferrer" }
+    : {};
+
   return (
     <div
       className={s.contents + " room-tone"}
@@ -153,12 +200,21 @@ function Pages({
             <i aria-hidden="true" /> Live
           </button>
         </div>
+        <span className={s.address} title={active.href}>
+          <UiIcon name="globe" size={14} />
+          {locationLabel}
+        </span>
         <a
           href={active.href}
-          onClick={close}
-          aria-label={"Open " + label + " full page"}
+          {...liveLink}
+          onClick={external ? undefined : close}
+          aria-label={
+            external
+              ? "Open " + active.domain + " in a new tab"
+              : "Open " + label + " full page"
+          }
         >
-          Open page <UiIcon />
+          {external ? "Open site" : "Open page"} <UiIcon />
         </a>
         <button type="button" onClick={close} aria-label="Close website menu">
           <UiIcon name="close" size={19} />
@@ -166,9 +222,33 @@ function Pages({
       </div>
       {!live && panel && <SocialLinks inside />}
       {live ? (
-        <LiveRoom page={active} back={() => showLive(false)} />
+        <LiveRoom
+          key={active.href}
+          page={active}
+          back={() => showLive(false)}
+        />
       ) : (
         <>
+          <div className={s.sites} role="group" aria-label="Live project sites">
+            <span className={s.label}>Project sites</span>
+            {liveSites.map((app) => (
+              <button
+                type="button"
+                key={app.id}
+                data-app={app.id}
+                aria-pressed={active.id === app.id}
+                title={"Use " + app.domain + " live"}
+                {...intent(app)}
+                onClick={(e) => {
+                  choose(e, app);
+                  showLive(true);
+                }}
+              >
+                <SiteIcon id={app.id} size={18} />
+                {app.label}
+              </button>
+            ))}
+          </div>
           <div className={s.browser}>
             <div className={s.feature}>
               <button
@@ -178,18 +258,32 @@ function Pages({
                 aria-label={"Use " + label + " live"}
               >
                 <img
-                  src={"/room-previews/" + active.id + ".webp"}
+                  src={image}
                   key={active.id}
                   alt=""
                   width="720"
-                  height="446"
+                  height={external ? "533" : "446"}
                 />
-                <span aria-live="polite">
-                  <strong key={active.id}>{label}</strong>
-                  <UiIcon name="arrowRight" size={19} />
+                <span className={s.caption} aria-live="polite">
+                  <span key={active.id}>
+                    <strong>{label}</strong>
+                    <small>
+                      {external ? active.domain : roomHints[active.id]}
+                    </small>
+                  </span>
+                  <UiIcon name="arrowRight" size={18} />
                 </span>
               </button>
-              {walk ? (
+              {external ? (
+                <a
+                  className={s.visit}
+                  href={"/projects/" + active.id}
+                  onClick={close}
+                >
+                  <UiIcon name="page" />
+                  Read the case study
+                </a>
+              ) : walk ? (
                 <button
                   type="button"
                   className={s.visit}
@@ -198,7 +292,7 @@ function Pages({
                     walk.go();
                   }}
                 >
-                  <UiIcon name="globe" />
+                  <UiIcon name="route" />
                   {walk.label}
                 </button>
               ) : (
@@ -222,24 +316,10 @@ function Pages({
                         type="button"
                         key={page.id}
                         aria-pressed={active.id === page.id}
-                        onPointerEnter={(e) => {
-                          if (e.pointerType !== "mouse" || pinned.current)
-                            return;
-                          cancel();
-                          hovering.current = setTimeout(
-                            () => select(page),
-                            130,
-                          );
-                        }}
-                        onPointerLeave={cancel}
-                        onFocus={(e) => {
-                          if (e.currentTarget.matches(":focus-visible")) {
-                            cancel();
-                            select(page);
-                          }
-                        }}
+                        {...intent(page)}
                         onClick={(e) => choose(e, page)}
                       >
+                        <SiteIcon id={page.id} />
                         {page.label}
                         <span aria-hidden="true" />
                       </button>
@@ -250,6 +330,7 @@ function Pages({
                         aria-current={page.id === current ? "page" : undefined}
                         onClick={close}
                       >
+                        <SiteIcon id={page.id} />
                         {page.label}
                         <UiIcon size={13} />
                       </a>
@@ -295,6 +376,7 @@ export default function WebsiteMenu({
   current,
   preferred,
   project,
+  site,
   opener,
   shelf,
   journey,
@@ -355,6 +437,7 @@ export default function WebsiteMenu({
           hidden={expanded}
           mode={shelf.mode}
           stop={shelf.stop}
+          preferred={preferred}
           expanded={shelf.selected}
           open={(page, opener) => setExpanded({ page, opener })}
         />
@@ -363,6 +446,7 @@ export default function WebsiteMenu({
         <nav id={id} aria-label="Website pages" className={s.menu}>
           <Pages
             project={project}
+            site={site}
             fromShelf={!!shelf?.selected}
             preferred={preferred}
             journey={journey}

@@ -23,13 +23,17 @@ import { neighborhood } from "../../lib/tide-neighborhood.mjs";
 import {
   aimShadow,
   filterSurface,
-  nextDpr,
   coastalLeaves,
   wingDistance,
 } from "../../lib/tide-lighting.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
 import { displays } from "../../lib/tide-displays.mjs";
+import {
+  renderClock,
+  renderMeter,
+  renderPasses,
+} from "../../lib/tide-render.mjs";
 import { tideDriver } from "../../lib/tide-driver.mjs";
 import { quarterLights } from "../../lib/tide-quarters.mjs";
 import { islands, globalPoint } from "../../lib/tide-survey.mjs";
@@ -75,6 +79,9 @@ useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 function build(loaded, maps, small, anisotropy) {
   const deck = paths(maps, small);
   const water = bay(small, loaded[1].scene, true);
+  // The wet timber's virtual camera clips everything below deck level.
+  // Omit the submerged wave grid before vertex shading on that pass.
+  water.sea.layers.set(1);
   const root = new T.Group();
   const mats = new Map(),
     panes = new Set();
@@ -326,20 +333,10 @@ function Harbor(props) {
   const pointer = useMemo(() => window.matchMedia("(pointer: fine)"), []);
   const driver = useRef(null);
   const composer = useRef(null);
-  const meter = useRef({
-    seconds: 0,
-    frames: 0,
-    draws: 0,
-    triangles: 0,
-    fast: 0,
-  });
-  const pass = useRef({
-    shadowAge: 0,
-    reflectionAge: 0,
-    rotation: new T.Quaternion(),
-    eye: new T.Vector3(),
-    actor: new T.Vector3(),
-  });
+  const clock = useMemo(() => renderClock(invalidate), [invalidate]);
+  const measure = useMemo(renderMeter, []);
+  const refresh = useMemo(renderPasses, []);
+  const idle = useRef(null);
   const setDpr = useThree((state) => state.setDpr);
   const world = useMemo(
     () =>
@@ -355,6 +352,8 @@ function Harbor(props) {
     [loaded, maps, gl, pointer],
   );
   useLayoutEffect(() => {
+    const primaryLayers = camera.layers.mask;
+    camera.layers.enable(1);
     scene.environment = env;
     env.mapping = T.EquirectangularReflectionMapping;
     gl.toneMappingExposure = 1.05;
@@ -382,6 +381,7 @@ function Harbor(props) {
       el.removeEventListener("webglcontextlost", failed);
       driver.current.dispose();
       driver.current = null;
+      camera.layers.mask = primaryLayers;
       scene.environment = null;
       world.dispose();
     };
@@ -398,50 +398,74 @@ function Harbor(props) {
     props.view,
     invalidate,
   ]);
+  const active = props.active && !props.paused;
   useEffect(() => {
-    invalidate();
-  }, [props.view, props.paused, props.active, invalidate]);
+    if (!active) {
+      clock.stop();
+      invalidate();
+      return;
+    }
+    const wake = (event) => {
+      if (
+        event.type === "pointermove" &&
+        !event.buttons &&
+        event.pointerType !== "touch"
+      )
+        return;
+      clock.wake();
+    };
+    const events = [
+      "keydown",
+      "keyup",
+      "pointerdown",
+      "pointermove",
+      "pointerup",
+      "wheel",
+      "scroll",
+      "resize",
+    ];
+    for (const type of events)
+      window.addEventListener(type, wake, { passive: true });
+    return () => {
+      for (const type of events) window.removeEventListener(type, wake);
+      clock.stop();
+    };
+  }, [active, clock, invalidate]);
+  useLayoutEffect(() => {
+    if (active) clock.wake();
+  }, [
+    active,
+    clock,
+    props.view,
+    props.still,
+    props.economy,
+    ctl.sequence,
+    ctl.item,
+    ctl.firstPerson,
+    ctl.hidden,
+  ]);
   useFrame(({ size }, delta) => {
     if (!driver.current) return;
-    const m = meter.current;
-    if (props.view !== m.view || !props.active || props.paused || delta > 0.2) {
-      m.frames = m.seconds = m.draws = m.triangles = 0;
-      if (m.fast < 2) m.fast = 0;
-      m.view = props.view;
-    } else if (delta > 0) {
-      m.seconds += delta;
-      m.frames++;
-      m.draws += gl.info.render.calls;
-      m.triangles += gl.info.render.triangles;
-      if (m.seconds >= 2) {
-        const fps = Math.round(m.frames / m.seconds);
-        const dpr = gl.getPixelRatio();
-        const width = gl.domElement.clientWidth;
-        const next = nextDpr(
-          m,
-          fps,
-          dpr,
-          width,
-          gl.domElement.clientHeight,
-          width >= 1024 && pointer.matches,
-          window.devicePixelRatio || 1,
-        );
-        props.sample.current = {
-          fps,
-          draws: Math.round(m.draws / m.frames),
-          triangles: Math.round(m.triangles / m.frames),
-          dpr,
-          view: props.view,
-        };
-        if (Math.abs(next - dpr) > 0.03) {
-          props.resolution.current = next;
-          setDpr(next);
-          // The composer watches logical dimensions only. Resync its render
-          // targets with the new drawing buffer even when CSS size is fixed.
-          composer.current?.setSize(size.width, size.height);
-        }
-        m.frames = m.seconds = m.draws = m.triangles = 0;
-      }
+    const dpr = gl.getPixelRatio();
+    const next = measure({
+      delta,
+      active,
+      dpr,
+      idleFps: idle.current,
+      view: props.view,
+      economy: Boolean(props.economy),
+      width: size.width,
+      height: size.height,
+      desktop: size.width >= 1024 && pointer.matches,
+      native: window.devicePixelRatio || 1,
+      render: gl.info.render,
+      sample: props.sample,
+    });
+    if (next !== dpr) {
+      props.resolution.current = next;
+      setDpr(next);
+      // Logical CSS dimensions are unchanged when only the DPR changes.
+      composer.current?.setSize(size.width, size.height);
     }
     gl.info.reset();
     const { elapsed, place, body } = driver.current.frame(delta, props);
@@ -466,47 +490,13 @@ function Harbor(props) {
     );
     world.focus(place, elapsed, props.view, body);
 
-    const cache = pass.current;
-    cache.shadowAge += delta;
-    cache.reflectionAge += delta;
-    const changed =
-      cache.view !== props.view ||
-      cache.visible !== world.avatar.visible ||
-      cache.aspect !== camera.aspect ||
-      cache.place !== place;
-    const moving =
-      cache.actor.distanceToSquared(world.avatar.position) > 0.00001;
-    const door = world.entrance.leaves[0].position.x;
-    if (
-      changed ||
-      cache.door !== door ||
-      (world.avatar.visible && (moving || cache.shadowAge > 0.22))
-    ) {
-      world.sun.shadow.needsUpdate = true;
-      cache.shadowAge = 0;
-    }
-    const film = world.deck.film;
-    film.visible =
-      !["world", "desk"].includes(props.view) &&
-      (props.explore || camera.position.y > 2);
-    if (
-      changed ||
-      moving ||
-      cache.rotation.angleTo(camera.quaternion) > 0.025 ||
-      cache.eye.distanceToSquared(camera.position) > 0.025 ||
-      cache.reflectionAge > 0.32
-    ) {
-      film.userData.dirty = true;
-      cache.rotation.copy(camera.quaternion);
-      cache.eye.copy(camera.position);
-      cache.reflectionAge = 0;
-    }
-    cache.view = props.view;
-    cache.visible = world.avatar.visible;
-    cache.door = door;
-    cache.aspect = camera.aspect;
-    cache.place = place;
-    cache.actor.copy(world.avatar.position);
+    const moving = refresh(world, camera, place, props, delta);
+    idle.current = clock.schedule(
+      active,
+      moving || body.speed > 0.01 || ctl.guide || ctl.trail,
+      props.still,
+      props.economy,
+    );
     world.water.update(elapsed, camera, props.view, props.still);
     world.harbor.update(elapsed, 0, props.still);
     world.foil.update(elapsed);
@@ -548,14 +538,15 @@ export default function TideScene(props) {
   return (
     <Canvas
       gl={{
-        antialias: true,
+        // The composer already multisamples the geometry pass.
+        antialias: false,
         alpha: false,
         powerPreference: "high-performance",
       }}
       shadows
       dpr={resolution.current}
       camera={{ near: 0.045, far: 550 }}
-      frameloop={!props.active || props.paused ? "demand" : "always"}
+      frameloop="demand"
     >
       <Suspense fallback={null}>
         <Harbor {...props} resolution={resolution} />

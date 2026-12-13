@@ -7,6 +7,7 @@ import WorkIndex from "./WorkIndex";
 import WorkHistory from "./WorkHistory";
 import WorkNav from "./WorkNav";
 import WorkShelf from "./WorkShelf";
+import WorkShowcase from "./WorkShowcase";
 import useWorkMotion from "./useWorkMotion";
 import { usesTool } from "./ToolkitPegboard";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +42,11 @@ const sections = [
     count: byId.hackathons.items.length,
   },
   { id: "foundry-desk", label: "Try an idea" },
-  { id: "foundry-archive", label: "The index", count: portfolioProjects.length },
+  {
+    id: "foundry-archive",
+    label: "The index",
+    count: portfolioProjects.length,
+  },
 ];
 
 function yearOf(p) {
@@ -220,12 +225,12 @@ export default function ProjectLibrary({
       data-compact={compact || undefined}
     >
       <header className="foundry-heading">
-        <p className="eyebrow">THE FOUNDRY / SRI’S WORKING COLLECTION</p>
-        <h2>
-          Curiosity, <em>put to work.</em>
-        </h2>
-        {!compact && (
-          <>
+        <div className="foundry-copy">
+          <p className="eyebrow">THE FOUNDRY / SRI’S WORKING COLLECTION</p>
+          <h2>
+            Curiosity, <em>put to work.</em>
+          </h2>
+          {!compact && (
             <div className="foundry-aside">
               <p className="foundry-lede">
                 I build tools for AI agents at Offseason. Follow the projects
@@ -241,6 +246,13 @@ export default function ProjectLibrary({
                   GitHub <UiIcon />
                 </a>
               </p>
+            </div>
+          )}
+        </div>
+        {!compact && (
+          <>
+            <div className="foundry-live">
+              <WorkShowcase onRead={reveal} />
             </div>
             <dl className="foundry-stats">
               {stats.map(([n, label]) => (

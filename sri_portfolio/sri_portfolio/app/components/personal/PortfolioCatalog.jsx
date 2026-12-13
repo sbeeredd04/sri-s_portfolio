@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { Fragment, useEffect, useState } from "react";
 import { matchesProject } from "../../lib/project-library.mjs";
+import { separateDemo } from "../../lib/project-sites.mjs";
+import ProjectSiteLink from "./ProjectSiteLink";
 import {
   appliedSkills,
   lab,
@@ -39,11 +41,7 @@ function CommitPreview({ project }) {
           <a className={s.primary} href={lab}>
             Try the 3D harness demo <UiIcon name="arrowRight" />
           </a>
-          {project.demo && (
-            <a href={project.demo.url}>
-              GitCue walkthrough <UiIcon size={15} />
-            </a>
-          )}
+          <ProjectSiteLink project={project} />
         </div>
       </div>
       <div className={s.sample}>
@@ -223,6 +221,7 @@ export default function PortfolioCatalog({
               <ul>
                 {items.map((project) => {
                   const art = projectArt[project.slug];
+                  const demo = separateDemo(project);
                   return (
                     <li key={project.slug}>
                       <h4>
@@ -255,9 +254,15 @@ export default function PortfolioCatalog({
                           {project.stack.slice(0, 4).join(" · ")}
                         </div>
                       )}
-                      {project.demo && (
-                        <a className={s.link} href={project.demo.url}>
-                          {project.demo.label} <UiIcon size={14} />
+                      <ProjectSiteLink project={project} className={s.link} />
+                      {demo && (
+                        <a
+                          className={s.link}
+                          href={demo.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {demo.label} <UiIcon size={14} />
                         </a>
                       )}
                     </li>

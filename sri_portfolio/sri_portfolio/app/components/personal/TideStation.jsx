@@ -42,6 +42,15 @@ const movements = [
 export default function TideStation({ explore = false, initial, clock }) {
   const [route, setRoute] = useState(initial),
     { mode, panel, place } = route;
+  // A shared URL to a text panel must not fetch, decode or compile the
+  // waterfront. Mount it the first time the visitor actually sees it, then
+  // preserve their place through subsequent visits to panels.
+  const [worldStarted, startWorld] = useState(
+    !initial.panel || initial.panel === "settings",
+  );
+  useEffect(() => {
+    if (!panel || panel === "settings") startWorld(true);
+  }, [panel]);
   const [now, setNow] = useState(clock),
     [light, setLight] = useState("live");
   const [preview, setPreview] = useState(null),
@@ -70,6 +79,18 @@ export default function TideStation({ explore = false, initial, clock }) {
     mode === "desk" &&
     place === destination.place &&
     (route.stop || "desk") === destination.id;
+  const [economy, setEconomy] = useState(false);
+  useEffect(() => {
+    try {
+      setEconomy(localStorage.getItem("sri:graphics") === "saver");
+    } catch {}
+  }, []);
+  function setGraphics(saver) {
+    setEconomy(saver);
+    try {
+      localStorage.setItem("sri:graphics", saver ? "saver" : "auto");
+    } catch {}
+  }
   const [distance, setDistance] = useState(null);
   const [menu, setMenu] = useState(false),
     [hidden, setHidden] = useState(false),
@@ -603,10 +624,19 @@ export default function TideStation({ explore = false, initial, clock }) {
           data-ready={ready}
           {...(explore && !screening ? pointer : {})}
         >
-          {status !== "error" && (
+          {worldStarted && status !== "error" && (
             <GraphicsBoundary fail={ctl.fail}>
               <Scene
-                {...{ ctl, stick, explore, weather, sky, paused, sample }}
+                {...{
+                  ctl,
+                  stick,
+                  explore,
+                  weather,
+                  sky,
+                  paused,
+                  sample,
+                  economy,
+                }}
                 view={mode}
                 solar={light === "live" ? now.direction : null}
                 drive={(frame) => {
@@ -626,7 +656,7 @@ export default function TideStation({ explore = false, initial, clock }) {
               <a href="/#work">See the work</a>
             </div>
           ) : (
-            <TideEntrance ready={ready} explore={explore} />
+            worldStarted && <TideEntrance ready={ready} explore={explore} />
           )}
         </div>
         {showing &&
@@ -671,6 +701,7 @@ export default function TideStation({ explore = false, initial, clock }) {
               }
               expanded={!!menu}
               project={menu?.project}
+              site={menu?.site}
               opener={menu?.opener}
               setExpanded={setMenu}
               open={open}
@@ -773,6 +804,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   ctl.center?.();
                   setScreening(!screening);
                 }}
+                openSite={(site, opener) => setMenu({ site, opener })}
                 readProject={(project, opener) => setMenu({ project, opener })}
                 {...{
                   route,
@@ -990,6 +1022,8 @@ export default function TideStation({ explore = false, initial, clock }) {
               setPreview,
               paused,
               setPaused,
+              economy,
+              setGraphics,
               sample: sample.current,
             }}
           />

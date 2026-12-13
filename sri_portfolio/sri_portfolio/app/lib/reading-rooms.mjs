@@ -141,8 +141,8 @@ export const roomCovers = {
   },
   skills: {
     kicker: "The toolkit",
-    title: "Whatever the idea needs.",
-    detail: "Languages · Systems · Craft",
+    title: "Skills in practice",
+    detail: "Search tools and see where I used them",
     mark: "{ }",
   },
   music: {

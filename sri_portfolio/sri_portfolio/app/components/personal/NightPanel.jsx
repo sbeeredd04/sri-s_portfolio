@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { portfolioProjects } from "../../lib/portfolio-projects";
 import { matchesProject } from "../../lib/project-library.mjs";
+import { projectSites } from "../../lib/project-sites.mjs";
 import { websitePages } from "../../lib/website-pages.mjs";
 import { readingSections } from "../../lib/world-story.mjs";
 import { destinations, projectFromFoundry } from "../../lib/night-line.mjs";
@@ -80,7 +81,19 @@ function Directory({ search, visit, open, tide }) {
   const projects = term
     ? portfolioProjects.filter((item) => matchesProject(item, term))
     : [];
-  const total = places.length + pages.length + projects.length;
+  const sites = term
+    ? projectSites.filter((site) =>
+        matchesProject(
+          {
+            name: site.name + " " + site.domain,
+            category: "Live website",
+            description: site.hint,
+          },
+          term,
+        ),
+      )
+    : [];
+  const total = places.length + pages.length + projects.length + sites.length;
   return (
     <>
       {search && (
@@ -90,7 +103,7 @@ function Directory({ search, visit, open, tide }) {
             autoFocus
             type="search"
             aria-label="Search the island"
-            placeholder="Search projects, places and pages"
+            placeholder="Search projects, domains and places"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -117,6 +130,19 @@ function Directory({ search, visit, open, tide }) {
             </span>
             <UiIcon name="arrowRight" />
           </button>
+        ))}
+        {sites.map((site) => (
+          <a
+            key={site.href}
+            href={site.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>
+              {site.name} · Live site<small>{site.domain}</small>
+            </span>
+            <UiIcon />
+          </a>
         ))}
         {projects.map((item) => (
           <a key={item.slug} href={item.href}>
@@ -150,6 +176,8 @@ function Settings({
   paused,
   setPaused,
   sample,
+  economy,
+  setGraphics,
   tide,
   scene,
 }) {
@@ -209,6 +237,32 @@ function Settings({
           )}
         </p>
       </fieldset>
+      {tide && setGraphics && (
+        <fieldset className={s.weather}>
+          <legend>Graphics</legend>
+          <div>
+            <button
+              type="button"
+              aria-pressed={!economy}
+              onClick={() => setGraphics(false)}
+            >
+              Auto
+            </button>
+            <button
+              type="button"
+              aria-pressed={economy}
+              onClick={() => setGraphics(true)}
+            >
+              Power saver
+            </button>
+          </div>
+          <p role="status">
+            {economy
+              ? "Limits resolution and refreshes reflections less often to save power."
+              : "Adjusts detail as you move. The scene rests while you read."}
+          </p>
+        </fieldset>
+      )}
       <button onClick={() => setPaused(!paused)}>
         <UiIcon name={paused ? "play" : "pause"} />
         {tide
@@ -271,6 +325,12 @@ function Settings({
             Last {sample.view} sample · {sample.fps} fps ·{" "}
             {sample.dpr.toFixed(2)}× pixel ratio
             <br />
+            {sample.idleFps && (
+              <>
+                Idle animation target {sample.idleFps} fps
+                <br />
+              </>
+            )}
             {sample.draws} draw calls ·{" "}
             {sample.triangles.toLocaleString("en-US")} triangles across all
             passes

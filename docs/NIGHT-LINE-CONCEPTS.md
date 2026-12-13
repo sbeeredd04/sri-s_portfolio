@@ -149,3 +149,24 @@ Use the visitor’s standing point in Explore, including the real walking route 
 ### Release checks
 
 Use a clean export of the proposed Git tree for dependency installation, type checking, the complete test suite and a production build. Inspect desktop and phone viewports separately in the in-app browser, including arrival, inspection, exit, cancellation and navigation with a panel open. Check audio focus, pause, selection and actual media availability. After publishing, compare each served world model with its release bytes and check the public routes, previews, social image, sitemap and the missing-page response. Keep hardware performance, physical phone haptics and future regional availability separate from browser verification.
+
+## December 13 • A shorter route from a skill to a running product
+
+### Visitor journey
+
+- Let a visitor start with the work. The Website menu, the three local shortcuts, the Work panel, the project catalogue, the project pages and the standalone reading routes all lead to the same projects. The map stays optional. Preserve the current camera and selected item when closing a preview.
+- Put four recognizable project controls near the top of Website. Hovering with a mouse briefly or focusing a destination previews its local image. An explicit choice pins the selection, so crossing adjacent controls does not change a reader’s choice. A room button selects its preview. The cover and Live enter the reader. A project button goes directly to the running site.
+- Identify a local document by its path and a deployed product by its hostname. A direct page link is always available. The four hosted sites are Aether, GitCue, Agentex and Zsh Autocomplete. Use Aether’s introduction first in Website. The project’s direct workspace link can still open the canvas. Include Prom10, Prismatrix, OctoDoc and Psych among direct external links in the catalogue. Do not manufacture addresses for internal rooms or require a live backend to read a case study.
+- Render a single document after activation. Unmount it on Preview or close. Keep the local reading document’s navigation and fragment intact, including the selected case. Restrict outside readers to the explicit project list and leave their content under their own origin. Preserve the direct Open site link even if an external provider or embed is unavailable. Do not auto-submit credentials or invoke models.
+- Use the same project symbol at its exhibit and in the menu. Let the visitor try the product, read the case in place, or open the full page. Keep project paging accessible at laptop heights and keep the route controls clear of desk text on phones.
+- In Skills, start with AI agent systems. Show what the work involved, which tools supported it, the relevant builds and a way to inspect source or a deployed site where available. Match actual stack entries, titles and domains. Keep a clear reset for an empty result. In Projects, support arrow keys in the four-product switcher, load only the selected image and link to a concrete case in the same library.
+
+### Rendering budget
+
+- When arriving through a shared reading panel URL, wait to mount the world until the visitor exits the panel or needs the visual settings. Preserve an existing scene on subsequent panel opens. Stop scheduling WebGL frames behind panels, the menu or a hidden tab. Wake on input, motion, camera movement and return to the scene.
+- Allow device-paced motion. Target 30 frames per second at rest in Auto, 20 in Power saver and 8 for the still clock. Do not interpret the sleep interval as an overloaded GPU. Power saver caps the pixel budget at 1.6 million and the pixel ratio at one, remembers the choice locally and retains the same landmarks. Auto starts with a 2.6 million pixel ceiling and can rise to 4.2 million on capable desktops. Measure actual frame cost and respond to sustained slow movement.
+- Reuse projected light and reflection data between updates. Check the visible paved footprint before scheduling a deck reflection. Keep the final changed position pending when staggering the shadow and reflection passes. No changes to walking surfaces, collision geometry, camera paths or the SF clock are required for this pass.
+
+### Acceptance checks
+
+Run the regular clean install, type checks, all tests and production build against the release tree. Compare the same Home walk and light at the same backing resolution. Report draw calls, submitted triangle count and FPS as individual browser observations. Inspect native pixel density as well as desktop and phone layouts, especially the cross-origin documents. Test the shortcut strip, the reading menu, project switching, typed domain lookup, keyboard exit, selection, close camera, return to walk and pause. Confirm direct reading links and the live site after promotion. Device battery, thermals, physical phone input and older hardware need their own runs.

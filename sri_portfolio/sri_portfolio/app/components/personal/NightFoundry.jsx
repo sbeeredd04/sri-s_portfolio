@@ -8,6 +8,11 @@ import {
   portfolioRepositories as repositories,
 } from "../../lib/portfolio-projects";
 import { matchesProject } from "../../lib/project-library.mjs";
+import { projectSite } from "../../lib/project-sites.mjs";
+import { findSkills, skillAreas } from "../../lib/skill-evidence.mjs";
+import { logoCredit } from "../../lib/official-logos.mjs";
+import ProjectSiteLink from "./ProjectSiteLink";
+import SkillBrowser from "./SkillBrowser";
 import UiIcon from "./UiIcon";
 import s from "./NightFoundry.module.css";
 
@@ -16,46 +21,6 @@ const sections = {
   skills: { title: "Skills", search: "Search skills or tools" },
   repos: { title: "GitHub", search: "Search repositories" },
 };
-
-const skills = [
-  {
-    name: "AI agents & evaluation",
-    description:
-      "At Offseason I build the harnesses that give agents context, check what their tools did and bring people into decisions. My own projects explore how to make that work visible.",
-    projects: ["aether", "agentex", "gitcue"],
-  },
-  {
-    name: "Computer vision",
-    description:
-      "I built tools for researchers to inspect and label microscopy data at ASU. I also trained and evaluated machine learning models at the Geometric Media Lab.",
-    stack: ["Python", "PyTorch", "CUDA", "scikit-learn", "OpenCV"],
-    projects: ["csdna", "voxelcv", "scenegraphvlm"],
-  },
-  {
-    name: "Interfaces & 3D",
-    description:
-      "For a museum kiosk, I built a 3D room where visitors open books to explore local history. In Aether, a canvas lets people follow different branches of an AI conversation.",
-    stack: ["TypeScript", "Next.js", "React", "Three.js", "React Flow"],
-    projects: ["mesa", "aether"],
-  },
-  {
-    name: "APIs & developer tools",
-    description:
-      "I built API and Discord integrations for a student developer community. In GitCue, I worked on when to offer a commit and when to wait for more edits.",
-    stack: ["Flask", "Node.js", "Git", "VS Code API"],
-    projects: ["soda", "gitcue", "mine-alliance"],
-  },
-  {
-    name: "On-device search",
-    description:
-      "In SimSim I explored how to search a photo library by meaning, with image and text embeddings on the device.",
-    stack: ["Swift", "Core ML", "Photos"],
-    projects: ["simsim"],
-  },
-].map((skill) => ({
-  ...skill,
-  projects: skill.projects.map(portfolioProject),
-}));
 
 function ProjectLink({ project, projectHref, className, children }) {
   return (
@@ -134,6 +99,30 @@ const spotlights = [
   },
 ];
 
+function ProjectAccess({ project }) {
+  if (!projectSite(project)) return null;
+  const primary = spotlights.some(({ slug }) => slug === project.slug);
+  return (
+    <div className={s.access}>
+      <ProjectSiteLink project={project} className={s.site} />
+      {primary && (
+        <a
+          href={project.url}
+          className={s.code}
+          aria-label={`Source for ${project.name} on GitHub in a new tab`}
+          title="View source on GitHub"
+          data-sound="open"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img src="/official/github-white.svg" width="22" height="22" alt="" />
+          <span>Source</span>
+        </a>
+      )}
+    </div>
+  );
+}
+
 function ProjectList({ results, featured, projectHref }) {
   const leads = featured ? spotlights : [];
   const rows = results.filter(
@@ -160,26 +149,21 @@ function ProjectList({ results, featured, projectHref }) {
                 {subject}
                 {project.year && " · " + project.year}
               </span>
-              <h3>{project.name}</h3>
+              <h3>
+                {project.name}
+                <span className={s.next}>
+                  <span className="sr-only">View project</span>
+                  <UiIcon name="arrowRight" size={19} />
+                </span>
+              </h3>
               <p>{detail}</p>
-              <span className={s.next}>
-                View project <UiIcon name="arrowRight" size={16} />
-              </span>
             </ProjectLink>
-            <a
-              href={project.url}
-              className={s.code}
-              aria-label={`View ${project.name} source on GitHub`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Source <UiIcon size={14} />
-            </a>
+            <ProjectAccess project={project} />
           </li>
         );
       })}
       {rows.map((project) => (
-        <li key={project.slug}>
+        <li key={project.slug} className={s.entry}>
           <ProjectLink
             project={project}
             projectHref={projectHref}
@@ -197,35 +181,7 @@ function ProjectList({ results, featured, projectHref }) {
               <UiIcon name="arrowRight" size={18} />
             </span>
           </ProjectLink>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Skills({ results, projectHref }) {
-  return (
-    <ul className={s.list}>
-      {results.map((skill) => (
-        <li key={skill.name} className={s.skill}>
-          <div className={s.identity}>
-            <h3>{skill.name}</h3>
-            {skill.stack && <small>{skill.stack.join("  ·  ")}</small>}
-          </div>
-          <div className={s.detail}>
-            <p>{skill.description}</p>
-            <div className={s.examples}>
-              {skill.projects.map((project) => (
-                <ProjectLink
-                  key={project.slug}
-                  project={project}
-                  projectHref={projectHref}
-                >
-                  {project.name} <UiIcon name="arrowRight" size={15} />
-                </ProjectLink>
-              ))}
-            </div>
-          </div>
+          <ProjectAccess project={project} />
         </li>
       ))}
     </ul>
@@ -266,15 +222,26 @@ function Directory({ section, projectHref }) {
   const items = projects
     ? group?.items || portfolioProjects
     : isSkills
-      ? skills
+      ? skillAreas
       : repositories;
-  const results = items.filter((item) => {
-    if (projects) return matchesProject(item, query);
-    const extra = isSkills
-      ? item.projects.map((project) => project.name).join(" ")
-      : item.owner + "/" + item.repo;
-    return matchesProject({ ...item, name: item.name + " " + extra }, query);
-  });
+  const results = isSkills
+    ? findSkills(query)
+    : items.filter((item) => {
+        if (projects) {
+          const site = projectSite(item);
+          return matchesProject(
+            site
+              ? { ...item, name: [item.name, site.name, site.domain].join(" ") }
+              : item,
+            query,
+          );
+        }
+        const extra = item.owner + "/" + item.repo;
+        return matchesProject(
+          { ...item, name: item.name + " " + extra },
+          query,
+        );
+      });
   const noun = projects
     ? items.length === 1
       ? "project"
@@ -355,7 +322,14 @@ function Directory({ section, projectHref }) {
           projectHref={projectHref}
         />
       ) : isSkills ? (
-        <Skills results={results} projectHref={projectHref} />
+        <>
+          <SkillBrowser
+            key={query.trim()}
+            results={results}
+            projectHref={projectHref}
+          />
+          <p className={s.logoCredit}>{logoCredit}</p>
+        </>
       ) : (
         <Repositories results={results} projectHref={projectHref} />
       )}

@@ -1,5 +1,6 @@
 import { roomPages } from "../../lib/website-pages.mjs";
 import { biomeRooms } from "../../lib/reading-rooms.mjs";
+import SiteIcon from "./SiteIcon";
 import UiIcon from "./UiIcon";
 import s from "./TideShelf.module.css";
 
@@ -10,7 +11,15 @@ const shelves = {
   fieldnotes: biomeRooms.future,
 };
 
-export function TideShelf({ place, open, expanded, mode, stop, hidden }) {
+export function TideShelf({
+  place,
+  open,
+  expanded,
+  mode,
+  stop,
+  preferred,
+  hidden,
+}) {
   return (
     <div
       role="group"
@@ -28,16 +37,12 @@ export function TideShelf({ place, open, expanded, mode, stop, hidden }) {
             tabIndex={hidden ? -1 : 0}
             aria-expanded={expanded === id}
             key={id}
+            data-current={preferred === id}
             onClick={(e) => open(id, e.currentTarget)}
             title={"Preview " + page.label}
             data-sound="open"
           >
-            <img
-              alt=""
-              src={"/room-previews/" + id + ".webp"}
-              width="33"
-              height="23"
-            />
+            <SiteIcon id={id} size={15} className={s.symbol} />
             {page.label}
             <UiIcon name="chevronDown" size={12} />
           </button>

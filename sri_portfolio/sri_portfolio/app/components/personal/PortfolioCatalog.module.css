@@ -275,6 +275,12 @@
 }
 .link {
   font-size: 0.86rem;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.link + .link {
+  display: flex;
+  width: fit-content;
 }
 @media (prefers-reduced-motion: no-preference) {
   .art img {

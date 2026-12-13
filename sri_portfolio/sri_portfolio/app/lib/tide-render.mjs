@@ -1,0 +1,258 @@
+import { Box3, Frustum, Matrix4, Quaternion, Vector3 } from "three";
+import { paving } from "./tide-plan.mjs";
+import { nextDpr } from "./tide-lighting.mjs";
+
+// R3F demand mode. There is no animation loop behind an open panel. During
+// idle periods a single timer wakes the next display frame. Input always
+// cancels the timer and requests the very next refresh.
+export function renderClock(invalidate, clock = globalThis) {
+  let timer,
+    deadline = 0,
+    activeUntil = 0;
+  function clear() {
+    if (timer !== undefined) clock.clearTimeout(timer);
+    timer = undefined;
+  }
+  function stop() {
+    clear();
+    deadline = activeUntil = 0;
+  }
+  function wake() {
+    clear();
+    deadline = 0;
+    activeUntil = clock.performance.now() + 640;
+    invalidate();
+  }
+  function schedule(active, moving, still, economy) {
+    if (!active) {
+      stop();
+      return null;
+    }
+    clear();
+    const now = clock.performance.now();
+    if (moving) activeUntil = now + 640;
+    if (now < activeUntil) {
+      deadline = 0;
+      invalidate();
+      return null;
+    }
+    // Retain the audio mixing clock and proximity cues under reduced motion.
+    const fps = still ? 8 : economy ? 20 : 30;
+    const step = 1000 / fps;
+    // Account for the browser's upcoming vsync, without accumulating drift.
+    deadline =
+      deadline && Math.abs(now - deadline) < step
+        ? deadline + step
+        : now + step;
+    timer = clock.setTimeout(
+      () => {
+        timer = undefined;
+        invalidate();
+      },
+      Math.max(0, deadline - now - 7),
+    );
+    return fps;
+  }
+  return { wake, schedule, stop };
+}
+
+export function renderMeter() {
+  let elapsed = 0,
+    frames = 0,
+    draws = 0,
+    triangles = 0,
+    normalRatio;
+  let lastView, lastIdle, lastEconomy;
+  const quality = { fast: 0 };
+  function reset() {
+    frames = elapsed = draws = triangles = 0;
+  }
+  return function read({
+    delta,
+    active,
+    idleFps,
+    view,
+    economy,
+    dpr,
+    width,
+    height,
+    native,
+    desktop,
+    render,
+    sample,
+  }) {
+    let next = dpr;
+    if (lastEconomy !== economy) {
+      if (economy) normalRatio = dpr;
+      else if (normalRatio) next = normalRatio;
+      quality.fast = 0;
+    }
+    // Do not include scheduled sleeps in the active render rate, or a
+    // background-tab pause in either sample.
+    if (
+      !active ||
+      delta > 0.55 ||
+      lastView !== view ||
+      lastIdle !== idleFps ||
+      lastEconomy !== economy
+    ) {
+      reset();
+      lastView = view;
+      lastIdle = idleFps;
+      lastEconomy = economy;
+      if (quality.fast < 2) quality.fast = 0;
+    } else if (delta > 0) {
+      elapsed += delta;
+      frames++;
+      draws += render.calls;
+      triangles += render.triangles;
+      const rate = frames / elapsed;
+      // Respond before the first two-second reading in a demanding shot.
+      // Deliberate idle pacing must never force lower resolution.
+      if (
+        elapsed >= 0.7 &&
+        dpr > 0.8 &&
+        rate < (idleFps ? idleFps * 0.7 : 34)
+      ) {
+        quality.fast = 0;
+        next = Math.max(0.8, dpr * Math.sqrt(rate / (idleFps || 43)));
+      }
+      if (elapsed >= 2) {
+        const fps = Math.round(rate);
+        sample.current = {
+          fps,
+          dpr,
+          view,
+          idleFps,
+          draws: Math.round(draws / frames),
+          triangles: Math.round(triangles / frames),
+        };
+        if (!idleFps)
+          next = nextDpr(quality, fps, dpr, width, height, desktop, native);
+        reset();
+      }
+    }
+    const boost = desktop && quality.fast === 2;
+    const pixels = economy ? 1600000 : boost ? 4200000 : 2600000;
+    const cap = Math.min(
+      native,
+      economy ? 1 : boost ? 1.85 : 1.5,
+      Math.sqrt(pixels / Math.max(1, width * height)),
+    );
+    next = Math.min(next, cap);
+    if (dpr <= cap && Math.abs(next - dpr) <= 0.03) return dpr;
+    reset();
+    return next;
+  };
+}
+
+// A single reflector spans every island. Its world-sized bounding sphere
+// passes nearly every frustum test even indoors. Check the visible slabs.
+const decks = paving.map((poly) =>
+  new Box3().setFromPoints(poly.map(([x, z]) => new Vector3(x, 0.003, z))),
+);
+export function renderPasses() {
+  const frustum = new Frustum(),
+    projection = new Matrix4();
+  const previous = new Vector3(),
+    actor = new Vector3(),
+    rotation = new Quaternion();
+  let shadowAge = 0,
+    mirrorAge = 0,
+    pressure = 0,
+    recovery = 0,
+    lastView,
+    lastPlace,
+    lastVisible,
+    lastDoor,
+    lastAspect,
+    lastFov;
+  let pendingShadow = false,
+    pendingMirror = false;
+  return function refresh(world, camera, place, props, delta) {
+    const { view, economy, still } = props;
+    const visible = world.avatar.visible;
+    const door = world.entrance.leaves[0].position.x;
+    const cut =
+      lastView !== view ||
+      lastPlace !== place ||
+      lastAspect !== camera.aspect ||
+      visible !== lastVisible;
+    const changed =
+      previous.distanceToSquared(camera.position) > 0.000001 ||
+      Math.abs(rotation.dot(camera.quaternion)) < 0.99999999 ||
+      Math.abs(lastFov - camera.fov) > 0.005;
+    const step =
+      visible && actor.distanceToSquared(world.avatar.position) > 0.000001;
+    const moving = cut || changed || step || door !== lastDoor;
+    shadowAge += delta;
+    mirrorAge += delta;
+    const film = world.deck.film;
+    const wasVisible = film.visible;
+    let reflect =
+      view !== "world" &&
+      view !== "desk" &&
+      (props.explore || camera.position.y > 2);
+    if (reflect) {
+      frustum.setFromProjectionMatrix(
+        projection.multiplyMatrices(
+          camera.projectionMatrix,
+          camera.matrixWorldInverse,
+        ),
+      );
+      reflect = decks.some((box) => frustum.intersectsBox(box));
+    }
+    film.visible = reflect;
+    // Changes are latched through the final frame of movement. Stagger the
+    // expensive offscreen passes so they seldom share one animation frame.
+    pendingShadow ||= door !== lastDoor || step;
+    pendingMirror ||= moving;
+    // Protect input latency before reducing pixel density. Ignore isolated
+    // stalls and intentional sleeps, and allow time for a slow GPU to recover.
+    recovery = Math.max(0, recovery - delta);
+    if (moving && !cut && delta < 0.15) {
+      pressure = Math.max(0, pressure + (delta > 1 / 36 ? delta : -delta));
+      if (pressure >= 0.3) {
+        recovery = 2;
+        pressure = 0;
+      }
+    } else pressure = 0;
+    const conserve = economy || recovery > 0;
+    const shadowPeriod = conserve ? 1 / 15 : 1 / 30;
+    const mirrorPeriod = conserve ? 1 / 10 : 1 / 20;
+    const shadowDue =
+      cut ||
+      world.sun.shadow.needsUpdate ||
+      (pendingShadow
+        ? shadowAge >= shadowPeriod - 0.001
+        : visible && !still && shadowAge > 0.4);
+    if (shadowDue) {
+      world.sun.shadow.needsUpdate = true;
+      shadowAge = 0;
+      pendingShadow = false;
+    }
+    if (
+      reflect &&
+      (!wasVisible ||
+        cut ||
+        (pendingMirror
+          ? mirrorAge >= mirrorPeriod - 0.001 &&
+            (!shadowDue || mirrorAge >= mirrorPeriod * 1.45)
+          : !still && mirrorAge > (economy ? 0.9 : 0.5)))
+    ) {
+      film.userData.dirty = true;
+      mirrorAge = 0;
+      pendingMirror = false;
+    }
+    previous.copy(camera.position);
+    actor.copy(world.avatar.position);
+    rotation.copy(camera.quaternion);
+    lastView = view;
+    lastPlace = place;
+    lastAspect = camera.aspect;
+    lastFov = camera.fov;
+    lastDoor = door;
+    lastVisible = visible;
+    return moving;
+  };
+}

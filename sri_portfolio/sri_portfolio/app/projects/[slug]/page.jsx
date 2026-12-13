@@ -7,7 +7,10 @@ import {
 } from "../../lib/portfolio-projects";
 import "../../styles/portfolio.css";
 import UiIcon from "../../components/personal/UiIcon";
+import ProjectSiteLink from "../../components/personal/ProjectSiteLink";
+import { projectSite, separateDemo } from "../../lib/project-sites.mjs";
 import { projectFollowups } from "../../lib/work-history.mjs";
+import s from "./ProjectPage.module.css";
 
 export function generateStaticParams() {
   return portfolioProjects.map(({ slug }) => ({ slug }));
@@ -26,6 +29,8 @@ export async function generateMetadata({ params }) {
 export default async function ProjectPage({ params, searchParams }) {
   const project = portfolioProject((await params).slug);
   if (!project) notFound();
+  const site = projectSite(project);
+  const demo = separateDemo(project);
   const paramsQuery = await searchParams;
   const { q } = paramsQuery;
   const directory = foundryReturn(paramsQuery);
@@ -39,32 +44,72 @@ export default async function ProjectPage({ params, searchParams }) {
   return (
     <main className="portfolio portfolio-project">
       <header className="portfolio-header">
-        <a className="portfolio-signature" href="/" aria-label="Sri Ujjwal Reddy, portfolio home"><PersonalSignature /></a>
+        <a
+          className="portfolio-signature"
+          href="/"
+          aria-label="Sri Ujjwal Reddy, portfolio home"
+        >
+          <PersonalSignature />
+        </a>
         <nav aria-label="Portfolio">
-          <a href={directory || catalogHref}><UiIcon name="arrowLeft" /> {directory ? "Back to Foundry" : "All work"}</a>
+          <a href={directory || catalogHref}>
+            <UiIcon name="arrowLeft" />{" "}
+            {directory ? "Back to Foundry" : "All work"}
+          </a>
           <a href="/resume">Résumé</a>
         </nav>
       </header>
       <article className="portfolio-intro">
-        <p className="portfolio-kicker">{project.category}</p>
+        <p className="portfolio-kicker">
+          {project.category}
+          {project.year && ` · ${project.year}`}
+        </p>
         <h1>{project.name}</h1>
         <p>{project.description}</p>
-        <ul className="portfolio-actions">
-          <li>
-            <a className="portfolio-button" id="enter-project-studio" href={studioHref}>
-              Enter simulation <UiIcon name="arrow" />
-            </a>
-          </li>
-          {project.demo && (
+        {!!project.stack?.length && (
+          <ul className={s.stack} aria-label="Tools used">
+            {project.stack.map((tool) => (
+              <li key={tool}>{tool}</li>
+            ))}
+          </ul>
+        )}
+        {site && (
+          <aside className={s.live} aria-label="Project website">
+            <ProjectSiteLink project={project} className={s.site} />
+            <p>{site.hint}</p>
+          </aside>
+        )}
+        <ul className={s.sources}>
+          {demo && (
             <li>
-              <a href={project.demo.url}>{project.demo.label}</a>
+              <a href={demo.url} target="_blank" rel="noopener noreferrer">
+                {demo.label} <UiIcon />
+              </a>
             </li>
           )}
           {project.url && (
             <li>
-              <a href={project.url}>Project source</a>
+              <a href={project.url} target="_blank" rel="noopener noreferrer">
+                {project.linkLabel || "Source on GitHub"} <UiIcon />
+              </a>
             </li>
           )}
+          {project.sourceUrl && project.sourceUrl !== project.url && (
+            <li>
+              <a
+                href={project.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {project.sourceLabel || "Project source"} <UiIcon />
+              </a>
+            </li>
+          )}
+          <li>
+            <a id="enter-project-studio" href={studioHref}>
+              Visit in 3D <UiIcon />
+            </a>
+          </li>
           <li>
             <a href={`/rooms/work#project-${project.slug}`}>
               Read in the work index

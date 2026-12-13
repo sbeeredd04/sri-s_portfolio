@@ -9,6 +9,8 @@ import { claimMedia, releaseMedia } from "../../lib/media-focus.mjs";
 import { destinations, projectFromFoundry } from "../../lib/night-line.mjs";
 import { stops } from "../../lib/tide-stops.mjs";
 import { pageAtPointer, pageAtKey } from "../../lib/tide-rail.mjs";
+import SiteIcon from "./SiteIcon";
+import { liveSites } from "../../lib/site-directory.mjs";
 import UiIcon from "./UiIcon";
 import MorphHeading from "./MorphHeading";
 import s from "./TideStation.module.css";
@@ -390,6 +392,7 @@ export default function TideNotes({
   select,
   inspect,
   readProject,
+  openSite,
   open,
   hidden,
   setHidden,
@@ -404,6 +407,11 @@ export default function TideNotes({
   const id = exhibitKey(place, stop),
     entries = exhibits[id],
     entry = entries[item % entries.length];
+  const site =
+    close &&
+    liveSites.find(
+      (app) => app.id === (id === "workshop" ? "gitcue" : entry.project),
+    );
   const travelling = guide?.following;
   const change = (d) =>
     close
@@ -470,6 +478,20 @@ export default function TideNotes({
         />
         {close && id === "bindery" && (
           <p className={n.source}>{writingArchive.title}</p>
+        )}
+        {site && (
+          <button
+            type="button"
+            className={n.trySite}
+            onClick={(e) => openSite(site.id, e.currentTarget)}
+          >
+            <SiteIcon id={site.id} size={19} />
+            <span>
+              Try {site.label}
+              <small>{site.domain}</small>
+            </span>
+            <UiIcon name="arrowRight" size={16} />
+          </button>
         )}
         {close && entry.quiz && <Evaluation />}
         {close &&

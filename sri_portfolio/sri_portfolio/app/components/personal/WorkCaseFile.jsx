@@ -4,14 +4,15 @@ import ProjectDemo from "./ProjectDemo";
 import ProjectVisual from "./ProjectVisual";
 import ProjectFieldbook from "./ProjectFieldbook";
 import WorkLink from "./WorkLink";
-import { projectDemos } from "../../json/project-demos.mjs";
+import ProjectSiteLink from "./ProjectSiteLink";
+import { separateDemo } from "../../lib/project-sites.mjs";
 import { projectId } from "../../lib/project-library.mjs";
 
 // One selected build: the same frame every time, so the eye learns it once.
 export default function WorkCaseFile({ p, index, open, onToggle }) {
   const id = projectId(p);
   const notes = `case-notes-${id}`;
-  const demo = projectDemos[id];
+  const demo = separateDemo(p);
   return (
     <article
       id={`project-${id}`}
@@ -40,7 +41,7 @@ export default function WorkCaseFile({ p, index, open, onToggle }) {
           </ul>
         )}
         <div className="case-actions">
-          {(p.story?.length > 0 || demo) && (
+          {(p.story?.length > 0 || p.demo) && (
             <button
               className="case-toggle"
               aria-expanded={open}
@@ -54,6 +55,7 @@ export default function WorkCaseFile({ p, index, open, onToggle }) {
               <i aria-hidden="true">{open ? "−" : "+"}</i>
             </button>
           )}
+          <ProjectSiteLink project={p} className="case-link" />
           <WorkLink p={p} className="case-link" />
         </div>
       </div>
@@ -78,7 +80,7 @@ export default function WorkCaseFile({ p, index, open, onToggle }) {
                 )}
               </ProjectFieldbook>
             )}
-            <ProjectDemo id={id} name={p.name} />
+            <ProjectDemo id={id} name={p.name} siteLinked />
           </>
         )}
       </div>
