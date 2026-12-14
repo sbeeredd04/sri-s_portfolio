@@ -390,10 +390,6 @@
   --line: #1f1f1c24;
   --accent: #c4472f;
 }
-.room-directory {
-  --paper: #171c1d;
-  --ink: #e9e5da;
-}
 .reading-view {
   --paper: #0d1422;
   --ink: #edf3ff;
@@ -479,7 +475,14 @@
   }
   .site-place strong {
     font-size: 15px;
+    white-space: normal;
+    text-wrap: balance;
   }
+}
+@media (max-width: 410px) {
+  .site-header-inner { gap: 0 10px; }
+  .site-place { gap: 6px; }
+  .site-place strong { font-size: 14px; }
 }
 
 /* The outer Website menu already owns navigation and the full-page link. */

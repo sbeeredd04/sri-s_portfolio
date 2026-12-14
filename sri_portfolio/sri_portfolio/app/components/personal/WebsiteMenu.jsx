@@ -21,7 +21,7 @@ const room = (id) => roomPages.find((page) => page.id === id);
 
 // The room runs in its own document. Filters, project anchors and media stay
 // independent of the camera URL. A visitor can still leave via a full link.
-function LiveRoom({ page, back, onReading }) {
+function LiveRoom({ page, back, onReading, returnToWorld = back }) {
   const [status, setStatus] = useState("loading");
   useEffect(() => {
     if (status !== "loading") return;
@@ -70,6 +70,13 @@ function LiveRoom({ page, back, onReading }) {
         return;
       const url = new URL(link.href);
       if (!["http:", "https:"].includes(url.protocol)) return;
+      // A note may be opened at the bindery or the lab. Keep the original
+      // camera and progress when a world already exists behind the reader.
+      if (returnToWorld && link.hasAttribute("data-return-world")) {
+        e.preventDefault();
+        returnToWorld();
+        return;
+      }
       // Keep both normal and reduced-motion reading journeys in this frame.
       if (
         page.id === "writing" &&
@@ -240,6 +247,7 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
           page={active}
           onReading={setReading}
           back={() => showLive(false)}
+          returnToWorld={panel ? close : null}
         />
       ) : (
         <>

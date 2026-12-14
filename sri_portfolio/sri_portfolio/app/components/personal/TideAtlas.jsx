@@ -1,6 +1,6 @@
 import { useState, useRef, useLayoutEffect } from "react";
 import { exhibitTitles } from "./TideNotes";
-import { places } from "../../lib/tide-waypoints.mjs";
+import { places } from "../../lib/tide-landmarks.mjs";
 import { islands } from "../../lib/tide-survey.mjs";
 import UiIcon from "./UiIcon";
 import a from "./TideAtlas.module.css";

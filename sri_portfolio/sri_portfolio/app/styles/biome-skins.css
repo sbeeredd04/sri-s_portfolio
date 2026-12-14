@@ -105,34 +105,6 @@
   white-space: nowrap;
   border: 0;
 }
-.biome-heading-stage {
-  position: relative;
-}
-.biome-heading-copy {
-  color: var(--skin-ink);
-  display: flow-root;
-}
-.biome-heading-ghost {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.biome-heading-word {
-  display: inline-block;
-  white-space: nowrap;
-}
-.biome-heading-glyph {
-  position: relative;
-  display: inline-block;
-}
-.biome-glyph-measure {
-  visibility: hidden;
-}
-.biome-glyph-ink {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
-}
 .experience-shell .place-heading .biome-title {
   color: var(--skin-ink);
   font: var(--skin-italic) var(--skin-weight) var(--skin-heading-size)/1.08

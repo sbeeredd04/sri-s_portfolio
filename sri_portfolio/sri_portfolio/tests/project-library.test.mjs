@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { settleWorkPosition } from "../app/lib/work-position.mjs";
 import {
   matchesProject,
   projectId,
@@ -7,6 +8,53 @@ import {
   workIndexHref,
   readWorkIndex,
 } from "../app/lib/project-library.mjs";
+
+test("late project layout corrections yield to input, Back, expiry and unmount", () => {
+  for (const cause of [
+    "wheel",
+    "touchstart",
+    "keydown",
+    "pointerdown",
+    "popstate",
+    "expiry",
+    "unmount",
+    "removed",
+  ]) {
+    let resize, expire, disconnected, cleared;
+    const host = new EventTarget();
+    const library = { ownerDocument: { defaultView: host } };
+    const target = { isConnected: true };
+    host.ResizeObserver = class {
+      constructor(fn) {
+        resize = fn;
+      }
+      observe(node) {
+        assert.equal(node, library);
+      }
+      disconnect() {
+        disconnected = true;
+      }
+    };
+    host.setTimeout = (fn) => {
+      expire = fn;
+      return 1;
+    };
+    host.clearTimeout = (id) => {
+      cleared = id;
+    };
+    let jumps = 0;
+    const cancel = settleWorkPosition(library, target, () => jumps++);
+    resize();
+    assert.equal(jumps, 1);
+    if (cause === "unmount") cancel();
+    else if (cause === "expiry") expire();
+    else if (cause === "removed") target.isConnected = false;
+    else host.dispatchEvent(new Event(cause));
+    resize();
+    assert.equal(jumps, 1, cause);
+    assert.ok(disconnected && cleared === 1, cause);
+  }
+});
 
 test("project search combines words across summaries, tools, and the full story", () => {
   const project = {

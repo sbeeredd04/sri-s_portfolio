@@ -1,34 +1,8 @@
+/* The bay and the room menu share type, preview colors and interaction
+   feedback. Reader and simulation CSS travel with those features. */
 @import "./styles/base.css";
-@import "./styles/content.css";
-@import "./styles/experience.css";
-@import "./styles/command-bar.css";
-@import "./styles/detail-worlds.css";
-
-@import "./styles/standalone-rooms.css";
-@import "./styles/fieldnotes.css";
-@import "./styles/fieldnote-article.css";
-
-@import "./styles/rooms/shell.css";
 @import "./styles/rooms/directory.css";
-@import "./styles/rooms/work.css";
-@import "./styles/rooms/journey.css";
-@import "./styles/rooms/about.css";
-@import "./styles/rooms/skills.css";
-@import "./styles/rooms/music.css";
-@import "./styles/rooms/notes.css";
-@import "./styles/rooms/writing.css";
-@import "./styles/rooms/socials.css";
-@import "./styles/rooms/contact.css";
-@import "./styles/rooms/discoveries.css";
-@import "./styles/rooms/story.css";
-
-@import "./styles/room-previews.css";
 @import "./styles/sensory-system.css";
-@import "./styles/biome-skins.css";
-
-@import "./styles/entrance.css";
-
-@import "./styles/mobile-world.css";
 
 /* Keep overflow operable with touch, wheel and keyboard without an OS gutter. */
 html, html * { scrollbar-width: none !important; }
@@ -66,3 +40,9 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
 .tide-pointer-echo[data-tone="foundry"] { border-radius:6px;border-color:#85f9e5 }
 .tide-pointer-echo[data-tone="after-hours"] { border-color:#ffac93 }
 .tide-pointer-echo[data-tone="fieldnotes"] { border-color:#e2f4b5 }
+
+/* All navigation symbols use the same stroke artwork, including on iOS. */
+.ui-icon {
+  display: inline-block;
+  vertical-align: middle;
+}

@@ -35,6 +35,7 @@ import {
   renderMeter,
   renderPasses,
 } from "../../lib/tide-render.mjs";
+import { cullScenery } from "../../lib/tide-culling.mjs";
 import { tideDriver } from "../../lib/tide-driver.mjs";
 import { quarterLights } from "../../lib/tide-quarters.mjs";
 import { islands, globalPoint } from "../../lib/tide-survey.mjs";
@@ -77,12 +78,15 @@ useLoader.preload(GLTFLoader, models, decode);
 useLoader.preload(T.TextureLoader, textures);
 useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 
-function build(loaded, maps, small, anisotropy) {
+function build(loaded, maps, small, anisotropy, camera) {
   const deck = paths(maps, small);
   const water = bay(small, loaded[1].scene, true);
   // The wet timber's virtual camera clips everything below deck level.
   // Omit the submerged wave grid before vertex shading on that pass.
   water.sea.layers.set(1);
+  // Let the opaque rooms and boardwalk reject hidden wave fragments
+  // before shading the water. The sky dome follows at order 50.
+  water.sea.renderOrder = 49;
   const root = new T.Group();
   const mats = new Map(),
     panes = new Set();
@@ -135,6 +139,7 @@ function build(loaded, maps, small, anisotropy) {
   const entrance = entryDoors(buildings[0]);
   const platter = buildings[2].getObjectByName("Platter");
   const harbor = harborMotion(coast, water, moorings);
+  const disposeScenery = cullScenery(camera, coast, gardens);
   const shadow = new T.Mesh(
     new T.PlaneGeometry(1.25, 1.38),
     new T.MeshBasicMaterial({
@@ -312,6 +317,7 @@ function build(loaded, maps, small, anisotropy) {
       focused = null;
     },
     dispose() {
+      disposeScenery();
       exhibits.dispose();
       events.dispose();
       trail.dispose();
@@ -357,8 +363,9 @@ function Harbor(props) {
           1,
           Math.min(pointer.matches ? 8 : 4, gl.capabilities.getMaxAnisotropy()),
         ),
+        camera,
       ),
-    [loaded, maps, gl, pointer],
+    [loaded, maps, gl, pointer, camera],
   );
   useLayoutEffect(() => {
     const primaryLayers = camera.layers.mask;

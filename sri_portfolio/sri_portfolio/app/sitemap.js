@@ -35,6 +35,11 @@ export default function sitemap() {
       priority: 1,
     },
     {
+      url: "https://www.sriujjwalreddy.com/explore",
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
       url: "https://www.sriujjwalreddy.com/story",
       changeFrequency: "monthly",
       priority: 0.9,

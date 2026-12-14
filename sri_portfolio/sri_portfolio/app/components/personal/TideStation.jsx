@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import dynamic from "next/dynamic";
 import Chapters, { Signature } from "./TideChapters";
 import { Atlas, Marks } from "./TideAtlas";
-import { places } from "../../lib/tide-waypoints.mjs";
+import { places } from "../../lib/tide-landmarks.mjs";
 import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
 import TideEntrance from "./TideEntrance";
@@ -83,21 +83,19 @@ function SoundMeter({ active, reduced, read }) {
 export default function TideStation({ explore = false, initial, clock }) {
   const [route, setRoute] = useState(initial),
     { mode, panel, place } = route;
-  // A shared URL to a text panel must not fetch, decode or compile the
-  // waterfront. Mount it the first time the visitor actually sees it, then
-  // preserve their place through subsequent visits to panels.
-  const [worldStarted, startWorld] = useState(
-    !initial.panel || initial.panel === "settings",
-  );
+  // Measure the first visible section after restoring the fragment. A
+  // direct link into the work catalogue should never fetch models, load
+  // physics or allocate a WebGL context until the bay actually appears.
+  const [visible, setVisible] = useState(false);
+  const [worldStarted, startWorld] = useState(false);
   useEffect(() => {
-    if (!panel || panel === "settings") startWorld(true);
-  }, [panel]);
+    if (visible && (!panel || panel === "settings")) startWorld(true);
+  }, [panel, visible]);
   const [now, setNow] = useState(clock),
     [light, setLight] = useState("live");
   const [preview, setPreview] = useState(null),
     [paused, setPaused] = useState(false);
-  const [visible, setVisible] = useState(true),
-    [status, setStatus] = useState("loading");
+  const [status, setStatus] = useState("loading");
   const [entry, setEntry] = useState(() => firstArrival(initial));
   const [titlesDone, setTitlesDone] = useState(false);
   const arrival = panel || status === "error" ? null : entry;
@@ -500,9 +498,12 @@ export default function TideStation({ explore = false, initial, clock }) {
     // new visit, finish the fragment jump before the first 3D frame.
     if (performance.getEntriesByType("navigation")[0]?.type === "back_forward")
       return;
-    const chapter = islands.find(({ id }) => "#" + id === location.hash);
-    if (chapter)
-      document.getElementById(chapter.id)?.scrollIntoView({
+    const target = document.getElementById(location.hash.slice(1));
+    if (
+      target &&
+      (target.closest("#work") || islands.some(({ id }) => id === target.id))
+    )
+      target.scrollIntoView({
         block: "start",
         behavior: "instant",
       });
@@ -542,8 +543,9 @@ export default function TideStation({ explore = false, initial, clock }) {
       }
       // A reload may restore the work index below the 3D section. Its
       // paused canvas cannot drive a transition while it is off screen.
-      if (!explore && b.bottom <= 0 && !leftBay) setEntry(null);
-      leftBay = b.bottom <= 0;
+      // Fractional browser zoom can leave a subpixel of the stage at #work.
+      if (!explore && b.bottom < 1 && !leftBay) setEntry(null);
+      leftBay = b.bottom < 1;
       const inView = !document.hidden && !leftBay && b.top < innerHeight;
       if (wasVisible !== inView) {
         wasVisible = inView;
@@ -891,7 +893,7 @@ export default function TideStation({ explore = false, initial, clock }) {
               />
             </GraphicsBoundary>
           )}
-          {!arrival && !ready && status !== "error" && (
+          {visible && !arrival && !ready && status !== "error" && (
             <div className={s.pendingScene} role="status">
               <TidePrint />
               <span>Loading 3D…</span>

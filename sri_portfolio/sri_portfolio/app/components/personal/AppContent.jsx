@@ -1,4 +1,7 @@
 "use client";
+import "../../styles/reader-shell.css";
+import "../../styles/room-content.css";
+
 import DiscoveryRoom from "./DiscoveryRoom";
 import AboutJournal from "./AboutJournal";
 import ProjectLibrary from "./ProjectLibrary";

@@ -464,11 +464,6 @@
   }
 }
 
-/* All navigation symbols use the same stroke artwork, including on iOS. */
-.ui-icon {
-  display: inline-block;
-  vertical-align: middle;
-}
 @media (pointer: coarse) {
   /* Scrolling panels do not need to re-blur the animated WebGL canvas. */
   .experience-shell

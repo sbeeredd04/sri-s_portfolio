@@ -20,9 +20,19 @@ export default function WorkNav({ items }) {
     const seen = new IntersectionObserver(pick, {
       rootMargin: "-35% 0px -60% 0px",
     });
-    targets.forEach((t) => seen.observe(t));
+    // A hash jump can skip a heading entirely and land deep in its section.
+    // Observe the full blocks too so keyboard and deep links move the rail.
+    targets.forEach((target) => {
+      seen.observe(target);
+      const block = target.closest(".work-block");
+      if (block && block !== target) seen.observe(block);
+    });
+    window.addEventListener("scrollend", pick);
     pick();
-    return () => seen.disconnect();
+    return () => {
+      seen.disconnect();
+      window.removeEventListener("scrollend", pick);
+    };
   }, [items]);
   useEffect(() => {
     const list = rail.current;

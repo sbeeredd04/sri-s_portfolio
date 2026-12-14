@@ -1,5 +1,6 @@
 "use client";
 import { replaceWorldHistory } from "../../lib/world-return.mjs";
+import { settleWorkPosition } from "../../lib/work-position.mjs";
 import UiIcon from "./UiIcon";
 import FoundryDesk from "./FoundryDesk";
 import WorkCaseFile from "./WorkCaseFile";
@@ -85,6 +86,8 @@ export default function ProjectLibrary({
     [requested, setRequested] = useState(null),
     [indexRevealed, setIndexRevealed] = useState(false);
   const library = useRef();
+  const cancelPosition = useRef(null);
+  useEffect(() => () => cancelPosition.current?.(), []);
   useWorkMotion(library);
   useEffect(() => {
     onLocationChange?.({ collection: filter, hash: window.location.hash });
@@ -135,6 +138,12 @@ export default function ProjectLibrary({
     }
     setRequested(id);
   }
+  function readFromShelf(id) {
+    // Use the same fragment as the work index so these jumps are shareable
+    // and Back returns to the shelf. Repeating a fragment fires no event.
+    if (linkedProjectId(location.hash) === id) reveal(id);
+    else location.hash = `project-${id}`;
+  }
   useEffect(() => {
     function followLink() {
       const id = linkedProjectId(location.hash);
@@ -172,6 +181,8 @@ export default function ProjectLibrary({
   }, []);
   useEffect(() => {
     if (!requested) return;
+    cancelPosition.current?.();
+    cancelPosition.current = null;
     const target = library.current.querySelector(
       requested === "archive" ? "#foundry-archive" : `#project-${requested}`,
     );
@@ -191,7 +202,9 @@ export default function ProjectLibrary({
     } else {
       // Clear the sticky header and section rail; tables ignore scroll-margin.
       const place = () => {
-        const header = document.querySelector(".site-header");
+        const header =
+          document.querySelector(".story-nav") ||
+          document.querySelector(".site-header");
         const rail = library.current?.querySelector(".work-nav");
         const railOffset =
           rail && getComputedStyle(rail).position === "sticky"
@@ -208,13 +221,11 @@ export default function ProjectLibrary({
         });
       };
       place();
-      // Keep the entry in place while late fonts and media settle above it.
-      const settle = new ResizeObserver(place);
-      const stop = () => settle.disconnect();
-      settle.observe(library.current);
-      setTimeout(stop, 1500);
-      for (const type of ["wheel", "touchstart", "keydown"])
-        window.addEventListener(type, stop, { once: true, passive: true });
+      cancelPosition.current = settleWorkPosition(
+        library.current,
+        target,
+        place,
+      );
     }
     target.focus({ preventScroll: true });
     setRequested(null);
@@ -291,7 +302,8 @@ export default function ProjectLibrary({
           {!compact && (
             <div className="foundry-aside">
               <p className="foundry-lede">
-                At Offseason I build harnesses for AI agents. My own projects range from a branching chat canvas to a museum kiosk.
+                At Offseason I build harnesses for AI agents. My own projects
+                range from a branching chat canvas to a museum kiosk.
               </p>
               <p className="foundry-links">
                 <a href="/resume">My résumé</a>
@@ -306,7 +318,23 @@ export default function ProjectLibrary({
             </div>
           )}
         </div>
-        {!compact && (
+        {compact ? (
+          <div className="story-byline">
+            <p className="foundry-lede">
+              I’m Sri Ujjwal Reddy, a Founding Engineer at Offseason. I build
+              the harnesses that give AI agents context, let them use tools and
+              ask people to review their work.
+            </p>
+            <p className="foundry-links">
+              <a href="/projects/software-factory">
+                Software Factory <UiIcon />
+              </a>
+              <a href="/rooms/work">
+                All {portfolioProjects.length} projects <UiIcon />
+              </a>
+            </p>
+          </div>
+        ) : (
           <>
             <div className="foundry-live">
               <WorkShowcase onRead={reveal} />
@@ -365,7 +393,7 @@ export default function ProjectLibrary({
               title={byId.mobile.label}
               note="Aatram pairs focus sessions with daily check-ins. SimSim explores photo search on the device."
             />
-            <WorkShelf group={byId.mobile} onRead={reveal} />
+            <WorkShelf group={byId.mobile} onRead={readFromShelf} />
           </section>
           <section className="work-block" aria-labelledby="shelf-hackathons">
             <SectionHead
@@ -374,7 +402,7 @@ export default function ProjectLibrary({
               title={byId.hackathons.label}
               note="Ideas I tested through hackathons, from Devils Invent to AZ Spark and Voxel51."
             />
-            <WorkShelf group={byId.hackathons} onRead={reveal} />
+            <WorkShelf group={byId.hackathons} onRead={readFromShelf} />
           </section>
           <section className="work-block" aria-labelledby="foundry-desk">
             <SectionHead
@@ -383,7 +411,7 @@ export default function ProjectLibrary({
               title="Try an idea"
               note="A small, illustrated walkthrough of how four of the builds work."
             />
-            <FoundryDesk onRead={reveal} />
+            <FoundryDesk onRead={readFromShelf} />
           </section>
         </>
       )}

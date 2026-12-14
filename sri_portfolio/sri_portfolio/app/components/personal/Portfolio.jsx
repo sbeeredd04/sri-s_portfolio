@@ -1,3 +1,4 @@
+import PortfolioNav from "./PortfolioNav";
 import PersonalSignature from "./PersonalSignature";
 import Image from "next/image";
 import {
@@ -70,7 +71,10 @@ export default function Portfolio({
         </header>
       )}
       {catalogOnly ? (
-        <SelectedWork />
+        <>
+          <PortfolioNav />
+          <SelectedWork />
+        </>
       ) : (
         <section className="portfolio-intro portfolio-hero">
           <div className="portfolio-hero-copy">
@@ -94,6 +98,21 @@ export default function Portfolio({
         embedded={catalogOnly}
         initialQuery={initialQuery}
       >
+        {catalogOnly && (
+          <div className={s.play}>
+            <div>
+              <h2>What should an agent remember?</h2>
+              <p>
+                In Aether, each branch gets the conversation up to the fork. I
+                can take a detour in one thread and keep its assumptions out of
+                the other. Today I make similar decisions about what context to
+                give a coding agent.
+              </p>
+              <HarnessStoryLink />
+            </div>
+            <AetherSample demoHref={portfolioProject("aether").demo.url} />
+          </div>
+        )}
         <section
           className="portfolio-notes"
           aria-labelledby="portfolio-notes-heading"
@@ -122,28 +141,13 @@ export default function Portfolio({
           </ul>
         </section>
       </PortfolioCatalog>
-      {catalogOnly && (
-        <div className={s.play}>
-          <div>
-            <h2>What should an agent remember?</h2>
-            <p>
-              In Aether, each branch gets the conversation up to the fork. I can
-              take a detour in one thread and keep its assumptions out of the
-              other. Today I make similar decisions about what context to give a
-              coding agent.
-            </p>
-            <HarnessStoryLink />
-          </div>
-          <AetherSample demoHref={portfolioProject("aether").demo.url} />
-        </div>
-      )}
       <footer className="portfolio-footer">
         <a href="/story">
           Read the whole story <UiIcon name="arrow" />
         </a>
         {catalogOnly && (
-          <a href="#home">
-            Back to the bay <UiIcon name="chevronUp" />
+          <a href="/explore">
+            Explore in 3D <UiIcon name="globe" />
           </a>
         )}
       </footer>

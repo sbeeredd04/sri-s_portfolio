@@ -46,6 +46,7 @@ export const externalFieldnotes = [
 export const fieldnotes = [
   {
     slug: "proof-of-a-fix",
+    worldHref: "/explore?place=fieldnotes&camera=desk&stop=bindery&item=evidence",
     status: "published",
     publishedAt: "2026-12-13",
     category: "HARNESS ENGINEERING",

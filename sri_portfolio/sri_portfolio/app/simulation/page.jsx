@@ -14,14 +14,32 @@ import { isGuidedBridgeStep } from "../lib/mobile-navigation.mjs";
 import ExperienceShell from "../components/personal/ExperienceShell";
 import { portfolioProject } from "../lib/portfolio-projects";
 import { aetherBranches } from "../lib/aether-branches.mjs";
+import { pageMetadata } from "../lib/page-metadata.mjs";
 
-export const metadata = { title: "Sri’s Field Station" };
+export const metadata = {
+  ...pageMetadata({
+    title: "Sri’s Field Station · Portfolio archive",
+    description: "Earlier interactive demos and project studios from Sri Ujjwal Reddy’s portfolio.",
+    path: "/simulation",
+  }),
+  robots: { index: false, follow: true },
+};
 
 export default async function SimulationPage({ searchParams }) {
   const query = await searchParams;
   // Keep authored exhibit and legacy landmark URLs addressable.
   if (!["stop", "project", "room", "notebook", "inspect"].some(key => query[key] !== undefined)) {
-    return <main><NightStation standalone previewReturn={stationPreviewReturn(query)} initial={nightRoute(query)} clock={worldTime(new Date())} /></main>;
+    return (
+      <main>
+        <h1 className="sr-only">Sri’s Field Station · Portfolio archive</h1>
+        <NightStation
+          standalone
+          previewReturn={stationPreviewReturn(query)}
+          initial={nightRoute(query)}
+          clock={worldTime(new Date())}
+        />
+      </main>
+    );
   }
   const project = portfolioProject(query.project);
   const requestedBook = portfolioProject(query.notebook);

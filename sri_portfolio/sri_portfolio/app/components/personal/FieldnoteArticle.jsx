@@ -1,8 +1,10 @@
 "use client";
+import "../../styles/reader-shell.css";
 import UiIcon from "./UiIcon";
 import { useEffect, useRef, useState } from "react";
 import HarnessFigure from "./HarnessFigure";
 import { readingMinutes } from "../../lib/reading-time.mjs";
+import { exploreRoomHref } from "../../lib/website-pages.mjs";
 import FieldnoteDoodle from "./FieldnoteDoodle";
 import RoomSoundControls from "./RoomSoundControls";
 import useSoundscape from "./useSoundscape";
@@ -254,7 +256,11 @@ export default function FieldnoteArticle({ note }) {
         <nav className="fn-desktop-chapters" aria-label="On this page">
           {chapterLinks}
         </nav>
-        <a className="fn-world-link" href="/?room=writing">
+        <a
+          className="fn-world-link"
+          href={note.worldHref || exploreRoomHref("writing")}
+          data-return-world=""
+        >
           Back to the world <UiIcon />
         </a>
       </aside>
@@ -363,7 +369,11 @@ export default function FieldnoteArticle({ note }) {
                 <ol>
                   {note.sources.map((source) => (
                     <li key={source.id} id={`source-${source.id}`}>
-                      <a href={source.href} target="_blank" rel="noreferrer">
+                      <a
+                        href={source.href}
+                        target={source.href.startsWith("/") ? undefined : "_blank"}
+                        rel="noreferrer"
+                      >
                         {source.title} <UiIcon />
                       </a>
                       <span>{source.publisher}</span>

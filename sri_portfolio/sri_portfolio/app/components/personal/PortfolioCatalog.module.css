@@ -227,3 +227,236 @@
     transform: none;
   }
 }
+
+.projects {
+  --jump: calc(var(--mast, 1.5rem) - 30px);
+  scroll-margin-top: var(--jump);
+  display: grid;
+  align-items: start;
+  grid-template-columns: clamp(15.4rem, 22vw, 19rem) minmax(0, 1fr);
+  column-gap: clamp(2rem, 4.3vw, 4rem);
+  min-height: calc(100svh - var(--mast, 0px));
+}
+.tools {
+  display: grid;
+  gap: 1.3rem;
+}
+.tools .heading {
+  display: grid;
+  justify-content: stretch;
+  gap: 1.25rem;
+}
+.tools :global(.portfolio-search) {
+  width: 100%;
+  border-radius: 0.55rem;
+  font-size: 0.91rem;
+}
+.tools :global(.portfolio-search) input {
+  min-width: 0;
+}
+.tools :global(.portfolio-search):focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tools :global(.portfolio-search) input:focus-visible {
+  outline: none;
+}
+.groups a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  min-height: 45px;
+  font: 600 0.93rem/1.4 var(--font-sans);
+  border-bottom: 1px solid var(--rule);
+}
+.groups span {
+  color: var(--muted-ink);
+  font: 500 0.75rem/1 var(--font-mono);
+}
+.groups a:is(:focus-visible, :hover) span {
+  color: var(--accent);
+}
+.list .filters {
+  margin-top: 0;
+}
+.list .filters button {
+  padding-inline: 0.8rem;
+  font-size: 0.815rem;
+}
+.list .filters a {
+  font-size: 0.825rem;
+}
+.collection {
+  scroll-margin-top: calc(var(--jump) + 1.4rem);
+}
+.collection:target h3 {
+  text-decoration: underline;
+  text-underline-offset: 0.45em;
+}
+.collection li {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 0.25rem 1rem;
+  padding-block: 0.85rem;
+}
+.collection h4 a {
+  min-height: 36px;
+}
+.collection .name {
+  font-size: clamp(1.12rem, 1.54vw, 1.33rem);
+}
+.purpose {
+  display: block;
+  font: 500 0.86rem/1.5 var(--font-sans);
+  color: var(--muted-ink);
+  text-wrap: pretty;
+  margin-bottom: 0.24rem;
+}
+.collection h4 a:target .name {
+  color: var(--accent);
+}
+.collection h4 a:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.collection .link {
+  text-align: right;
+}
+@media (min-width: 985px) and (min-height: 630px) {
+  .tools {
+    position: sticky;
+    top: calc(var(--mast, 1.5rem) + 2rem);
+  }
+}
+@media (max-width: 1199px) {
+  .collection li {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .stack {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 0.8rem;
+    padding: 0;
+  }
+  .stack:empty {
+    display: none;
+  }
+  .links {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .work .description {
+    grid-row: 3;
+  }
+}
+@media (max-width: 984px) {
+  .projects {
+    display: block;
+  }
+  .tools {
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .tools .heading {
+    display: flex;
+    justify-content: space-between;
+  }
+  .tools :global(.portfolio-search) {
+    width: min(100%, 20rem);
+  }
+  .groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    border-block: 1px solid var(--rule);
+  }
+  .groups a {
+    gap: 0.4rem;
+    border: 0;
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 630px) {
+  .projects {
+    padding-block: 1.35rem;
+  }
+  .tools .heading {
+    gap: 0.8rem;
+  }
+  .tools :global(.portfolio-search) {
+    width: 100%;
+    font-size: 1rem;
+  }
+  .groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.25rem;
+  }
+  .groups a {
+    min-height: 42px;
+    font-size: 0.825rem;
+  }
+  .groups span {
+    font-size: 0.7rem;
+  }
+  .links {
+    justify-content: start;
+  }
+  .collection li {
+    padding-block: 0.85rem;
+  }
+  .collection h4 a {
+    min-height: 44px;
+  }
+  .purpose {
+    font-size: 0.92rem;
+  }
+  .stack {
+    padding-block: 0.15rem;
+  }
+  .collection .link {
+    text-align: left;
+  }
+  .list .filters button {
+    padding-inline: 0.68rem;
+  }
+}
+
+.jumps {
+  display: none;
+}
+@media (max-width: 984px) {
+  .tools > .groups {
+    display: none;
+  }
+  .jumps {
+    display: block;
+  }
+  .jumps summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    font-size: 0.9rem;
+    color: var(--fern);
+    font-weight: 640;
+    list-style: none;
+    cursor: var(--engaged, pointer);
+  }
+  .jumps summary::-webkit-details-marker {
+    display: none;
+  }
+  .jumps[open] svg {
+    transform: rotate(180deg);
+  }
+  .tools {
+    gap: 0.35rem;
+    margin-bottom: 0.7rem;
+  }
+  .tools .groups {
+    border-top: 1px solid var(--rule);
+  }
+  .groups a {
+    min-height: 44px;
+  }
+}

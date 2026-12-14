@@ -1,0 +1,29 @@
+/* Both the waterfront and the archived simulation animate a measured line. */
+.biome-heading-stage {
+  position: relative;
+}
+.biome-heading-copy {
+  color: var(--skin-ink);
+  display: flow-root;
+}
+.biome-heading-ghost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.biome-heading-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.biome-heading-glyph {
+  position: relative;
+  display: inline-block;
+}
+.biome-glyph-measure {
+  visibility: hidden;
+}
+.biome-glyph-ink {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+}

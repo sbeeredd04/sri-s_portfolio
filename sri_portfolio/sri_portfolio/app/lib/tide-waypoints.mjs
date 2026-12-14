@@ -1,86 +1,22 @@
 import { Vector3 } from "three";
-import { entrance } from "./tide-places.mjs";
-import { stops } from "./tide-stops.mjs";
-import { islands, globalPoint } from "./tide-survey.mjs";
+import { fronts, places as landmarks } from "./tide-landmarks.mjs";
+import { globalPoint, survey } from "./tide-survey.mjs";
 import { locationOf } from "./tide-tour.mjs";
 
-// Exterior labels attach to a real entrance. Interior marks use the same
-// target as the inspection lens. Only one mark per entrance is shown outside.
-// A projected tag rises above its anchor. Attach the glint to the opening
-// beneath the name plate so the tag never sits on top of the lettering at arrival.
-const doorway = (id, label) => [
-  0,
-  entrance.heights[id] - entrance.signDrop - 2.55,
-  8.01,
-  label,
-];
-const fronts = {
-  home: {
-    desk: [0, 3.86, 8.01, "Home studio"],
-    coffee: [17.45, 3.55, 7.26, "Tideglass"],
-    experience: [34, 4.74, 6.97, "The Study"],
-  },
-  foundry: {
-    desk: doorway("foundry", "Foundry"),
-    systems: [19.75, 3.64, 6.5],
-    workshop: [31.25, 3.64, 6.5],
-  },
-  "after-hours": {
-    desk: doorway("after-hours", "After hours"),
-    stage: [-19.75, 3.86, 6.5],
-    cinema: [-31.25, 3.86, 6.5],
-  },
-  fieldnotes: {
-    desk: doorway("fieldnotes", "Fieldnotes"),
-    lookout: [-19.75, 3.64, 6.5],
-    bindery: [-31.25, 3.64, 6.5],
-  },
-};
-const descriptions = {
-  home: "Projects, skills and GitHub repositories",
-  coffee: "Coffee, hobbies and contact",
-  experience: "AI engineering, research and experience",
-  college: "Arizona State and the SoDA community",
-  photos: "A photograph from my student days",
-  vista: "City skyline and contact",
-  foundry: "The project portfolio",
-  systems: "Aether and other AI projects",
-  workshop: "Review an AI draft against the code",
-  "agent-garden": "Trace an agent workflow",
-  "after-hours": "My music and the turntable",
-  stage: "Listen to an original track",
-  cinema: "Choose a show on the big screen",
-  "listening-grove": "A listening spot by the water",
-  fieldnotes: "Writing about AI and engineering",
-  bindery: "An annotated engineering draft, from claim to proof",
-  lookout: "The Golden Gate and the inner bay",
-  "reading-grove": "Read beneath the trees",
-};
-
-export const places = islands.flatMap((site) =>
-  stops[site.id].map((stop) => {
-    const front = fronts[site.id][stop.id];
-    const body = descriptions[stop.id === "desk" ? site.id : stop.id];
-    return {
-      ...stop,
-      place: site.id,
-      key: site.id + "/" + stop.id,
-      label: site.label,
-      body,
-      building: front?.[3] || stop.title,
-      outside: front && new Vector3(...globalPoint(site, front)),
-      // Raise the interaction point above the centre of the physical display.
-      anchor: new Vector3(...globalPoint(site, stop.target)).add(
-        new Vector3(
-          0,
-          stop.id === "workshop" ? 0.78 : stop.id === "cinema" ? 1.28 : 0,
-          0,
-        ),
-      ),
-      standWorld: locationOf(site.id, stop),
-    };
-  }),
-);
+// Only the scene needs vectors for projecting the landmarks onto the camera.
+export const places = landmarks.map((stop) => {
+  const site = survey[stop.place];
+  const front = fronts[stop.place][stop.id];
+  const anchor = new Vector3(...globalPoint(site, stop.target));
+  // Raise the interaction point above the centre of the physical display.
+  anchor.y += stop.id === "workshop" ? 0.78 : stop.id === "cinema" ? 1.28 : 0;
+  return {
+    ...stop,
+    outside: front && new Vector3(...globalPoint(site, front)),
+    anchor,
+    standWorld: locationOf(site.id, stop),
+  };
+});
 
 // The label sits above its anchor. Include the stem and expanding glint,
 // plus enough clearance for the keyboard focus ring.

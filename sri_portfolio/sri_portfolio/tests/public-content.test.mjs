@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  portfolioCollections,
   portfolioProjects,
   portfolioRepositories,
 } from "../app/lib/portfolio-projects.js";
@@ -10,6 +11,45 @@ import {
   writingArchive,
 } from "../app/lib/fieldnotes.mjs";
 import sitemap from "../app/sitemap.js";
+import { workStories } from "../app/json/work-stories.js";
+import { allChapters } from "../app/lib/world-story.mjs";
+import { tideRoute, tideAddress } from "../app/lib/tide-route.mjs";
+
+test("Explore is discoverable and the published note returns to the matching example", () => {
+  const paths = sitemap().map(({ url }) => new URL(url).pathname);
+  assert.equal(paths.filter((path) => path === "/explore").length, 1);
+  assert.ok(!paths.includes("/simulation"));
+  const note = getFieldnote("proof-of-a-fix");
+  const visit = (href) => {
+    const url = new URL(href, "https://sri.test");
+    const route = tideRoute(url.searchParams, true);
+    assert.equal(tideAddress(route), href);
+    return route;
+  };
+  const back = visit(note.worldHref);
+  assert.equal(back.place, "fieldnotes");
+  assert.equal(back.stop, "bindery");
+  assert.equal(back.item, "evidence");
+  const demo = visit(
+    note.sources.find(({ publisher }) => publisher === "The Foundry").href,
+  );
+  assert.equal(demo.stop, "workshop");
+});
+
+test("the compact story only links locally to featured work and keeps the whole hackathon shelf accessible", () => {
+  const ids = portfolioCollections
+    .find((group) => group.id === "projects")
+    .items.map(({ slug }) => slug);
+  const asu = workStories["Arizona State University"];
+  assert.equal(asu.link.href, "/rooms/work#shelf-hackathons");
+  for (const { link } of Object.values(workStories)) {
+    if (!link?.href.startsWith("#")) continue;
+    assert.ok(ids.includes(link.href.slice("#project-".length)), link.href);
+  }
+  const foundry = allChapters.find(({ id }) => id === "projects");
+  assert.match(foundry.description, /Software Factory/);
+  assert.doesNotMatch(foundry.description, /GitCue|Agentex/i);
+});
 
 test("Foundry and Connections account for every curated repository, including team sources", () => {
   const urls = portfolioProjects

@@ -1,4 +1,5 @@
 "use client";
+import "../../styles/morph-heading.css";
 import { useLayoutEffect, useRef } from "react";
 import { biomeSkinStyle } from "../../lib/biome-skins.mjs";
 import {

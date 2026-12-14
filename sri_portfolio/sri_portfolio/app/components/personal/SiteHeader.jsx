@@ -1,3 +1,4 @@
+import "../../styles/rooms/shell.css";
 import PersonalSignature from "./PersonalSignature";
 import { RoomWebsite } from "./WebsiteMenu";
 

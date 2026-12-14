@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useId, useState } from "react";
 import { stagedDiff, draft, revision } from "../../lib/tide-review.mjs";
-import { gallery } from "../../lib/tide-gallery.mjs";
+import { gallery } from "../../lib/tide-gallery-content.mjs";
 import { shows } from "../../json/personal";
 import { showClips } from "../../json/show-clips.mjs";
 import { portfolioProject } from "../../lib/portfolio-projects";

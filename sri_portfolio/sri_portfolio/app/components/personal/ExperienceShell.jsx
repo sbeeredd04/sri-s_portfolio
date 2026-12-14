@@ -47,6 +47,7 @@ import KeynoteControls from "./KeynoteControls";
 import { COMMAND_EVENT } from "./command-events";
 import { emptyHover, nextHover } from "../../lib/scene-hover.mjs";
 import ReadingSheet from "./ReadingSheet";
+import "../../styles/simulation.css";
 import PersonalSignature from "./PersonalSignature";
 import SettingsPopover from "./SettingsPopover";
 import ProjectExhibitControls, { ExhibitSteps } from "./ProjectExhibitControls";

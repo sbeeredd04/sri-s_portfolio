@@ -28,7 +28,7 @@ export const workStories = {
     ],
     link: {
       label: "Explore the hackathon projects",
-      href: "#project-safeside",
+      href: "/rooms/work#shelf-hackathons",
     },
   },
   "Geometric Media Lab": {

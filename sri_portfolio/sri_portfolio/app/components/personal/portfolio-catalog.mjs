@@ -31,3 +31,40 @@ export const appliedSkills = [
       "In SimSim I explored searching for photos by meaning, on the device.",
   },
 ];
+
+// The short index line tells a reader what a name means before opening a case.
+export const indexDescriptions = {
+  "software-factory": "Checking an agent’s fix against the original bug",
+  aether: "Branching conversations on a single canvas",
+  mesa: "A 3D library kiosk for museum visitors",
+  csdna: "Finding clusters in DNA microscopy images",
+  soda: "Club APIs, Discord bots and event tools",
+  aatram: "A focus timer with emotional check-ins",
+  simsim: "On-device photo search by meaning",
+  safeside: "An evacuation guide concept",
+  aruready: "An introduction to ASU engineering through AR",
+  avisol: "A team prototype for autonomous flight",
+  voxelcv: "Detecting posture changes with a webcam",
+  "mine-alliance": "Mapping environmental information near mines",
+  "sage-ai": "A shared workspace for data science",
+  chalant: "An app in development",
+  "food-thought": "Shift planning for staff and managers",
+  nous: "An experiment in memory and background reasoning",
+  psych: "A chat interface for personal reflection",
+  agentex: "A LaTeX résumé editor for Chrome",
+  gitcue: "Drafting a commit message from a diff",
+  "beli-codes": "A community board for invite codes",
+  amano: "Music recommendations with a feedback loop",
+  headbobbergames: "A multiplayer light-cycle game",
+  "market-anomaly-detection": "Evaluating models on market data",
+  scenegraphvlm: "Predicting relationships between objects in images",
+  trainer: "Training ResNet-34 on CIFAR-100",
+  prom10: "Revising prompts in the browser",
+  "song-rec": "Exploring Spotify’s playlist dataset",
+  "zsh-autocomplete": "Live command suggestions in the terminal",
+  "octodoc-doced": "Turning repository code into documentation",
+};
+
+export function collectionTitle(id, label) {
+  return id === "projects" ? "Engineering & design" : label;
+}

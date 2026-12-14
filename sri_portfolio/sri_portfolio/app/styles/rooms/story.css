@@ -19,9 +19,7 @@
   position: sticky;
   top: 0;
   z-index: 25;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 .story-nav > div {
@@ -183,4 +181,127 @@
 /* Tilted cards and ribbons stay inside their panel on narrow phones. */
 .reading-view > main > .window-content {
   overflow-x: clip;
+}
+
+/* A short introduction on the reading route, in place of the live demos. */
+.reading-view .work-room[data-compact] .foundry-heading {
+  padding: clamp(18px, 3.2vw, 42px);
+  gap: 1.3rem;
+  margin-bottom: 0;
+  background:
+    linear-gradient(90deg, #12131500, #121315 84%),
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0 / 32px 32px;
+}
+.story-menu {
+  display: none;
+}
+@media (min-width: 900px) {
+  .reading-view .work-room[data-compact] .foundry-copy {
+    grid-column: 1/7;
+  }
+  .reading-view .work-room .story-byline {
+    grid-column: 7/-1;
+    max-width: 49ch;
+  }
+}
+/* A complete set of links fits here without a second scroll axis. */
+@media (min-width: 1100px) {
+  .story-nav > div {
+    justify-content: space-between;
+  }
+  .story-nav > div a {
+    padding-inline: 5px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .story-nav > div a small {
+    font-size: 11px;
+  }
+}
+.reading-view .work-room[data-compact] .work-cases {
+  margin-top: clamp(1.25rem, 3vw, 2.5rem);
+}
+@media (max-width: 1099px) {
+  .story-nav > div {
+    display: none;
+  }
+  .story-menu {
+    display: block;
+    font-size: 0.9rem;
+  }
+  .story-menu summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    min-height: 48px;
+    padding-inline: var(--shell-pad);
+    list-style: none;
+    cursor: var(--engaged, pointer);
+  }
+  .story-menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .story-menu summary small {
+    color: var(--accent);
+    font: 500 0.76rem/1.3 var(--font-mono);
+    white-space: nowrap;
+  }
+  .story-menu summary strong {
+    font-weight: 560;
+    margin-right: auto;
+  }
+  .story-menu[open] summary svg {
+    transform: rotate(180deg);
+  }
+  .story-menu div {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(0.85rem, 4vw, 3rem);
+    max-height: calc(100dvh - 60px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    padding: 0 var(--shell-pad) 1rem;
+    box-shadow: 0 18px 26px -15px #0008;
+  }
+  .story-menu div a {
+    align-items: baseline;
+    white-space: normal;
+    min-height: 44px;
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    line-height: 1.4;
+  }
+  .story-menu a[aria-current] {
+    color: var(--accent);
+  }
+}
+@media (max-width: 510px) {
+  .story-menu {
+    font-size: 0.84rem;
+  }
+  .story-menu div a {
+    font-size: 0.82rem;
+  }
+  .reading-view .work-room .story-byline .foundry-links {
+    gap: 0 1rem;
+  }
+  .reading-view .work-room .story-byline .foundry-links a {
+    font-size: 0.76rem;
+  }
+}
+@media (max-width: 360px) {
+  .story-menu summary small {
+    display: none;
+  }
+  .story-menu div a {
+    gap: 5px;
+  }
+  .story-menu div a small {
+    font-size: 0.65rem;
+  }
 }

@@ -50,11 +50,17 @@ export function projectTool(query) {
   return tools.get(query.trim().toLowerCase());
 }
 
-export function matchesProject(project, query) {
+export function matchesProject(project, query, summary) {
   const tool = projectTool(query);
   if (tool) return usesTool(project, tool);
+  // A quoted idea like “single canvas” describes Aether's layout. The
+  // standalone Canvas skill still requires evidence in the recorded stack.
+  const phrase = query.trim().toLowerCase();
+  if (phrase.includes(" ") && summary?.toLowerCase().includes(phrase))
+    return true;
   const text = [
     project.name,
+    summary,
     project.description,
     project.category,
     project.topics,

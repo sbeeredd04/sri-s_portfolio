@@ -43,3 +43,38 @@ test("Software Factory and Zsh have a readable case tied to their actual code", 
   assert.equal(zsh.demo.kind, "simulation");
   assert.ok(zsh.story.some(({ body }) => body.includes("prefix tree")));
 });
+
+import { portfolioCollections } from "../app/lib/portfolio-projects.js";
+import {
+  indexDescriptions,
+  collectionTitle,
+} from "../app/components/personal/portfolio-catalog.mjs";
+
+test("the project index gives each real entry a concise purpose and distinct jump targets", () => {
+  const slugs = portfolioCollections.flatMap(({ items }) =>
+    items.map(({ slug }) => slug),
+  );
+  assert.deepEqual(Object.keys(indexDescriptions).sort(), slugs.sort());
+  for (const line of Object.values(indexDescriptions))
+    assert.ok(line.length > 0 && line.length <= 60);
+  for (const key of ["id", "caption"]) {
+    const labels = portfolioCollections.map(({ id, label }) =>
+      key === "id" ? id : collectionTitle(id, label),
+    );
+    assert.equal(new Set(labels).size, labels.length);
+    assert.ok(labels.every(Boolean));
+  }
+});
+
+test("people can search words in the short index line without weakening exact skill filters", () => {
+  const aether = portfolioProject("aether");
+  assert.ok(matchesProject(aether, "single canvas", indexDescriptions.aether));
+  assert.equal(
+    matchesProject(aether, "Canvas", indexDescriptions.aether),
+    false,
+  );
+  assert.equal(
+    matchesProject(aether, "Harness engineering", "Harness engineering"),
+    false,
+  );
+});

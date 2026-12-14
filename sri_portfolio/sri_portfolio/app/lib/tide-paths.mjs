@@ -150,15 +150,20 @@ export function paths(maps, small) {
       }
     }
   }
-  for (const [a, b, c, d] of paving) {
-    // The dark soffit closes the full underside, including mitred bends.
-    const g = new T.BufferGeometry();
-    const v = [a, b, c, d].flatMap(([x, z]) => [x, -0.307, z]);
-    g.setAttribute("position", new T.Float32BufferAttribute(v, 3));
-    g.setIndex([0, 2, 1, 0, 3, 2]);
-    g.computeVertexNormals();
-    group.add(new T.Mesh(g, metal));
+  // The dark soffit is a single material and draw. Keep all four
+  // surveyed corners of every section, including the mitred bends.
+  const soffit = new T.BufferGeometry();
+  const points = [],
+    faces = [];
+  for (const section of paving) {
+    const i = points.length / 3;
+    for (const [x, z] of section) points.push(x, -0.307, z);
+    faces.push(i, i + 2, i + 1, i, i + 3, i + 2);
   }
+  soffit.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  soffit.setIndex(faces);
+  soffit.computeVertexNormals();
+  group.add(new T.Mesh(soffit, metal));
   for (const { m, items } of Object.values(batches)) {
     const mesh = new T.InstancedMesh(
       m === pool ? new T.PlaneGeometry() : new T.BoxGeometry(),

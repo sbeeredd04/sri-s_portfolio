@@ -4,7 +4,8 @@
 // where action is { type: "travel", biome } | { type: "stop", biome, stop }
 // | { type: "open", content }. The shell performs actions; nothing here
 // touches the DOM, so it runs the same in tests.
-import { placeStops, visiblePlaceStops } from "./place-stops.mjs";
+// Generated from the original stop order by scripts/build-command-stops.mjs.
+import index from "./command-stops.json" with { type: "json" };
 import { discoveries } from "./discoveries.mjs";
 
 export const FALLBACK = "That one isn’t in this little console yet. Try help.";
@@ -86,10 +87,10 @@ const placeFor = (name) =>
 // Every camera stop by id and by label, e.g. "keynote", "the newsstand".
 function stopFor(name) {
   const bare = name.replace(/^the /, "");
-  for (const [biome, stops] of Object.entries(placeStops))
-    for (const stop of stops) {
-      const label = normalise(stop.label).replace(/^the /, "");
-      if (stop.id === bare || label === bare) return { biome, stop };
+  for (const [biome, stops] of Object.entries(index.stops))
+    for (const [id, label] of stops) {
+      if (id === bare || normalise(label).replace(/^the /, "") === bare)
+        return { biome, stop: { id, label } };
     }
   return null;
 }
@@ -191,10 +192,9 @@ export function completions(input, limit = 5) {
   const pool = [
     ...commandHelp.map(([c]) => c.split(" ")[0]),
     ...places.filter((p) => p.biome !== "trail").map((p) => `cd ${p.names[0]}`),
-    ...Object.keys(placeStops)
-      .flatMap(visiblePlaceStops)
-      .filter((s) => s.label)
-      .map((s) => `go ${normalise(s.label).replace(/^the /, "")}`),
+    ...index.suggestions.map(
+      (label) => `go ${normalise(label).replace(/^the /, "")}`,
+    ),
     ...Object.keys(sections).map((s) => `open ${s}`),
   ];
   const unique = [...new Set(pool)];

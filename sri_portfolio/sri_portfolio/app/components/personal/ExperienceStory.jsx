@@ -78,7 +78,14 @@ function IndexCard({ entry, index, projectPage }) {
         </figure>
       )}
       {story?.link && (
-        <a className="xp-link" href={`${projectPage}${story.link.href}`}>
+        <a
+          className="xp-link"
+          href={
+            story.link.href.startsWith("#")
+              ? projectPage + story.link.href
+              : story.link.href
+          }
+        >
           {story.link.label}
           <span aria-hidden="true">→</span>
         </a>

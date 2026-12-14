@@ -18,7 +18,7 @@ export const allChapters = [
     number: "02",
     title: "Selected work",
     description:
-      "Explore conversation context in Aether, commit timing in GitCue, and human review in Agentex. The directory includes my research software and smaller tools, too.",
+      "See how I test a patch in Software Factory, branch a conversation in Aether and help visitors explore the Mesa Historical Museum.",
     action: "Read the project stories",
     content: "work",
     note: "Each studio represents a project. Open its story to see what it does and how I contributed.",

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
 import { AnimationClip, Group, PerspectiveCamera, Vector3 } from "three";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
+import { places as landmarks } from "../app/lib/tide-landmarks.mjs";
 import { places, createMarkers } from "../app/lib/tide-waypoints.mjs";
 import {
   islands,
@@ -87,7 +88,10 @@ test("Walk to reaches every Places destination on foot, including detours betwee
     places.map((p) => p.key),
     islands.flatMap(({ id }) => stops[id].map((stop) => id + "/" + stop.id)),
   );
-  for (const dest of places) {
+  // Places and the website menu send plain landmarks before the scene loads.
+  for (const dest of landmarks) {
+    const marker = places.find((place) => place.key === dest.key);
+    assert.ok(marker, dest.key);
     ctl.guide = dest;
     let result;
     for (let step = 0; step < 2400 && ctl.guide; step++) result = frame();
@@ -95,7 +99,7 @@ test("Walk to reaches every Places destination on foot, including detours betwee
     assert.equal(result.place.id, dest.place, dest.key);
     const { x, z } = result.body;
     assert.ok(
-      Math.hypot(x - dest.standWorld.x, z - dest.standWorld.z) < 0.25,
+      Math.hypot(x - marker.standWorld.x, z - marker.standWorld.z) < 0.25,
       dest.key,
     );
     assert.equal(ctl.trail, null);
