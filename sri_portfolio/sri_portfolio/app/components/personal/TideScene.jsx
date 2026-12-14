@@ -29,7 +29,7 @@ import {
 } from "../../lib/tide-lighting.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
-import { displays } from "../../lib/tide-displays.mjs";
+import { displays, printReviewAtlas } from "../../lib/tide-displays.mjs";
 import {
   renderClock,
   renderMeter,
@@ -92,7 +92,14 @@ function build(loaded, maps, small, anisotropy) {
     tree.traverse((o) => {
       if (!o.isMesh) return;
       if (!architecture) coastalLeaves(o.material, water.u);
-      if (architecture) filterSurface(o.material, small, anisotropy);
+      if (architecture) {
+        filterSurface(o.material, small, anisotropy);
+        if (
+          islands[(index - 2) % islands.length].id === "foundry" &&
+          o.material.name === "Instrument scales"
+        )
+          printReviewAtlas(o.material.map, index >= 2 + islands.length);
+      }
       if (
         ["Optical glass", "Insulated glass"].includes(o.material.name) &&
         !panes.has(o.material)

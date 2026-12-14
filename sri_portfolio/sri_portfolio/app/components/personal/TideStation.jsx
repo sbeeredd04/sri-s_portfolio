@@ -470,7 +470,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       ? "Review"
       : lab && item > 0
         ? "Replay"
-        : "Run GitCue demo";
+        : "Try AI review";
   const nextStop = () =>
     inspect(list[(list.indexOf(stop) + 1) % list.length].id);
   const exit = () => go(place, "walk", false);
@@ -1194,7 +1194,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                           title={
                             tracing
                               ? "Skip to review"
-                              : "Follow GitCue from a staged change to human review"
+                              : "Check an AI draft against a staged change"
                           }
                         >
                           {traceLabel}

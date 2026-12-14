@@ -89,23 +89,22 @@ function Chronology() {
 const spotlights = [
   {
     slug: "aether",
-    sketch: "aether-branches",
+    sketch: "aether-branches.webp",
     subject: "Conversation context",
     detail:
       "I built a chat canvas where you can branch from an earlier message and compare answers without losing the original thread.",
   },
   {
-    slug: "gitcue",
-    sketch: "gitcue-changes",
-    subject: "Agent controls",
-    detail:
-      "GitCue can commit code from VS Code. I added a waiting period so one more edit cancels the pending commit.",
+    slug: "mesa",
+    sketch: "mesa-exhibit.svg",
+    subject: "Interactive exhibit",
+    detail: "At the Mesa Historical Museum, visitors open books in a 3D room to explore local history. I helped bring it to the museum kiosk.",
   },
 ];
 
 function ProjectAccess({ project }) {
-  if (!projectSite(project)) return null;
   const primary = spotlights.some(({ slug }) => slug === project.slug);
+  if (!primary && !projectSite(project)) return null;
   return (
     <div className={s.access}>
       <ProjectSiteLink project={project} className={s.site} />
@@ -146,7 +145,7 @@ function ProjectList({ results, featured, projectHref }) {
               <img
                 width="900"
                 height="678"
-                src={`/portfolio/${sketch}.webp`}
+                src={`/portfolio/${sketch}`}
                 alt=""
               />
               <span className={s.subject}>

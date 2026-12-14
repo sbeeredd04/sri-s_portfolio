@@ -1,24 +1,10 @@
-import { tideAddress } from "../../lib/tide-route.mjs";
-
-export const lab = tideAddress({
-  place: "foundry",
-  mode: "desk",
-  stop: "workshop",
-});
-
 // These shortcuts use the regular search path so project return links keep q.
 export const appliedSkills = [
   {
     query: "Harness engineering",
     project: "software-factory",
     detail:
-      "I started with reviewing drafts in Agentex and timing commits in GitCue. In Software Factory I ask the agent to prove that its fix changes the result.",
-  },
-  {
-    query: "Git",
-    project: "gitcue",
-    detail:
-      "In GitCue I watch for a pause in editing before suggesting a commit.",
+      "In Software Factory I check whether an agent’s test can catch the original bug.",
   },
   {
     query: "TypeScript",
@@ -45,17 +31,3 @@ export const appliedSkills = [
       "In SimSim I explored searching for photos by meaning, on the device.",
   },
 ];
-
-export const sampleChanges = [
-  { file: "search.js", action: "Restore filters on return" },
-  { file: "search.test.js", action: "Test the return journey" },
-];
-
-// A local illustration, independent of any real repository or model.
-export function draftFor(changes) {
-  if (changes[0] && changes[1])
-    return "Restore search filters on return and test the behavior";
-  if (changes[0]) return "Restore search filters on return";
-  if (changes[1]) return "Test search filters on return";
-  return null;
-}

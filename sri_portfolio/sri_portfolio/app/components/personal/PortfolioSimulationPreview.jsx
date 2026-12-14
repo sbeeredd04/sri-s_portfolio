@@ -113,8 +113,8 @@ export default function PortfolioSimulationPreview({ initialPreview }) {
         </nav>
       )}
       <footer className="portfolio-station-links">
-        <a id="station-agentex" href={simulationPreviewHref("agentex", query)}>
-          Try the Agentex exhibit <UiIcon size={14} />
+        <a id="station-agentex" href="/rooms/work?idea=mesa#foundry-desk">
+          See the Mesa museum walkthrough <UiIcon size={14} />
         </a>
         <a
           id="station-guide-link"

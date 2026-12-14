@@ -38,6 +38,65 @@ function type(
     ctx.font = `${weight} ${Math.floor((size * maxWidth) / measured)}px ${family}`;
   ctx.fillText(text, x, y);
 }
+// The current GLBs predate the standalone review exercise. Reprint only the
+// console labels once on their shared sRGB sheets, leaving the book, chassis
+// and system monitors intact. No additional materials or textures per frame.
+// Retire this compatibility pass after the next export of both Foundry GLBs.
+const reprinted = new WeakSet();
+export function printReviewAtlas(map, quarter) {
+  if (!map || reprinted.has(map)) return;
+  const image = map.image;
+  if (image?.width !== 1536 || image.height !== 1024) return;
+  const sheet = document.createElement("canvas");
+  sheet.width = image.width;
+  sheet.height = image.height;
+  const ctx = sheet.getContext("2d", { alpha: false });
+  if (!ctx) return;
+  ctx.drawImage(image, 0, 0);
+  if (quarter) {
+    ctx.fillStyle = "#081924";
+    ctx.fillRect(284, 55, 968, 70);
+    type(
+      ctx,
+      "AI REVIEW    /    ILLUSTRATIVE TRACE",
+      768,
+      89,
+      37,
+      "#f6af64",
+      mono,
+      950,
+      "center",
+      700,
+    );
+  } else {
+    const paper = "#f7e9c9",
+      ice = "#b2f8e1";
+    ctx.fillStyle = "#101e31";
+    ctx.fillRect(1027, 8, 508, 66);
+    ctx.fillRect(1027, 131, 508, 78);
+    ctx.fillRect(1027, 221, 508, 246);
+    const label = (x, y, text, size, color = ice, align = "left") =>
+      type(ctx, text, x, y, size, color, mono, 456, align, 700);
+    label(1051, 42, "AI REVIEW", 26, paper);
+    label(1503, 42, "EXAMPLE", 22, ice, "right");
+    ["Input", "Draft", "Diff", "Check", "Review"].forEach((text, i) =>
+      label(1088 + 95 * i, 158, text, 19, ice, "center"),
+    );
+    label(1050, 252, "DRAFT MESSAGE", 21, "#ffbe66");
+    label(1050, 302, "Improve search", 31, paper);
+    label(1050, 341, "and ranking", 31, paper);
+    ctx.fillStyle = "#355372";
+    ctx.fillRect(1050, 385, 464, 2);
+    label(1050, 425, "UNCHECKED", 23);
+    label(1511, 425, "SAMPLE", 22, ice, "right");
+  }
+  // Color and emission share the same map. Keep its UV origin, sampling,
+  // mipmaps and color space exactly as GLTFLoader configured them.
+  map.image = sheet;
+  map.needsUpdate = true;
+  reprinted.add(map);
+}
+
 function line(ctx, points, color, width = 3) {
   ctx.beginPath();
   for (const [x, y] of points) ctx.lineTo(x, y);
@@ -355,7 +414,7 @@ function invitation(ctx) {
   ctx.fillRect(0, 0, 16, 618);
   type(
     ctx,
-    "GITCUE    /    SOFTWARE FACTORY",
+    "AI REVIEW    /    WORKED EXAMPLE",
     72,
     70,
     34,
@@ -400,7 +459,7 @@ function harness(ctx, index) {
   ctx.fillRect(0, 0, 1344, 618);
   type(
     ctx,
-    "GITCUE   /   ILLUSTRATIVE TRACE",
+    "AI REVIEW   /   ILLUSTRATIVE TRACE",
     64,
     61,
     33,

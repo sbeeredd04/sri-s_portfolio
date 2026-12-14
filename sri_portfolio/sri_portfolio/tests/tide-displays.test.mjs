@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { displays } from "../app/lib/tide-displays.mjs";
+import { readFile } from "node:fs/promises";
+import sharp from "sharp";
+import { displays, printReviewAtlas } from "../app/lib/tide-displays.mjs";
 import { gallery, selectedObject } from "../app/lib/tide-gallery.mjs";
-import { Ray, Vector3 } from "three";
+import { Ray, SRGBColorSpace, Texture, Vector3 } from "three";
 import {
   quarterScreens,
   harnessModules,
@@ -16,6 +18,7 @@ import { showClips } from "../app/json/show-clips.mjs";
 // Three's actual objects, independent of browser and GPU availability.
 function canvas() {
   const drawn = [];
+  const writes = [];
   function noop() {}
   const context = {
     beginPath: noop,
@@ -27,14 +30,64 @@ function canvas() {
     stroke: noop,
     save: noop,
     restore: noop,
-    fillRect: noop,
+    drawImage: noop,
+    fillRect: (...rect) => writes.push(rect),
     strokeRect: noop,
     createRadialGradient: () => ({ addColorStop: noop }),
     measureText: (text) => ({ width: text.length * 21 }),
     fillText: (text) => drawn.push(text),
   };
-  return { drawn, getContext: () => context };
+  return { drawn, writes, getContext: () => context };
 }
+
+test("the review signs reuse each shipped Foundry atlas and leave the project screens intact", async (t) => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: canvas };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  for (const quarter of [false, true]) {
+    const file = quarter ? "foundry-quarter" : "foundry";
+    const bytes = await readFile(
+      new URL(`../public/tide/${file}.glb`, import.meta.url),
+    );
+    const end = 20 + bytes.readUInt32LE(12);
+    const model = JSON.parse(bytes.subarray(20, end).toString());
+    const material = model.materials.find(
+      (m) => m.name === "Instrument scales",
+    );
+    const index = material.pbrMetallicRoughness.baseColorTexture.index;
+    assert.equal(index, material.emissiveTexture.index);
+    const image = model.textures[index].extensions.EXT_texture_webp.source;
+    const view = model.bufferViews[model.images[image].bufferView];
+    const start = end + 8 + view.byteOffset;
+    const bitmap = await sharp(
+      bytes.subarray(start, start + view.byteLength),
+    ).metadata();
+    const map = new Texture(bitmap);
+    map.flipY = false;
+    map.colorSpace = SRGBColorSpace;
+    printReviewAtlas(map, quarter);
+    const sheet = map.image;
+    assert.deepEqual([sheet.width, sheet.height], [1536, 1024]);
+    for (const [x, y, w, h] of sheet.writes) {
+      assert.ok(y + h < 650, "keep both monitor textures");
+      if (!quarter)
+        assert.ok(
+          x >= 1026 && x + w <= 1536 && y + h < 478,
+          "keep the book and chassis",
+        );
+    }
+    assert.match(sheet.drawn.join(" "), /AI REVIEW/);
+    assert.doesNotMatch(sheet.drawn.join(" "), /gitcue|agentex/i);
+    assert.equal(map.colorSpace, SRGBColorSpace);
+    assert.equal(map.flipY, false);
+    printReviewAtlas(map, quarter);
+    assert.equal(map.image, sheet);
+    assert.equal(map.version, 1);
+  }
+});
 
 test("show, project and harness selections match their physical screen planes", (t) => {
   const previous = globalThis.document;
@@ -124,7 +177,7 @@ test("show, project and harness selections match their physical screen planes", 
     if (labels[0] === "Evaluation") {
       // Allow only the prompt and evidence. The verdict belongs to Human review.
       assert.deepEqual(map.image.drawn, [
-        "GITCUE   /   ILLUSTRATIVE TRACE",
+        "AI REVIEW   /   ILLUSTRATIVE TRACE",
         "04 / 05",
         ...labels,
       ]);
@@ -138,6 +191,7 @@ test("show, project and harness selections match their physical screen planes", 
   update("workshop", 0, true);
   const lab = visible()[0].material.map;
   const v = lab.version;
+  assert.ok(lab.image.drawn.includes("AI REVIEW    /    WORKED EXAMPLE"));
   assert.ok(lab.image.drawn.includes("Would you ship this?"));
   update("workshop", 0, true);
   assert.equal(lab.version, v);

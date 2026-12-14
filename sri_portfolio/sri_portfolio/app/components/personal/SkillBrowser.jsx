@@ -57,6 +57,11 @@ function SubjectIcon({ id }) {
   );
 }
 
+const workflow = factorySkills.filter(
+  ({ plugin, name }) =>
+    plugin === "factory" && ["intake", "loop", "improve"].includes(name),
+);
+
 function Example({ project, projectHref, tool }) {
   const href = projectHref ? projectHref(project) : project.href;
   const source = portfolioRepositories.find(
@@ -103,15 +108,33 @@ function Example({ project, projectHref, tool }) {
         )}
       </div>
       {project.slug === "software-factory" && (
-        <a
-          href={href + "#factory-skills"}
-          data-sound="open"
-          className={s.factoryLink}
-        >
-          <code>/factory:start</code>
-          <span>Explore {factorySkills.length} plugin skills</span>
-          <UiIcon name="arrowRight" />
-        </a>
+        <>
+          <a
+            href={href + "#factory-skills"}
+            data-sound="open"
+            className={s.factoryLink}
+          >
+            <code>/factory:start</code>
+            <span>Explore {factorySkills.length} plugin skills</span>
+            <UiIcon name="arrowRight" />
+          </a>
+          <ol
+            className={s.commands}
+            aria-label="Three steps in my Factory workflow"
+          >
+            {workflow.map(({ href, name, description, plugin }) => (
+              <li key={name}>
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  <code>
+                    /{plugin}:{name}
+                  </code>
+                  <span>{description}</span>
+                  <UiIcon size={14} />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </li>
   );

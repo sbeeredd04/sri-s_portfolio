@@ -7,23 +7,11 @@ import {
 import PortfolioSimulationPreview from "./PortfolioSimulationPreview";
 import PortfolioCatalog from "./PortfolioCatalog";
 import AetherSample from "./AetherSample";
-import HarnessIndex from "./HarnessIndex";
-import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
-import { skillAreas } from "../../lib/skill-evidence.mjs";
-import s from "./HarnessIndex.module.css";
+import SelectedWork from "./SelectedWork";
+import s from "./SelectedWork.module.css";
 import HarnessStoryLink from "./HarnessStoryLink";
 import UiIcon from "./UiIcon";
 import "../../styles/portfolio.css";
-
-const harnessProjects = skillAreas
-  .find((area) => area.id === "harness")
-  .projects.map(({ slug, name, href, harness, url }) => ({
-    slug,
-    name,
-    href,
-    harness,
-    url,
-  }));
 
 const notes = [
   {
@@ -81,40 +69,7 @@ export default function Portfolio({
         </header>
       )}
       {catalogOnly ? (
-        <section
-          id="factory"
-          className={s.factory}
-          aria-label="Harness engineering"
-        >
-          <header>
-            <span>Harness engineering</span>
-            <span>{harnessProjects.length} projects</span>
-          </header>
-          <HarnessIndex
-            projects={harnessProjects}
-            pluginCount={factorySkills.length}
-          />
-          <nav aria-label="Portfolio">
-            <a href="#projects">
-              All projects <UiIcon name="chevronDown" />
-            </a>
-            <a href="/rooms/skills">
-              Skills <UiIcon />
-            </a>
-            <a href="/rooms/journey">
-              Experience <UiIcon />
-            </a>
-            <a href="/story">
-              My story <UiIcon />
-            </a>
-            <a href="/resume">
-              Résumé <UiIcon />
-            </a>
-            <a href="#home">
-              Back to the bay <UiIcon name="chevronUp" />
-            </a>
-          </nav>
-        </section>
+        <SelectedWork />
       ) : (
         <section className="portfolio-intro portfolio-hero">
           <div className="portfolio-hero-copy">
@@ -169,11 +124,12 @@ export default function Portfolio({
       {catalogOnly && (
         <div className={s.play}>
           <div>
-            <h2>How I got here</h2>
+            <h2>What should an agent remember?</h2>
             <p>
-              In Aether I wanted to try two ideas in one conversation without
-              losing the original thread. Pick a plan and see how the answers
-              branch.
+              In Aether, each branch gets the conversation up to the fork. I can
+              take a detour in one thread and keep its assumptions out of the
+              other. Today I make similar decisions about what context to give a
+              coding agent.
             </p>
             <HarnessStoryLink />
           </div>
@@ -184,6 +140,11 @@ export default function Portfolio({
         <a href="/story">
           Read the whole story <UiIcon name="arrow" />
         </a>
+        {catalogOnly && (
+          <a href="#home">
+            Back to the bay <UiIcon name="chevronUp" />
+          </a>
+        )}
       </footer>
     </main>
   );

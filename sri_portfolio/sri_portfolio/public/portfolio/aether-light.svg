@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="450" viewBox="0 0 600 450">
+<title>Aether. Two threads from the same thought</title>
+<defs>
+<radialGradient id="sky" cx=".42" cy=".46" r=".73">
+  <stop stop-color="#5144c4"/><stop offset=".44" stop-color="#31287d"/><stop offset="1" stop-color="#100f2c"/>
+</radialGradient>
+<linearGradient id="a"><stop stop-color="#7c90ff"/><stop offset=".42" stop-color="#fff"/><stop offset=".75" stop-color="#ffcbff"/><stop offset="1" stop-color="#ce80f9"/></linearGradient>
+<linearGradient id="b"><stop stop-color="#ad8eff"/><stop offset=".42" stop-color="#fff"/><stop offset=".72" stop-color="#99f5ff"/><stop offset="1" stop-color="#4089db"/></linearGradient>
+<radialGradient id="bloom">
+  <stop stop-color="white"/><stop offset=".08" stop-color="#eceeff"/><stop offset=".26" stop-color="#999bff" stop-opacity=".72"/><stop offset="1" stop-color="#545aff" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="sphere" cx=".24" cy=".18" r=".86">
+  <stop stop-color="#fff"/><stop offset=".18" stop-color="#b7a7ff"/><stop offset=".42" stop-color="#826eff"/><stop offset=".75" stop-color="#372383"/><stop offset=".91" stop-color="#493899"/><stop offset="1" stop-color="#cfa7ff"/>
+</radialGradient>
+<circle id="spark" r="1.3" fill="white"/>
+<path id="star" d="M0-41Q3-3 30 0Q3 3 0 41Q-3 3-30 0Q-3-3 0-41" fill="#fff"/>
+<g id="orb">
+  <circle r="62" fill="url(#bloom)" opacity=".62"/>
+  <circle r="31" fill="url(#sphere)" stroke="#fff" stroke-width=".8"/>
+  <ellipse rx="48" ry="12" stroke="#fff0e0" stroke-width="1.1" transform="rotate(-26)" fill="none"/>
+  <path d="M-31 0a31 31 0 0 1 62 0Z" fill="url(#sphere)" transform="rotate(-26) translate(0 1)"/>
+</g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".67" numOctaves="3"/></filter>
+</defs>
+<rect width="600" height="450" fill="url(#sky)"/>
+<use xlink:href="#spark" x="10" y="60" opacity=".1"/>
+<use xlink:href="#spark" x="123" y="77" opacity=".8"/>
+<use xlink:href="#spark" x="236" y="128" opacity=".6"/>
+<use xlink:href="#spark" x="349" y="213" opacity=".4"/>
+<use xlink:href="#spark" x="462" y="332" opacity=".2"/>
+<use xlink:href="#spark" x="575" y="44" opacity=".9"/>
+<use xlink:href="#spark" x="97" y="231" opacity=".7"/>
+<use xlink:href="#spark" x="210" y="11" opacity=".5"/>
+<use xlink:href="#spark" x="323" y="266" opacity=".3"/>
+<use xlink:href="#spark" x="436" y="114" opacity=".1"/>
+<use xlink:href="#spark" x="549" y="437" opacity=".8"/>
+<use xlink:href="#spark" x="71" y="353" opacity=".6"/>
+<use xlink:href="#spark" x="184" y="303" opacity=".4"/>
+<use xlink:href="#spark" x="297" y="287" opacity=".2"/>
+<use xlink:href="#spark" x="410" y="305" opacity=".9"/>
+<use xlink:href="#spark" x="523" y="357" opacity=".7"/>
+<use xlink:href="#spark" x="45" y="2" opacity=".5"/>
+<use xlink:href="#spark" x="158" y="122" opacity=".3"/>
+<use xlink:href="#spark" x="271" y="276" opacity=".1"/>
+<use xlink:href="#spark" x="384" y="23" opacity=".8"/>
+<use xlink:href="#spark" x="497" y="245" opacity=".6"/>
+<use xlink:href="#spark" x="19" y="60" opacity=".4"/>
+<use xlink:href="#spark" x="132" y="350" opacity=".2"/>
+<use xlink:href="#spark" x="245" y="233" opacity=".9"/>
+<use xlink:href="#spark" x="358" y="150" opacity=".7"/>
+<use xlink:href="#spark" x="471" y="101" opacity=".5"/>
+<use xlink:href="#spark" x="584" y="86" opacity=".3"/>
+<use xlink:href="#spark" x="106" y="105" opacity=".1"/>
+<use xlink:href="#spark" x="219" y="158" opacity=".8"/>
+<use xlink:href="#spark" x="332" y="245" opacity=".6"/>
+<use xlink:href="#spark" x="445" y="366" opacity=".4"/>
+<use xlink:href="#spark" x="558" y="80" opacity=".2"/>
+<use xlink:href="#spark" x="80" y="269" opacity=".9"/>
+<use xlink:href="#spark" x="193" y="51" opacity=".7"/>
+<use xlink:href="#spark" x="306" y="308" opacity=".5"/>
+<use xlink:href="#spark" x="419" y="158" opacity=".3"/>
+<use xlink:href="#spark" x="532" y="42" opacity=".1"/>
+<use xlink:href="#spark" x="54" y="401" opacity=".8"/>
+<use xlink:href="#spark" x="167" y="353" opacity=".6"/>
+<use xlink:href="#spark" x="280" y="339" opacity=".4"/>
+<use xlink:href="#spark" x="393" y="359" opacity=".2"/>
+<use xlink:href="#spark" x="506" y="413" opacity=".9"/>
+<use xlink:href="#spark" x="28" y="60" opacity=".7"/>
+<use xlink:href="#spark" x="141" y="182" opacity=".5"/>
+<use xlink:href="#spark" x="254" y="338" opacity=".3"/>
+<use xlink:href="#spark" x="367" y="87" opacity=".1"/>
+<use xlink:href="#spark" x="480" y="311" opacity=".8"/>
+<use xlink:href="#spark" x="2" y="128" opacity=".6"/>
+<g stroke="#d4b6ff" fill="none" stroke-width=".65">
+  <circle cx="244" cy="225" r="191" opacity=".26"/>
+  <circle cx="244" cy="225" r="164" opacity=".35" stroke-dasharray="2 6"/>
+  <ellipse cx="244" cy="225" rx="80" ry="235" opacity=".3" transform="rotate(-38 244 225)"/>
+</g>
+<g fill="none" transform="translate(0 450) scale(1 -1)" stroke="url(#b)" opacity=".81"><path d="M-16 162C100 355 155 102 244 225 S390 15 468 73 S540 50 632 140" />
+<path d="M-16 166C100 349 155 109 244 225 S390 19 468 75 S540 56 632 135" />
+<path d="M-16 170C100 343 155 116 244 225 S390 23 468 77 S540 62 632 130" />
+<path d="M-16 174C100 337 155 123 244 225 S390 27 468 79 S540 68 632 125" />
+<path d="M-16 178C100 331 155 130 244 225 S390 31 468 81 S540 74 632 120" />
+<path d="M-16 182C100 325 155 137 244 225 S390 35 468 83 S540 80 632 115" />
+<path d="M-16 186C100 319 155 144 244 225 S390 39 468 85 S540 86 632 110" />
+<path d="M-16 190C100 313 155 151 244 225 S390 43 468 87 S540 92 632 105" />
+<path d="M-16 194C100 307 155 158 244 225 S390 47 468 89 S540 98 632 100" />
+<path d="M-16 198C100 301 155 165 244 225 S390 51 468 91 S540 104 632 95" />
+<path d="M-16 202C100 295 155 172 244 225 S390 55 468 93 S540 110 632 90" />
+<path d="M-16 206C100 289 155 179 244 225 S390 59 468 95 S540 116 632 85" />
+<path d="M-16 210C100 283 155 186 244 225 S390 63 468 97 S540 122 632 80" />
+<path d="M-16 214C100 277 155 193 244 225 S390 67 468 99 S540 128 632 75" />
+<path d="M-16 218C100 271 155 200 244 225 S390 71 468 101 S540 134 632 70" />
+<path d="M-16 222C100 265 155 207 244 225 S390 75 468 103 S540 140 632 65" />
+<path d="M-16 226C100 259 155 214 244 225 S390 79 468 105 S540 146 632 60" />
+<path d="M-16 230C100 253 155 221 244 225 S390 83 468 107 S540 152 632 55" />
+<path d="M-16 234C100 247 155 228 244 225 S390 87 468 109 S540 158 632 50" />
+<path d="M-16 238C100 241 155 235 244 225 S390 91 468 111 S540 164 632 45" />
+<path d="M-16 242C100 235 155 242 244 225 S390 95 468 113 S540 170 632 40" />
+<path d="M-16 246C100 229 155 249 244 225 S390 99 468 115 S540 176 632 35" />
+<path d="M-16 250C100 223 155 256 244 225 S390 103 468 117 S540 182 632 30" />
+<path d="M-16 254C100 217 155 263 244 225 S390 107 468 119 S540 188 632 25" />
+<path d="M-16 258C100 211 155 270 244 225 S390 111 468 121 S540 194 632 20" />
+<path d="M-16 262C100 205 155 277 244 225 S390 115 468 123 S540 200 632 15" />
+<path d="M-16 266C100 199 155 284 244 225 S390 119 468 125 S540 206 632 10" />
+<path d="M-16 270C100 193 155 291 244 225 S390 123 468 127 S540 212 632 5" />
+<path d="M-16 274C100 187 155 298 244 225 S390 127 468 129 S540 218 632 0" />
+<path d="M-16 278C100 181 155 305 244 225 S390 131 468 131 S540 224 632 -5" />
+<path d="M-16 282C100 175 155 312 244 225 S390 135 468 133 S540 230 632 -10" />
+<path d="M-16 286C100 169 155 319 244 225 S390 139 468 135 S540 236 632 -15" /></g>
+<g fill="none" transform="translate(0 0) scale(1 1)" stroke="url(#a)" opacity=".81"><path d="M-16 162C100 355 155 102 244 225 S390 15 468 73 S540 50 632 140" />
+<path d="M-16 166C100 349 155 109 244 225 S390 19 468 75 S540 56 632 135" />
+<path d="M-16 170C100 343 155 116 244 225 S390 23 468 77 S540 62 632 130" />
+<path d="M-16 174C100 337 155 123 244 225 S390 27 468 79 S540 68 632 125" />
+<path d="M-16 178C100 331 155 130 244 225 S390 31 468 81 S540 74 632 120" />
+<path d="M-16 182C100 325 155 137 244 225 S390 35 468 83 S540 80 632 115" />
+<path d="M-16 186C100 319 155 144 244 225 S390 39 468 85 S540 86 632 110" />
+<path d="M-16 190C100 313 155 151 244 225 S390 43 468 87 S540 92 632 105" />
+<path d="M-16 194C100 307 155 158 244 225 S390 47 468 89 S540 98 632 100" />
+<path d="M-16 198C100 301 155 165 244 225 S390 51 468 91 S540 104 632 95" />
+<path d="M-16 202C100 295 155 172 244 225 S390 55 468 93 S540 110 632 90" />
+<path d="M-16 206C100 289 155 179 244 225 S390 59 468 95 S540 116 632 85" />
+<path d="M-16 210C100 283 155 186 244 225 S390 63 468 97 S540 122 632 80" />
+<path d="M-16 214C100 277 155 193 244 225 S390 67 468 99 S540 128 632 75" />
+<path d="M-16 218C100 271 155 200 244 225 S390 71 468 101 S540 134 632 70" />
+<path d="M-16 222C100 265 155 207 244 225 S390 75 468 103 S540 140 632 65" />
+<path d="M-16 226C100 259 155 214 244 225 S390 79 468 105 S540 146 632 60" />
+<path d="M-16 230C100 253 155 221 244 225 S390 83 468 107 S540 152 632 55" />
+<path d="M-16 234C100 247 155 228 244 225 S390 87 468 109 S540 158 632 50" />
+<path d="M-16 238C100 241 155 235 244 225 S390 91 468 111 S540 164 632 45" />
+<path d="M-16 242C100 235 155 242 244 225 S390 95 468 113 S540 170 632 40" />
+<path d="M-16 246C100 229 155 249 244 225 S390 99 468 115 S540 176 632 35" />
+<path d="M-16 250C100 223 155 256 244 225 S390 103 468 117 S540 182 632 30" />
+<path d="M-16 254C100 217 155 263 244 225 S390 107 468 119 S540 188 632 25" />
+<path d="M-16 258C100 211 155 270 244 225 S390 111 468 121 S540 194 632 20" />
+<path d="M-16 262C100 205 155 277 244 225 S390 115 468 123 S540 200 632 15" />
+<path d="M-16 266C100 199 155 284 244 225 S390 119 468 125 S540 206 632 10" />
+<path d="M-16 270C100 193 155 291 244 225 S390 123 468 127 S540 212 632 5" />
+<path d="M-16 274C100 187 155 298 244 225 S390 127 468 129 S540 218 632 0" />
+<path d="M-16 278C100 181 155 305 244 225 S390 131 468 131 S540 224 632 -5" />
+<path d="M-16 282C100 175 155 312 244 225 S390 135 468 133 S540 230 632 -10" />
+<path d="M-16 286C100 169 155 319 244 225 S390 139 468 135 S540 236 632 -15" /></g>
+<circle cx="244" cy="225" r="116" fill="url(#bloom)"/>
+<use xlink:href="#star" transform="translate(244 225) scale(1.28)"/>
+<g fill="none" stroke="#f7ffff" opacity=".87"><circle cx="244" cy="225" r="54"/><circle cx="244" cy="225" r="65" opacity=".34"/></g>
+<use xlink:href="#orb" transform="translate(465 99)"/>
+<use xlink:href="#orb" transform="translate(465 351) scale(1 -1)"/>
+<use xlink:href="#star" transform="translate(278 64) scale(.35)"/>
+<use xlink:href="#star" transform="translate(99 342) scale(.32)"/>
+<use xlink:href="#star" transform="translate(525 231) scale(.25)"/>
+<rect width="600" height="450" filter="url(#grain)" opacity=".11" style="mix-blend-mode:overlay"/>
+</svg>

@@ -89,7 +89,7 @@ def harness_plate(file, labels):
     for x in range(23, 1530, 28):
         for y in range(15, 645, 28):
             d.ellipse((x, y, x + 3, y + 3), "#1C3D50")
-    caption(768, 89, "GITCUE    /    ILLUSTRATIVE TRACE", 37, amber)
+    caption(768, 89, "AI REVIEW    /    ILLUSTRATIVE TRACE", 37, amber)
     caption(768, 216, "Agent harness", 109, white, "Arial Bold")
     d.line((201, 366, 1335, 366), "#4D808C", 7)
     for j, label in enumerate(labels):

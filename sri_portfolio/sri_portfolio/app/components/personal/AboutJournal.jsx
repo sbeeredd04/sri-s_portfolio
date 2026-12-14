@@ -261,11 +261,11 @@ export default function AboutJournal({ expanded = false }) {
             Both experiences got me interested in how someone decides whether to trust a result.
           </p>
           <p>
-            I kept coming back to that question in my own projects. In <a href="/projects/aether">Aether</a>,
-            you can see which conversation branch a model is answering. In <a href="/projects/gitcue">GitCue</a>,
-            a new edit can cancel a pending commit. In <a href="/projects/agentex">Agentex</a>, you can
-            compare a tailored draft with your original résumé before using it. Each one taught me
-            something different about context, timing, or review.
+            When a coding agent hands me a passing test, I have a question.
+            Would it have passed before the edit, too? In my own project,{" "}
+            <a href="/projects/software-factory">Software Factory</a>, I run the same
+            check on both versions. A failure on the original and a pass on the patch
+            give me evidence that something changed.
           </p>
           <p>
             Today I’m a Founding Engineer at <strong>Offseason</strong> in San Francisco. My specialty

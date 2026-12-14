@@ -45,7 +45,7 @@ const descriptions = {
   vista: "City skyline and contact",
   foundry: "The project portfolio",
   systems: "Aether and other AI projects",
-  workshop: "Try the GitCue evaluation",
+  workshop: "Review an AI draft against the code",
   "agent-garden": "Trace an agent workflow",
   "after-hours": "My music and the turntable",
   stage: "Listen to an original track",

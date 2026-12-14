@@ -12,6 +12,7 @@ import {
   usesTool,
 } from "../app/lib/skill-evidence.mjs";
 import {
+  portfolioCollections,
   portfolioProjects,
   portfolioRepositories,
 } from "../app/lib/portfolio-projects.js";
@@ -60,21 +61,23 @@ test("Each skill filter is backed by its own projects, and cases return to the s
   }
 });
 
-test("Harness engineering leads Skills and links to three distinct decisions in Work", () => {
+test("Harness engineering is backed by Software Factory in Skills and Work", () => {
   const area = skillAreas[0];
   assert.equal(area.name, "Harness engineering");
   assert.deepEqual(
     area.projects.map((p) => [p.slug, p.harness.practice]),
-    [
-      ["software-factory", "Regression testing"],
-      ["gitcue", "Commit automation"],
-      ["agentex", "Human review"],
-    ],
+    [["software-factory", "Regression testing"]],
   );
   for (const query of ["harness", "  HARNESS ENGINEERING  "]) {
     const results = findSkills(query);
     assert.deepEqual(results, [area]);
-    assert.equal(skillProjectCount(results), 3);
+    assert.equal(skillProjectCount(results), 1);
+    for (const index of [portfolioProjects, portfolioRepositories]) {
+      assert.deepEqual(
+        index.filter((p) => matchesProject(p, query)).map((p) => p.slug),
+        ["software-factory"],
+      );
+    }
   }
   const { tool } = readWorkIndex(new URLSearchParams({ tool: area.name }), []);
   assert.equal(tool, area.name);
@@ -83,7 +86,7 @@ test("Harness engineering leads Skills and links to three distinct decisions in 
       .filter((p) => usesTool(p, tool))
       .map((p) => p.slug)
       .sort(),
-    ["agentex", "gitcue", "software-factory"],
+    ["software-factory"],
   );
   for (const project of area.projects) {
     assert.match(project.category, /HARNESS ENGINEERING/);
@@ -100,6 +103,28 @@ test("Harness engineering leads Skills and links to three distinct decisions in 
     assert.deepEqual(found(query), ["software-factory"]);
   }
   assert.equal(skillProjectCount(findSkills("Aether")), 1);
+});
+
+test("The two extensions remain searchable in the archive and under their actual skills", () => {
+  for (const [slug, area] of [
+    ["gitcue", "tools"],
+    ["agentex", "agents"],
+  ]) {
+    const project = portfolioProjects.find((p) => p.slug === slug);
+    assert.equal(project.harness, undefined);
+    assert.doesNotMatch(project.category, /harness/i);
+    assert.deepEqual(
+      portfolioCollections
+        .filter((c) => c.items.includes(project))
+        .map((c) => c.id),
+      ["workbench"],
+    );
+    assert.deepEqual(
+      findSkills(slug).map(({ id }) => id),
+      [area],
+    );
+    assert.deepEqual(found(slug), [slug]);
+  }
 });
 
 test("Project-backed tool counts agree with Work filters, including aliases", () => {
@@ -123,7 +148,7 @@ test("Project-backed tool counts agree with Work filters, including aliases", ()
 test("A specific project or domain never matches an unrelated example through area copy", () => {
   assert.deepEqual(found("  GitCue "), ["gitcue"]);
   assert.deepEqual(found("Aether"), ["aether"]);
-  assert.ok(found("harness engineering").includes("agentex"));
+  assert.deepEqual(found("Agentex"), ["agentex"]);
   assert.deepEqual(found("doesnotexistxyz"), []);
   for (const site of projectSites) {
     assert.ok(found(site.domain).includes(site.slug), site.domain);

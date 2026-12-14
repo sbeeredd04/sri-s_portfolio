@@ -58,14 +58,11 @@ export default async function ProjectPage({ params, searchParams }) {
       <p>{body}</p>
     </section>
   ));
-  const exhibit =
-    slug === "gitcue"
-      ? "/explore?place=foundry&camera=desk&stop=workshop"
-      : itemIds("foundry").includes(slug)
-        ? "/explore?place=foundry&camera=desk&item=" + slug
-        : itemIds("after-hours", "stage").includes(slug)
-          ? "/explore?place=after-hours&camera=desk&stop=stage&item=" + slug
-          : null;
+  const exhibit = itemIds("foundry").includes(slug)
+    ? "/explore?place=foundry&camera=desk&item=" + slug
+    : itemIds("after-hours", "stage").includes(slug)
+      ? "/explore?place=after-hours&camera=desk&stop=stage&item=" + slug
+      : null;
   const studioHref = query
     ? `${project.simulationHref}&${query}`
     : project.simulationHref;
@@ -148,10 +145,7 @@ export default async function ProjectPage({ params, searchParams }) {
             {exhibit && (
               <li>
                 <a id="enter-project-studio" href={exhibit}>
-                  {slug === "gitcue"
-                    ? "Try the GitCue review in 3D"
-                    : "Visit in 3D"}{" "}
-                  <UiIcon />
+                  Visit in 3D <UiIcon />
                 </a>
               </li>
             )}

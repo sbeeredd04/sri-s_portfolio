@@ -66,7 +66,7 @@ export const fieldnotes = [
           },
           {
             type: "paragraph",
-            text: "GitCue started with a question about how an agent could describe a change. Building Software Factory made me ask a harder question. What evidence would I want before I believed that description?",
+            text: "I wanted the agent to show me which behavior changed. Building Software Factory made me ask a harder question. Would the same test have passed before the edit?",
           },
         ],
       },
@@ -121,7 +121,7 @@ export const fieldnotes = [
       },
       {
         id: 2,
-        title: "Try the GitCue review",
+        title: "Review the AI draft in 3D",
         href: "/explore?place=foundry&camera=desk&stop=workshop",
         publisher: "The Foundry",
       },

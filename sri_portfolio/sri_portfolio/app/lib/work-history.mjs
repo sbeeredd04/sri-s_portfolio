@@ -39,7 +39,7 @@ export const workHistory = [
   {
     date: "2026-10",
     name: "Software Factory and the proof of a fix",
-    text: "GitCue got me as far as a commit. I wanted to know what that commit actually changed. In Software Factory, the agent runs a regression test against the original code and again after its edit. If both pass, that test can’t show the fix worked. Designing checks like this is what I mean by harness engineering.",
+    text: "A passing test might also have passed before the edit. In Software Factory, I run the same regression test against the original code and the patch. If both pass, that test can’t show the fix worked. Designing checks like this is what I mean by harness engineering.",
     links: [
       ["Read the case", "/projects/software-factory"],
       ["Software Factory", github + "/software-factory"],
@@ -53,10 +53,6 @@ export const workHistory = [
     links: [
       ["See the actual commit", gitcueCommit],
       ["GitCue", projectDemos.gitcue.url],
-      [
-        "Try the harness lab",
-        "/explore?place=foundry&camera=desk&stop=workshop",
-      ],
     ],
   },
   {

@@ -1300,7 +1300,7 @@ async function clearApproaches(lanes) {
   }
 }
 
-test("GitCue stays between the note card and the resizable page previews", (t) => {
+test("The AI review screen stays between the note card and the resizable page previews", (t) => {
   const lab = islands.find((i) => i.id === "foundry");
   const { ctl, frame, camera, setView } = rig(t, 1050, 710);
   const {

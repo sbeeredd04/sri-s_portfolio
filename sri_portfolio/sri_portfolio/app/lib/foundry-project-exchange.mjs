@@ -34,7 +34,7 @@ export const exchangeStages = {
   },
   passed: {
     title: "The supported draft passes",
-    description: "The request had a source, the edits had a stopping rule, and a person owned the final wording. Those decisions shape Sri’s harness-engineering work.",
+    description: "The draft now says “helped teach.” That matches the original request without giving the volunteer credit for leading the workshop.",
     project: "agentex", actions: [["intake","Reset the circuit"]], drum: .78, key: .88, proof: 1, line: 4,
   },
 };

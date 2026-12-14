@@ -6,9 +6,14 @@ import { liveSites } from "../../lib/site-directory.mjs";
 import UiIcon from "./UiIcon";
 import s from "./WorkShowcase.module.css";
 
+// Keep all four sites in the website directory. Feature the canvas and shell here.
+const featuredSites = liveSites.filter(({ slug }) =>
+  ["aether", "zsh-autocomplete"].includes(slug),
+);
+
 export default function WorkShowcase({ onRead }) {
   const group = useId();
-  const [site, setSite] = useState(liveSites[0]);
+  const [site, setSite] = useState(featuredSites[0]);
   const project = "#project-" + site.slug;
 
   return (
@@ -18,7 +23,7 @@ export default function WorkShowcase({ onRead }) {
         role="radiogroup"
         aria-label="Live project websites"
       >
-        {liveSites.map((item) => (
+        {featuredSites.map((item) => (
           <label key={item.slug}>
             <input
               type="radio"

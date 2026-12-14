@@ -20,15 +20,15 @@ export const skillAreas = [
     id: "harness",
     name: "Harness engineering",
     description:
-      "At Offseason I build the controls around AI agents. In my own projects, I’ve explored when to trust a fix, let an agent act or ask someone to review it.",
-    projects: ["software-factory", "gitcue", "agentex"],
+      "At Offseason I build tools and checks for AI agents. In my own project, Software Factory, I built a workflow that sets acceptance criteria before the agent edits code.",
+    projects: ["software-factory"],
   },
   {
     id: "agents",
     name: "AI applications",
     description:
       "I’ve built tools to branch a conversation, carry context between messages and refine a prompt as I write.",
-    projects: ["aether", "nous", "prom10", "octodoc-doced"],
+    projects: ["aether", "nous", "prom10", "octodoc-doced", "agentex"],
   },
   {
     id: "vision",
@@ -49,7 +49,7 @@ export const skillAreas = [
     name: "APIs & developer tools",
     description:
       "At ASU I built club APIs and Discord integrations. I also wrote a shell plugin to suggest commands as I type.",
-    projects: ["zsh-autocomplete", "soda", "mine-alliance"],
+    projects: ["zsh-autocomplete", "soda", "mine-alliance", "gitcue"],
   },
   {
     id: "search",

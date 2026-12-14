@@ -172,6 +172,41 @@
   letter-spacing: 0.065em;
   text-transform: uppercase;
 }
+.commands {
+  padding: 0;
+  list-style: none;
+  margin: 3px 0 0;
+}
+.commands li + li {
+  border-top: 1px solid var(--rule);
+}
+.samples .commands a {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--type);
+  padding: 9px 6px;
+  min-height: 44px;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  font: 480 14px/1.45 var(--font-sans);
+}
+.commands code {
+  color: var(--subject);
+  font: 550 13px/1.4 var(--font-mono);
+}
+@container (max-width: 810px) {
+  .samples .commands a {
+    grid-template-columns: 1fr auto;
+  }
+  .commands svg {
+    grid-area: 1 / 2;
+  }
+  .commands span {
+    grid-column: 1 / -1;
+  }
+}
 .samples .factoryLink {
   display: flex;
   align-items: center;

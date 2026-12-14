@@ -291,8 +291,7 @@ export default function ProjectLibrary({
           {!compact && (
             <div className="foundry-aside">
               <p className="foundry-lede">
-                I build tools for AI agents at Offseason. Follow the projects
-                that led me to harness engineering, or browse the full index.
+                At Offseason I build harnesses for AI agents. My own projects range from a branching chat canvas to a museum kiosk.
               </p>
               <p className="foundry-links">
                 <a href="/resume">My résumé</a>

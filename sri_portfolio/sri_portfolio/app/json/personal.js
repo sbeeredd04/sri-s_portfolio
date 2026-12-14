@@ -27,15 +27,10 @@ export const projects = [
   {
     id: "agentex",
     topics: "Browser extension · AI · LLM · human review",
-    harness: {
-      practice: "Human review",
-      example:
-        "I built a comparison view so I can check each change in the AI draft against my original résumé before I apply.",
-    },
     name: "Agentex",
-    category: "HARNESS ENGINEERING · HUMAN REVIEW",
+    category: "AI APPLICATION · CHROME EXTENSION",
     description:
-      "A Chrome extension that helps tailor a LaTeX resume to a job description, with a PDF preview right where you’re working.",
+      "A Chrome extension for editing a LaTeX résumé beside a job posting and previewing the PDF.",
     url: "https://github.com/sbeeredd04/Agentex",
     year: "2025–26",
     stack: ["JavaScript", "Chrome APIs", "LaTeX", "Node.js", "Gemini"],
@@ -46,28 +41,23 @@ export const projects = [
       },
       {
         title: "Give the reviewer the original",
-        body: "A polished sentence can still misrepresent what I did. The prompt asks the model to draw on my existing experience, and I can compare the draft with my original résumé before I use it. That simple review step still influences how I build tools around agents.",
+        body: "A polished sentence can still misrepresent what I did. The prompt asks the model to draw on my existing experience, and I can compare the draft with my original résumé before I use it.",
       },
     ],
   },
   {
     id: "gitcue",
-    topics: "Developer tools · LLM · AI agents · human review",
-    harness: {
-      practice: "Commit automation",
-      example:
-        "I made the agent wait for a pause in editing. If I start typing again during that window, GitCue cancels the pending commit.",
-    },
+    topics: "Developer tools · LLM · commit automation",
     name: "GitCue / Auto-Git",
-    category: "HARNESS ENGINEERING · COMMITS",
+    category: "DEVELOPER TOOL · VS CODE EXTENSION",
     description:
-      "A CLI and VS Code extension that watches code changes and helps turn them into meaningful Git commits.",
+      "A CLI and VS Code extension for drafting Git commit messages from a diff.",
     url: "https://github.com/sbeeredd04/auto-git",
     year: "2025",
     stack: ["Node.js", "Git", "VS Code API", "Gemini"],
     story: [
       {
-        title: "An early agent that could ship code",
+        title: "From the terminal to VS Code",
         body: "Auto-Git started with a narrow job. Watch my edits, write a message from the diff, commit and optionally push to a branch. I brought the controls into VS Code as GitCue. On July 18, 2025, GitCue committed changes to the timeline on this very website.",
       },
       {
@@ -466,7 +456,7 @@ const softwareFactory = {
   story: [
     {
       title: "What did the agent change?",
-      body: "My first coding agent made me think about when to commit. My next question was what evidence I’d want before merging its work. A passing test sounds convincing until you realize it might have passed on the old code too.",
+      body: "Before merging a coding agent’s fix, I want to know whether its test would have caught the original bug. A green check on the patch only answers half that question.",
     },
     {
       title: "One test, two versions",
@@ -483,12 +473,23 @@ const softwareFactory = {
   ],
 };
 
+// The 3D studios keep their own order. The reading collection groups the
+// two extensions with the other workbench projects in the archive.
+const isExtension = ({ id }) => id === "gitcue" || id === "agentex";
 export const projectCollections = [
-  { id: "projects", label: "Selected work", items: [softwareFactory, ...projects] },
+  {
+    id: "projects",
+    label: "Selected work",
+    items: [softwareFactory, ...projects.filter((p) => !isExtension(p))],
+  },
   { id: "mobile", label: "iPhone & iPad", items: mobileProjects },
   { id: "hackathons", label: "Hackathons", items: hackathonProjects },
   { id: "progress", label: "In progress", items: workInProgress },
-  { id: "workbench", label: "The workbench", items: workbenchProjects },
+  {
+    id: "workbench",
+    label: "The workbench",
+    items: [...workbenchProjects, ...projects.filter(isExtension)],
+  },
   {
     id: "experiments",
     label: "Experiments",

@@ -17,7 +17,7 @@ const intros = {
   hackathons:
     "I took part in Devils Invent three times, as well as AZ Spark and a Voxel51 hackathon. Three Devils Invent team awards, Mine Alliance’s Principled Innovation recognition, and PosturePro’s Voxel51 win—alongside the ideas, prototypes, and people behind them.",
   workbench:
-    "Three prototypes for coordinating a team, carrying context between conversations, and working with different kinds of input.",
+    "Prototypes and extensions for writing, team coordination and everyday development.",
   earlier:
     "Ideas I explored along the way. Part of the story, even as my focus moves forward.",
 };

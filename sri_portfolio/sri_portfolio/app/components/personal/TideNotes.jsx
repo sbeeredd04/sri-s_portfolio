@@ -33,11 +33,11 @@ const notes = {
   college: "The people and projects that shaped my time at Arizona State.",
   photos: "A photograph from my student days, at the far end of the gallery.",
   foundry:
-    "Open the project bench for my work, or try a GitCue code review in the Harness lab.",
+    "Browse my projects at the bench or check an AI draft in the Harness lab.",
   systems:
     "Three ways to bring an AI assistant into work that’s already in progress.",
   workshop:
-    "Can you catch a bad commit message? Follow a five-step example from GitCue.",
+    "Can you spot what the AI got wrong? Check its draft against a one-line edit.",
   "after-hours":
     "Drop the needle on the record, or head left along the pier to the piano and cinema.",
   stage: "Listen to a track I made from the front row of the music room.",
@@ -130,7 +130,7 @@ const exhibits = {
   workshop: [
     {
       title: "Context",
-      body: "Draft a commit message from staged changes. The harness gives the model a read-only tool. Nothing can be committed.",
+      body: "In this example, a model drafts a commit message. It can read a staged change but can’t commit anything.",
     },
     {
       title: "Model",
@@ -148,8 +148,8 @@ const exhibits = {
     {
       title: "Human review",
       body: "The diff shows whitespace trimming. It gives us no evidence that ranking changed.",
-      href: "/projects/gitcue",
-      action: "About GitCue",
+      href: "/fieldnotes/proof-of-a-fix",
+      action: "Read Proof of a fix",
     },
   ],
   vista: [
@@ -167,11 +167,11 @@ const exhibits = {
   "agent-garden": [
     {
       title: "What can it see?",
-      body: "Inside a software factory, the harness gives a model its working context. In GitCue, I start with the staged diff.",
+      body: "The harness decides what the model can see. In the lab next door, it gets a request and one change to a search box.",
     },
     {
       title: "What can it do?",
-      body: "A tool call is a request. Try the GitCue lab next door. The model can read the diff and draft a message, but only you can commit.",
+      body: "The model can ask to read the changed lines. It can suggest a message, but the tool has no permission to commit.",
     },
     {
       title: "Did it work?",
@@ -228,7 +228,7 @@ const exhibits = {
   bindery: [
     {
       title: "The first draft",
-      body: "“Improve search and ranking.” GitCue has one line of code to go on. Which part of that message can I prove?",
+      body: "“Improve search and ranking.” The model has one line of code to go on. Which part of that message can I prove?",
     },
     {
       title: "Test the difference",
@@ -434,10 +434,7 @@ export default function TideNotes({
     entries = exhibits[id],
     entry = entries[item % entries.length];
   const site =
-    close &&
-    liveSites.find(
-      (app) => app.id === (id === "workshop" ? "gitcue" : entry.project),
-    );
+    close && entry.project && liveSites.find((app) => app.id === entry.project);
   const travelling = guide?.following;
   const content = useRef(null);
   const [expanded, setExpanded] = useState(false);
@@ -470,11 +467,7 @@ export default function TideNotes({
       ? select(item + d)
       : inspect(list[(index + list.length + d) % list.length].id);
   const category = close ? "item" : "stop";
-  const label = close
-    ? id === "workshop"
-      ? "GitCue demo"
-      : stop.title
-    : section.label;
+  const label = close ? stop.title : section.label;
   const href = entry.href?.startsWith("/projects/")
     ? projectFromExhibit(entry.href, {
         ...route,
@@ -590,7 +583,7 @@ export default function TideNotes({
                 className={s.details}
                 href={href}
                 onClick={
-                  id === "bindery"
+                  href === "/fieldnotes/proof-of-a-fix"
                     ? (event) => {
                         if (
                           event.defaultPrevented ||

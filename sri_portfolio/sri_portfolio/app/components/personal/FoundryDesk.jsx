@@ -23,15 +23,19 @@ const editions = [
     color: "#a9cfbb",
   },
   {
-    id: "gitcue",
-    note: "For the small chores between making things.",
-    type: "Developer tools / Git",
+    id: "soda",
+    note: "For the people who keep a student club running.",
+    type: "SoDA / community tools",
     color: "#efb4a5",
   },
 ];
 
 export default function FoundryDesk({ onRead }) {
   const [selected, setSelected] = useState("aether");
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get("idea");
+    if (editions.some((idea) => idea.id === requested)) setSelected(requested);
+  }, []);
   const [values, setValues] = useState({});
   const canvas = useRef(null);
   const edition = editions.find((e) => e.id === selected);

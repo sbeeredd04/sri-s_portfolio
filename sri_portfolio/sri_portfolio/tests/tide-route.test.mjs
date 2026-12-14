@@ -134,7 +134,7 @@ test("Amano and the project bench restore the actual exhibit, lighting and focus
       light: "dusk",
       weather: "rain",
     };
-    const href = "/projects/" + (item === "review" ? "gitcue" : item);
+    const href = "/projects/" + (item === "review" ? "software-factory" : item);
     for (const fn of [projectFromExhibit, projectFromFoundry]) {
       const link = new URL(fn(href, route), "https://bay.test");
       const query = Object.fromEntries(link.searchParams);

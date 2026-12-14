@@ -303,10 +303,10 @@ def press(slug, destination):
     elif slug == "foundry":
         # Compact angled display at the foot of the two upright monitors.
         draw.rectangle((1026, 0, 1535, 476), night)
-        type_at(1051, 42, "COMMIT HARNESS", 26, paper, mono)
-        type_at(1503, 42, "GITCUE", 22, mint, mono, "rm")
+        type_at(1051, 42, "AI REVIEW", 26, paper, mono)
+        type_at(1503, 42, "EXAMPLE", 22, mint, mono, "rm")
         draw.line((1050, 105, 1506, 105), cyan, 3)
-        for i, label in enumerate(("Edit", "Diff", "Draft", "Review", "Commit")):
+        for i, label in enumerate(("Input", "Draft", "Diff", "Check", "Review")):
             x = 1088 + 95 * i
             spot(x, 105, 12, night, mint, 4)
             spot(x, 105, 4, amber)
@@ -322,12 +322,12 @@ def press(slug, destination):
                 draw.rectangle((x + 3, y + 2, x + 30, y + 20), "#080d12")
                 draw.line((x + 9, y + 15, x + 22, y + 15), amber, 2)
         draw.rectangle((1027, 221, 1535, 467), night)
-        type_at(1050, 252, "DRAFT COMMIT", 21, amber, mono)
-        type_at(1050, 302, "A new edit can cancel", 31, paper, mono)
-        type_at(1050, 341, "the pending commit.", 31, paper, mono)
+        type_at(1050, 252, "DRAFT MESSAGE", 21, amber, mono)
+        type_at(1050, 302, "Improve search", 31, paper, mono)
+        type_at(1050, 341, "and ranking", 31, paper, mono)
         draw.line((1050, 385, 1514, 385), "#355372", 2)
-        type_at(1050, 425, "GITCUE", 23, mint, mono)
-        type_at(1511, 425, "VS CODE", 22, mint, mono, "rm")
+        type_at(1050, 425, "UNCHECKED", 23, mint, mono)
+        type_at(1511, 425, "SAMPLE", 22, mint, mono, "rm")
         # Aether branches on the left. The right maps the same project
         # records to skills and their actual repository names.
         for i in range(2):
@@ -1222,7 +1222,7 @@ def foundry():
     )
     lampshade(-1.124, 1.939, -2.59, 0.186)
     notebook(-1.516, 0.922, -1.94, 0.96)
-    # A reading stand holds the cancellation rule where it is legible
+    # A reading stand holds the sample draft where it is legible
     # from the standing camera. Keep the drive bays outside that sightline.
     bevel(ink, 1.573, 0.945, -2.527, 1.168, 0.048, 0.882, 0.017, "oil")
     for i in range(3):

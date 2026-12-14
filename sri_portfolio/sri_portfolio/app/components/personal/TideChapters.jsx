@@ -22,7 +22,6 @@ const sections = {
   foundry: {
     label: "Agent development",
     title: "Foundry",
-    body: "waits for me to stop editing. Software Factory checks whether an agent’s fix works.",
     walk: "Explore the Foundry",
     links: [
       ["Projects", "foundry", "projects"],
@@ -155,12 +154,10 @@ function Itinerary({ place }) {
       <a
         className={s.advance}
         href={next ? "#" + next.id : "#factory"}
-        aria-label={
-          next ? "Scroll to " + next.label : "Compare harness projects"
-        }
+        aria-label={next ? "Scroll to " + next.label : "See selected work"}
         onClick={next ? followChapter : undefined}
       >
-        {next ? "Scroll" : "Compare projects"}{" "}
+        {next ? "Scroll" : "Selected work"}{" "}
         <UiIcon name="arrowRight" size={14} />
       </a>
       <div className={s.chart}>
@@ -421,8 +418,9 @@ export default function Chapters({
                   <ChapterPrint id={id} />
                 </div>
                 <p>
-                  {id === "foundry" && (
+                  {id === "foundry" ? (
                     <>
+                      How do I check an agent’s work?{" "}
                       <a
                         className={s.review}
                         href={viewHref({
@@ -431,14 +429,15 @@ export default function Chapters({
                           stop: "workshop",
                         })}
                         data-sound="travel"
-                        aria-label="Review a GitCue draft in the 3D lab"
                       >
-                        GitCue
+                        Try the review lab
                         <UiIcon size={13} />
                       </a>{" "}
+                      or browse my Factory skills.
                     </>
+                  ) : (
+                    section.body
                   )}
-                  {section.body}
                 </p>
                 {id === "foundry" && (
                   <a
