@@ -382,6 +382,17 @@ function Harbor(props) {
       ),
     [loaded, maps, gl, pointer, camera],
   );
+  // An immediate React effect replay reuses the same memoized world.
+  // Release its GL resources only when that world actually leaves the tree.
+  useLayoutEffect(() => {
+    world.attached = true;
+    return () => {
+      world.attached = false;
+      queueMicrotask(() => {
+        if (!world.attached) world.dispose();
+      });
+    };
+  }, [world]);
   useLayoutEffect(() => {
     const primaryLayers = camera.layers.mask;
     camera.layers.enable(1);
@@ -414,7 +425,6 @@ function Harbor(props) {
       driver.current = null;
       camera.layers.mask = primaryLayers;
       scene.environment = null;
-      world.dispose();
     };
   }, [world, env, camera, gl, scene, ctl, stick]);
   useLayoutEffect(() => {
@@ -531,15 +541,7 @@ function Harbor(props) {
       elapsed,
       props.still,
     );
-    const labApproach =
-      props.view === "walk" &&
-      place.id === "foundry" &&
-      ctl.nearestExhibit === "workshop";
-    world.exhibits.update(
-      labApproach ? "workshop" : props.view === "desk" ? ctl.stop : undefined,
-      labApproach ? 0 : ctl.item || 0,
-      labApproach,
-    );
+    world.exhibits.sync(props.view, place.id, ctl);
     world.focus(
       place,
       elapsed,

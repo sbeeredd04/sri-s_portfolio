@@ -271,10 +271,13 @@ function monitor(ctx, index, side) {
     600,
   );
   if (side) {
+    // The fifth tool used to fall below the bottom of the physical display.
+    const pitch = 296 / project.stack.length;
+    const row = Math.min(52, pitch - 8);
     for (const [i, skill] of project.stack.entries()) {
-      const y = 145 + 69 * i;
+      const y = 247 + pitch * (i - (project.stack.length - 1) / 2);
       ctx.fillStyle = "#163348";
-      ctx.fillRect(30, y - 26, 257, 52);
+      ctx.fillRect(30, y - row / 2, 257, row);
       type(ctx, skill, 158, y, 31, mint, sans, 232);
       line(
         ctx,
@@ -628,6 +631,16 @@ export function displays() {
       texture.needsUpdate = true;
     }
   }
+  function sync(view, placeId, { stop, item, nearestExhibit }) {
+    if (view === "desk") return update(stop, item || 0);
+    if (view === "walk" && placeId === "foundry") {
+      // Show Aether's workflow as visitors approach. The first desk view
+      // uses these same two textures without a second upload.
+      if (nearestExhibit === "systems") return update("systems", 0);
+      if (nearestExhibit === "workshop") return update("workshop", 0, true);
+    }
+    update(undefined);
+  }
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -642,5 +655,5 @@ export function displays() {
     panels.clear();
     group.clear();
   }
-  return { group, update, dispose };
+  return { group, update, sync, dispose };
 }

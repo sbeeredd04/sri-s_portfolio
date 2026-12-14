@@ -33,6 +33,23 @@ import { makeWalk, boom, clamp } from "./night-walk.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
 const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+// Horizontal span of each object relative to the uncropped close-up.
+// Offset the dual displays toward the portrait monitor in the home studio.
+const deskSpan = {
+  home: 0.61,
+  fieldnotes: 0.71,
+  "after-hours": 0.7,
+  foundry: 0.64,
+};
+const exhibitSpan = {
+  bindery: 0.413,
+  workshop: 0.58,
+  systems: 0.64,
+  photos: 0.67,
+  experience: 0.65,
+  college: 0.65,
+  cinema: 0.68,
+};
 // Reserve another 13 cm for the near plane and projecting door trims.
 // These bounds only shorten the lens boom, never the walkable floor.
 const cameraWalls = walls.map(([l, r, b, f]) => [
@@ -959,6 +976,23 @@ export function tideDriver({
     // Pull back along the original sight line to fit the near edge of the
     // film in the remaining width. Keep the perspective free of wide-angle stretch.
     if (sideCard) eye.lerp(target, -1.2 * sideCard);
+    const margins = props.explore && mode === "desk" ? ctl.deskMargins : null;
+    // The record jacket and the front of the amp sit at different depths.
+    // Back away along the sightline before applying any user rotation.
+    if (margins?.right && place.id === "after-hours" && stop.id === "desk")
+      eye.lerp(target, -0.61);
+    if (
+      props.explore &&
+      mode === "desk" &&
+      stop.id === "desk" &&
+      !margins?.right
+    ) {
+      // The vertical FOV is capped. Preserve a border around the equipment
+      // on tall phones by moving the eye back instead of widening the lens.
+      const span = place.id === "after-hours" ? 0.59 : canInspect ? 0.5 : 0;
+      if (camera.aspect < span)
+        eye.lerp(target, -Math.min(0.8, span / camera.aspect - 1));
+    }
     detail =
       !canInspect || props.still
         ? Number(inspecting)
@@ -1003,9 +1037,8 @@ export function tideDriver({
     // Frame exhibits in the space between the actual guide and previews.
     // In portrait, both panels sit below the view. Never move the optical
     // axis of the standalone detail lens or the walking camera.
-    const margins = props.explore && mode === "desk" ? ctl.deskMargins : null;
     const offset = mode === "desk" && notesVisible ? 1 - pull : 0;
-    const inset =
+    let inset =
       margins && (margins.left || margins.right)
         ? ((margins.left - margins.right) * (1 - pull)) / 2
         : sideCard
@@ -1013,18 +1046,23 @@ export function tideDriver({
           : gl.domElement.clientWidth > 760
             ? offset * Math.min(0.16, 153 / gl.domElement.clientWidth)
             : 0;
-    if (
-      margins?.right &&
-      (place.id === "foundry" || stop.id === "bindery") &&
-      stop.id !== "agent-garden"
-    ) {
+    if (margins?.right && pull < 1) {
       const fraction = Math.max(0.18, 1 - margins.left - margins.right);
-      const fit =
-        stop.id === "bindery" ? 0.413 : stop.id === "workshop" ? 0.58 : 0.64;
-      const tangent = Math.tan(MathUtils.degToRad(fov / 2));
-      fov = MathUtils.radToDeg(
-        2 * Math.atan(tangent * clamp(fit / fraction, 1, 1.75)),
-      );
+      const main = stop.id === "desk";
+      if (main && place.id === "after-hours") {
+        inset += fraction * 0.034;
+      }
+      const fit = main ? deskSpan[place.id] : exhibitSpan[stop.id];
+      if (fit) {
+        const factor = clamp(fit / fraction, 1, 1.92);
+        const tangent = Math.tan(MathUtils.degToRad(fov / 2));
+        fov = MathUtils.radToDeg(
+          2 * Math.atan(tangent * lerp(factor, 1, pull)),
+        );
+        if (main && place.id === "home") inset -= 0.056 / factor;
+        if (main && place.id === "fieldnotes")
+          inset -= (0.021 * (1 - pull)) / factor;
+      }
     }
     const lift =
       !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1

@@ -1362,3 +1362,84 @@ test("Tapping the Bindery page opens the reader, tapping the wall turns the guid
     assert.deepEqual(taps, ["read", "read", "read", "turn", "turn", "turn"]);
   }
 });
+
+test("The monitors, prints, reading desk and stereo fit between the panels", (t) => {
+  for (const [width, height] of [
+    [375, 830],
+    [390, 844],
+    [1050, 710],
+    [1210, 760],
+    [1512, 880],
+  ]) {
+    const { ctl, frame, camera, setView } = rig(t, width, height);
+    for (const [id, stop, corners] of [
+      [
+        "home",
+        "desk",
+        [
+          [-11.01, 1.45, 0.7],
+          [-11.01, 0.87, 0.7],
+          [-10.89, 1.58, -1.191],
+          [-10.89, 0.83, -1.191],
+        ],
+      ],
+      [
+        "fieldnotes",
+        "desk",
+        [
+          [-1.084, 1.1, -2.91],
+          [-1.084, 0.84, -2.91],
+          [1.49, 1.493, -3.438],
+          [1.49, 1.075, -3.438],
+        ],
+      ],
+      [
+        "after-hours",
+        "desk",
+        [
+          [-1.386, 1.062, -3.217],
+          [-1.386, 0.78, -3.217],
+          [1.55, 1.405, -3.421],
+          [1.55, 0.78, -3.421],
+        ],
+      ],
+      ...["experience", "college", "photos"].map((key) => {
+        const {
+          target: [x, y, z],
+        } = stops.home.find((s) => s.id === key);
+        return [
+          "home",
+          key,
+          [-1, 1].flatMap((d) =>
+            [-1, 1].map((v) =>
+              key === "photos"
+                ? [x + d * 0.944, y + v * 0.629, z]
+                : [x, y + v * 0.629, z + d * 1.01],
+            ),
+          ),
+        ];
+      }),
+    ]) {
+      setView(id, "desk", stop);
+      for (const right of width < height ? [0] : [0.19, 0.29, 0.33]) {
+        const left = width < height ? 0 : Math.min(0.27, 298 / width);
+        ctl.deskMargins = { left, right };
+        ctl.readingInset = left;
+        for (let i = 0; i < 95; i++) frame();
+        for (const local of corners) {
+          const { x, y } = new Vector3(
+            ...globalPoint(
+              islands.find((i) => i.id === id),
+              local,
+            ),
+          ).project(camera);
+          const u = (x + 1) / 2;
+          assert.ok(
+            u > left && u < 1 - right && Math.abs(y) < 1,
+            [id, stop, width, local, u, y, left, right].join(" "),
+          );
+        }
+      }
+    }
+  }
+});

@@ -155,21 +155,49 @@ def install_prints(obj):
             rect(x + 62, ty, 554, 1, "#b8aa91")
             text(x + 62, ty + 48, u, 31, ink)
             text(x + 62, ty + 87, v, 25, "#715f53")
-        # Abstract risograph of a wave field and a Sonoran skyline.
-        for i in range(39):
-            points = []
-            for j in range(36):
-                tx = x + 673 + j * 10
-                y = (
-                    293 + i * 9 - 94 * sin(j * 0.125 + i * 0.096) * cos(i * 0.047)
-                    if key == "experience"
-                    else 314 + i * 8 - 4 * abs(j - 22) - 38 * sin(j * 0.204) ** 2
-                )
-                points.append(f"{tx},{y:.2f}")
+
+        # One two-colour print for each chapter. The water and cable profile
+        # face the sandstone ridges and saguaro silhouettes in the ASU plate.
+        def curve(data, color, width):
             put(
-                f'<polyline points="{" ".join(points)}" fill="none" stroke="{accent}" stroke-width="2.4"/>'
+                f'<path transform="translate({x + 672} 0)" d="{data}" stroke="{color}" stroke-width="{width}" fill="none" />'
             )
-        put(f'<circle cx="{x + 845}" cy="121" r="56" fill="{accent}"/>')
+
+        def field(data, color):
+            put(f'<path transform="translate({x + 672} 0)" d="{data}" fill="{color}"/>')
+
+        if key == "experience":
+            put(f'<circle cx="{x + 907}" cy="152" r="73" fill="#f1ac76"/>')
+            field("M0 355 Q130 236 230 318 T352 298 V640 H0 Z", "#567b7e")
+            field("M0 338 L87 315 L161 358 L244 351 L352 315 V640 H0 Z", "#37575a")
+            for i in range(26):
+                dy = 427 + i * 8
+                curve(f"M0 {dy}q34 -8 88 0t88 0t88 0t88 0", accent, 2)
+            for u in [96, 287]:
+                rect(x + u + 672, 146, 16, 272, "#f3bd87")
+                for i in range(4):
+                    rect(x + u + 676, 161 + i * 48, 8, 41, "#964d36")
+            curve(
+                "M0 316 Q65 266 104 151 Q207 408 295 151 Q320 225 352 240", "#f3bd87", 4
+            )
+            curve("M0 363 H352", "#f7ddb4", 7)
+        else:
+            put(f'<circle cx="{x + 834}" cy="208" r="108" fill="#ffcb89"/>')
+            field(
+                "M0 264L58 298L81 264L138 289L209 233L236 245L266 241L352 181 V640H0Z",
+                "#d4744d",
+            )
+            field(
+                "M0 333 L65 328 L97 251 L183 249 L216 322 L352 367 V640 H0 Z", "#a34d3a"
+            )
+            field("M0 465Q152 371 352 460 V640H0Z", "#662f2e")
+            for u, h in [(228, 146), (84, 298), (262, 340)]:
+                curve(
+                    f"M{u} {h + 282}V{h}m-39 65v34q0 18 39 18m34 -78v38q0 22 -34 22",
+                    "#412f2c",
+                    14,
+                )
+            field("M0 512Q183 415 352 381 V640H0Z", "#412f2c")
     for key, lettering in [
         ("coffee", "Tideglass"),
         ("study", "The Study"),
@@ -189,10 +217,26 @@ def install_prints(obj):
             put(
                 f'<text x="{x + w / 2}" y="{y + (161 if h == 238 else 146)}" text-anchor="middle" font-family="Georgia" fill="#fff0ce" letter-spacing="2" font-size="134">{lettering}</text>'
             )
-    rect(1024, 1056, 560, 368, "#30423e")
+    rect(1024, 1056, 560, 368, "#183732")
+    text(1060, 1117, "TIDEGLASS    /    COFFEE", 20, "#e7bf85", "Helvetica", 2)
+    rect(1060, 1141, 488, 1, "#c49767")
     for j, n in enumerate(["Espresso", "Cortado", "Flat white", "Pour over"]):
-        text(1080, 1133 + 73 * j, n, 42, "#efd8ad", "Georgia")
-        text(1466, 1133 + 73 * j, "0" + str(j + 1), 25, "#fce5bc")
+        y = 1199 + 61 * j
+        text(1060, y, n, 42, "#f2ebd6", "Georgia")
+        # Each cross-section shows the proportions of milk and espresso.
+        if j < 3:
+            x = 1440
+            h = 26 + j * 7
+            put(
+                f'<path d="M{x} {y - h}h58l-6 {h}h-46z M{x + 57} {y - h + 4} q25 0 12 13l-14 4" stroke="#f2ebd6" fill="none" stroke-width="3"/>'
+            )
+            rect(x + 10, y - 15, 38, 10, "#e7a869")
+            if j:
+                rect(x + 10, y - h + 6, 38, h - 23, "#f4dfb4")
+        else:
+            put(
+                f'<path d="M1440 {y - 40}h58l-23 25h-12z M1449 {y - 11}h40v11h-40z" stroke="#f2ebd6" fill="none" stroke-width="3"/>'
+            )
     text(
         41,
         1387,
@@ -705,9 +749,8 @@ for row in range(10):
         x = 14.868 + col * 0.202
         if abs(x - 17.44) < 0.689 and 2 < row < 7:
             continue
-        tone = ("patina", "reef", "teal", "workshopPaint")[
-            (row * 13 + col * 3 + row * col) % 4
-        ]
+        wave = 6.1 + 1.52 * sin(col * 0.34) + 0.41 * sin(col * 0.93)
+        tone = "lacquer" if row < wave else "reef" if row < wave + 1 else "patina"
         face(
             paint,
             [
@@ -841,6 +884,19 @@ def porcelain(x, y, z, count, tone):
 # A working side for dishes and coffee tins, with roast bags displayed in
 # small batches on the retail side. Leave space to lift the lids and cups.
 for x in [15.739, 19.227]:
+    # Satin bronze profiles around each recessed coffee bar.
+    reveal = [(x - 0.842, 1.148, 2.595)]
+    for sign in [-1, 1]:
+        for j in range(12):
+            a = pi / 2 * j / 11
+            if sign == 1:
+                a = pi / 2 - a
+            reveal.append(
+                (x + sign * (0.471 + 0.371 * cos(a)), 2.281 + 0.371 * sin(a), 2.595)
+            )
+    reveal.append((x + 0.842, 1.148, 2.595))
+    tube(metal, reveal, 0.022, "champagne", 7)
+    tube(bounce, [(u, v, d + 0.019) for u, v, d in reveal], 0.008, "ivory", 5)
     for i in range(3):
         y = 1.264 + 0.435 * i
         bevel(oak, (x, y, 2.721), (1.651, 0.064, 0.311), 0.008, "oak")
@@ -1234,8 +1290,11 @@ for y in [0.348, 3.308]:
 B(oak, (34, 1.738, -4.289), (5.994, 3.476, 0.162), "oak")
 B(rock, (34.003, 0.477, -5.89), (5.986, 0.95, 3.672), "plinth")
 B(oak, (34, 1.738, -4.086), (2.692, 3.476, 0.244), "oak")
-for j in range(46):
-    B(oak, (31.324, 1.744, -3.835 + j * 0.212), (0.022, 3.488, 0.028), "sand")
+# High lime-plaster datum over the low oak wainscot.
+B(rock, (31.322, 2.018, 1.01), (0.024, 2.94, 9.848), "linen")
+B(metal, (31.338, 0.546, 1.01), (0.043, 0.018, 9.848), "brass")
+for j in range(78):
+    B(oak, (31.334, 0.407, -3.835 + j * 0.125), (0.042, 0.272, 0.098), "sand")
 for j in range(14):
     B(oak, (32.7195 + j * 0.197, 1.738, -3.946), (0.087, 3.476, 0.034), "sand")
 for side in [-1, 1]:
@@ -1436,6 +1495,44 @@ for x in (32.892, 35.108):
     R(metal, (x, 3.555, 6.737), (x, 4.932, 6.737), 0.014, "brass")
 bevel(metal, (34, 3.436, 6.737), (3.021, 0.653, 0.089), 0.02, "brass")
 card((34, 3.436, 6.786), 2.958, 0.601, "study")
+
+
+def lightbox(place):
+    # Recessed luminous rim, die-cast frame, and mat share a continuous
+    # radius. No converging mitres or overlapping slabs in the close view.
+    def edge(w, h, r, d):
+        pts = []
+        for i, (sx, sy) in enumerate([(1, 1), (-1, 1), (-1, -1), (1, -1)]):
+            for j in range(8):
+                a = (i + j / 7) * pi / 2
+                pts.append(
+                    place(
+                        (w / 2 - r) * sx + r * cos(a), (h / 2 - r) * sy + r * sin(a), d
+                    )
+                )
+        return pts
+
+    # Each wall profile terminates inside the solid substrate.
+    ring = edge(2.356, 1.668, 0.18, -0.095)
+    face(paint, ring[::-1], "charcoal")
+    for w, h, r, d, m, tone in [
+        (2.356, 1.668, 0.18, -0.043, paint, "charcoal"),
+        (2.38, 1.692, 0.192, -0.039, bulb, "white"),
+        (2.358, 1.67, 0.181, -0.032, bulb, "white"),
+        (2.344, 1.656, 0.174, -0.027, paint, "charcoal"),
+        (2.344, 1.656, 0.174, 0.009, paint, "lacquer"),
+        (2.326, 1.638, 0.165, 0.018, metal, "champagne"),
+        (2.288, 1.6, 0.146, 0.018, paint, "lacquer"),
+        (2.278, 1.59, 0.141, 0.015, metal, "champagne"),
+        (2.278, 1.59, 0.141, -0.005, paint, "lacquer"),
+    ]:
+        next_ring = edge(w, h, r, d)
+        for i in range(len(ring)):
+            face(m, [ring[i - 1], ring[i], next_ring[i], next_ring[i - 1]], tone)
+        ring = next_ring
+    face(matte, ring, "linen")
+
+
 # The two narrative prints and the student photograph have three independent
 # camera axes. Brass keylines, matboard, curved picture-light brackets.
 for key in ["experience", "college", "photos"]:
@@ -1448,34 +1545,7 @@ for key in ["experience", "college", "photos"]:
     def part(m, u, v, d, w, h, thick, t):
         B(m, place(u, v, d), (thick, h, w) if west else (w, h, thick), t)
 
-    # Recess the paper within the frame. A pair of staggered bronze
-    # profiles makes a shadow gap and picks up the light at oblique angles.
-    for d, w, h, t, m in [
-        (-0.05, 2.342, 1.606, "charcoal", paint),
-        (-0.024, 2.289, 1.553, "warmgrey", rock),
-        (-0.013, 2.211, 1.474, "linen", matte),
-    ]:
-        bevel(m, place(0, 0, d), (0.02, h, w) if west else (w, h, 0.02), 0.004, t)
-    for side in [-1, 1]:
-        for d, w, h, r, t, m in [
-            (-0.019, 2.31, 1.57, 0.037, "bronze", copper),
-            (0.009, 2.298, 1.558, 0.014, "gilt", metal),
-            (0.004, 2.229, 1.487, 0.013, "coffee", oak),
-        ]:
-            bevel(
-                m,
-                place(0, side * h * 0.5, d),
-                (0.028, r, w + r) if west else (w + r, r, 0.028),
-                0.003,
-                t,
-            )
-            bevel(
-                m,
-                place(side * w * 0.5, 0, d),
-                (0.028, h - r, r) if west else (r, h - r, 0.028),
-                0.003,
-                t,
-            )
+    lightbox(place)
     card(
         (x, y, z),
         1.887 if not west else 2.019,
@@ -1486,36 +1556,9 @@ for key in ["experience", "college", "photos"]:
     if not west:
         part(metal, 0, -0.986, -0.052, 1.935, 0.224, 0.052, "brass")
         card(place(0, -0.986, -0.022), 1.89, 0.19, "photoLabel")
-    for s in [-1, 1]:
-        R(
-            metal,
-            place(0.47 * s, 0.956, -0.074),
-            place(0.47 * s, 0.956, -0.041),
-            0.049,
-            "bronze",
-            14,
-        )
-        R(
-            metal,
-            place(0.68 * s, 0.972, 0.22),
-            place(0.73 * s, 0.972, 0.22),
-            0.042,
-            "gilt",
-            14,
-        )
-        tube(
-            metal,
-            [
-                place(0.47 * s, 0.956, -0.083),
-                place(0.47 * s, 1.015, 0.073),
-                place(0.47 * s, 0.972, 0.223),
-            ],
-            0.013,
-            "brass",
-            8,
-        )
-    R(metal, place(-0.71, 0.972, 0.22), place(0.71, 0.972, 0.22), 0.037, "brass", 16)
-    part(bulb, 0, 0.942, 0.208, 1.312, 0.022, 0.022, "white")
+    # Concealed wash at the head of each print.
+    part(oak, 0, 0.94, -0.042, 1.641, 0.059, 0.133, "oak")
+    part(bulb, 0, 0.906, 0.008, 1.578, 0.009, 0.017, "white")
 # Reading bench faces the two mounted exhibits. Splayed feet and fluted
 # end caps sit inside the survey even when the book is open.
 for z in [-0.214, 1.824]:

@@ -196,7 +196,7 @@ def room(l, r, z, y, h, shade, bounce, index):
             "oak",
         )
     # Slab-front credenza with shadow line, books, a ceramic vase and a framed
-    # two-tone landscape set behind the lamp rather than printed on the glass.
+    # relief print of the bay or the desert behind the lamp.
     B(paint, (x, y + 0.099, back + 0.38), (w * 0.69, 0.198, 0.47), "ink")
     bevel(oak, (x, y + 0.424, back + 0.39), (w * 0.73, 0.49, 0.58), 0.023, "oak")
     for i in range(4):
@@ -209,13 +209,13 @@ def room(l, r, z, y, h, shade, bounce, index):
     for i in range(5):
         B(
             matte,
-            (x - 0.36, y + 0.696 + i * 0.055, back + 0.41),
+            (x - 0.36, y + 0.695 + i * 0.052, back + 0.41),
             (0.32 + i * 0.013, 0.052, 0.226),
             ["linen", "terra", "teal", "linen", "iron"][i],
         )
     turn(
         matte,
-        (x + 0.58, y + 0.67, back + 0.45),
+        (x + 0.58, y + 0.669, back + 0.45),
         [(0, 0.085), (0.08, 0.15), (0.26, 0.115), (0.34, 0.058), (0.38, 0.058)],
         "teal",
         14,
@@ -236,12 +236,19 @@ def room(l, r, z, y, h, shade, bounce, index):
         "buff",
         24,
     )
-    B(
-        matte,
-        (x - 0.12, y + 1.446, back + 0.131),
-        (1.22, 0.389, 0.011),
-        "pine" if index else "plum",
-    )
+    # Three coloured paper cuts, each with its own silhouette and shadow gap.
+    inks = ("teal", "pine", "iron") if index else ("terra", "plum", "coffee")
+    for layer, tone in enumerate(inks):
+        depth = back + 0.13 + 0.005 * layer
+        ridge = []
+        for step in range(25):
+            t = step / 24
+            u = x - 0.73 + 1.22 * t
+            height = 1.65 - 0.134 * layer + 0.074 * sin(t * 8 + layer * 2 + index)
+            height += 0.039 * sin(13 * t + layer - 1)
+            ridge.append(((u, y + 1.22, depth), (u, y + height, depth)))
+        for (a, b), (c, d) in zip(ridge, ridge[1:]):
+            face(matte, [a, c, d, b], tone)
     pendant(l + 1.29, y + h - 0.84, z - 0.9, 0.213, y + h)
     if index == 0:
         pendant(l + 1.72, y + h - 1.18, z - 0.9, 0.123, y + h)

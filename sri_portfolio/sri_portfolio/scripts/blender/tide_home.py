@@ -76,8 +76,8 @@ PALETTE.update(
     sea="66B49F",
     sand="B0805A",
 )
-paint, metal, bulb, oak, copper, rock, pane, lcd, bark, slate, matte, bench = [
-    Mesh() for _ in range(12)
+paint, metal, bulb, oak, copper, rock, pane, lcd, slate, matte, bench = [
+    Mesh() for _ in range(11)
 ]
 finishes = [
     (paint, "Graphite and joinery", 0.43, 0.13),
@@ -88,7 +88,6 @@ finishes = [
     (rock, "Dressed granite", 0.66, 0, 1, 0, "granite", 0.9),
     (pane, "Optical glass", 0.117, 0.19, 0.109),
     (lcd, "Night console", 0.31, 0.09, 1, 0.24),
-    (bark, "Walnut cambium", 0.68, 0, 1, 0, "redwood-bark", 0.58),
     (slate, "Waxed timber", 0.31, 0, 1, 0, "wood-floor", 1.49),
     (matte, "Library pigments", 0.58, 0, 1, 0.023),
     (bench, "Walnut and lamp bounce", 0.287, 0, 1, 0, "wood-table", 1),
@@ -186,18 +185,14 @@ def pendant(x, y, z, r, ceiling):
     turn(metal, (x, y, z), [(-0.012, r * 1.01), (0.012, r * 1.01)], "gold", 16)
 
 
-book_colors = [
-    "red",
-    "ocher",
-    "terra",
-    "reef",
-    "linen",
-    "sand",
-    "moss",
-    "indigo",
-    "salt",
-    "gray",
-]
+book_colors = ["reef", "linen", "parchment", "shade", "pebble", "terra", "smoke"]
+PALETTE.update(
+    lacquer="1E3A3B",
+    warmStone="F1DDC4",
+    saddle="9E5234",
+    bottle="284B45",
+    biscuit="D5A671",
+)
 
 
 def shelf(x, y, z, width, count, angle=0):
@@ -221,7 +216,7 @@ def shelf(x, y, z, width, count, angle=0):
             z - u * sin(angle) + v * cos(angle),
         )
 
-    part(oak, -0.16, 0.21 * count, 0, 0.04, 0.42 * count, width, "sand")
+    part(paint, -0.16, 0.21 * count, 0, 0.04, 0.42 * count, width, "lacquer")
     for edge in [-1, 1]:
         part(
             oak,
@@ -231,18 +226,56 @@ def shelf(x, y, z, width, count, angle=0):
             0.38,
             0.42 * count,
             0.059,
-            "oak",
+            "coffee",
         )
     for i in range(count + 1):
         part(oak, 0, 0.42 * i + 0.022, 0, 0.358, 0.044, width, "oak")
         part(metal, 0.184, 0.42 * i + 0.025, 0, 0.013, 0.009, width, "brass")
         if i == count:
             break
-        v = -width * 0.5 + 0.036
-        while v < width * 0.5 - 0.14:
-            span = rand.uniform(0.039, 0.096)
+        # Leave some daylight between short runs of linen spines. Alternate
+        # the end with a horizontal folio stack and a turned stoneware piece.
+        base = 0.42 * i + 0.044
+        side = (round(x * 8) + i) % 2
+        pile = (int(abs(x) * 2) + i) % 3 == 0
+        gap = 0.44 if pile else 0.26
+        reserve = width * 0.5 - gap * 0.5 - 0.04
+        center = reserve if side else -reserve
+        if pile:
+            for k in range(4):
+                part(
+                    matte,
+                    0.023,
+                    base + 0.024 + 0.05 * k,
+                    center,
+                    0.234,
+                    0.047,
+                    0.331 + 0.026 * sin(k * 2),
+                    ["parchment", "lacquer", "terra", "pebble"][k],
+                )
+        elif i % 2:
+            turn(
+                matte,
+                page(0.013, base, center),
+                [
+                    (0, 0.062),
+                    (0.021, 0.079),
+                    (0.12, 0.089),
+                    (0.178, 0.054),
+                    (0.188, 0.034),
+                    (0.238, 0.032),
+                ],
+                "terra" if i % 3 else "warmStone",
+                10,
+            )
+        v = -width * 0.5 + 0.041 + (0 if side else gap)
+        end = width * 0.5 - 0.034 - (gap if side else 0)
+        count0 = 0
+        while v < end - 0.062:
+            span = min(end - v, rand.uniform(0.046, 0.092))
             h = rand.uniform(0.205, 0.355)
-            c = rand.choice(book_colors)
+            c = book_colors[(int(abs(x) * 7) + i * 3 + count0 // 3) % len(book_colors)]
+            count0 += 1
             d = rand.uniform(0.165, 0.238)
             base = 0.42 * i + 0.044
             # Spines, covers and page blocks. Omit concealed backs and bottoms.
@@ -267,7 +300,7 @@ def shelf(x, y, z, width, count, angle=0):
                     ],
                     "salt" if edge == 1 else c,
                 )
-            for t in (0.78, 0.864):
+            for t in [0.18, 0.224] if count0 % 4 == 0 else [0.78]:
                 face(
                     metal,
                     [
@@ -649,6 +682,27 @@ for side in (-1, 1):
         0.042,
         "oak",
     )
+    # Bolsters retain the projecting seat depth and clear the centre cushion.
+    end = listening_z + side * 1.026
+    a = 4.526
+    R(matte, (a, 0.599, end), (a, 0.599, end - 0.35 * side), 0.123, "saddle", 24)
+    for d in [0.026, 0.322]:
+        R(
+            matte,
+            (a, 0.599, end - side * d),
+            (a, 0.599, end - side * (d + 0.009)),
+            0.124,
+            "pebble",
+            24,
+        )
+    R(
+        matte,
+        (a, 0.599, end - side * 0.35),
+        (a, 0.599, end - side * 0.359),
+        0.028,
+        "coffee",
+        14,
+    )
 bevel(oak, (4.139, Y + 0.537, listening_z), (0.114, 0.656, 2.285), 0.045, "oak")
 for k in range(4):
     for side in (-1, 1):
@@ -663,7 +717,10 @@ bevel(oak, (9.349, Y + 0.387, listening_z), (0.557, 0.458, 2.641), 0.024, "oak")
 for i in range(5):
     z = listening_z + (i - 2) * 0.515
     B(paint, (9.067, Y + 0.389, z), (0.016, 0.356, 0.452), "coffee")
-    for j in range(14):
+    if i % 2:
+        bevel(paint, (9.049, 0.389, z), (0.042, 0.356, 0.452), 0.017, "lacquer")
+        bevel(metal, (9.023, 0.446, z), (0.014, 0.023, 0.168), 0.005, "champagne")
+    for j in range(0 if i % 2 else 14):
         B(
             matte,
             (9.061, Y + 0.389, z + (j - 6.5) * 0.028),
@@ -683,29 +740,55 @@ for side in (-1, 1):
         return (9.353 + cos(a) * x, Y + h, z - sin(a) * x)
 
     from tide_era import era300
-    R(metal, stereo(0,.616),stereo(0,.632),.134,"ink",28)
-    R(metal, stereo(0,.632),stereo(0,1.055),.023,"cold",20)
-    R(metal, stereo(0,1.055),stereo(0,1.071),.091,"ink",24)
-    era300(matte,bulb,stereo(0,1.071),a-pi/2,"ivory","pebble","ink","white",distant=True)
-# Turned rug edging below the audio corner.
-for r, h, t in [
-    (1, 0.004, "brown"),
-    (0.978, 0.005, "sand"),
-    (0.964, 0.006, "pebble"),
-    (0.948, 0.007, "sand"),
-]:
-    face(
+
+    R(metal, stereo(0, 0.616), stereo(0, 0.632), 0.134, "ink", 28)
+    R(metal, stereo(0, 0.632), stereo(0, 1.055), 0.023, "cold", 20)
+    R(metal, stereo(0, 1.055), stereo(0, 1.071), 0.091, "ink", 24)
+    era300(
         matte,
-        [
-            (
-                6.562 + 2.91 * r * cos(i * pi / 24),
-                h,
-                -1.19 + 2.358 * r * sin(i * pi / 24),
-            )
-            for i in range(48)
-        ],
-        t,
+        bulb,
+        stereo(0, 1.071),
+        a - pi / 2,
+        "ivory",
+        "pebble",
+        "ink",
+        "white",
+        distant=True,
     )
+
+
+# One wool rug with woven curves influenced by the concentric ceiling
+# lights. Each colour occupies a separate band on a single finished plane.
+def weave(radius, angle):
+    return (
+        6.562 + radius * 2.91 * cos(angle),
+        0.006,
+        -1.19 + radius * 2.358 * sin(angle),
+    )
+
+
+outer = []
+band = "coffee"
+for r, tone in [
+    (1, "coffee"),
+    (0.986, "biscuit"),
+    (0.956, "lacquer"),
+    (0.921, "mint"),
+    (0.912, "lacquer"),
+    (0.902, "mint"),
+    (0.892, "lacquer"),
+    (0.824, "reef"),
+    (0.649, "bottle"),
+    (0.622, "warmStone"),
+    (0.6, "lacquer"),
+]:
+    edge = [weave(r, j * pi / 36) for j in range(72)]
+    if outer:
+        for k in range(72):
+            face(matte, [outer[k], outer[k - 1], edge[k - 1], edge[k]], band)
+    outer = edge
+    band = tone
+face(matte, outer[::-1], band)
 
 
 # Local jig for the desk hardware, in metres. Move the assembled joinery as a unit.
@@ -723,73 +806,43 @@ top = 0.77
 
 
 def profile(y, dx=0):
-    pts = [(5.38 + dx, y, -10.22 + dx), (5.38 + dx, y, -6.78 - dx)]
-    for i in range(113):
-        t = i / 112
-        z = -6.78 - dx - t * (3.44 - dx * 2)
-        x = (
-            6.528
-            - dx
-            - 0.125 * sin(t * pi) ** 4
-            + 0.023 * sin(t * 37)
-            + 0.016 * sin(t * 67 + 0.5)
-            + 0.006 * sin(t * 112)
-            + 0.004 * sin(t * 222 + y * 11)
-        )
-        pts.append((x, y, z))
-    return pts
+    # Rounded ends with a shallow recess at the typist. Preserve the entire
+    # surveyed front and the light bake's local grain coordinates.
+    row = []
+    for i, (x, z) in enumerate(
+        [(6.36, -6.961), (5.56, -6.961), (5.56, -10.039), (6.36, -10.039)]
+    ):
+        for j in range(10):
+            a = (i + j / 9) * pi / 2
+            row.append((x + (0.18 - dx) * cos(a), y, z + (0.18 - dx) * sin(a)))
+    for i in range(1, 41):
+        t = i / 41
+        row.append((6.54 - dx - 0.124 * sin(t * pi) ** 4, y, -10.039 + t * 3.078))
+    return row[::-1]
 
 
-for h, h1, a, b in [
-    (-0.127, -0.104, 0.033, 0.012),
-    (-0.104, -0.056, 0.012, 0.019),
-    (-0.056, -0.009, 0.019, 0),
-    (-0.009, 0, 0, 0.009),
+for h, h1, a, b, m, tone in [
+    (-0.127, -0.118, 0.072, 0.06, paint, "lacquer"),
+    (-0.118, -0.048, 0.06, 0.044, paint, "lacquer"),
+    (-0.048, -0.04, 0.044, 0.013, metal, "champagne"),
+    (-0.04, -0.032, 0.013, 0, oak, "oak"),
+    (-0.032, -0.009, 0, 0, oak, "oak"),
+    (-0.009, 0, 0, 0.009, oak, "oak"),
 ]:
     lo, hi = profile(top + h, a), profile(top + h1, b)
     for i in range(len(lo)):
-        face(
-            oak if i < 3 or h1 == 0 else bark,
-            [lo[i - 1], lo[i], hi[i], hi[i - 1]],
-            "oak"
-            if i < 3 or h1 == 0
-            else rand.choice(["oak", "shell", "oak", "parchment"]),
-        )
+        face(m, [lo[i - 1], lo[i], hi[i], hi[i - 1]], tone)
 face(bench, profile(top, 0.009), "white")
-face(oak, profile(top - 0.127, 0.033)[::-1], "oak")
-for x, z in [(6.357, -7.752), (6.307, -9.442)]:
-    face(
-        metal,
-        [
-            (x + a, top + 0.001, z + b)
-            for a, b in [
-                (-0.022, -0.05),
-                (-0.009, 0),
-                (-0.022, 0.05),
-                (0.022, 0.05),
-                (0.009, 0),
-                (0.022, -0.05),
-            ]
-        ],
-        "brass",
-    )
+face(oak, profile(top - 0.127, 0.072)[::-1], "oak")
+# Streamlined pedestals in graphite, with inlaid pulls across the cut ends.
 for side in (-1, 1):
-    z = -8.5 + side * 1.391
-    for x in (5.628, 6.21):
-        for leg in (-0.182, 0.182):
-            turn(
-                metal,
-                (x, Y, z + leg),
-                [(0, 0.046), (0.08, 0.05), (0.11, 0.04)],
-                "gold",
-                10,
-            )
-    bevel(oak, (5.95, Y + 0.37, z), (0.94, 0.546, 0.52), 0.014, "oak")
+    z = -8.5 + side * 1.344
+    bevel(paint, (5.924, 0.058, z), (0.754, 0.116, 0.438), 0.015, "ink")
+    bevel(paint, (5.924, 0.376, z), (0.89, 0.534, 0.54), 0.053, "lacquer")
     for k in range(3):
-        y = Y + 0.193 + k * 0.178
-        bevel(oak, (6.431, y, z), (0.045, 0.171, 0.47), 0.008, "oak")
-        R(metal, (6.455, y, z), (6.494, y, z), 0.017, "gold", 12)
-        R(metal, (6.481, y, z), (6.512, y, z), 0.027, "brass", 12)
+        y = 0.211 + k * 0.163
+        bevel(oak, (6.379, y, z), (0.042, 0.158, 0.457), 0.016, "oak")
+        bevel(metal, (6.409, y + 0.042, z), (0.021, 0.018, 0.242), 0.007, "champagne")
 
 # Articulated brass task lamp on the right.
 x, z = 6.24, -10.048
@@ -913,8 +966,67 @@ for side in (-1, 1):
         "gold",
     )
     bevel(matte, (6.936, Y + 0.657, z), (0.312, 0.046, 0.077), 0.021, "cognac")
-bevel(oak, (7.193, Y + 0.712, -8.5), (0.049, 0.639, 0.561), 0.024, "oak")
-bevel(matte, (7.142, Y + 0.737, -8.5), (0.073, 0.565, 0.518), 0.032, "cognac")
+
+
+# Moulded walnut shell. Its rolled leather inset and seams follow the same
+# continuous lumbar curve. The back widens above the armrests.
+def spine(u, v, depth):
+    width = 0.247 + 0.051 * sin(v * pi * 0.77)
+    h = 0.407 + 0.653 * v - 0.051 * u**6 * sin(v * pi / 2)
+    return (
+        7.165 + 0.073 * v - 0.096 * u * u - 0.044 * sin(v * pi) + depth,
+        h,
+        -8.5 + u * width,
+    )
+
+
+layers = [
+    (1, 0, 1, 0.032, oak, "oak"),
+    (1, 0, 1, 0, oak, "oak"),
+    (0.94, 0.04, 0.97, -0.01, metal, "champagne"),
+    (0.92, 0.06, 0.962, -0.046, matte, "saddle"),
+    (0.89, 0.08, 0.95, -0.055, matte, "saddle"),
+]
+
+
+def shell_points(u, v, layer):
+    w, a, b, d, _, _ = layer
+    return spine(u * w, a + (b - a) * v, d)
+
+
+us = [i / 10 for i in range(-10, 11)]
+vs = [i / 10 for i in range(11)]
+loop = (
+    [(u, 0) for u in us[:-1]]
+    + [(1, v) for v in vs[:-1]]
+    + [(u, 1) for u in us[:0:-1]]
+    + [(-1, v) for v in vs[:0:-1]]
+)
+for i, layer0 in enumerate(layers):
+    m, tone = layer0[4:]
+    if i in (0, len(layers) - 1):
+        for a, b in zip(us, us[1:]):
+            for c, d in zip(vs, vs[1:]):
+                pts = [
+                    shell_points(u, v, layer0)
+                    for u, v in [(a, c), (a, d), (b, d), (b, c)]
+                ]
+                face(m, pts if not i else pts[::-1], tone)
+    if i:
+        for j, uv in enumerate(loop):
+            face(
+                m,
+                [
+                    shell_points(*key, layer)
+                    for key, layer in [
+                        (loop[j - 1], layers[i - 1]),
+                        (uv, layers[i - 1]),
+                        (uv, layer0),
+                        (loop[j - 1], layer0),
+                    ]
+                ],
+                tone,
+            )
 
 
 # Mouse with a swept dome, recessed scroll wheel and central seam.
@@ -1178,15 +1290,14 @@ for portrait in (False, True):
 # uninterrupted view above the centre aisle.
 for s in [-1, 1]:
     x, z = s * 4.7, -0.58
-    for y, w, length in [(3.965, 3.04, 4.32), (3.88, 2.81, 4.09)]:
-        arc = [
-            (x + w * cos(i * pi / 44), y, z + length * sin(i * pi / 44))
-            for i in range(89)
-        ]
-        tube(metal, arc, 0.045, "brass", 7)
-        tube(bulb, [(a, b - 0.037, c) for a, b, c in arc], 0.016, "white", 5)
-        for a, b, c in arc[11::22]:
-            R(metal, (a, b, c), (a, ciel(a, c), c), 0.008, "brass", 5)
+    y, w, length = 3.94, 2.95, 4.27
+    arc = [
+        (x + w * cos(i * pi / 44), y, z + length * sin(i * pi / 44)) for i in range(89)
+    ]
+    tube(metal, arc, 0.045, "brass", 7)
+    tube(bulb, [(a, b - 0.037, c) for a, b, c in arc], 0.016, "white", 5)
+    for a, b, c in arc[11::22]:
+        R(metal, (a, b, c), (a, ciel(a, c), c), 0.008, "brass", 5)
     # The archive rests under a single projecting valance, with a warm wall wash.
     for j in range(13):
         B(oak, (s * (2.558 + 0.344 * j), 4.178, -7.377), (0.325, 0.5, 0.069), "sand")
@@ -1259,19 +1370,6 @@ olive(8.84, 1.534, 1.013)
 potted = cursor()
 olive(0, 0, 0.363)
 shift(potted, -11.176, top, -1.517)
-# Desk-side rolling chair. Matching leather welting follows the bent backrest.
-for x, z, h in [(-9.624, 0, 1.012), (-9.632, 0, 0.498)]:
-    tube(
-        metal,
-        [
-            (x, h - 0.021, z - 0.25),
-            (x, h, z - 0.223),
-            (x, h, z + 0.223),
-            (x, h - 0.021, z + 0.25),
-        ],
-        0.005,
-        "brass",
-    )
 # Bowed window-side roof haunches frame the desk vista.
 for sign in [-1, 1]:
     for layer in [-1, 1]:
@@ -1309,102 +1407,54 @@ def console(mat):
             f'<text x="{x}" y="{y}" font-size="{size}" font-family="Menlo,monospace" fill="#{col}">{title}</text>'
         )
 
-    for x in range(157, 971, 17):
-        for y in range(41, 406, 17):
-            put(f'<circle cx="{x}" cy="{y}" r=".86" fill="#33465e"/>')
-    for x, w in [(0, 146), (956, 142)]:
-        put(f'<rect x="{x}" y="30" width="{w}" height="380" fill="#191f2d"/>')
-    for y in [0, 409]:
-        put(f'<rect y="{y}" width="1098" height="32" fill="#252d3b"/>')
-    text(18, 22, "sri.   /   Foundry        Pipeline graph", 14, "f3e5cd")
-    text(18, 428, "Workspace      /      Projects", 11)
-    text(966, 429, "100%    ◇    Main", 11)
-    for j, items in enumerate(
+    # The ultrawide shows a worked Software Factory example. The portrait
+    # display compares the real change from the same example in Fieldnotes.
+    def path(d, stroke, width):
+        put(
+            f'<path d="{d}" fill="none" stroke="#{stroke}" stroke-width="{width}" stroke-linecap="round"/>'
+        )
+
+    def title(x, y, label, size, tone):
+        put(
+            f'<text x="{x}" y="{y}" font-size="{size}" font-family="Helvetica" font-weight="600" fill="#{tone}">{label}</text>'
+        )
+
+    put('<rect width="1428" height="520" fill="#102124"/>')
+    text(46, 53, "SRI    /    FOUNDRY", 21, "e6bc8d")
+    title(42, 133, "Software Factory", 66, "fff3dc")
+    text(808, 53, "01    /    EXAMPLE", 19, "c3dcd5")
+    path("M48 166H1055", "355152", 2)
+    for j in range(8):
+        put(
+            f'<circle cx="{952 + 12 * j}" cy="{115 - 21 * sin(0.74 * j)}" r="4" fill="#d9a268"/>'
+        )
+    path("M115 282H239C311 282 267 229 352 229H630Q704 229 704 280", "dba26e", 5)
+    path("M239 282C311 282 267 335 352 335H630Q704 335 704 282H981", "8ecdbd", 5)
+    for x, y, label, color in [
+        (115, 282, "Edit", "faf3dd"),
+        (422, 229, "Original", "e3a978"),
+        (422, 335, "Patch", "8ecdbd"),
+        (704, 282, "Test", "faf3dd"),
+        (981, 282, "Review", "faf3dd"),
+    ]:
+        put(
+            f'<circle cx="{x}" cy="{y}" r="19" fill="#102124" stroke="#{color}" stroke-width="4"/>'
+        )
+        put(f'<circle cx="{x}" cy="{y}" r="7" fill="#{color}"/>')
+        title(x - 8 * len(label), y + 55, label, 32, color)
+    text(1145, 55, "02   /   TEST", 19, "e6bc8d")
+    title(1141, 118, "Note search", 36, "fff3dc")
+    path("M1144 152H1398", "355152", 2)
+    for i, (label, content, tone) in enumerate(
         [
-            [
-                "EXPLORER",
-                " ⌄  Foundry",
-                "   ◇  Projects",
-                "   ◇  Skills",
-                "   ◇  Repositories",
-                "",
-                " ⌄  Inference",
-                "   ·  Context",
-                "   ·  Retrieval",
-                "   ·  Generation",
-                "   ·  Evaluation",
-                "",
-                "  +  New graph",
-            ],
-            [
-                "INSPECTOR",
-                " Inputs",
-                " Properties",
-                " Parameters",
-                " Tools",
-                "",
-                " Traces",
-                " Logs",
-                " Outputs",
-            ],
+            ("INPUT", "“  Bay  ”", "fff3dc"),
+            ("ORIGINAL", "“  bay  ”", "e3a978"),
+            ("PATCH", "“bay”", "8ecdbd"),
         ]
     ):
-        for i, label in enumerate(items):
-            text(13 + 952 * j, 58 + i * 22, label, 11, "eec390" if not i else "abb8ce")
-    positions = [
-        (232, 216, "Input"),
-        (394, 127, "Embed"),
-        (394, 326, "History"),
-        (554, 235, "Retrieve"),
-        (700, 86, "Tools"),
-        (700, 330, "Context"),
-        (870, 177, "Generate"),
-        (870, 330, "Evaluate"),
-    ]
-    for a, b in [
-        (0, 1),
-        (0, 2),
-        (0, 3),
-        (1, 3),
-        (2, 3),
-        (3, 4),
-        (3, 5),
-        (4, 6),
-        (5, 6),
-        (5, 7),
-        (6, 7),
-    ]:
-        x, y, _ = positions[a]
-        u, v, _ = positions[b]
-        put(
-            f'<path d="M{x + 45} {y} C{x + 100} {y} {u - 106} {v} {u - 45} {v}" fill="none" stroke="#838ca9" stroke-width="1.8"/>'
-        )
-    for i, (x, y, title) in enumerate(positions):
-        col, stroke = ("6c4189", "c779ff") if i in (4, 5) else ("264677", "72a6ff")
-        put(
-            f'<rect x="{x - 48}" y="{y - 19}" width="96" height="38" rx="6" fill="#{col}" stroke="#{stroke}"/>'
-        )
-        for s in [-1, 1]:
-            put(f'<circle cx="{x + s * 48}" cy="{y}" r="3.3" fill="#e0e8ff"/>')
-        text(x - 37, y + 5, title, 14, "f0f6ff")
-    text(1132, 21, "◇  tide.mjs     ◇  scene.mjs", 12, "f6cc99")
-    for i in range(32):
-        y = i * 14 + 46
-        text(1126, y, str(i + 1), 9, "545f75")
-        if i % 7 == 6:
-            continue
-        x = 1152 + 12 * min(i % 7, 6 - i % 7)
-        for j in range(rand.randint(3, 7)):
-            c = rand.choice(
-                ["cd90b5", "82cae3", "9ec88b", "faa162", "b9a7fb", "aecdd4"]
-            )
-            w = rand.randint(6, 43)
-            if x + w > 1398:
-                break
-            put(
-                f'<rect x="{x}" y="{y - 7}" width="{w}" height="4" fill="#{c}" rx="1"/>'
-            )
-            x += w + 6
+        y = 203 + 106 * i
+        text(1145, y, label, 19, tone)
+        text(1144, y + 47, content, 37, tone)
     put("</svg>")
     with tempfile.TemporaryDirectory() as folder:
         dest = Path(folder) / "display.png"
@@ -1450,8 +1500,6 @@ def fabric(name, rough, metallic, alpha=1, emission=0, texture=None, scale=None)
                 str(APP / "public/station-materials" / texture / (suffix + ".webp")),
                 check_existing=True,
             )
-            if texture == "redwood-bark":
-                src.scale(256, 256)
             if suffix != "color":
                 src.colorspace_settings.name = "Non-Color"
             tex = tree.nodes.new("ShaderNodeTexImage")
@@ -1651,7 +1699,7 @@ def continuous_normals(data):
 
 def bake(obj, m, scale, bvh):
     data = obj.data
-    if m in (oak, metal, copper, paint, bark, matte):
+    if m in (oak, metal, copper, paint, matte):
         continuous_normals(data)
     if m is lcd:
         uv = data.uv_layers.new(name="Atlas")
@@ -1685,9 +1733,7 @@ def bake(obj, m, scale, bvh):
                 uv.data[loop].uv = ((p.y + 1.735) / 3.47, ((-10.22) - p.x) / 1.23)
                 continue
             if scale:
-                if m is bark:
-                    uv.data[loop].uv = (p.z / scale, p.y / scale)
-                elif (
+                if (
                     m is oak
                     and p.z > 1.1
                     and (p.y < -5.05 or p.x < -11.37)

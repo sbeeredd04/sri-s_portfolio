@@ -138,6 +138,18 @@ test("show, project and harness selections match their physical screen planes", 
     assert.ok(
       project.stack.every((skill) => maps[1].image.drawn.includes(skill)),
     );
+    const right = maps[1].image;
+    const rows = right.writes.filter(([x, , w]) => x === 30 && w === 257);
+    assert.equal(rows.length, project.stack.length);
+    let end = 93;
+    for (const [, y, , h] of rows) {
+      assert.ok(
+        y > end && y + h < right.height,
+        id + " tool outside the monitor",
+      );
+      end = y + h;
+    }
+    right.writes.length = 0;
     for (const map of maps) map.image.drawn.length = 0;
   }
   const stages = [
@@ -215,6 +227,42 @@ test("show, project and harness selections match their physical screen planes", 
   update("systems", 0);
   assert.equal(count, 15);
   assert.equal(group.children.length, 0);
+});
+
+test("walking to Systems reveals Aether and reuses the same screens on focus", (t) => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: canvas };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  const { group, sync, dispose } = displays();
+  t.after(dispose);
+  const visible = () =>
+    group.children
+      .filter((mesh) => mesh.visible)
+      .map((mesh) => mesh.material.map);
+  const ctl = { nearestExhibit: "systems", stop: "workshop", item: 2 };
+  sync("walk", "home", ctl);
+  assert.equal(group.children.length, 0);
+  sync("walk", "foundry", ctl);
+  const [workflow, stack] = visible();
+  assert.match(
+    workflow.image.drawn.join(" "),
+    /Aether Question Branch Compare/,
+  );
+  assert.ok(stack.image.drawn.includes("React Flow"));
+  const versions = visible().map((map) => map.version);
+  sync("walk", "foundry", ctl);
+  sync("desk", "foundry", { stop: "systems", item: 0 });
+  assert.deepEqual(
+    visible().map((map) => map.version),
+    versions,
+  );
+  sync("walk", "foundry", { nearestExhibit: "workshop" });
+  assert.ok(visible()[0].image.drawn.includes("Would you ship this?"));
+  sync("walk", "foundry", { nearestExhibit: "foundry" });
+  assert.equal(visible().length, 0);
 });
 
 test("the five lab switches select their own stage from the actual inspection camera", () => {

@@ -207,12 +207,12 @@ def press(slug, destination):
             x = 1060 + k * 82
             type_at(x, 562, label, 38, paper, "Arial Bold", "mm")
             draw.line((x, 592, x, 620), amber, 5)
-        draw.rectangle((0, 650, 555, 1023), paper)
-        coast(22, 687, 218, 287, 1)
-        type_at(266, 722, "FIELDNOTES", 34, ink)
-        for k, label in enumerate(["Things I make", "Details I notice", "Away from the desk"]):
-            type_at(266, 801 + k * 51, label, 26, teal, book)
-        draw.line((266, 757, 515, 757), brick, 2)
+        from tide_prints import woodcut, font
+        print_art = woodcut().resize((555, 373), Image.Resampling.LANCZOS)
+        pen = ImageDraw.Draw(print_art)
+        pen.text((30, 11), "Fieldnotes", font=font("Caveat", 75, 570), fill="#123e33")
+        pen.text((42, 108), "SRI UJJWAL REDDY", font=font("CourierPrime-Bold", 20, 700), fill="#33564d")
+        atlas.paste(print_art, (0, 650))
         draw.rectangle((558, 651, 1535, 1023), "#24272B")
         # A coastal roll, from the bridge in morning fog to the last ferry.
         # Landmarks use broad silhouettes to read on a foreshortened proof.
@@ -775,7 +775,11 @@ def envelope(district, name, skin, material):
         glaze_sections((s * 2.113, 7.665), (s * 11.571, 7.665), h, True)
         box(material, s * 2.206, h / 2, 7.659, 0.367, h, 0.439, skin)
         box(lamp, s * 2.056, 1.956, 7.904, 0.032, 3.872, 0.035, "ivory")
-    glaze_sections((-11.575, -7.665), (11.575, -7.665), h)
+    if district == "fieldnotes":
+        from tide_library import garden_window
+        garden_window(h)
+    else:
+        glaze_sections((-11.575, -7.665), (11.575, -7.665), h)
     box(material, 0, h - 0.82, 7.654, 4.725, 1.64, 0.514, skin)
     box(opal, 0, h - 1.593, 7.96, 4.348, 0.033, 0.03, "ivory")
     if name == "FOUNDRY":
@@ -867,8 +871,7 @@ def notebook(x, y, z, k):
     )
 
 
-def bench(frame, top, h, c, top_grid=None):
-    a, b, u, v = items[0]
+def bench(top, h, c, top_grid=None):
     start = len(top.faces)
     slab(top, items[0], h - 0.053, 0.106, c, 0.033)
     if top_grid:
@@ -889,43 +892,8 @@ def bench(frame, top, h, c, top_grid=None):
             x0, x1 = (inner_left, inner_right) if z in (rear, frontz) else (left, right)
             rows.append([(x, h, z) for x in [x0, *xs, x1]])
         sheet(top, rows, c)
-    # Plinths and inset rails support the drawers without posts through them.
-    for x in [a + 0.58, b - 0.58]:
-        bevel(ink, x, (h - 0.662) / 2, (u + v) / 2, 0.79, h - 0.662, v - u - 0.39, 0.023, "oil")
-        box(metal, x, 0.045, (u + v) / 2, 0.812, 0.026, v - u - 0.37, "brass")
-        box(ink, x, h - 0.112, (u + v) / 2, 0.815, 0.016, v - u - 0.37, "iron")
-    box(
-        frame,
-        0,
-        h - 0.211,
-        u + 0.231,
-        b - a - 2.023,
-        0.201,
-        0.095,
-        "iron" if frame == metal else "walnut",
-    )
-    box(metal, 0, h - 0.106, v - 0.035, b - a - 0.11, 0.014, 0.038, "brass")
-    for x in [a + 0.58, b - 0.58]:
-        bevel(
-            frame,
-            x,
-            h - 0.39,
-            (u + v) / 2,
-            0.871,
-            0.544,
-            v - u - 0.3,
-            0.023,
-            "iron" if frame == metal else "walnut",
-        )
-        for i in range(4):
-            y = h - 0.192 - i * 0.128
-            box(
-                frame, x, y, v - 0.147, 0.828, 0.119, 0.051, "steel" if frame == metal else "cedar"
-            )
-            for sign in (-1, 1):
-                box(metal, x + sign * 0.143, y, v - 0.107, 0.027, 0.036, 0.041, "brass")
-            bevel(ink, x, y, v - 0.076, 0.336, 0.032, 0.031, 0.008, "iron")
-            box(metal, x, y + 0.009, v - 0.059, 0.316, 0.007, 0.004, "brass")
+    from tide_library import desk_supports
+    desk_supports(items[0], h - 0.106)
 
 
 def foundry():
@@ -1126,7 +1094,6 @@ def foundry():
             )
 
     # Workstation with a tactile edit console and a seated angle for the trace.
-    bench(metal, steel, 0.921, "steel")
     bevel(ink, 0, 0.933, -2.274, 1.9, 0.024, 0.991, 0.011, "oil")
     for s in [-1, 1]:
         x = s * 0.571
@@ -1212,15 +1179,6 @@ def foundry():
         disk(ink, s * 0.737, 0.969, -2.003, 0.094, 0.053, "oil", 32)
         disk(metal, s * 0.737, 1.022, -2.003, 0.086, 0.008, "brass", 32)
         R(ink, (s * 0.737, 1.03, -2.045), (s * 0.737, 1.03, -2.084), 0.004, "iron")
-    # Adjustable light.
-    disk(ink, -1.348, 0.922, -2.738, 0.19, 0.045, "oil")
-    path(
-        metal,
-        [(-1.348, 0.965, -2.738), (-1.769, 1.788, -2.738), (-1.124, 2.123, -2.59)],
-        0.034,
-        "iron",
-    )
-    lampshade(-1.124, 1.939, -2.59, 0.186)
     notebook(-1.516, 0.922, -1.94, 0.96)
     # A reading stand holds the sample draft where it is legible
     # from the standing camera. Keep the drive bays outside that sightline.
@@ -1251,6 +1209,9 @@ def foundry():
         (1031, 226, 495, 237),
     )
 
+    import tide_labs
+
+    tide_labs.studio()
 
 def surface_maps(texture):
     """Local ceramic tesserae, streaked enamel and hammered steel relief.
@@ -1723,20 +1684,9 @@ def after_hours():
         disk(wood, x, 0.505, z, 0.417, 0.043, "walnut", 24)
         disk(metal, x, 0.55, z, 0.115, 0.067, "brass")
         orb(x, 0.747, z, 0.143)
-    # Paired diffusers open up the centre of the bay window. Alternating
-    # fin depth breaks up reflections behind the left and right channels.
-    for side in (-1, 1):
-        for i in range(25):
-            x = side * (1.87 + 0.193 * i)
-            h = 0.32 + (3.33 + 0.74 * sin(1.66 * x)) * sin((i + 1) * pi / 26) ** 0.7
-            depth = 0.094 + (i * i % 13) * 0.009
-            box(wood, x, h / 2, -7.618 + depth / 2, 0.158, h, depth, "walnut")
-            box(metal, x, h - 0.031, -7.617 + depth / 2, 0.16, 0.052, depth + 0.003, "brass")
-            box(lamp, x, h - 0.069, -7.614 + depth, 0.147, 0.012, 0.01, "gold")
-    # Console carcass with visible record spines and an open equipment shelf.
-    a, b, u, v = items[0]
-    slab(wood, items[0], 0.729, 0.091, "walnut", 0.028)
-    slab(wood, items[0], 0.137, 0.104, "walnut", 0.033)
+    import tide_lounge
+
+    tide_lounge.soundstage()
     for x in [-2.614, -1.491, 1.491, 2.614]:
         box(wood, x, 0.421, -3.53, 0.103, 0.537, 1.242, "walnut")
         disk(metal, x, 0, -3.2, 0.095, 0.094, "brass")
@@ -2053,8 +2003,10 @@ def after_hours():
         )
     box(metal, 1.218, 0.818, -3.389, 0.858, 0.06, 0.08, "brass")
 
+    tide_lounge.studio()
 
 def fieldnotes():
+    import tide_library as library
     envelope("fieldnotes", "FIELDNOTES", "cedar", wood)
     # The overhanging reading gallery and sunken clerestory are carried
     # on paired glulam knees rising from the full-height column capitals.
@@ -2133,9 +2085,7 @@ def fieldnotes():
             x = s * (0.877 + i * 1.83)
             box(wood, x, 5.197, 0, 0.144, 0.267, 15.091, "cedar")
             box(lamp, x, 5.043, 0, 0.048, 0.038, 13.81, "ivory")
-            for z in [-5.99, 4.902]:
-                R(ink, (x, 5.126, z), (x, 3.42, z), 0.015, "iron")
-                lampshade(x, 3.138, z, 0.283)
+    library.pendant()
 
     # The roof folds down to a central valley. Photovoltaic stripes and a
     # planted parapet run around its edge and follow the same contour.
@@ -2217,133 +2167,7 @@ def fieldnotes():
                 ]
                 P(ink, coords, "indigo")
                 path(metal, coords + [coords[0]], 0.018, "steel", 4)
-    # Wall-attached library stacks, more compact copies on the upper gallery.
-    colors = [
-        "claret",
-        "sandstone",
-        "indigo",
-        "peach",
-        "blue",
-        "cedar",
-        "latte",
-        "plum",
-        "kelp",
-        "midnight",
-    ]
-    for index, rect in enumerate(items[1:5]):
-        a, b, u, v = rect
-        side = index < 2
-        sign = 1 if a > 0 else -1
-        length = (v - u) if side else (b - a)
-
-        # Local shelf coordinates. Only the outside of an inlaid foil is
-        # ever visible. Mounted volumes conceal the back and bottom faces.
-        exposed = ("west" if sign > 0 else "east") if side else "south"
-        hidden = ("east" if sign > 0 else "west") if side else "north"
-        face_only = [
-            name for name in ("west", "east", "north", "south", "top", "bottom") if name != exposed
-        ]
-
-        def book(w, h, d, offset, y, depth, m, c, omit=()):
-            if side:
-                B(m, ((a + b) / 2 + sign * depth, y, u + offset), (d, h, w), c, omit)
-            else:
-                B(m, (a + offset, y, (u + v) / 2 - depth), (w, h, d), c, omit)
-
-        bays = round(length / 1.5)
-        width = (length - 0.068) / bays
-        for j in range(8):
-            y = 0.163 + j * 0.55
-            shelf_depth = b - a if side else v - u
-            book(length, 0.073, shelf_depth - 0.012, length / 2, y, 0, wood, "walnut")
-            book(
-                length,
-                0.016,
-                0.009,
-                length / 2,
-                y,
-                -shelf_depth / 2 + 0.005,
-                metal,
-                "brass",
-                face_only,
-            )
-            if j == 7:
-                continue
-            for group in range(bays):
-                start = 0.034 + width * group + 0.042
-                end = start + width - 0.084
-                # Recessed strip, recessed carcass, then the book faces.
-                book(
-                    end - start,
-                    0.018,
-                    0.043,
-                    (end + start) / 2,
-                    y + 0.504,
-                    -0.339,
-                    lamp,
-                    "gold",
-                    ("top", hidden),
-                )
-                book(
-                    end - start,
-                    0.477,
-                    0.022,
-                    (end + start) / 2,
-                    y + 0.275,
-                    0.173,
-                    wood,
-                    "walnut",
-                    ("top", "bottom"),
-                )
-                if (group + j * 3 + index) % 4 == 0:
-                    for n in range(4):
-                        w = 0.338 - n * 0.016
-                        mid = start + 0.18 + 0.009 * n
-                        mid_y = y + 0.074 + n * 0.077
-                        book(w, 0.074, 0.362, mid, mid_y, -0.104, linen, colors[n + index])
-                        book(
-                            w - 0.038, 0.051, 0.004, mid, mid_y, -0.286, linen, "paper", face_only
-                        )
-                    start += 0.405
-                # Related volumes share a dust-jacket, foil and height.
-                while end - start > 0.076:
-                    c = rand.choice(colors)
-                    h = rand.uniform(0.249, 0.415)
-                    w = rand.uniform(0.056, 0.128)
-                    depth = 0.103 + rand.uniform(-0.036, 0.028)
-                    for n in range(rand.choice([1, 1, 1, 2, 3, 4])):
-                        if start + w > end:
-                            start = end
-                            break
-                        mid = start + w / 2
-                        book(
-                            w,
-                            h,
-                            0.342,
-                            mid,
-                            y + 0.037 + h / 2,
-                            -depth,
-                            linen,
-                            c,
-                            ("bottom", hidden),
-                        )
-                        if c in ["kelp", "claret", "midnight", "indigo", "plum"]:
-                            book(
-                                w * 0.72,
-                                0.034,
-                                0.004,
-                                mid,
-                                y + h * 0.83,
-                                -depth - 0.172,
-                                metal,
-                                "brass",
-                                face_only,
-                            )
-                        start += w + 0.007
-        for j in range(bays + 1):
-            edge = 0.034 + width * j
-            book(0.068, 4.176, 0.622, edge, 2.088, 0, wood, "cedar")
-            book(0.016, 4.176, 0.011, edge, 2.088, -0.316, metal, "brass")
+    library.stacks()
 
     # A clipped branch brings the reading grove inside. Each flexible
     # midrib carries two tapered, folded leaf surfaces.
@@ -2444,17 +2268,7 @@ def fieldnotes():
     for rect in items[5:]:
         a, b, u, v = rect
         x = (a + b) / 2
-        for direction in [-1, 1]:
-            for z in (u + 0.315, v - 0.345):
-                R(
-                    wood,
-                    (x + direction * 1.294, 0, z),
-                    (x + direction * 1.166, 0.689, z),
-                    0.075,
-                    "walnut",
-                    8,
-                )
-        slab(wood, rect, 0.764, 0.15, "cedar", 0.044)
+        library.table(rect)
         writing_pad(x, 0.839, (u + v) * 0.5, 1.329)
         sprig(x + 1.01, 0.839, u + 0.568, 1.22 if x > 0 else 0.895)
         disk(metal, x - 0.983, 0.839, v - 0.58, 0.131, 0.049, "brass")
@@ -2463,9 +2277,8 @@ def fieldnotes():
     # material and UVs run unbroken across the full desk, including its edges.
     bench(
         wood,
-        wood,
         0.83,
-        "cedar",
+        "birch",
         (
             [
                 -1.9,
@@ -2882,7 +2695,7 @@ def fieldnotes():
         "brass",
         8,
     )
-    lampshade(1.028, 1.682, -3.44, 0.179)
+    library.task_light()
     for i in range(4):
         y = 0.83 + 0.076 * i
         x = 1.571 + 0.014 * sin(1.7 * i)
@@ -2896,6 +2709,8 @@ def fieldnotes():
 
 
 if __name__ == "__main__":
+    # Design modules share the mesh batches of this running export.
+    sys.modules["tide_places"] = sys.modules[__name__]
     wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     for slug, fn in [
         ("foundry", foundry),

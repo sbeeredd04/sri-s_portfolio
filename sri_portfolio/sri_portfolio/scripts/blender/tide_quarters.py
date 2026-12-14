@@ -241,8 +241,9 @@ def ground():
         box(t.lamp, x, 1.91, z + 0.462, 0.075, 2.01, 0.021, "gold")
     xmid = (a + b) * 0.5
     middle = center(blocks[3])[0]
-    wall = [middle - 0.36, middle + 0.36, *blocks[3][2:]] if music else blocks[3]
+    wall = blocks[3]
     if foundry or music:
+        wall = [middle - 0.36, middle + 0.36, *wall[2:]]
         slab(frame, wall, 2.321, 4.642, skin, 0.069)
     else:
         from tide_folio import headlands
@@ -382,25 +383,6 @@ def vault(mid, right):
             disk(t.metal, x, 3.79, z, 0.104, 0.078, "brass")
 
 
-def table(rect, h, iron=False):
-    l, r, b, f = rect
-    material = t.steel if iron else t.wood
-    tone = "steel" if iron else "cedar"
-    slab(material, [l, r, b, f - 0.021] if iron else rect, h - 0.076, 0.152, tone, 0.041)
-    for end in [l + 0.201, r - 0.201]:
-        for z in (b + 0.217, f - 0.217):
-            bevel(material, end, (h - 0.145) / 2, z, 0.146, h - 0.145, 0.145, 0.02, tone)
-            disk(t.metal, end, 0, z, 0.121, 0.067, "iron")
-        box(material, end, 0.252, (b + f) / 2, 0.093, 0.103, f - b - 0.362, tone)
-    box(material, (l + r) / 2, 0.263, b + 0.215, r - l - 0.328, 0.202, 0.13, tone)
-    for x in [l + 0.579, r - 0.579]:
-        bevel(material, x, h - 0.391, (b + f) / 2, 0.724, 0.485, f - b - 0.228, 0.037, tone)
-        for k in range(3):
-            y = h - 0.234 - 0.154 * k
-            box(t.metal, x, y, f - 0.103, 0.657, 0.137, 0.031, "iron")
-            box(t.metal, x, y, f - 0.072, 0.218, 0.026, 0.05, "brass")
-
-
 def foundry_bays():
     industrial_roof()
     a, b = plan["stops"]
@@ -437,17 +419,7 @@ def foundry_bays():
                         0.026,
                         "gold",
                     )
-        for k in range(3):
-            R(
-                t.metal,
-                (x - 0.305 + 0.294 * k, 2.693, u),
-                (x - 0.305 + 0.294 * k, 2.693, v),
-                0.065,
-                "brass",
-                10,
-            )
     x = a["stand"][0]
-    table(fixtures[0], 0.916, True)
     bevel(t.ink, x, 0.938, -2.584, 3.195, 0.044, 1.125, 0.021, "oil")
     for i in [-1, 1]:
         cx = x + i * 0.804
@@ -521,6 +493,9 @@ def foundry_bays():
         disk(t.ink, cx + 0.232, 1.153, -2.667, 0.043, 0.005, "iron", 20)
 
     harness(b)
+    import tide_labs
+
+    tide_labs.quarter(plan)
 
 
 def harness(stop):
@@ -528,7 +503,6 @@ def harness(stop):
     shielded cable runs, and individually engraved modules. The driver projects
     the selected trace onto the screen and illuminates its physical channel."""
     x = stop["stand"][0]
-    table(fixtures[1], 0.804, True)
     screen = screens["workshop"]
     ux, uy, uz = screen["center"]
     for direction in [-1, 1]:
@@ -654,50 +628,6 @@ def harness(stop):
         bevel(t.metal, x + s * 1.471, 1.129, -3.092, 0.176, 0.052, 0.474, 0.015, "iron")
 
 
-def lounge(rect):
-    x, z = center(rect)
-    for s in [-1, 1]:
-        a = x + s * 0.706
-        for side in (-1, 1):
-            for frontz in [-0.44, 0.464]:
-                disk(t.metal, a + 0.483 * side, 0, z + frontz, 0.059, 0.173, "brass", 12)
-        bevel(t.wood, a, 0.217, z, 1.29, 0.156, 1.264, 0.069, "walnut")
-        bevel(t.linen, a, 0.401, z - 0.093, 1.134, 0.307, 1.102, 0.149, "scarlet")
-        bevel(t.linen, a, 0.842, z + 0.457, 1.218, 1.349, 0.418, 0.173, "claret")
-        bevel(t.linen, a, 0.978, z + 0.234, 1.048, 1.04, 0.247, 0.113, "upholstery")
-        for i in range(5):
-            u = a - 0.352 + i * 0.176
-            bevel(t.linen, u, 0.961, z + 0.125, 0.172, 0.83, 0.083, 0.04, "claret")
-            disk(t.linen, u, 1.092, z + 0.08, 0.018, 0.01, "upholstery", 10, "z")
-        # Welt on the back of the shell and the end of each armrest.
-        path(
-            t.wood,
-            [
-                (a + u, h, z + 0.66)
-                for u, h in [
-                    (-0.444, 0.32),
-                    (-0.444, 1.276),
-                    (-0.418, 1.32),
-                    (-0.38, 1.345),
-                    (0.38, 1.345),
-                    (0.418, 1.32),
-                    (0.444, 1.276),
-                    (0.444, 0.32),
-                ]
-            ],
-            0.013,
-            "walnut",
-            8,
-        )
-        box(t.metal, a, 0.406, z + 0.666, 0.38, 0.022, 0.014, "brass")
-        box(t.lamp, a, 0.385, z + 0.666, 0.301, 0.009, 0.015, "gold")
-        for side in (-1, 1):
-            bevel(t.linen, a + side * 0.583, 0.501, z - 0.049, 0.163, 0.466, 1.071, 0.068, "claret")
-            bevel(t.wood, a + side * 0.583, 0.726, z - 0.049, 0.162, 0.066, 1.069, 0.031, "walnut")
-        disk(t.metal, a + 0.583, 0.758, z - 0.412, 0.065, 0.012, "brass")
-        disk(t.ink, a + 0.583, 0.77, z - 0.412, 0.053, 0.003, "oil")
-
-
 def music_bays():
     detail.theatre(plan, lights["after-hours"])
     x, z = center(fixtures[0])
@@ -708,8 +638,6 @@ def music_bays():
     front(t.dials, *screen["center"], screen["width"], screen["height"], (2, 2, 1531, 859))
     for s in (-1, 1):
         box(t.metal, x, 2.76 + s * 2.308, z + 0.218, 8.095, 0.06, 0.104, "brass")
-    for rect in fixtures[1:5]:
-        lounge(rect)
     # Deep folds open around each proscenium.
     for j, stop in enumerate(plan["stops"]):
         mid = stop["stand"][0]
@@ -847,6 +775,9 @@ def music_bays():
                 for a, b, h in mesh.vertices[index:]
             ]
 
+    import tide_lounge
+
+    tide_lounge.quarter(plan)
 
 def field_bays():
     import tide_bindery as bindery
@@ -858,29 +789,10 @@ def field_bays():
         bindery.archive_wall(j, rect)
     writing_table(fixtures[0], screens["bindery"])
     # Sea-facing lookout, opposite seats and three-point oak tripod.
+    from tide_library import lookout
+
     for j, rect in enumerate(fixtures[4:]):
-        l, r, u, v = rect
-        cx, cz = center(rect)
-        side = 1 if j == 0 else -1
-        for s in [-1, 1]:
-            for f in [-1, 1]:
-                box(t.metal, cx + s * 0.34, 0.231, cz + f * 1.469, 0.093, 0.462, 0.105, "iron")
-        for k in range(7):
-            bevel(t.wood, cx - 0.496 + k * 0.166, 0.479, cz, 0.149, 0.092, 3.507, 0.016, "cedar")
-        for f in [-1, 1]:
-            box(t.metal, cx - 0.476 * side, 0.677, cz + f * 1.478, 0.074, 0.732, 0.09, "iron")
-        for k in range(3):
-            bevel(
-                t.wood,
-                cx - 0.478 * side,
-                0.693 + k * 0.142,
-                cz,
-                0.113,
-                0.127,
-                3.519,
-                0.021,
-                "walnut",
-            )
+        lookout(rect, 1 if j == 0 else -1)
     cx, cz = center(fixtures[1])
     for j in range(3):
         a = pi / 6 + j * tau / 3

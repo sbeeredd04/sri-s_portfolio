@@ -1518,23 +1518,38 @@
   }
 }
 
-/* Leave the approach sign above both panels and frame the walker between them. */
-@media (max-width: 560px) and (min-height: 561px) {
+/* In walk mode the guide and previews share a top edge below the tour
+   and clock. Keep the bottom of each scroll area clear of touch controls. */
+@media (max-width: 1024px) and (orientation: portrait) {
   .full .stage {
-    --approach: 34dvh;
-    --guide-width: 42vw;
-  }
-  /* The library name sits on the lower lintel, just above its glass doors. */
-  .full[data-theme="fieldnotes"] .stage {
-    --approach: 37dvh;
-    --guide-width: 39vw;
+    --walk-offset: 51px;
+    --approach: calc(var(--header) + var(--walk-offset));
   }
   .full .stage .web [data-quick-links][data-mode="walk"] {
-    --offset: calc(var(--approach) - var(--header));
+    --offset: var(--walk-offset);
     --max-list: calc(100dvh - var(--approach) - var(--floor) - 175px);
   }
   .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
     top: var(--approach);
+    transform: none;
+  }
+  .full .stage .notes[data-mode="walk"] .leaf {
+    /* Match the stick inset plus its 88px diameter, 60px dock and 12px gap. */
+    --stick-inset: max(24px + env(safe-area-inset-bottom), 5.5dvh);
+    max-height: calc(
+      100dvh - var(--approach) - var(--floor) - var(--stick-inset) - 160px
+    );
+  }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .full .stage {
+    --walk-offset: clamp(48px, 9dvh, 76px);
+    --guide-width: 42vw;
+  }
+  .full[data-theme="fieldnotes"] .stage {
+    --guide-width: 39vw;
+  }
+  .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
     width: min(
       var(--guide-width),
       calc(100vw - 2 * var(--edge) - var(--preview-edge, 30vw) - 19px)
@@ -1542,8 +1557,9 @@
   }
   .full .stage .notes[data-mode="walk"] .leaf {
     padding: 9px 11px 5px;
-    max-height: calc(100dvh - var(--approach) - var(--floor) - 192px);
   }
+}
+@media (max-width: 560px) and (min-height: 561px) {
   .full .stage .notes[data-mode="walk"] :global(.biome-title) {
     font-size: clamp(17px, 4.65vw, 23px);
   }
