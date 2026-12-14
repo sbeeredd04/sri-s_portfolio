@@ -88,6 +88,7 @@ function build(loaded, maps, small, anisotropy, camera) {
   // before shading the water. The sky dome follows at order 50.
   water.sea.renderOrder = 49;
   const root = new T.Group();
+  let journal;
   const mats = new Map(),
     panes = new Set();
   const [avatar, coast, ...buildings] = loaded.map(({ scene }, index) => {
@@ -98,6 +99,15 @@ function build(loaded, maps, small, anisotropy, camera) {
       if (!architecture) coastalLeaves(o.material, water.u);
       if (architecture) {
         filterSurface(o.material, small, anisotropy);
+        if (
+          index >= 2 + islands.length &&
+          islands[index - 2 - islands.length].id === "fieldnotes" &&
+          o.material.name === "Instrument scales"
+        ) {
+          journal = o.material;
+          // Keep the warm paper below the bloom threshold under the pendant.
+          journal.color.setScalar(0.38);
+        }
         if (
           islands[(index - 2) % islands.length].id === "foundry" &&
           o.material.name === "Instrument scales"
@@ -205,7 +215,12 @@ function build(loaded, maps, small, anisotropy, camera) {
     harbor,
     entrance,
     assets: loaded[0],
-    focus(i, time, view, body) {
+    focus(i, time, view, body, page) {
+      if (journal && journal.map.offset.y !== page / 3) {
+        // The three prints share one texture with a gutter between rows.
+        journal.map.offset.y = page / 3;
+        journal.emissiveMap.offset.y = page / 3;
+      }
       if (platter) platter.rotation.y = -time * 3.49;
       aimShadow(sun, dir, i, view, body, focused !== i);
       const home = i.id === "home";
@@ -525,7 +540,13 @@ function Harbor(props) {
       labApproach ? 0 : ctl.item || 0,
       labApproach,
     );
-    world.focus(place, elapsed, props.view, body);
+    world.focus(
+      place,
+      elapsed,
+      props.view,
+      body,
+      props.view === "desk" && ctl.stop === "bindery" ? ctl.item || 0 : 0,
+    );
 
     const moving = refresh(world, camera, place, props, delta);
     travelling.current = Boolean(

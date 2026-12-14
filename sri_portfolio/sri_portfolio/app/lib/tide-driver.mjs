@@ -20,6 +20,7 @@ import {
   nearest,
   onDeck,
 } from "./tide-plan.mjs";
+import { folio, displayPoint } from "./tide-quarters.mjs";
 import { stops, stopAt } from "./tide-stops.mjs";
 import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
@@ -93,13 +94,24 @@ const cameraLens = new Box3().setFromPoints([
   deskPoint([-0.92, 0.851, -2.945]),
   deskPoint([-0.638, 1.133, -2.701]),
 ]);
-// Physical hand press in tide_quarters.py, relative to the Bindery lens
-// target. Include its handle, platen and printed leaf, not the shelving.
-const [pressX, , pressZ] = stopAt("fieldnotes", "bindery").target;
-const bookPress = new Box3().setFromPoints([
-  deskPoint([pressX - 0.66, 0.91, pressZ - 0.57]),
-  deskPoint([pressX + 0.66, 2.04, pressZ + 0.25]),
-]);
+// Hit the tilted page itself rather than the air in a box around it.
+const paper = deskPoint(folio.center);
+const paperAxis = (u, v, d) =>
+  deskPoint(displayPoint(folio, u, v, d)).sub(paper);
+const paperPlane = new Plane().setFromNormalAndCoplanarPoint(
+  paperAxis(0, 0, 1),
+  paper,
+);
+const paperRight = paperAxis(1, 0, 0);
+const paperUp = paperAxis(0, 1, 0);
+function hitsPage(ray, p) {
+  if (!ray.intersectPlane(paperPlane, p)) return false;
+  p.sub(paper);
+  return (
+    Math.abs(p.dot(paperRight)) <= folio.width / 2 &&
+    Math.abs(p.dot(paperUp)) <= folio.height / 2
+  );
+}
 const detailEye = deskPoint([-0.34, 1.36, -1.16]);
 const detailTarget = deskPoint([-0.95, 0.947, -2.98]);
 
@@ -362,7 +374,7 @@ export function tideDriver({
       return ctl.toggleCameraDetail();
     if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
-      if (stop.id === "bindery" && ray.ray.intersectsBox(bookPress))
+      if (stop.id === "bindery" && hitsPage(ray.ray, point))
         return ctl.readProof?.();
       if (place.id === "home" && stop.id === "desk") {
         const k = plans.home.screens.findIndex(
@@ -430,15 +442,17 @@ export function tideDriver({
 
     const wide = home
       ? 0.8
-      : main
-        ? 0.968
-        : data.id === "cinema"
-          ? 0.91
-          : data.id === "systems"
-            ? 0.935
-            : data.id === "workshop" && gl.domElement.clientWidth > 760
-              ? 0.9
-              : 0.811;
+      : data.id === "bindery"
+        ? 0.77 - narrow * 0.303
+        : main
+          ? 0.968
+          : data.id === "cinema"
+            ? 0.91
+            : data.id === "systems"
+              ? 0.935
+              : data.id === "workshop" && gl.domElement.clientWidth > 760
+                ? 0.9
+                : 0.811;
     return clamp(
       MathUtils.radToDeg(
         2 * Math.atan(wide / Math.max(main ? 0.735 : 0.61, camera.aspect)),
@@ -1001,11 +1015,12 @@ export function tideDriver({
             : 0;
     if (
       margins?.right &&
-      place.id === "foundry" &&
+      (place.id === "foundry" || stop.id === "bindery") &&
       stop.id !== "agent-garden"
     ) {
       const fraction = Math.max(0.18, 1 - margins.left - margins.right);
-      const fit = stop.id === "workshop" ? 0.58 : 0.64;
+      const fit =
+        stop.id === "bindery" ? 0.413 : stop.id === "workshop" ? 0.58 : 0.64;
       const tangent = Math.tan(MathUtils.degToRad(fov / 2));
       fov = MathUtils.radToDeg(
         2 * Math.atan(tangent * clamp(fit / fraction, 1, 1.75)),

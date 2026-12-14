@@ -7,6 +7,7 @@ import { MeshoptDecoder } from "meshoptimizer";
 import {
   quarters,
   quarterLights,
+  displayPoint,
   quarterScreens,
   harnessModules,
 } from "../app/lib/tide-quarters.mjs";
@@ -36,14 +37,11 @@ for (const [slug, { bounds, stops, blockers }] of Object.entries(quarters)) {
       const face = quarterScreens[stop.id];
       const displays = Array.isArray(face) ? face : [face];
       const eye = v(...stop.eye);
-      for (const {
-        center: [x, y, z],
-        width,
-        height,
-      } of displays) {
+      for (const screen of displays) {
+        const { width, height } = screen;
         for (const u of [-0.493, 0, 0.493])
           for (const w of [-0.493, 0, 0.493]) {
-            const p = v(x + u * width, y + w * height, z);
+            const p = v(...displayPoint(screen, u * width, w * height));
             const hit = new Raycaster(
               eye,
               p.clone().sub(eye).normalize(),
@@ -54,6 +52,34 @@ for (const [slug, { bounds, stops, blockers }] of Object.entries(quarters)) {
       }
     });
   }
+  if (slug === "fieldnotes")
+    test("The folio, lamp, vase, journals and pen tray rest on the stone worktop", () => {
+      const [left, right, back, front] = blockers[11];
+      const x = (left + right) / 2;
+      const z = (back + front) / 2;
+      const stone = meshes.filter((m) => m.material.name === "Mineral");
+      for (const [label, dx, dz, material] of [
+        ["folio", 0, -0.065, "Black oxide"],
+        ["lamp", 1.105, -0.33, "Black oxide"],
+        ["vase", -0.973, -0.11, "Celadon"],
+        ["journals", 1.139, 0.234, "Soft goods"],
+        ["pen tray", 0, 0.475, "Soft goods"],
+      ]) {
+        const [surface] = new Raycaster(
+          v(x + dx, 1, z + dz),
+          v(0, -1, 0),
+        ).intersectObjects(stone);
+        assert.ok(surface && Math.abs(surface.point.y - 0.8) < 0.002, label);
+        const [base] = new Raycaster(
+          v(x + dx, 0.76, z + dz),
+          v(0, 1, 0),
+        ).intersectObjects(meshes.filter((m) => m.material.name === material));
+        assert.ok(
+          base && Math.abs(base.point.y - surface.point.y) < 0.002,
+          label,
+        );
+      }
+    });
   if (slug === "foundry")
     test("Harness lab indicator lights align with five separate channel lenses", () => {
       const stop = stops.find((s) => s.id === "workshop");

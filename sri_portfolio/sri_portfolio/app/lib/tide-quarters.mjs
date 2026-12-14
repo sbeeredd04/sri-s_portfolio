@@ -33,6 +33,25 @@ function quarter(offset, fixtures, stops) {
   };
 }
 
+// The cover, picking plane and camera share one survey. Positive tilt
+// tips the top of the reading surface away from a standing visitor.
+export const folio = {
+  center: [-31.25, 1.262, -2.71],
+  width: 1.28,
+  height: 0.704,
+  tilt: 0.47,
+};
+export function displayPoint(face, u, v, depth = 0) {
+  const {
+    center: [x, y, z],
+    tilt = 0,
+  } = face;
+  return [
+    x + u,
+    y + Math.cos(tilt) * v + Math.sin(tilt) * depth,
+    z - Math.sin(tilt) * v + Math.cos(tilt) * depth,
+  ];
+}
 export const quarters = {
   foundry: quarter(
     0,
@@ -93,7 +112,7 @@ export const quarters = {
   fieldnotes: quarter(
     -51,
     [
-      [17.54, 21.96, -3.48, -1.84], // Press
+      [17.54, 21.96, -3.48, -1.84], // Reading table
       [29.82, 32.68, -5.33, -2.68], // Telescope
       [14.51, 15.52, -7.37, 1.24],
       [16, 24.26, -7.36, -6.51],
@@ -104,8 +123,8 @@ export const quarters = {
       {
         id: "bindery",
         title: "Bindery",
-        eye: [19.54, 1.59, -0.35],
-        target: [19.75, 1.24, -2.54],
+        eye: [19.58, 1.704, -0.483],
+        target: [folio.center[0] + 51, ...folio.center.slice(1)],
         stand: [19.75, -0.71],
       },
       {
@@ -119,9 +138,10 @@ export const quarters = {
   ),
 };
 
-// Physical face of each display in island-local metres, normal along +Z.
+// Physical face of each display in island-local metres, facing +Z before tilt.
 // Dynamic overlays sit just ahead of the glass on that same axis.
 export const quarterScreens = {
+  bindery: folio,
   cinema: { center: [-31.31, 2.759, -6.682], width: 7.965, height: 4.48 },
   workshop: { center: [31.25, 2.03, -3.145], width: 3.22, height: 1.48 },
   systems: [
@@ -160,8 +180,8 @@ export const quarterLights = {
     [[-18.54, 3.65, -2.57], 0xffac85, 7.6, 6.8],
   ],
   fieldnotes: [
-    [[-31.25, 2.72, -1.97], 0xffe2b0, 5.7, 5.7],
-    [[-31.25, 3.96, -5.61], 0xffd298, 13.5, 7.5],
+    [[-31.25, 2.72, -1.97], 0xffefd6, 2.9, 5.7],
+    [[-31.25, 3.96, -5.61], 0xffeac9, 9.8, 7.5],
     [[-20.97, 0.68, -3.16], 0xffcb82, 1.35, 3.1],
     [[-18.53, 0.68, -3.16], 0xffdcb8, 1.35, 3.1],
   ],

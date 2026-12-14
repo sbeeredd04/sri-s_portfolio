@@ -132,23 +132,24 @@ quarters, screens, modules, lights = json.loads(
         cwd=APP,
     )
 )
-initial_press = t.make_scales
 
 
 def plates(name):
     key = name.removesuffix("-quarter")
-    if key == "fieldnotes":
-        return initial_press(key)
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / "programme.png"
-        if key == "after-hours":
+        if key == "fieldnotes":
+            script = Path(__file__).with_name("tide_prints.py")
+            subprocess.run(["python3", str(script), str(file)], cwd=APP, check=True)
+        elif key == "after-hours":
             process = ["--cinema", str(file)]
         else:
             subprocess.run(
                 ["python3", str(t.__file__), "--press", key, str(file)], cwd=APP, check=True
             )
             process = ["--harness", str(file), *[stage["label"] for stage in modules]]
-        subprocess.run(["python3", str(Path(__file__).resolve()), *process], cwd=APP, check=True)
+        if key != "fieldnotes":
+            subprocess.run(["python3", str(Path(__file__).resolve()), *process], cwd=APP, check=True)
         img = bpy.data.images.load(str(file))
         img.pack()
     return img
@@ -241,8 +242,13 @@ def ground():
     xmid = (a + b) * 0.5
     middle = center(blocks[3])[0]
     wall = [middle - 0.36, middle + 0.36, *blocks[3][2:]] if music else blocks[3]
-    slab(frame, wall, 2.321, 4.642, skin, 0.069)
-    for k in range(10):
+    if foundry or music:
+        slab(frame, wall, 2.321, 4.642, skin, 0.069)
+    else:
+        from tide_folio import headlands
+
+        headlands(wall)
+    for k in range(0 if foundry or music else 1, 10):
         box(t.metal, xmid - 0.513 + 0.114 * k, 2.311, 2.141, 0.037, 4.49, 0.014, "brass")
     for j, stop in enumerate(plan["stops"]):
         x = stop["stand"][0]
@@ -361,7 +367,11 @@ def vault(mid, right):
     box(t.wood, mid, 4.518, 3.33, 11.387, 0.296, 0.287, "walnut")
     if outside:
         return
-    t.glaze_sections((mid - 5.493, -7.702), (mid + 5.493, -7.702), 4.55)
+    if music:
+        t.glaze_sections((mid - 5.493, -7.702), (mid + 5.493, -7.702), 4.55)
+    else:
+        from tide_folio import bay_window
+        bay_window(mid, fixtures[3])
     side = 1 if right else -1
     t.glaze_sections((mid + side * 5.49, -7.702), (mid + side * 5.49, 3.346), 4.55)
     for x in (mid - 3.64, mid + 3.64):
@@ -842,104 +852,11 @@ def field_bays():
     import tide_bindery as bindery
 
     bindery.luminaires(lights["fieldnotes"])
-    # Cabinets face the central aisle along their respective walls.
+    from tide_folio import writing_table
+
     for j, rect in enumerate(fixtures[2:4]):
-        l, r, u, v = rect
-        height = 3.787
-        length = v - u if j == 0 else r - l
-
-        def shelf(mat, a, y, w, h, d, c, forward=0):
-            if j == 0:
-                box(mat, (l + r) / 2 + forward, y, u + a, d, h, w, c)
-            else:
-                box(mat, l + a, y, (u + v) / 2 + forward, w, h, d, c)
-
-        for k in range(7):
-            y = 0.076 + k * 0.612
-            shelf(t.wood, length * 0.5, y, length, 0.071, 0.751, "walnut")
-            if k == 6:
-                break
-            for bay in range(5):
-                bindery.folios(shelf, length, k, bay, rng)
-        for k in range(6):
-            shelf(
-                t.wood,
-                0.038 + k * (length - 0.076) / 5,
-                height / 2,
-                0.076,
-                height,
-                0.741,
-                "cedar",
-            )
-    # Hand-screw book press, registration stops, wheel and folding table.
-    x, z = center(fixtures[0])
-    table(fixtures[0], 0.816)
-    bevel(t.wood, x, 0.86, z, 1.433, 0.088, 1.018, 0.031, "walnut")
-    for side in (-1, 1):
-        u = x + 0.526 * side
-        lathe(
-            t.ink,
-            u,
-            0.902,
-            z - 0.09,
-            [
-                (0, 0.127),
-                (0.067, 0.128),
-                (0.126, 0.092),
-                (0.626, 0.073),
-                (0.688, 0.097),
-                (0.77, 0.098),
-            ],
-            "reef",
-            24,
-        )
-        for y in (0.924, 1.541, 1.627):
-            disk(t.metal, u, y, z - 0.09, 0.103, 0.033, "brass", 20)
-    bevel(t.ink, x, 1.633, z - 0.09, 1.319, 0.171, 0.229, 0.046, "reef")
-    for side in (-1, 1):
-        disk(t.metal, x + side * 0.526, 1.715, z - 0.09, 0.078, 0.044, "brass", 6)
-    bevel(t.metal, x, 1.301, z - 0.09, 0.837, 0.097, 0.697, 0.023, "brass")
-    bevel(t.wood, x, 1.248, z - 0.09, 0.853, 0.044, 0.714, 0.017, "cedar")
-    disk(t.ink, x, 1.347, z - 0.09, 0.058, 0.621, "iron", 24)
-    path(
-        t.metal,
-        [
-            (x + 0.059 * cos(j * pi / 6), 1.356 + 0.0032 * j, z - 0.09 + 0.059 * sin(j * pi / 6))
-            for j in range(181)
-        ],
-        0.009,
-        "steel",
-        5,
-    )
-    disk(t.metal, x, 1.92, z - 0.09, 0.089, 0.081, "brass", 20)
-    R(t.wood, (x - 0.446, 1.974, z - 0.09), (x + 0.446, 1.974, z - 0.09), 0.033, "walnut", 16)
-    for side in (-1, 1):
-        lathe(
-            t.metal,
-            x + 0.446 * side,
-            1.976,
-            z - 0.09,
-            [(-0.065, 0.019), (-0.037, 0.055), (0.018, 0.066), (0.056, 0.036), (0.066, 0.012)],
-            "brass",
-            20,
-        )
-    # A small relief print cradled on the press bed.
-    bevel(t.wood, x, 0.936, z, 0.778, 0.066, 0.597, 0.015, "cedar")
-    box(t.linen, x, 0.976, z, 0.72, 0.014, 0.546, "paper")
-    t.label(
-        t.printed,
-        [
-            (x + a, 0.984, z + b)
-            for a, b in [(-0.334, 0.242), (0.334, 0.242), (0.334, -0.242), (-0.334, -0.242)]
-        ],
-        (3, 653, 549, 366),
-    )
-    t.notebook(x + 1.327, 0.816, z + 0.152, 1.344)
-    bindery.platen(x, z)
-    for u in [x - 0.922, x + 0.922]:
-        disk(t.wood, u, 0.816, z - 0.413, 0.092, 0.103, "cedar", 16)
-        disk(t.linen, u, 0.919, z - 0.413, 0.088, 0.136, "kelp" if u < x else "claret", 20)
-        disk(t.wood, u, 1.055, z - 0.413, 0.092, 0.021, "cedar", 16)
+        bindery.archive_wall(j, rect)
+    writing_table(fixtures[0], screens["bindery"])
     # Sea-facing lookout, opposite seats and three-point oak tripod.
     for j, rect in enumerate(fixtures[4:]):
         l, r, u, v = rect
@@ -1034,6 +951,9 @@ def build(key):
     for i, finish in enumerate(t.finishes):
         if finish[0] is t.linen and not foundry:
             t.finishes[i] = (*finish, "cotton", 0.32)
+        if finish[0] is t.dials and key == "fieldnotes":
+            # The paper is a diffuse pigment surface, with no glass highlight.
+            t.finishes[i] = (t.dials, "Instrument scales", 0.94, 0.0)
         if finish[0] is t.ink and music:
             t.finishes[i] = (*finish[:2], 0.23, finish[3])
     # Keep the finish registry, discard the primary hall's foundation.

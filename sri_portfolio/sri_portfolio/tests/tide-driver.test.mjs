@@ -22,7 +22,7 @@ import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 import { plans, walls } from "../app/lib/tide-plan.mjs";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
-import { quarterScreens } from "../app/lib/tide-quarters.mjs";
+import { displayPoint, quarterScreens } from "../app/lib/tide-quarters.mjs";
 
 before(async () => R.init());
 
@@ -1330,9 +1330,9 @@ test("The AI review screen stays between the note card and the resizable page pr
   assert.ok(!camera.view?.enabled);
 });
 
-test("Tapping the Bindery press opens the reader, tapping the wall turns the guide", (t) => {
+test("Tapping the Bindery page opens the reader, tapping the wall turns the guide", (t) => {
   const site = islands.find(({ id }) => id === "fieldnotes");
-  const target = stops.fieldnotes.find(({ id }) => id === "bindery").target;
+  const face = quarterScreens.bindery;
   for (const [w, h] of [
     [1440, 900],
     [390, 844],
@@ -1344,10 +1344,21 @@ test("Tapping the Bindery press opens the reader, tapping the wall turns the gui
     ctl.select = () => taps.push("turn");
     setView(site.id, "desk", "bindery");
     for (let i = 0; i < 200; i++) frame();
-    const press = new Vector3(...globalPoint(site, target)).project(camera);
-    assert.ok(Math.max(Math.abs(press.x), Math.abs(press.y)) < 1);
-    ctl.tap(((press.x + 1) * w) / 2, ((1 - press.y) * h) / 2);
+    const tap = (u, v) => {
+      const point = displayPoint(face, u * face.width, v * face.height);
+      const p = new Vector3(...globalPoint(site, point)).project(camera);
+      assert.ok(
+        Math.max(Math.abs(p.x), Math.abs(p.y)) < 1,
+        [w, h, u, v, p.x, p.y].join(","),
+      );
+      ctl.tap(((p.x + 1) * w) / 2, ((1 - p.y) * h) / 2);
+    };
+    tap(0, 0);
+    tap(-0.48, 0.48);
+    tap(0.48, -0.48);
+    tap(0.52, 0);
+    tap(0, -0.52);
     ctl.tap(1, 1);
-    assert.deepEqual(taps, ["read", "turn"]);
+    assert.deepEqual(taps, ["read", "read", "read", "turn", "turn", "turn"]);
   }
 });

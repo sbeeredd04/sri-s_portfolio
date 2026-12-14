@@ -45,7 +45,7 @@ const notes = {
   cinema: "Five comfort shows. Pick one to change what’s on the screen.",
   fieldnotes:
     "Read a note at the desk. Follow the waterfront left for the telescope and bindery.",
-  bindery: "At the press, check a draft commit message against the evidence.",
+  bindery: "Turn the pages of a draft and see which words the code can prove.",
   lookout:
     "Use the telescope to frame the Golden Gate and the waterfront from above.",
 };
@@ -236,15 +236,15 @@ const exhibits = {
   bindery: [
     {
       title: "The first draft",
-      body: "“Improve search and ranking.” The model has one line of code to go on. Which part of that message can I prove?",
+      body: "The agent changed one line of search code. Can I back up its claim about ranking?",
     },
     {
       title: "Test the difference",
-      body: "Search for “Bay” and both versions pass. Add spaces around the word. Only the new version trims them before searching.",
+      body: "I added spaces around the search term. Only the patched version trimmed them.",
     },
     {
       title: "The revision",
-      body: "“Trim whitespace in note searches.” I can defend every word of that sentence with the diff and the test.",
+      body: "The test proves that search trims spaces. I cut the claim about ranking from the commit message.",
     },
   ].map((page) => ({
     ...page,
