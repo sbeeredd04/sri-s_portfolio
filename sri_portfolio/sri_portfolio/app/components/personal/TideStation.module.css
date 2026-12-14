@@ -315,14 +315,18 @@
   .switch a {
     width: 76px;
   }
+  .scroll {
+    --scene-height: min(46svh, max(205px, 100svh - 344px));
+  }
   .scroll .scene {
     inset: 0 0 auto;
-    height: 50svh;
+    height: var(--scene-height);
     z-index: 2;
   }
   .scroll .tools {
-    bottom: calc(100% - 50svh + 12px);
-    right: 13px;
+    bottom: calc(100% - var(--scene-height) + 12px);
+    right: auto;
+    left: 13px;
   }
   .scroll .tools span {
     display: none;
@@ -394,6 +398,11 @@
     min-height: 32px;
   }
 }
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 600px) {
+  .scroll {
+    --header: 56px;
+  }
+}
 @media (max-height: 510px) and (max-width: 760px) {
   .scroll .scene {
     height: 100%;
@@ -404,6 +413,8 @@
     text-shadow: none;
   }
   .scroll .tools {
+    left: auto;
+    right: 13px;
     bottom: 10px;
   }
 }
@@ -1416,6 +1427,7 @@
   text-shadow: none;
 }
 @media (max-width: 760px), (max-height: 560px) {
+  .scroll .tools .lensButton[aria-pressed="false"] span,
   .actions[data-mode="desk"] .lensButton[aria-pressed="false"] span {
     display: none;
   }
@@ -1430,6 +1442,9 @@
   .stage[data-arrival] .scene > div:first-child,
   .stage[data-entered="true"] .scene > div:first-child {
     animation: none;
+  }
+  .scroll .stage[data-arrival="entering"] > :is(.bar, .tools) {
+    animation: meet 0.46s 0.83s cubic-bezier(0.18, 0.8, 0.24, 1) backwards;
   }
   .full
     .stage[data-entered="true"]:not([data-arrival])
@@ -1839,8 +1854,29 @@
   position: absolute;
   left: 1rem;
   bottom: 1rem;
-  padding: .65em 1.15em;
+  padding: 0.65em 1.15em;
   background: #142231d9;
   border-radius: 2em;
   font-size: 14px;
+}
+
+/* The wordmark and social icons sit over the chapter paper on desktop. */
+.scroll {
+  --masthead: #112d2f;
+}
+.scroll:is([data-theme="foundry"], [data-theme="after-hours"]) {
+  --masthead: #fff6e9;
+}
+@media (min-width: 761px), (max-height: 510px) {
+  .scroll .bar .brand {
+    color: var(--masthead);
+  }
+}
+@media (min-width: 761px) and (max-width: 1210px) {
+  .scroll .links [aria-label="Connect with Sri"] {
+    color: var(--masthead);
+  }
+  .scroll .links [aria-label="Connect with Sri"] a {
+    filter: none;
+  }
 }

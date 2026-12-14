@@ -37,8 +37,10 @@
     var(--font-sans);
   letter-spacing: -0.015em;
 }
-.browser .areas button svg:last-child {
-  opacity: 0;
+.total {
+  color: var(--faded);
+  font: 530 13px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .browser .areas button[aria-pressed="true"],
 .compact {
@@ -47,8 +49,8 @@
   border-radius: 9px;
   border-color: transparent;
 }
-.browser .areas button[aria-pressed="true"] svg:last-child {
-  opacity: 1;
+.areas button[aria-pressed="true"] .total {
+  color: #b3eedb;
 }
 .compact {
   display: none;
@@ -162,6 +164,31 @@
   border-top: 1px solid var(--rule);
   padding: 8px 0 15px;
 }
+.practice {
+  display: block;
+  padding-top: 5px;
+  color: var(--subject);
+  font: 580 12px/1.5 var(--font-mono);
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+.samples .factoryLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background-color: #103e3b;
+  color: #fffcf6;
+  font: 630 14px/1.4 var(--font-sans);
+  text-decoration: none;
+}
+.factoryLink code {
+  font: 500 13px/1.5 var(--font-mono);
+  color: #94e6ca;
+  margin-right: auto;
+}
 .line {
   gap: 0 18px;
   justify-content: space-between;
@@ -217,8 +244,13 @@
     color: var(--subject);
     text-decoration: underline;
   }
-  .browser .areas button:hover svg:last-child {
-    opacity: 1;
+  .browser .samples .factoryLink:hover {
+    color: #fffcf6;
+    background-color: var(--subject);
+    text-decoration: none;
+  }
+  .browser .areas button:not([aria-pressed="true"]):hover {
+    background-color: #e0f0e5;
   }
   .browser .filters button:hover {
     border-color: var(--subject);
@@ -228,10 +260,17 @@
   .samples {
     animation: appear 0.3s cubic-bezier(0.17, 0.74, 0.2, 1) both;
   }
-  .areas button {
+  .areas button,
+  .factoryLink {
     transition:
       background-color 0.2s,
       color 0.2s;
+  }
+  .factoryLink svg {
+    transition: transform 0.24s;
+  }
+  .factoryLink:is(:hover, :focus-visible) svg {
+    transform: translateX(4px);
   }
 }
 @keyframes appear {
@@ -272,5 +311,16 @@
   }
   .tech {
     font-size: 11px;
+  }
+}
+@container (max-width: 415px) {
+  .samples .factoryLink {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+    padding: 10px 12px;
+  }
+  .factoryLink svg {
+    grid-area: 1 / 2 / 3 / 3;
   }
 }

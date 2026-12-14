@@ -13,6 +13,10 @@ import ProjectSiteLink from "../../components/personal/ProjectSiteLink";
 import { projectSite, separateDemo } from "../../lib/project-sites.mjs";
 import { projectFollowups } from "../../lib/work-history.mjs";
 import s from "./ProjectPage.module.css";
+import FactoryRun from "./FactoryRun";
+import FactorySkills from "./FactorySkills";
+import { factorySkills } from "./factory-skills.mjs";
+import f from "./FactoryCase.module.css";
 
 export function generateStaticParams() {
   return portfolioProjects.map(({ slug }) => ({ slug }));
@@ -47,6 +51,13 @@ export default async function ProjectPage({ params, searchParams }) {
   const query = typeof q === "string" && q ? `q=${encodeURIComponent(q)}` : "";
   const catalogHref = `/${query ? `?${query}` : ""}#catalog-${project.slug}`;
   const { slug } = project;
+  const factory = slug === "software-factory";
+  const chapters = project.story?.map(({ title, body }) => (
+    <section key={title}>
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </section>
+  ));
   const exhibit =
     slug === "gitcue"
       ? "/explore?place=foundry&camera=desk&stop=workshop"
@@ -77,81 +88,96 @@ export default async function ProjectPage({ params, searchParams }) {
           <a href="/resume">Résumé</a>
         </nav>
       </header>
-      <article className="portfolio-intro">
-        <p className="portfolio-kicker">
-          {project.category}
-          {project.year && ` · ${project.year}`}
-        </p>
-        <h1>{project.name}</h1>
-        <p>{project.description}</p>
-        {!!project.stack?.length && (
-          <ul className={s.stack} aria-label="Tools used">
-            {project.stack.map((tool) => (
-              <li key={tool}>{tool}</li>
-            ))}
+      <article
+        className={factory ? `portfolio-intro ${f.factory}` : "portfolio-intro"}
+      >
+        <header>
+          <p className="portfolio-kicker">
+            {project.category}
+            {project.year && ` · ${project.year}`}
+          </p>
+          <h1>{project.name}</h1>
+          <p>{project.description}</p>
+          {!!project.stack?.length && (
+            <ul className={s.stack} aria-label="Tools used">
+              {project.stack.map((tool) => (
+                <li key={tool}>{tool}</li>
+              ))}
+            </ul>
+          )}
+          {site && (
+            <aside className={s.live} aria-label="Project website">
+              <ProjectSiteLink project={project} className={s.site} />
+              <p>{site.hint}</p>
+            </aside>
+          )}
+          <ul className={s.sources}>
+            {factory && (
+              <li>
+                <a className={f.jump} href="#factory-skills">
+                  Explore {factorySkills.length} skills{" "}
+                  <UiIcon name="arrowRight" />
+                </a>
+              </li>
+            )}
+            {demo && (
+              <li>
+                <a href={demo.url} target="_blank" rel="noopener noreferrer">
+                  {demo.label} <UiIcon />
+                </a>
+              </li>
+            )}
+            {project.url && (
+              <li>
+                <a href={project.url} target="_blank" rel="noopener noreferrer">
+                  {project.linkLabel || "Source on GitHub"} <UiIcon />
+                </a>
+              </li>
+            )}
+            {project.sourceUrl && project.sourceUrl !== project.url && (
+              <li>
+                <a
+                  href={project.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {project.sourceLabel || "Project source"} <UiIcon />
+                </a>
+              </li>
+            )}
+            {exhibit && (
+              <li>
+                <a id="enter-project-studio" href={exhibit}>
+                  {slug === "gitcue"
+                    ? "Try the GitCue review in 3D"
+                    : "Visit in 3D"}{" "}
+                  <UiIcon />
+                </a>
+              </li>
+            )}
+            {factory && (
+              <li>
+                <a href="/fieldnotes/proof-of-a-fix">
+                  Test a search fix <UiIcon />
+                </a>
+              </li>
+            )}
+            <li>
+              <a href={`/rooms/work#project-${project.slug}`}>
+                Read in the work index
+              </a>
+            </li>
           </ul>
+        </header>
+        {factory ? (
+          <>
+            <FactoryRun />
+            <div className={f.story}>{chapters}</div>
+            <FactorySkills />
+          </>
+        ) : (
+          chapters
         )}
-        {site && (
-          <aside className={s.live} aria-label="Project website">
-            <ProjectSiteLink project={project} className={s.site} />
-            <p>{site.hint}</p>
-          </aside>
-        )}
-        <ul className={s.sources}>
-          {demo && (
-            <li>
-              <a href={demo.url} target="_blank" rel="noopener noreferrer">
-                {demo.label} <UiIcon />
-              </a>
-            </li>
-          )}
-          {project.url && (
-            <li>
-              <a href={project.url} target="_blank" rel="noopener noreferrer">
-                {project.linkLabel || "Source on GitHub"} <UiIcon />
-              </a>
-            </li>
-          )}
-          {project.sourceUrl && project.sourceUrl !== project.url && (
-            <li>
-              <a
-                href={project.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {project.sourceLabel || "Project source"} <UiIcon />
-              </a>
-            </li>
-          )}
-          {exhibit && (
-            <li>
-              <a id="enter-project-studio" href={exhibit}>
-                {slug === "gitcue"
-                  ? "Try the GitCue review in 3D"
-                  : "Visit in 3D"}{" "}
-                <UiIcon />
-              </a>
-            </li>
-          )}
-          {slug === "software-factory" && (
-            <li>
-              <a href="/fieldnotes/proof-of-a-fix">
-                Run a before-and-after test <UiIcon />
-              </a>
-            </li>
-          )}
-          <li>
-            <a href={`/rooms/work#project-${project.slug}`}>
-              Read in the work index
-            </a>
-          </li>
-        </ul>
-        {project.story?.map(({ title, body }) => (
-          <section key={title}>
-            <h2>{title}</h2>
-            <p>{body}</p>
-          </section>
-        ))}
         {followup && (
           <ul className="portfolio-actions">
             <li>
@@ -164,7 +190,7 @@ export default async function ProjectPage({ params, searchParams }) {
             </li>
           </ul>
         )}
-        {slug !== "software-factory" && (
+        {!factory && (
           <p>
             <a href={studioHref}>
               Archive · Earlier 3D demo <UiIcon />

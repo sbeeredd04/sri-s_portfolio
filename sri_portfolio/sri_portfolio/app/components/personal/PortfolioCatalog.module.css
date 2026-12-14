@@ -341,9 +341,9 @@
 .subject {
   display: block;
   text-transform: uppercase;
-  font-size: 0.7rem;
-  font-weight: 720;
-  letter-spacing: 0.115em;
+  font: 620 0.72rem/1.45 var(--font-mono);
+  letter-spacing: 0.055em;
+  text-wrap: balance;
   margin: 0 0 0.6rem;
   color: var(--fern);
 }
@@ -368,5 +368,32 @@
   }
   .proof {
     margin-bottom: 1rem;
+  }
+}
+
+/* Let the project artwork and text arrive together on native scroll. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .feature,
+    .collection li,
+    .heading {
+      animation: paperIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 56%;
+    }
+    .collection li:focus-within,
+    .feature:focus-within {
+      animation: none;
+    }
+  }
+}
+@keyframes paperIn {
+  from {
+    opacity: 0.52;
+    transform: translateY(1.3rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

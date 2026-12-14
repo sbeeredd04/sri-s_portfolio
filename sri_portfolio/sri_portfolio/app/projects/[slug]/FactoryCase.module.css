@@ -1,0 +1,339 @@
+.factory {
+  --pine: #133e38;
+  --copper: #94472d;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 6vw, 5rem);
+  align-items: start;
+  padding-top: clamp(2.2rem, 4vw, 4rem);
+}
+.factory > header {
+  align-self: center;
+}
+.factory > header p:first-child {
+  color: var(--copper);
+  font: 600 0.76rem/1.6 var(--font-mono);
+}
+.factory > header h1 {
+  font-size: clamp(2.7rem, 5.85vw, 4.95rem);
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.factory > header h1 + p {
+  font-size: clamp(1rem, 1.45vw, 1.16rem);
+  line-height: 1.6;
+}
+.factory > header ul:last-child {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.6rem 1.5rem;
+  margin: 1.5rem 0 0;
+}
+.factory > header .jump {
+  justify-content: center;
+  padding: 0 1rem;
+  color: #fffcf1;
+  background: var(--pine);
+  text-decoration: none;
+  border-radius: 5px;
+}
+.jump svg {
+  transform: rotate(90deg);
+}
+.factory .jump:hover {
+  background: #205c53;
+}
+.factory > ul {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.story,
+.skills {
+  border-top: 1px solid #85755e70;
+  padding-top: 1.75rem;
+}
+.story h2,
+.skills h2 {
+  font-size: clamp(1.9rem, 3vw, 2.45rem);
+  text-wrap: balance;
+}
+.story p,
+.skills p {
+  line-height: 1.7;
+}
+.story section + section {
+  margin-top: 2rem;
+}
+.skills:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 6px;
+}
+.skillList {
+  border-block: 1px solid #85755e55;
+  margin-top: 1.25rem;
+}
+.skillList + .skillList {
+  margin-top: 0;
+  border-top: 0;
+}
+.skillList summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: 0.85rem;
+  color: var(--pine);
+  font-weight: 760;
+  list-style: none;
+}
+.skillList summary::-webkit-details-marker {
+  display: none;
+}
+.skillList summary:focus-visible {
+  outline-color: var(--pine);
+}
+.skillList summary span:nth-child(2) {
+  margin-left: auto;
+  color: var(--muted-ink);
+  font: 500 0.9rem var(--font-mono);
+}
+.skillList[open] summary svg {
+  transform: rotate(180deg);
+}
+.skillList ul {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.skillList a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.22rem 0.6rem;
+  padding: 0.7rem 0;
+  border-top: 1px dashed #85755e4a;
+  font-size: 0.91rem;
+}
+.skillList code {
+  color: var(--pine);
+  font: 660 0.87rem/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.skillList a span {
+  grid-column: 1 / -1;
+}
+.skillList a:is(:hover, :focus-visible) code {
+  color: var(--copper);
+  text-decoration: underline;
+}
+.skillList a svg {
+  color: var(--copper);
+}
+
+/* The connector joins the two runs of the same acceptance test. */
+.run {
+  --mint: #9bf4d1;
+  --faint: #b0cfc5;
+  --wire: #97cdb751;
+  margin: 0;
+  padding: clamp(1.1rem, 2.6vw, 2rem);
+  background:
+    radial-gradient(circle, #86ebcc15 0.8px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(135deg, #143b35, #0b2221 72%);
+  color: #fffaf0;
+  border: 1px solid #223730;
+  border-radius: 1.15rem;
+  box-shadow:
+    0 16px 32px -20px #25291073,
+    inset 0 0 0 4px #d9fff30b;
+}
+.run figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font: 500 0.79rem/1.4 var(--font-mono);
+  color: var(--faint);
+}
+.run figcaption code {
+  font: inherit;
+  color: var(--mint);
+}
+
+.run fieldset {
+  margin: 1.35rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.run legend {
+  font: 530 clamp(1.4rem, 2.35vw, 1.95rem)/1.2 var(--font-serif);
+  letter-spacing: -0.025em;
+  padding: 0;
+  text-wrap: balance;
+}
+.run legend code {
+  white-space: nowrap;
+  font: 500 0.76em var(--font-mono);
+}
+.switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1rem;
+  background: #091d1c;
+  border: 1px solid var(--wire);
+  border-radius: 0.6rem;
+  padding: 3px;
+}
+.switch label {
+  position: relative;
+  cursor: var(--engaged, pointer);
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.switch span {
+  display: grid;
+  place-items: center;
+  font: 600 0.9rem/1.25 var(--font-sans);
+  text-align: center;
+  min-height: 44px;
+  padding-inline: 0.2rem;
+  border-radius: 0.4rem;
+}
+.switch input:checked + span {
+  background: var(--mint);
+  color: #153c34;
+}
+.switch input:focus-visible + span {
+  outline: 2px solid #ffe2a4;
+  outline-offset: 2px;
+}
+.trace {
+  display: grid;
+  grid-template-columns: 9% minmax(0, 1fr);
+  column-gap: 0.85rem;
+  margin-block: 0.8rem;
+}
+.trace > svg {
+  width: 100%;
+  height: 100%;
+  grid-row: span 2;
+  color: var(--faint);
+}
+.row {
+  min-height: 4.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.96rem;
+}
+.row + .row {
+  border-top: 1px dashed var(--wire);
+}
+.row code {
+  display: block;
+  font: 450 0.78rem/1.7 var(--font-mono);
+  color: var(--faint);
+}
+.row > span {
+  display: flex;
+  align-items: center;
+  font: 600 0.91rem/1.4 var(--font-mono);
+  gap: 0.42rem;
+  color: #ffac93;
+}
+.row > span[data-pass="true"] {
+  color: var(--mint);
+}
+.run .verdict {
+  border-top: 1px solid var(--wire);
+  padding-top: 0.95rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  min-height: 4.1rem;
+}
+@media (max-width: 55rem) {
+  .factory {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 40rem;
+    margin-inline: auto;
+    gap: 2rem;
+  }
+  .factory > header h1 {
+    font-size: clamp(2.5rem, 10.7vw, 4.2rem);
+  }
+  .trace {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+  }
+}
+@media (max-width: 26rem) {
+  .factory > header ul:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem 0.65rem;
+    margin-top: 1rem;
+  }
+  .factory > header ul:last-child a {
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+  .factory > header .jump {
+    padding: 0.3rem 0.42rem;
+  }
+  .trace {
+    grid-template-columns: 1.55rem minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+  .row code,
+  .run figcaption {
+    font-size: 0.72rem;
+  }
+  .row > span {
+    font-size: 0.83rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch span {
+    transition:
+      color 200ms,
+      background-color 200ms;
+  }
+  .switch label:hover input:not(:checked) + span {
+    background: #183f37;
+  }
+  .trace > svg path {
+    stroke-dasharray: 140;
+    animation: connect 600ms ease-out;
+  }
+  .row > span {
+    animation: reveal 400ms 120ms both;
+  }
+  .row + .row > span {
+    animation-delay: 240ms;
+  }
+  .skillList[open] ul {
+    animation: reveal 330ms ease-out;
+  }
+  @keyframes connect {
+    from {
+      stroke-dashoffset: 140;
+    }
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  .switch input:checked + span {
+    outline: 2px solid Highlight;
+    text-decoration: underline;
+  }
+}

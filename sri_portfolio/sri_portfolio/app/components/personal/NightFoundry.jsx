@@ -9,7 +9,11 @@ import {
 } from "../../lib/portfolio-projects";
 import { matchesProject } from "../../lib/project-library.mjs";
 import { projectSite } from "../../lib/project-sites.mjs";
-import { findSkills, skillAreas } from "../../lib/skill-evidence.mjs";
+import {
+  findSkills,
+  skillAreas,
+  skillProjectCount,
+} from "../../lib/skill-evidence.mjs";
 import { logoCredit } from "../../lib/official-logos.mjs";
 import ProjectSiteLink from "./ProjectSiteLink";
 import SkillBrowser from "./SkillBrowser";
@@ -234,17 +238,20 @@ function Directory({ section, projectHref }) {
           query,
         );
       });
-  const noun = projects
-    ? items.length === 1
-      ? "project"
-      : "projects"
-    : isSkills
-      ? "skill areas"
-      : "repositories";
-  const count =
-    results.length === items.length
+  const searchingSkills = isSkills && query.trim();
+  const count = searchingSkills
+    ? skillProjectCount(results)
+    : results.length === items.length
       ? items.length
       : results.length + " of " + items.length;
+  const noun =
+    projects || searchingSkills
+      ? count === 1
+        ? "project"
+        : "projects"
+      : isSkills
+        ? "skill areas"
+        : "repositories";
 
   return (
     <>

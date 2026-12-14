@@ -1,47 +1,52 @@
 "use client";
 
 import { islands } from "../../lib/tide-survey.mjs";
+import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
 import { tideAddress } from "../../lib/tide-route.mjs";
-import { decodedGlyph, glyphStart } from "../../lib/biome-morph.mjs";
+
 import PersonalSignature from "./PersonalSignature";
 import UiIcon from "./UiIcon";
 import s from "./TideChapters.module.css";
+
+const coreSkills = factorySkills.filter(
+  ({ plugin }) => plugin === "factory",
+).length;
 
 const sections = {
   home: {
     label: "Harness engineering",
     title: "Sri Ujjwal Reddy",
-    body: "I’m a Founding Engineer at Offseason. I build AI agents that pause for approval, resume with context and verify the result.",
+    body: "I’m a Founding Engineer at Offseason. I build AI agents that pause for approval, resume with context and check their work.",
     walk: "Take the guided tour",
   },
   foundry: {
-    label: "Software factory",
+    label: "Agent development",
     title: "Foundry",
-    body: "I built GitCue to draft commit messages. Can trim() really improve search ranking?",
+    body: "waits for me to stop editing. Software Factory checks whether an agent’s fix works.",
     walk: "Explore the Foundry",
     links: [
       ["Projects", "foundry", "projects"],
       ["Skills", "foundry", "skills"],
       ["GitHub", "foundry", "repos"],
-      ["All work", "#work"],
+      ["All work", "#projects"],
     ],
   },
   "after-hours": {
     label: "Music & film",
     title: "After hours",
-    body: "A song I made, the shows I keep coming back to, and a sketch from the trail.",
+    body: "I wanted Spotify to know what I felt like hearing. That question took me from Song Rec to Amano. Now I use Spotify DJ every day.",
     walk: "Explore the cinema and stage",
     links: [
       ["Listen", "after-hours"],
       ["Comfort shows", "/rooms/music?collection=shows"],
-      ["Illustrated field study", "out-there"],
-      ["About me", "/rooms/about"],
+      ["Trail journal", "out-there"],
+      ["Amano", "/projects/amano"],
     ],
   },
   fieldnotes: {
     label: "Writing & research",
     title: "Fieldnotes",
-    body: "Notes on building AI systems, experiments in software, and the people I’ve learned from.",
+    body: "A passing test can hide a broken fix. In my first fieldnote, change a search query and see what the test missed.",
     walk: "Explore the reading room",
     links: [
       ["Proof of a fix", "/fieldnotes/proof-of-a-fix"],
@@ -139,12 +144,25 @@ function followChapter(event) {
 }
 
 function Itinerary({ place }) {
+  const index = islands.findIndex(({ id }) => id === place);
+  const next = islands[index + 1];
   return (
     <nav
       className={s.itinerary}
       aria-label="Chapters"
-      style={{ "--stop": islands.findIndex(({ id }) => id === place) }}
+      style={{ "--stop": index }}
     >
+      <a
+        className={s.advance}
+        href={next ? "#" + next.id : "#factory"}
+        aria-label={
+          next ? "Scroll to " + next.label : "Compare harness projects"
+        }
+        onClick={next ? followChapter : undefined}
+      >
+        {next ? "Scroll" : "Compare projects"}{" "}
+        <UiIcon name="arrowRight" size={14} />
+      </a>
       <div className={s.chart}>
         <svg
           className={s.route}
@@ -307,17 +325,12 @@ function Title({ id, title }) {
         <span key={word} className={s.word} aria-hidden="true">
           {k > 0 && " "}
           {Array.from(word, (glyph, j) => {
-            const delay = glyphStart(j, word.length);
+            const order = j + k * 5;
             return (
               <span
                 key={j}
                 className={s.glyph}
-                style={{ "--delay": Math.round(delay * 0.61 + 182 * k) + "ms" }}
-                data-code={
-                  id === "foundry"
-                    ? decodedGlyph(glyph, j, word.length, delay, "projects")
-                    : undefined
-                }
+                style={{ "--delay": order * 22 + "ms" }}
               >
                 {glyph === " " ? "\u00a0" : glyph}
               </span>
@@ -337,9 +350,25 @@ function Title({ id, title }) {
   );
 }
 
-export default function Chapters({ open, place, viewHref = tideAddress }) {
+export default function Chapters({
+  open,
+  place,
+  viewHref = tideAddress,
+  arrival,
+}) {
+  const current = islands.findIndex(({ id }) => id === place);
   return (
-    <div className={s.pages} data-place={place}>
+    <div
+      className={s.pages}
+      data-chapters=""
+      data-cover={arrival || undefined}
+      data-place={place}
+    >
+      <div className={s.track} aria-hidden="true">
+        {islands.map(({ id }) => (
+          <div key={id} id={id} />
+        ))}
+      </div>
       <Itinerary place={place} />
       <div className={s.story}>
         {islands.map(({ id, label }, i) => {
@@ -347,7 +376,9 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
           return (
             <section
               key={id}
-              id={id}
+              data-side={
+                i < current ? "past" : i > current ? "future" : "current"
+              }
               className={s.page}
               data-island={id}
               data-current={id === place}
@@ -355,15 +386,33 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
               style={{ "--ordinal": i }}
               onFocus={(event) => {
                 if (event.target.matches(":focus-visible") && id !== place)
-                  event.currentTarget.scrollIntoView({
+                  document.getElementById(id)?.scrollIntoView({
                     block: "start",
                     behavior: "instant",
                   });
               }}
             >
+              {id === "home" && (
+                <svg
+                  className={s.tides}
+                  viewBox="0 0 360 210"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  {Array.from({ length: 20 }, (_, n) => (
+                    <path
+                      key={n}
+                      d={`M${120 - n * 3} ${210 - n * 2} C200 ${167 - n * 5} 104 ${127 - n * 5} 264 ${138 - n * 5} S310 ${50 - n * 2} 384 ${74 - n * 4}`}
+                    />
+                  ))}
+                </svg>
+              )}
               <div className={s.copy}>
                 <div className={s.index}>
-                  <span>0{i + 1}</span>
+                  <span>
+                    0{i + 1} / 0{islands.length}
+                  </span>
                   <i aria-hidden="true" />
                   {section.label}
                 </div>
@@ -372,10 +421,8 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
                   <ChapterPrint id={id} />
                 </div>
                 <p>
-                  {section.body}
                   {id === "foundry" && (
                     <>
-                      {" "}
                       <a
                         className={s.review}
                         href={viewHref({
@@ -384,23 +431,46 @@ export default function Chapters({ open, place, viewHref = tideAddress }) {
                           stop: "workshop",
                         })}
                         data-sound="travel"
+                        aria-label="Review a GitCue draft in the 3D lab"
                       >
-                        Review a draft <UiIcon size={15} />
-                      </a>
+                        GitCue
+                        <UiIcon size={13} />
+                      </a>{" "}
                     </>
                   )}
+                  {section.body}
                 </p>
                 {id === "foundry" && (
-                  <div
-                    role="group"
-                    className={s.diff}
-                    aria-label="GitCue example change"
+                  <a
+                    href="/projects/software-factory#factory-skills"
+                    className={s.factory}
+                    data-sound="open"
                   >
-                    <code>− query.toLowerCase()</code>
-                    <code>
-                      + query.<mark>trim()</mark>.toLowerCase()
-                    </code>
-                  </div>
+                    <svg
+                      viewBox="0 0 46 30"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.55"
+                    >
+                      <path
+                        pathLength="1"
+                        d="M8 15H38M10 15C23 15 19 4 31 4H39M10 15C23 15 19 26 31 26H39"
+                      />
+                      <circle cx="5" cy="15" r="3" />
+                      {[4, 15, 26].map((y) => (
+                        <circle key={y} cx="41" cy={y} r="2.75" />
+                      ))}
+                    </svg>
+                    <span>
+                      Software Factory
+                      <small>
+                        {coreSkills} core skills ·{" "}
+                        {factorySkills.length - coreSkills} optional
+                      </small>
+                    </span>
+                    <UiIcon />
+                  </a>
                 )}
                 {id === "home" && (
                   <a

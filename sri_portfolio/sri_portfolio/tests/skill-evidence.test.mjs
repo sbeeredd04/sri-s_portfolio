@@ -7,6 +7,7 @@ import {
   areaFilters,
   findSkills,
   skillAreas,
+  skillProjectCount,
   toolGroups,
   usesTool,
 } from "../app/lib/skill-evidence.mjs";
@@ -14,7 +15,7 @@ import {
   portfolioProjects,
   portfolioRepositories,
 } from "../app/lib/portfolio-projects.js";
-import { matchesProject } from "../app/lib/project-library.mjs";
+import { matchesProject, readWorkIndex } from "../app/lib/project-library.mjs";
 import { projectSites } from "../app/lib/project-sites.mjs";
 import { foundryReturn, projectFromFoundry } from "../app/lib/night-line.mjs";
 
@@ -32,7 +33,7 @@ test("Each skill filter is backed by its own projects, and cases return to the s
     stop: "workshop",
     tab: "skills",
   };
-  assert.equal(new Set(skillAreas.map((area) => area.id)).size, 5);
+  assert.equal(new Set(skillAreas.map((area) => area.id)).size, 6);
   for (const area of skillAreas) {
     const filters = areaFilters(area.projects);
     assert.ok(filters.length > 0, area.name);
@@ -57,6 +58,48 @@ test("Each skill filter is backed by its own projects, and cases return to the s
       );
     }
   }
+});
+
+test("Harness engineering leads Skills and links to three distinct decisions in Work", () => {
+  const area = skillAreas[0];
+  assert.equal(area.name, "Harness engineering");
+  assert.deepEqual(
+    area.projects.map((p) => [p.slug, p.harness.practice]),
+    [
+      ["software-factory", "Regression testing"],
+      ["gitcue", "Commit automation"],
+      ["agentex", "Human review"],
+    ],
+  );
+  for (const query of ["harness", "  HARNESS ENGINEERING  "]) {
+    const results = findSkills(query);
+    assert.deepEqual(results, [area]);
+    assert.equal(skillProjectCount(results), 3);
+  }
+  const { tool } = readWorkIndex(new URLSearchParams({ tool: area.name }), []);
+  assert.equal(tool, area.name);
+  assert.deepEqual(
+    portfolioProjects
+      .filter((p) => usesTool(p, tool))
+      .map((p) => p.slug)
+      .sort(),
+    ["agentex", "gitcue", "software-factory"],
+  );
+  for (const project of area.projects) {
+    assert.match(project.category, /HARNESS ENGINEERING/);
+    assert.ok(project.harness.example);
+    assert.ok(portfolioRepositories.some((repo) => repo.slug === project.slug));
+  }
+  assert.ok(areaFilters(area.projects).includes("Claude Code"));
+  for (const query of [
+    "Claude Code",
+    "Regression testing",
+    "Factory skills",
+    "/factory:start",
+  ]) {
+    assert.deepEqual(found(query), ["software-factory"]);
+  }
+  assert.equal(skillProjectCount(findSkills("Aether")), 1);
 });
 
 test("Project-backed tool counts agree with Work filters, including aliases", () => {

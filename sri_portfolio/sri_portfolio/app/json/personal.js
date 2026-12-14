@@ -26,14 +26,19 @@ export const projects = [
   },
   {
     id: "agentex",
-    topics: "Harness engineering · LLM · human review",
+    topics: "Browser extension · AI · LLM · human review",
+    harness: {
+      practice: "Human review",
+      example:
+        "I built a comparison view so I can check each change in the AI draft against my original résumé before I apply.",
+    },
     name: "Agentex",
-    category: "BROWSER EXTENSION · AI",
+    category: "HARNESS ENGINEERING · HUMAN REVIEW",
     description:
       "A Chrome extension that helps tailor a LaTeX resume to a job description, with a PDF preview right where you’re working.",
     url: "https://github.com/sbeeredd04/Agentex",
     year: "2025–26",
-    stack: ["JavaScript", "Chrome APIs", "LaTeX", "Node.js"],
+    stack: ["JavaScript", "Chrome APIs", "LaTeX", "Node.js", "Gemini"],
     story: [
       {
         title: "Two tabs, one application",
@@ -47,9 +52,14 @@ export const projects = [
   },
   {
     id: "gitcue",
-    topics: "Harness engineering · LLM · AI agents · human review",
+    topics: "Developer tools · LLM · AI agents · human review",
+    harness: {
+      practice: "Commit automation",
+      example:
+        "I made the agent wait for a pause in editing. If I start typing again during that window, GitCue cancels the pending commit.",
+    },
     name: "GitCue / Auto-Git",
-    category: "DEVELOPER TOOLS",
+    category: "HARNESS ENGINEERING · COMMITS",
     description:
       "A CLI and VS Code extension that watches code changes and helps turn them into meaningful Git commits.",
     url: "https://github.com/sbeeredd04/auto-git",
@@ -359,6 +369,15 @@ export const history = [
 
 export const toolkit = [
   {
+    title: "Agent development",
+    items: [
+      "Harness engineering",
+      "Claude Code",
+      "Gemini",
+      "Regression testing",
+    ],
+  },
+  {
     title: "Interfaces & experiences",
     items: [
       "React",
@@ -431,13 +450,18 @@ export const toolkit = [
 // The reading collection also includes builds without a physical 3D exhibit.
 const softwareFactory = {
   id: "software-factory",
+  harness: {
+    practice: "Regression testing",
+    example:
+      "I run the agent’s new test on the original code and the patch. If both pass, the test can’t prove the fix worked.",
+  },
   name: "Software Factory",
   category: "HARNESS ENGINEERING · AI AGENTS",
   year: "2026",
   description:
     "I built a set of Claude Code plugins that ask a coding agent to prove its fix. Would the same test have passed before the edit?",
   stack: ["Python", "Git", "Claude Code"],
-  topics: "LLM · evaluation · regression testing · human review",
+  topics: "LLM · evaluation · regression testing · human review · Claude Code plugin skills · /factory:start",
   url: "https://github.com/sbeeredd04/software-factory",
   story: [
     {

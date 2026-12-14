@@ -28,6 +28,8 @@ const evidence = {
 };
 
 export function usesTool(project, tool) {
+  if (tool === "Harness engineering") return Boolean(project.harness);
+  if (project.harness && project.harness.practice === tool) return true;
   const rule = Object.hasOwn(evidence, tool)
     ? evidence[tool]
     : { stack: [tool] };
@@ -56,6 +58,8 @@ export function matchesProject(project, query) {
     project.description,
     project.category,
     project.topics,
+    project.harness?.practice,
+    project.harness?.example,
     project.website,
     ...(project.stack || []),
     ...(project.story || []).flatMap((section) => [

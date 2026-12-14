@@ -93,6 +93,7 @@ function CommitPreview({ project }) {
 
 export default function PortfolioCatalog({
   collections,
+  embedded = false,
   initialQuery = "",
   children,
 }) {
@@ -136,7 +137,11 @@ export default function PortfolioCatalog({
   const count = results.reduce((sum, { items }) => sum + items.length, 0);
 
   return (
-    <section id="work" className={s.work} aria-label="Work">
+    <section
+      id={embedded ? undefined : "work"}
+      className={s.work}
+      aria-label="Work"
+    >
       {gitcue && <CommitPreview project={gitcue} />}
       <section
         id="projects"
@@ -263,9 +268,11 @@ export default function PortfolioCatalog({
                               />
                             </span>
                           )}
-                          {project.slug === "software-factory" && (
+                          {(project.harness || art) && (
                             <span className={s.subject}>
-                              Harness engineering
+                              {project.harness
+                                ? `Harness engineering · ${project.harness.practice}`
+                                : project.category}
                             </span>
                           )}
                           <span className={s.name}>

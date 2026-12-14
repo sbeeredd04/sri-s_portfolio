@@ -501,7 +501,3 @@
 .portfolio-commit label:has(input:checked) { background: #edf2e7; }
 .portfolio-commit input { accent-color: #496148; }
 .portfolio-commit code { overflow-wrap: anywhere; }
-
-.portfolio .tide-reading{display:grid;align-self:center;gap:4px;font-size:clamp(16px,1.4vw,22px)}
-.portfolio .tide-reading a{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid currentColor}
-.portfolio .portfolio-hero:has(.tide-reading) h2{font:480 clamp(42px,5vw,86px)/1.06 var(--font-serif);letter-spacing:-.055em;margin:18px 0}

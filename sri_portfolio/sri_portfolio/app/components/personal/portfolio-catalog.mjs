@@ -12,7 +12,7 @@ export const appliedSkills = [
     query: "Harness engineering",
     project: "software-factory",
     detail:
-      "In Software Factory I run a new test on both versions of the code to check whether the agent changed the behavior.",
+      "I started with reviewing drafts in Agentex and timing commits in GitCue. In Software Factory I ask the agent to prove that its fix changes the result.",
   },
   {
     query: "Git",

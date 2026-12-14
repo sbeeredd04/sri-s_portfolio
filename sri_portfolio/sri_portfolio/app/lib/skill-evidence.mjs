@@ -17,19 +17,18 @@ export function skillTools(projects) {
 
 export const skillAreas = [
   {
-    id: "agents",
-    name: "AI agents & evaluation",
+    id: "harness",
+    name: "Harness engineering",
     description:
-      "At Offseason, I build harnesses for AI agents. I work on the context and tools an agent can use and how people review its work.",
-    projects: [
-      "software-factory",
-      "aether",
-      "gitcue",
-      "agentex",
-      "nous",
-      "prom10",
-      "octodoc-doced",
-    ],
+      "At Offseason I build the controls around AI agents. In my own projects, I’ve explored when to trust a fix, let an agent act or ask someone to review it.",
+    projects: ["software-factory", "gitcue", "agentex"],
+  },
+  {
+    id: "agents",
+    name: "AI applications",
+    description:
+      "I’ve built tools to branch a conversation, carry context between messages and refine a prompt as I write.",
+    projects: ["aether", "nous", "prom10", "octodoc-doced"],
   },
   {
     id: "vision",
@@ -49,8 +48,8 @@ export const skillAreas = [
     id: "tools",
     name: "APIs & developer tools",
     description:
-      "I built club APIs and Discord integrations at ASU. In GitCue, I worked on when an editor should wait before committing a change.",
-    projects: ["gitcue", "zsh-autocomplete", "soda", "mine-alliance"],
+      "At ASU I built club APIs and Discord integrations. I also wrote a shell plugin to suggest commands as I type.",
+    projects: ["zsh-autocomplete", "soda", "mine-alliance"],
   },
   {
     id: "search",
@@ -74,6 +73,12 @@ export function findSkills(query) {
     .sort((a, b) => b.projects.length - a.projects.length);
 }
 
+// One project may demonstrate two skills, e.g. Aether in AI applications and interfaces.
+export function skillProjectCount(areas) {
+  return new Set(areas.flatMap((area) => area.projects.map((p) => p.slug)))
+    .size;
+}
+
 export function toolGroups(query) {
   const exact = projectTool(query);
   return toolkit.flatMap((group) => {
@@ -90,7 +95,9 @@ export function toolGroups(query) {
 // (e.g. Swift and Core ML) has no available brand assets.
 export function areaFilters(projects) {
   const stack = skillTools(projects);
-  const marked = stack.filter((tool) => Object.hasOwn(toolkitLogos, tool));
+  const marked = stack.filter(
+    (tool) => Object.hasOwn(toolkitLogos, tool) || tool === "Claude Code",
+  );
   for (const project of projects) {
     if (marked.some((tool) => usesTool(project, tool))) continue;
     const primary = stack.find((tool) => usesTool(project, tool));

@@ -8,6 +8,7 @@ import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
 import TideEntrance from "./TideEntrance";
 import TidePrint from "./TidePrint";
+import { chapterMotion } from "../../lib/chapter-motion.mjs";
 import { firstArrival } from "../../lib/tide-arrival.mjs";
 import { SocialLinks } from "./TideShelf";
 import TideWebsite from "./TideWebsite";
@@ -513,7 +514,9 @@ export default function TideStation({ explore = false, initial, clock }) {
     const time = () => setNow(worldTime(new Date()));
     time();
     const timer = setInterval(time, 15000);
+    const pages = wrap.current?.querySelector("[data-chapters]");
     let previousHeight = 0;
+    let lastJourney, wasVisible, leftBay;
     let position = 0;
     const sync = () => {
       let b = wrap.current?.getBoundingClientRect();
@@ -525,35 +528,46 @@ export default function TideStation({ explore = false, initial, clock }) {
           previousHeight &&
           previousHeight !== b.height &&
           position >= 0 &&
-          position <= 3.01
+          position <= islands.length - 0.99
         ) {
           window.scrollTo({
-            top: window.scrollY + b.top + position * (b.height / 4),
+            top:
+              window.scrollY + b.top + position * (b.height / islands.length),
             behavior: "instant",
           });
           b = wrap.current.getBoundingClientRect();
         }
         previousHeight = b.height;
-        position = -b.top / (b.height / 4);
+        position = -b.top / (b.height / islands.length);
       }
       // A reload may restore the work index below the 3D section. Its
       // paused canvas cannot drive a transition while it is off screen.
-      if (!explore && b.bottom <= 0) setEntry(null);
-      setVisible(!document.hidden && b.bottom > 0 && b.top < innerHeight);
+      if (!explore && b.bottom <= 0 && !leftBay) setEntry(null);
+      leftBay = b.bottom <= 0;
+      const inView = !document.hidden && !leftBay && b.top < innerHeight;
+      if (wasVisible !== inView) {
+        wasVisible = inView;
+        setVisible(inView);
+      }
       if (!explore) {
-        const progress = Math.max(0, Math.min(3.24, position));
+        const { progress, journey, index } = chapterMotion(
+          position,
+          islands.length,
+        );
         ctl.progress = progress;
-        const chapter = islands[Math.round(progress)].id;
+        const chapter = islands[index].id;
         if (ctl.cameraDetail && (chapter !== "fieldnotes" || position > 3.98))
           setDetail(false);
         if (ctl.place !== chapter) {
           ctl.place = chapter;
           setRoute((last) => ({ ...last, place: chapter }));
         }
-        wrap.current.style.setProperty(
-          "--journey",
-          String(Math.min(3, progress)),
-        );
+        if (pages && lastJourney !== journey) {
+          if (lastJourney === undefined) pages.dataset.bound = "true";
+          lastJourney = journey;
+          // Keep scroll styling out of the WebGL and website preview subtrees.
+          pages.style.setProperty("--journey", String(journey));
+        }
       }
     };
     const back = () => {
@@ -1286,7 +1300,14 @@ export default function TideStation({ explore = false, initial, clock }) {
           />
         )}
       </div>
-      {!explore && <Chapters open={open} place={place} viewHref={viewHref} />}
+      {!explore && (
+        <Chapters
+          open={open}
+          place={place}
+          viewHref={viewHref}
+          arrival={arrival}
+        />
+      )}
     </section>
   );
 }

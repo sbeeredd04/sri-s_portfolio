@@ -501,7 +501,7 @@ export function tideDriver({
     if (!props.explore) {
       progress = props.still
         ? Math.round(ctl.progress)
-        : damp(progress, ctl.progress, 12, dt);
+        : damp(progress, ctl.progress, 17, dt);
       fov = scrollShot(progress);
     } else if (mode === "world") {
       const portrait = clamp((1.3 - camera.aspect) * 1.6, 0, 1);

@@ -1,7 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
 import { portfolioProjects } from "../../lib/portfolio-projects";
-import { findSkills, toolGroups, usesTool } from "../../lib/skill-evidence.mjs";
+import {
+  findSkills,
+  skillProjectCount,
+  toolGroups,
+  usesTool,
+} from "../../lib/skill-evidence.mjs";
 import { logoCredit } from "../../lib/official-logos.mjs";
 import SkillBrowser, { ToolMark } from "./SkillBrowser";
 import UiIcon from "./UiIcon";
@@ -60,6 +65,7 @@ export default function ToolkitPegboard() {
   const [query, setQuery] = useState("");
   const search = useRef(null);
   const areas = findSkills(query);
+  const total = skillProjectCount(areas);
   const groups = toolGroups(query);
   return (
     <div className="pegboard">
@@ -79,7 +85,9 @@ export default function ToolkitPegboard() {
       </div>
       <div className="pegboard-status">
         <span role="status">
-          {areas.length} {areas.length === 1 ? "skill area" : "skill areas"}
+          {query.trim()
+            ? `${total} matching ${total === 1 ? "project" : "projects"}`
+            : `${areas.length} skill areas`}
         </span>
         {groups.length > 0 && (
           <a href="#tool-index">

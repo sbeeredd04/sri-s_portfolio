@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { toolkitLogos, wideLogos } from "../../lib/official-logos.mjs";
 import { portfolioRepositories } from "../../lib/portfolio-projects";
 import { areaFilters, usesTool } from "../../lib/skill-evidence.mjs";
+import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
 import ProjectSiteLink from "./ProjectSiteLink";
 import UiIcon from "./UiIcon";
 import s from "./SkillBrowser.module.css";
@@ -29,6 +30,7 @@ export function ToolMark({ name }) {
 }
 
 const icons = {
+  harness: "M3 4h7v6H3zM6.5 10v6a2 2 0 0 0 2 2H12M15 5h6M15 9h4M13 16l3 3 5-6",
   agents:
     "M3 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0m4 0c7 0 3-8 10-8m0 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 12c7 0 3 8 10 8m0 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
   vision:
@@ -56,17 +58,17 @@ function SubjectIcon({ id }) {
 }
 
 function Example({ project, projectHref, tool }) {
+  const href = projectHref ? projectHref(project) : project.href;
   const source = portfolioRepositories.find(
     (repo) => repo.slug === project.slug,
   );
   return (
     <li>
+      {project.harness && (
+        <span className={s.practice}>{project.harness.practice}</span>
+      )}
       <div className={s.line}>
-        <a
-          href={projectHref ? projectHref(project) : project.href}
-          data-sound="open"
-          className={s.case}
-        >
+        <a href={href} data-sound="open" className={s.case}>
           {project.name} <UiIcon name="arrowRight" />
         </a>
         {source && (
@@ -81,7 +83,7 @@ function Example({ project, projectHref, tool }) {
           </a>
         )}
       </div>
-      <p>{project.description}</p>
+      <p>{project.harness?.example ?? project.description}</p>
       <div className={s.meta}>
         <ProjectSiteLink project={project} className={s.site} />
         {project.stack && (
@@ -100,6 +102,17 @@ function Example({ project, projectHref, tool }) {
           </ul>
         )}
       </div>
+      {project.slug === "software-factory" && (
+        <a
+          href={href + "#factory-skills"}
+          data-sound="open"
+          className={s.factoryLink}
+        >
+          <code>/factory:start</code>
+          <span>Explore {factorySkills.length} plugin skills</span>
+          <UiIcon name="arrowRight" />
+        </a>
+      )}
     </li>
   );
 }
@@ -122,7 +135,7 @@ export default function SkillBrowser({ results, projectHref }) {
     <div className={s.browser}>
       <div className={s.layout}>
         <div role="group" aria-label="Skill area" className={s.areas}>
-          {results.map(({ id, name }) => (
+          {results.map(({ id, name, projects }) => (
             <button
               type="button"
               aria-pressed={area.id === id}
@@ -133,7 +146,12 @@ export default function SkillBrowser({ results, projectHref }) {
             >
               <SubjectIcon id={id} />
               {name}
-              <UiIcon name="arrowRight" size={15} />
+              <span className={s.total}>
+                {projects.length}
+                <span className="sr-only">
+                  {projects.length === 1 ? " project" : " projects"}
+                </span>
+              </span>
             </button>
           ))}
         </div>
