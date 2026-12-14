@@ -166,8 +166,8 @@ export const roomCovers = {
   },
   socials: {
     kicker: "Around the internet",
-    title: "Find me around the internet.",
-    detail: "GitHub · LinkedIn · Email",
+    title: "Social posts",
+    detail: "X · LinkedIn · GitHub · Email",
     mark: "@",
   },
   contact: {

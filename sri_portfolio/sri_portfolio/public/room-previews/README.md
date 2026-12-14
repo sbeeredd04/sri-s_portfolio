@@ -13,3 +13,5 @@ December 13, 2026 update. Skills shows the searchable skills browser and Work sh
 December 13, 2026 portfolio review. Replaced the Work, Experience, Skills, Writing and Social posts previews with captures from the Codex in-app browser at 1080 × 800 CSS pixels. The updated page header ends at y=75. Cropped 1050 × 650 at x=0, y=75, then encoded 720 × 446 at WebP quality 86. The Writing and Social posts cards now reflect the published article and LinkedIn post.
 
 December 14, 2026. Recaptured Work and Skills from the production build in the Codex browser. The Work switcher features Aether and Zsh. Skills shows one harness engineering project and links to its individual commands. Used the December 13 crop at y=75 and the same WebP settings.
+
+December 14, 2026. Recaptured Social posts from the local production build after adding selected public posts from X. Same in-app browser, 1050 × 650 crop at x=0 and y=75, 720 × 446 WebP at quality 86.

@@ -113,8 +113,8 @@ export const readingSections = [
   },
   {
     id: "socials",
-    name: "Around the internet",
-    caption: "My social spaces, public work, and ways to connect.",
+    name: "Posts",
+    caption: "Short posts from X and LinkedIn about building AI agents and working with them.",
   },
   {
     id: "contact",

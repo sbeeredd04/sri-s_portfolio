@@ -39,6 +39,6 @@ export const roomHints = {
   music: "Original music and listening notes",
   shows: "Five favorite shows and clips",
   notes: "Hikes and an illustrated field study",
-  socials: "A LinkedIn post and my social profiles",
+  socials: "Posts from X and LinkedIn",
   discoveries: "Details tucked around the bay",
 };

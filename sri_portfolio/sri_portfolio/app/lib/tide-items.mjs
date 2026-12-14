@@ -1,3 +1,4 @@
+import { xPosts } from "./social-posts.mjs";
 import { externalFieldnotes } from "./fieldnotes.mjs";
 
 // Stable IDs are shared by the address bar, the guide and its return links.
@@ -30,7 +31,11 @@ const exhibits = {
     "listening-grove": ["v4", "song-rec"],
   },
   fieldnotes: {
-    desk: [...externalFieldnotes.map(({ id }) => id), "archive"],
+    desk: [
+      ...xPosts.map(({ id }) => id),
+      ...externalFieldnotes.map(({ id }) => id),
+      "archive",
+    ],
     bindery: ["draft", "evidence", "revision"],
     "reading-grove": ["journaling", "planning", "focus", "checking-in"],
     lookout: ["viewfinder", "golden-gate", "inner-bay"],

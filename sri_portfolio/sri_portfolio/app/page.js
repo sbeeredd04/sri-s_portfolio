@@ -3,6 +3,7 @@ import NightStation from "./components/personal/NightStation";
 import { nightRoute } from "./lib/night-line.mjs";
 import TideStation from "./components/personal/TideStation";
 import { tideRoute } from "./lib/tide-route.mjs";
+import { xProfile } from "./lib/social-posts.mjs";
 import Portfolio from "./components/personal/Portfolio";
 import { redirect } from "next/navigation";
 export default async function Home({ searchParams }) {
@@ -36,6 +37,7 @@ export default async function Home({ searchParams }) {
         sameAs: [
           "https://github.com/sbeeredd04",
           "https://linkedin.com/in/sriujjwal",
+          xProfile,
         ],
       },
     ],

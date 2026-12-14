@@ -1,4 +1,5 @@
 import { useLayoutEffect, useId, useRef, useState } from "react";
+import { xProfile } from "../../lib/social-posts.mjs";
 import { roomPages } from "../../lib/website-pages.mjs";
 import { biomeRooms } from "../../lib/reading-rooms.mjs";
 import WindowGrip from "./WindowGrip";
@@ -153,7 +154,7 @@ const profiles = [
   ],
   [
     "X",
-    "https://x.com/srisubspace",
+    xProfile,
     "M2 3h6.2l5.1 6.9 6-6.9h2.3l-7.2 8.2L22 21h-6.3l-5.2-7-6.2 7H2l7.4-8.4ZM5.4 4.6 16.6 19.4h2L7.4 4.6Z",
   ],
   [

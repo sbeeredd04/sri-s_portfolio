@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { history, beginnings } from "../../json/personal";
 import { workStories } from "../../json/work-stories";
+import { agentWars } from "../../lib/social-posts.mjs";
 import { companyLogos } from "../../lib/official-logos.mjs";
 
 // A short label for the margin, taken only from the recorded period.
@@ -58,11 +59,11 @@ function IndexCard({ entry, index, projectPage }) {
           ))}
         </ol>
       )}
-      {index === 0 && (
-        <p className="xp-note">
-          I care about making useful things feel simple. That question follows
-          me from the first conversation to the smallest interaction.
-        </p>
+      {entry.name === "Offseason" && (
+        <a className="xp-link" href={agentWars.href} target="_blank" rel="noopener noreferrer">
+          {agentWars.title} on X
+          <span aria-hidden="true">↗</span>
+        </a>
       )}
       {story?.image && (
         <figure className="xp-photo">

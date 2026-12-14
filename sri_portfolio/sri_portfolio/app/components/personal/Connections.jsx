@@ -3,6 +3,7 @@ import ContactComposer from "./ContactComposer";
 import { history } from "../../json/personal";
 import { portfolioRepositories } from "../../lib/portfolio-projects";
 
+import { xProfile, xPosts } from "../../lib/social-posts.mjs";
 import { externalFieldnotes } from "../../lib/fieldnotes.mjs";
 
 const role = history[0];
@@ -41,33 +42,92 @@ const postcards = [
   },
 ];
 
+function BayStamp() {
+  return (
+    <svg className="bay-stamp" viewBox="0 0 110 105" aria-hidden="true">
+      <g fill="none" stroke="currentColor">
+        <path d="M6 6H104V99H6Z" strokeWidth="2" />
+        <path d="M10 10H100V95H10Z" />
+        <circle cx="67" cy="38" r="18" fill="currentColor" />
+        <path d="M12 59l14-9 12 6 12-4 11 5 14-3 6-4 18 6" opacity=".6" />
+        <path
+          d="M12 66h86M12 69h86M32 24v52m6-52v52M83 41v29m4-29v29"
+          strokeWidth="2.7"
+        />
+        <path
+          d="M32 28h6m-6 8h6m-6 9h6m-6 9h6m-6 8h6M83 47h4m-4 8h4m-4 7h4M12 56Q26 48 32 29h6Q62 74 83 47H87q5 8 11 10"
+          strokeWidth="2"
+        />
+        <path d="M17 53v12m5-16v16m5-25v25m17-26v26m5-20v20m6-14v14m6-10v10m6-8v8m6-10v10m5-13v13m15-12v12" />
+        <path d="M12 74h14m15 0h33m6 0h18M20 78h40m7 0h14m-69 4h25m3 0h56M23 86h44m13 0h15m-83 4h86" />
+        <path
+          d="M17 23q5-2 7 2q2-5 7-4m9-4q4 0 5 3q2-4 6-4"
+          strokeWidth="1.6"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function Post({ post, type }) {
+  const platform = post.platform ?? "LinkedIn";
+  return (
+    <a
+      className="pinned-post"
+      aria-label={
+        post.title +
+        " on " +
+        platform +
+        ", " +
+        post.dateLabel +
+        " (opens in a new tab)"
+      }
+      data-type={type}
+      href={post.href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <small>
+        {platform} / <time dateTime={post.date}>{post.dateLabel}</time>
+      </small>
+      {type === "lead" ? <BayStamp /> : <UiIcon size={18} />}
+      <strong>{post.title}</strong>
+      <span>{post.summary}</span>
+      {type === "lead" && (
+        <b>
+          Read on X <UiIcon size={15} />
+        </b>
+      )}
+    </a>
+  );
+}
+
 function Pinboard() {
+  const [featured, ...notes] = xPosts;
   return (
     <div className="pinboard">
-      <p className="eyebrow">THE CONVERSATION CONTINUES</p>
-      <h2>
-        Find me around <em>the internet.</em>
-      </h2>
-      <p className="app-lead">
-        <a href="https://x.com/srisubspace" target="_blank" rel="noreferrer">
-          Follow @srisubspace on X <UiIcon />
+      <header className="post-heading">
+        <h2>
+          Social <em>posts</em>
+        </h2>
+        <a href={xProfile} target="_blank" rel="noopener noreferrer">
+          @srisubspace on X <UiIcon />
         </a>
-      </p>
-      {externalFieldnotes.map((post) => (
-        <a
-          className="pinned-post"
-          key={post.id}
-          href={post.href}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <small>{post.dateLabel} · LinkedIn</small>
-          <strong>
-            {post.title} <UiIcon />
-          </strong>
-          <span>{post.summary}</span>
-        </a>
-      ))}
+      </header>
+      <section
+        className="post-sheets"
+        aria-label="Selected posts from X and LinkedIn"
+      >
+        <Post post={featured} type="lead" />
+        <div className="short-posts">
+          {notes.map((post) => (
+            <Post key={post.id} post={post} type="note" />
+          ))}
+        </div>
+        {externalFieldnotes.map((post) => (
+          <Post key={post.id} post={post} type="article" />
+        ))}
+      </section>
       <ul className="postcards">
         {postcards.map((card) => (
           <li key={card.id} data-card={card.id}>

@@ -111,7 +111,7 @@ test("Every selection is shareable, controls and copied links agree, other rooms
     const point = tideRoute(url.searchParams, true);
     assert.equal(
       point.item,
-      id === "contact" ? "contact" : "agentic-software-factory",
+      id === "contact" ? "contact" : "agent-wars",
     );
     assert.equal(itemIndex(point), id === "contact" ? 2 : 0);
   }

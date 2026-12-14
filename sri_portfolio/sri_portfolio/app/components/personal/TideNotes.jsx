@@ -5,6 +5,7 @@ import { gallery } from "../../lib/tide-gallery.mjs";
 import { shows } from "../../json/personal";
 import { showClips } from "../../json/show-clips.mjs";
 import { portfolioProject } from "../../lib/portfolio-projects";
+import { xPosts } from "../../lib/social-posts.mjs";
 import { externalFieldnotes, writingArchive } from "../../lib/fieldnotes.mjs";
 import { claimMedia, releaseMedia } from "../../lib/media-focus.mjs";
 import { itemIds } from "../../lib/tide-items.mjs";
@@ -212,6 +213,13 @@ const exhibits = {
     action: "Watch official clip",
   })),
   fieldnotes: [
+    ...xPosts.map(({ title, summary, href, dateLabel }) => ({
+      title,
+      body: summary,
+      href,
+      action: "Read on X",
+      dateLabel,
+    })),
     ...externalFieldnotes.map(({ title, summary, href }) => ({
       title,
       body: summary,
@@ -467,7 +475,7 @@ export default function TideNotes({
       ? select(item + d)
       : inspect(list[(index + list.length + d) % list.length].id);
   const category = close ? "item" : "stop";
-  const label = close ? stop.title : section.label;
+  const label = close ? (entry.dateLabel ?? stop.title) : section.label;
   const href = entry.href?.startsWith("/projects/")
     ? projectFromExhibit(entry.href, {
         ...route,
@@ -582,6 +590,9 @@ export default function TideNotes({
                 id="exhibit-details"
                 className={s.details}
                 href={href}
+                {...(href.startsWith("https://")
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
                 onClick={
                   href === "/fieldnotes/proof-of-a-fix"
                     ? (event) => {

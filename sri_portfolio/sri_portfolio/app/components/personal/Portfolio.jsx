@@ -28,8 +28,9 @@ const notes = [
   },
   {
     room: "socials",
-    title: "Around the internet",
-    description: "Find my code, posts, and the places I keep in touch.",
+    title: "Social posts",
+    description:
+      "On Agent Wars, coding tools and the decisions I leave to people.",
     art: "conversation-board",
   },
   {
