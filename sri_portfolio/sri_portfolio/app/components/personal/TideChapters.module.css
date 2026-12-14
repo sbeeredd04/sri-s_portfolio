@@ -114,7 +114,8 @@
 .page[data-island="fieldnotes"],
 .stop[data-island="fieldnotes"] {
   --heading: var(--font-caveat), cursive;
-  --size: min(6.95vw, 11svh);
+  /* Reserve the journal's full rotated width beside the handwritten title. */
+  --size: min(6.18vw, 10.4svh);
   --weight: 670;
   --style: normal;
   --spacing: -0.02em;
