@@ -1,5 +1,11 @@
 "use client";
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+} from "react";
 import dynamic from "next/dynamic";
 import Chapters, { Signature } from "./TideChapters";
 import { Atlas, Marks } from "./TideAtlas";
@@ -22,7 +28,11 @@ import { sceneFor } from "../../lib/tide-sound.mjs";
 import { skyTime } from "../../lib/night-line.mjs";
 import { islands, survey } from "../../lib/tide-survey.mjs";
 import { itemIds, itemIndex } from "../../lib/tide-items.mjs";
-import { tideAddress, tideRoute } from "../../lib/tide-route.mjs";
+import {
+  tideAddress,
+  tideRoute,
+  shouldRestoreStage,
+} from "../../lib/tide-route.mjs";
 import { worldTime } from "../../lib/world-time.mjs";
 import { fallbackWeather, weatherOverride } from "../../lib/weather.mjs";
 import useSoundscape from "./useSoundscape";
@@ -508,6 +518,22 @@ export default function TideStation({ explore = false, initial, clock }) {
         behavior: "instant",
       });
   }, [explore]);
+  const back = useEffectEvent(() => {
+    setEntry(null);
+    showItinerary(false);
+    setAtlas(false);
+    const next = tideRoute(new URLSearchParams(location.search), explore);
+    if (!explore) next.place = ctl.place;
+    if (
+      explore &&
+      (ctl.mode !== next.mode ||
+        ctl.place !== next.place ||
+        ctl.stop !== next.stop)
+    )
+      command(next.place, next.mode, ctl.place !== next.place, next.stop);
+    setRoute(next);
+    if (shouldRestoreStage(route, next)) restore();
+  });
   useEffect(() => {
     setPreview(weatherOverride(location.search));
     const angle = new URLSearchParams(location.search).get("light");
@@ -571,22 +597,6 @@ export default function TideStation({ explore = false, initial, clock }) {
           pages.style.setProperty("--journey", String(journey));
         }
       }
-    };
-    const back = () => {
-      setEntry(null);
-      showItinerary(false);
-      setAtlas(false);
-      const next = tideRoute(new URLSearchParams(location.search), explore);
-      if (!explore) next.place = ctl.place;
-      if (
-        explore &&
-        (ctl.mode !== next.mode ||
-          ctl.place !== next.place ||
-          ctl.stop !== next.stop)
-      )
-        command(next.place, next.mode, ctl.place !== next.place, next.stop);
-      setRoute(next);
-      if (!next.panel) restore();
     };
     sync();
     document.addEventListener("visibilitychange", sync);

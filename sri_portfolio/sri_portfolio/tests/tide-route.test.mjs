@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tideRoute, tideAddress } from "../app/lib/tide-route.mjs";
+import {
+  tideRoute,
+  tideAddress,
+  shouldRestoreStage,
+} from "../app/lib/tide-route.mjs";
 import { islands } from "../app/lib/tide-survey.mjs";
 import { projectFromFoundry, foundryReturn } from "../app/lib/night-line.mjs";
 
@@ -109,10 +113,7 @@ test("Every selection is shareable, controls and copied links agree, other rooms
   for (const id of ["contact", "socials"]) {
     const url = new URL(exploreRoomHref(id), "https://bay.test");
     const point = tideRoute(url.searchParams, true);
-    assert.equal(
-      point.item,
-      id === "contact" ? "contact" : "agent-wars",
-    );
+    assert.equal(point.item, id === "contact" ? "contact" : "agent-wars");
     assert.equal(itemIndex(point), id === "contact" ? 2 : 0);
   }
 });
@@ -162,5 +163,24 @@ test("Amano and the project bench restore the actual exhibit, lighting and focus
       item: "../bad",
     }),
     null,
+  );
+});
+
+test("Chapter and work links keep native focus while panel exits return to the world", () => {
+  const page = tideRoute();
+  const settings = tideRoute({ panel: "settings" });
+  const walk = tideRoute({}, true);
+  const desk = tideRoute({ camera: "desk" }, true);
+  assert.equal(
+    shouldRestoreStage(page, tideRoute({ place: "fieldnotes" })),
+    false,
+  );
+  assert.equal(shouldRestoreStage(page, page), false);
+  assert.equal(shouldRestoreStage(page, settings), false);
+  assert.equal(shouldRestoreStage(settings, page), true);
+  assert.equal(shouldRestoreStage(desk, walk), true);
+  assert.equal(
+    shouldRestoreStage(walk, tideRoute({ panel: "settings" }, true)),
+    false,
   );
 });

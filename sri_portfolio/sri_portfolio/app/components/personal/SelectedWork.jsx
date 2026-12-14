@@ -36,7 +36,12 @@ const selection = [
 
 export default function SelectedWork() {
   return (
-    <section className={s.selection} id="factory" aria-labelledby="work-title">
+    <section
+      className={s.selection}
+      id="factory"
+      tabIndex={-1}
+      aria-labelledby="work-title"
+    >
       <header className={s.heading}>
         <h2 id="work-title">
           Selected <em>work</em>

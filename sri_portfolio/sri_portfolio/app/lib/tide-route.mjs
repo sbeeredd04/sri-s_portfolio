@@ -43,3 +43,9 @@ export function tideAddress(route) {
     (scroll ? "#" + route.place : "")
   );
 }
+
+// Native fragment links also fire popstate. Let the browser keep focus in
+// the document unless a panel closed or we are navigating inside Explore.
+export function shouldRestoreStage(previous, next) {
+  return !next.panel && (previous.mode !== "scroll" || !!previous.panel);
+}

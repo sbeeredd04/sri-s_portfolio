@@ -73,6 +73,7 @@ export default function PortfolioCatalog({
     >
       <section
         id="projects"
+        tabIndex={-1}
         className={s.projects}
         aria-labelledby="all-projects"
       >
@@ -167,6 +168,7 @@ export default function PortfolioCatalog({
               className={s.collection}
               data-collection={id}
               id={`collection-${id}`}
+              tabIndex={-1}
             >
               <h3>{collectionTitle(id, label)}</h3>
               <ul>
