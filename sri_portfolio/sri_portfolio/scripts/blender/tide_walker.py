@@ -693,7 +693,8 @@ def tailoring(m):
 
         def leg(i, x, y, z):
             a = smooth(0.436, 0.606, y)
-            hip = smooth(0.883, 0.974, y)
+            # Tuck the top of the thigh inside the hem as the knee lifts.
+            hip = smooth(0.786 - 0.056 * smooth(-0.01, 0.075, z), 0.91, y)
             return {
                 "Shin_" + side: 1 - a,
                 "Thigh_" + side: a * (1 - hip),
@@ -702,20 +703,31 @@ def tailoring(m):
 
         def cut(a, y, raise_by=0):
             x, z, w, d = section(profile, y)
-            slack = (
-                0.009 * exp(-(((y - 0.172) / 0.065) ** 2))
-                + 0.0085 * exp(-(((y - 0.519) / 0.101) ** 2))
-                + 0.003
+            # Vertical twill drape. Only the back of the knee gathers.
+            # Leave the kneecap taut, with a soft diagonal break above the boot.
+            outside = s * cos(a)
+            rear = (1 - sin(a)) * 0.5
+            hollow = y - 0.517 - 0.024 * outside - 0.004 * s
+            hem = y - 0.196 + 0.016 * outside + 0.012 * sin(a)
+            slack = 0.005 + 0.002 * rear
+            slack += 0.0017 * cos(5 * a + 4 * y + s) + 0.001 * sin(7 * a - 9 * y)
+            slack += rear**2 * (
+                0.003 * exp(-(((hollow + 0.033) / 0.027) ** 2))
+                - 0.005 * exp(-((hollow / 0.021) ** 2))
+                + 0.003 * exp(-(((hollow - 0.029) / 0.019) ** 2))
             )
-            slack *= 0.62 * sin(
-                107 * y + sin(a * 2) * 2.3 + 4 * cos(a) + s
-            ) + 0.34 * cos(164 * y - 4 * sin(a) + 1.56 * s)
-            slack += 0.0028 * sin(7 * a + 17 * y + s)
-            slack += 0.006 + 0.003 * max(0, -sin(a))
-            compression = smooth(0.127, 0.152, y)
-            slack *= compression
+            # A shallow dart falls away from the pocket without continuing
+            # around the front of the leg.
+            dart = y - 0.575 + 0.042 * sin(a) - 0.007 * s
+            slack += max(0, outside) ** 2 * (
+                0.0028 * exp(-(((dart + 0.026) / 0.024) ** 2))
+                - 0.0028 * exp(-((dart / 0.019) ** 2))
+            )
+            slack += 0.0045 * exp(-((hem / 0.026) ** 2))
+            slack -= 0.0025 * exp(-(((hem - 0.031) / 0.018) ** 2))
+            slack *= smooth(0.14, 0.18, y)
             # Retain room for the opposing leg at the crotch.
-            inward = max(0, -s * cos(a))
+            inward = max(0, -outside)
             slack *= 1 - inward**4 * smooth(0.48, 0.789, y)
             return (
                 x + (w + slack + raise_by) * cos(a),
@@ -728,37 +740,25 @@ def tailoring(m):
             m,
             [[cut(j * tau / 20, y) for j in range(20)] for y in levels],
             leg,
-            lambda i: "cuff"
-            if i <= 2
-            else "knee"
-            if 0.475 < levels[i] < 0.575
-            else "pants",
+            lambda i: "cuff" if i <= 2 else "pants",
         )
-        for y in [0.143, 0.166, 0.477, 0.578]:
-            hose(
-                m,
-                [
-                    cut(j * tau / 20, y + 0.009 * cos(j * tau / 20) * s, 0.0007)
-                    for j in range(21)
-                ],
-                0.0018,
-                "seam",
-                leg,
-                5,
-            )
+        # A continuous outseam leads up to the pocket. No bands around the joint.
+        outseam = 0 if s == 1 else pi
         hose(
             m,
-            [cut(-pi / 2 - s * 0.6, y, 0.0007) for y in levels[2:56:2]],
-            0.0014,
+            [cut(outseam - s * tau / 20, y, 0.0005) for y in levels[3:56]],
+            0.0011,
             "seam",
             leg,
             5,
         )
-        pod(m, (s * 0.166, 0.715, -0.012), (0.043, 0.167, 0.127), "knee", leg, 0.42, 16)
+        # Keep the pocket flap moving with its backing during high knee lifts.
+        pocket = single("Thigh_" + side)
+        pod(m, (s * 0.166, 0.703, -0.012), (0.043, 0.167, 0.127), "knee", pocket, 0.42, 16)
         pod(
-            m, (s * 0.175, 0.768, -0.014), (0.035, 0.055, 0.134), "pleat", leg, 0.35, 16
+            m, (s * 0.175, 0.756, -0.014), (0.035, 0.055, 0.134), "pleat", pocket, 0.35, 16
         )
-        pod(m, (s * 0.177, 0.763, -0.083), (0.012, 0.025, 0.007), "cuff", leg, 0.62, 8)
+        pod(m, (s * 0.177, 0.751, -0.083), (0.012, 0.025, 0.007), "cuff", pocket, 0.62, 8)
         # Folded seat welt, pressed along the diagonal seam.
         for offset, t in [(0.002, "seam"), (0.006, "pleat")]:
             hose(
@@ -1621,10 +1621,12 @@ def posture(rig, shoes, t, gait):
     idle = gait == "Idle"
     strength = {"Idle": 0, "Walk": 0, "Jog": 0.54, "Run": 1}[gait]
     if idle:
-        sway = 0.009 * sin(a)
-        drop = -0.008 + 0.0018 * sin(a + 0.4)
+        # A planted ankle amplifies even a few mm of hip drop at the knee.
+        # Shift weight laterally while keeping the relaxed bind-pose flexion.
+        sway = 0.006 * sin(a)
+        drop = -0.00015 + 0.00008 * sin(a + 0.4)
         twist = 0.020 * sin(a - 0.6)
-        roll = 0.01 * sin(a + 0.55)
+        roll = 0.002 * sin(a + 0.55)
         lean = 0.012 + 0.013 * sin(a)
     else:
         sway = (0.021 - 0.012 * strength) * sin(a)

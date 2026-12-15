@@ -190,6 +190,54 @@ test("Both soles plant without drift, then Jog and Run lift into distinct flight
   }
 });
 
+test("Idle keeps both knees relaxed and the trouser fronts smooth", async () => {
+  const { scene, animations } = await model();
+  const mixer = new AnimationMixer(scene);
+  const idle = animations.find((clip) => clip.name === "Idle");
+  mixer.clipAction(idle).play();
+  const joint = (name) =>
+    scene.getObjectByName(name).getWorldPosition(new Vector3());
+  const cloth = scene.getObjectByName("Human_Trousers");
+  const ray = new Raycaster();
+  for (let i = 0; i < 32; i++) {
+    mixer.setTime((i * idle.duration) / 32);
+    scene.updateMatrixWorld(true);
+    for (const side of ["L", "R"]) {
+      const hip = joint("Thigh_" + side);
+      const knee = joint("Shin_" + side);
+      const ankle = joint("Foot_" + side);
+      const upper = knee.clone().sub(hip);
+      const lower = ankle.sub(knee);
+      const degrees = (upper.angleTo(lower) * 180) / Math.PI;
+      assert.ok(degrees > 3 && degrees < 8, side + " knee in relaxed stance");
+      assert.ok(
+        lower.z < -0.012 && lower.z > -0.03,
+        side + " knee faces forward",
+      );
+
+      // Sample the visible silhouette at peak weight transfer. The old
+      // gathered bands made ridges up to 10 mm high over a 24 mm span.
+      if (i !== 8 && i !== 24) continue;
+      const front = Array.from({ length: 17 }, (_, row) => {
+        ray.set(
+          new Vector3(knee.x, knee.y + 0.012 * (row - 8), 0.5),
+          new Vector3(0, 0, -1),
+        );
+        const [hit] = ray.intersectObject(cloth, false);
+        assert.ok(hit, side + " trouser panel covers knee");
+        return hit.point.z;
+      });
+      for (let j = 1; j < front.length - 1; j++) {
+        const mid = (front[j - 1] + front[j + 1]) / 2;
+        assert.ok(
+          Math.abs(front[j] - mid) < 0.003,
+          side + " front drapes smoothly",
+        );
+      }
+    }
+  }
+});
+
 test("The side-view poses extend on contact, compress under load and clear the passing knee", async () => {
   const { scene, animations } = await model();
   const mixer = new AnimationMixer(scene);
