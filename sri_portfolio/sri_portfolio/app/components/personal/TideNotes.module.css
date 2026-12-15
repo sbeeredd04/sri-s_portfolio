@@ -496,3 +496,61 @@
     min-height: 36px;
   }
 }
+
+.card .page .follow {
+  background: color-mix(in srgb, var(--glint) 11%, transparent);
+  color: var(--glint);
+  padding-inline: 11px;
+  border-radius: min(var(--corner), 12px);
+  margin-top: 8px;
+  min-height: 36px;
+  gap: 8px;
+  font: 620 13px/1.2 var(--font-sans);
+}
+.card .page .follow:is(:hover, :focus-visible) {
+  color: var(--card);
+  background: var(--glint);
+}
+.card .page > div:has(.progress) {
+  position: relative;
+}
+.progress {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--glint);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progress {
+    transition: transform 0.25s linear;
+  }
+  .follow svg {
+    transition: transform 0.22s ease;
+  }
+  .follow:is(:hover, :focus-visible) svg {
+    transform: translateX(3px);
+  }
+}
+@media (max-width: 375px) {
+  .card .page .follow {
+    font-size: 12px;
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}
+@container (max-width: 135px) {
+  .card .page .follow {
+    width: 100%;
+    white-space: nowrap;
+    justify-content: center;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .card .page .follow svg {
+    display: none;
+  }
+}

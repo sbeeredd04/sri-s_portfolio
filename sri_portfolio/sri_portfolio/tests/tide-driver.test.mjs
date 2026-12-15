@@ -6,7 +6,9 @@ import { readFile } from "node:fs/promises";
 import {
   AnimationClip,
   Box3,
+  Frustum,
   Group,
+  Matrix4,
   PerspectiveCamera,
   Raycaster,
   ShaderLib,
@@ -28,7 +30,11 @@ import {
 import { stops } from "../app/lib/tide-stops.mjs";
 import { plans, walls } from "../app/lib/tide-plan.mjs";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
-import { displayPoint, quarterScreens } from "../app/lib/tide-quarters.mjs";
+import {
+  displayPoint,
+  printDepth,
+  quarterScreens,
+} from "../app/lib/tide-quarters.mjs";
 
 before(async () => R.init());
 
@@ -1342,6 +1348,111 @@ test("The AI review screen stays between the note card and the resizable page pr
   setView("foundry", "walk");
   frame();
   assert.ok(!camera.view?.enabled);
+});
+
+test("The entire cinema projection clears the exported pendants and both seat rows", async (t) => {
+  const bytes = await readFile(
+    new URL("../public/tide/after-hours-quarter.glb", import.meta.url),
+  );
+  const { scene } = await geometryLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+    "",
+  );
+  scene.updateMatrixWorld(true);
+  const site = islands.find((i) => i.id === "after-hours");
+  const { camera, frame, setView } = rig(t, 1280, 800);
+  setView(site.id, "desk", "cinema");
+  frame(true, true);
+  // The first frame is furthest back. Its pyramid to the four print
+  // corners contains every later sightline as we move along the axis.
+  const [x, y, z] = localPoint(site, camera.position.toArray());
+  const face = quarterScreens.cinema;
+  assert.ok(Math.abs(x - face.center[0]) < 1e-6 && y === face.center[1]);
+  const far = z - face.center[2] - printDepth;
+  const w = (face.width * camera.near) / (2 * far);
+  const h = (face.height * camera.near) / (2 * far);
+  const matrix = new Matrix4()
+    .makePerspective(-w, w, h, -h, camera.near, far)
+    .multiply(new Matrix4().makeTranslation(-x, -y, -z));
+  const { planes } = new Frustum().setFromProjectionMatrix(matrix);
+  const vertices = [new Vector3(), new Vector3(), new Vector3()];
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const { index } = mesh.geometry;
+    for (let i = 0; i < index.count; i += 3) {
+      for (let j = 0; j < 3; j++)
+        mesh
+          .getVertexPosition(index.getX(i + j), vertices[j])
+          .applyMatrix4(mesh.matrixWorld);
+      assert.ok(
+        planes.some((p) => vertices.every((v) => p.distanceToPoint(v) < 0)),
+        mesh.material.name + " crosses the projected picture",
+      );
+    }
+  });
+});
+
+test("The cinema player and its tap target stay on the glass above the seats", (t) => {
+  const site = islands.find((i) => i.id === "after-hours");
+  const face = quarterScreens.cinema;
+  for (const [w, h, left, bottom] of [
+    [1440, 900, 345, 0],
+    [1110, 710, 294, 0],
+    [844, 390, 303, 0],
+    [390, 844, 0, 291],
+    [320, 568, 0, 264],
+  ]) {
+    const { ctl, frame, camera, setView } = rig(t, w, h);
+    ctl.deskMargins = { left: left / w, right: 0, bottom: bottom / h };
+    setView(site.id, "desk", "cinema");
+    const project = (u, v) => {
+      const p = displayPoint(face, u * face.width, v * face.height, printDepth);
+      const { x, y } = new Vector3(...globalPoint(site, p)).project(camera);
+      return [((x + 1) * w) / 2, ((1 - y) * h) / 2];
+    };
+    let plays = 0;
+    ctl.watchClip = () => plays++;
+    ctl.select = () => {};
+    const verify = () => {
+      const [l, top] = project(-0.5, 0.5);
+      const [r, base] = project(0.5, -0.5);
+      assert.ok(Math.abs(project(0.5, 0.5)[1] - top) < 1e-6);
+      assert.ok(Math.abs(project(-0.5, -0.5)[1] - base) < 1e-6);
+      assert.ok(l > left && r < w && top > 92);
+      assert.ok(base < h - Math.max(60, bottom));
+      assert.ok(r - l >= (w - left) * 0.6, [w, r - l].join(" "));
+      return r - l;
+    };
+    frame();
+    const arriving = verify();
+    frame(true, false, true);
+    const width = verify();
+    assert.ok(width > arriving);
+    for (const u of [-0.49, 0, 0.49])
+      for (const v of [-0.49, 0, 0.49]) {
+        const hit = project(u, v);
+        assert.ok(ctl.hasTarget(...hit));
+        ctl.tap(...hit);
+      }
+    for (const edge of [-0.51, 0.51]) {
+      assert.ok(!ctl.hasTarget(...project(edge, 0)));
+      ctl.tap(...project(0, edge));
+    }
+    assert.equal(plays, 9);
+    ctl.look(51, 26);
+    ctl.zoom(480);
+    frame();
+    ctl.center();
+    ctl.projectExhibit = () => {};
+    frame();
+    assert.ok(verify() > width);
+    delete ctl.projectExhibit;
+    frame();
+    assert.ok(Math.abs(verify() - width) < 1e-6);
+    setView(site.id, "walk");
+    frame();
+    assert.ok(!camera.view?.enabled);
+  }
 });
 
 test("Tapping the Bindery page opens the reader, tapping the wall turns the guide", (t) => {

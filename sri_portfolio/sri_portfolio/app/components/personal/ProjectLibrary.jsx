@@ -1,5 +1,6 @@
 "use client";
 import { replaceWorldHistory } from "../../lib/world-return.mjs";
+import { recentProjects } from "../../json/personal";
 import { settleWorkPosition } from "../../lib/work-position.mjs";
 import UiIcon from "./UiIcon";
 import FoundryDesk from "./FoundryDesk";
@@ -302,8 +303,8 @@ export default function ProjectLibrary({
           {!compact && (
             <div className="foundry-aside">
               <p className="foundry-lede">
-                At Offseason I build harnesses for AI agents. My own projects
-                range from a branching chat canvas to a museum kiosk.
+                I build tools for working with coding agents. Here’s how I check
+                a fix, compare tools and trace a change through the code.
               </p>
               <p className="foundry-links">
                 <a href="/resume">My résumé</a>
@@ -321,14 +322,16 @@ export default function ProjectLibrary({
         {compact ? (
           <div className="story-byline">
             <p className="foundry-lede">
-              I’m Sri Ujjwal Reddy, a Founding Engineer at Offseason. I build
-              the harnesses that give AI agents context, let them use tools and
-              ask people to review their work.
+              I’m Sri Ujjwal Reddy. I build tools for working with coding
+              agents, from a map of the code they edit to tests that check their
+              fixes.
             </p>
             <p className="foundry-links">
-              <a href="/projects/software-factory">
-                Software Factory <UiIcon />
-              </a>
+              {recentProjects.map(({ id, name }) => (
+                <a key={id} href={portfolioProject(id).href}>
+                  {name} <UiIcon />
+                </a>
+              ))}
               <a href="/rooms/work">
                 All {portfolioProjects.length} projects <UiIcon />
               </a>

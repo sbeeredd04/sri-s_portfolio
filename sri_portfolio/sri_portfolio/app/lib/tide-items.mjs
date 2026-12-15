@@ -1,5 +1,13 @@
 import { xPosts } from "./social-posts.mjs";
 import { externalFieldnotes } from "./fieldnotes.mjs";
+import { recentProjects } from "../json/personal.js";
+
+const systems = [
+  ...recentProjects.map(({ id }) => id),
+  "aether",
+  "agentex",
+  "gitcue",
+];
 
 // Stable IDs are shared by the address bar, the guide and its return links.
 // The order in each list matches the physical controls at that stop.
@@ -13,8 +21,8 @@ const exhibits = {
     vista: ["overlook", "contact"],
   },
   foundry: {
-    desk: ["aether", "agentex", "gitcue", "mesa", "csdna", "soda"],
-    systems: ["aether", "agentex", "gitcue"],
+    desk: [...systems, "mesa", "csdna", "soda"],
+    systems,
     workshop: ["context", "model", "tool", "evaluation", "review"],
     "agent-garden": ["context", "tools", "checks"],
   },

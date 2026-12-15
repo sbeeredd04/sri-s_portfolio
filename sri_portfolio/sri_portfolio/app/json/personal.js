@@ -1,5 +1,9 @@
 import { workbenchProjects } from "./workbench.js";
-import { mobileProjects, hackathonProjects, workInProgress } from "./more-work.js";
+import {
+  mobileProjects,
+  hackathonProjects,
+  workInProgress,
+} from "./more-work.js";
 // Current personal details confirmed directly by Sri. Public repository research is
 // recorded in docs/research; earlier projects and beginnings are retained from the original site.
 export const projects = [
@@ -132,9 +136,21 @@ export const experiments = [
   {
     name: "Beli Codes",
     category: "Community",
+    year: "2026",
     description:
       "A community board for sharing Beli invite codes and voting on which ones still work.",
     url: "https://github.com/sbeeredd04/beli_codes",
+    stack: ["Next.js", "TypeScript", "PostgreSQL", "Tailwind CSS"],
+    story: [
+      {
+        title: "Does this invite still work?",
+        body: "An invite can stop working as soon as someone uses it. I built a board where you can post a spare code without creating an account. The next person can mark it Worked or Expired.",
+      },
+      {
+        title: "When a vote changes",
+        body: "I let people change their minds. The database keeps one vote per browser ID for each code, so a second tap replaces the first vote. After three Expired votes, the board retires the code if those votes outnumber the Worked votes.",
+      },
+    ],
   },
   {
     name: "Amano",
@@ -363,6 +379,7 @@ export const toolkit = [
     items: [
       "Harness engineering",
       "Claude Code",
+      "MCP",
       "Gemini",
       "Regression testing",
     ],
@@ -415,15 +432,7 @@ export const toolkit = [
   },
   {
     title: "Languages & workbench",
-    items: [
-      "Java",
-      "C / C++",
-      "SQL",
-      "Bash",
-      "VS Code",
-      "Jupyter",
-      "Selenium",
-    ],
+    items: ["Java", "C / C++", "SQL", "Bash", "VS Code", "Jupyter", "Selenium"],
   },
   {
     title: "The way I work",
@@ -437,9 +446,9 @@ export const toolkit = [
   },
 ];
 
-// The reading collection also includes builds without a physical 3D exhibit.
 const softwareFactory = {
   id: "software-factory",
+  cover: "test-bench",
   harness: {
     practice: "Regression testing",
     example:
@@ -451,7 +460,8 @@ const softwareFactory = {
   description:
     "I built a set of Claude Code plugins that ask a coding agent to prove its fix. Would the same test have passed before the edit?",
   stack: ["Python", "Git", "Claude Code"],
-  topics: "LLM · evaluation · regression testing · human review · Claude Code plugin skills · /factory:start",
+  topics:
+    "LLM · evaluation · regression testing · human review · Claude Code plugin skills · /factory:start",
   url: "https://github.com/sbeeredd04/software-factory",
   story: [
     {
@@ -473,14 +483,87 @@ const softwareFactory = {
   ],
 };
 
-// The 3D studios keep their own order. The reading collection groups the
-// two extensions with the other workbench projects in the archive.
+const handyPatch = {
+  id: "handy",
+  name: "Handy dictation patch",
+  category: "OPEN SOURCE · CONTRIBUTION",
+  year: "2026",
+  description:
+    "I submitted a patch to Handy, the open-source dictation app, to keep a finished transcript available when automatic paste fails.",
+  stack: ["Rust", "Tauri"],
+  url: "https://github.com/sbeeredd04/Handy/tree/codex/keep-dictation-on-paste-failure",
+  linkLabel: "My branch on GitHub",
+  story: [
+    {
+      title: "The words were already there",
+      body: "I dictate instructions to coding agents. Sometimes the transcript was ready, but the text never reached my editor. When I pressed Paste myself, I’d get an old clipboard item. I wanted to recover the sentence I’d just finished.",
+    },
+    {
+      title: "Respect the clipboard setting",
+      body: "My patch keeps the transcript when the user asks Handy to copy it. Otherwise, Handy restores the old clipboard contents. I added tests for both settings and checked that Handy still reports the paste error. The pull request is my contribution to the app.",
+    },
+  ],
+};
+
+const stacksLedger = {
+  id: "stacks",
+  name: "Stacks Ledger",
+  cover: "stacks-ledger",
+  category: "AI DEVELOPER TOOLS · EVALUATION",
+  year: "2026",
+  description:
+    "I built a comparison table for coding agent tools. Each entry links to what the authors documented or measured.",
+  url: "https://github.com/sbeeredd04/stacks",
+  linkLabel: "Read the ledger on GitHub",
+  stack: ["Python", "YAML", "JSON Schema", "pytest"],
+  topics: "AI agents · developer workflows · evidence · benchmarks",
+  story: [
+    {
+      title: "What did they measure?",
+      body: "A project can explain how it checks an agent’s work and still leave me wondering whether the agent did better with that tool. I gave those questions separate columns. I can follow a link to the check itself, then look for a comparison with the same task run without the tool.",
+    },
+    {
+      title: "A check on my own entry",
+      body: "I wrote a Python validator that checks each citation against the claim it supports. For example, a measurement of cost can’t stand in for a measurement of quality. I also wrote Software Factory, so its entry stays unranked. My preferences are in a separate section where they can’t change the table order.",
+    },
+  ],
+};
+
+const codegraph = {
+  id: "codegraph",
+  name: "CodeGraph",
+  cover: "codegraph",
+  category: "DEVELOPER TOOLS · PROTOTYPE",
+  year: "2026",
+  description:
+    "I built a map of the calls between functions. I can follow a path in VS Code and ask a coding agent to trace the same path over MCP.",
+  // The default branch contains only a heading. This is the public working tree.
+  url: "https://github.com/sbeeredd04/codegraph/tree/feat/epic1-foundation",
+  linkLabel: "View the prototype on GitHub",
+  stack: ["TypeScript", "MCP", "VS Code API"],
+  topics:
+    "AI agents · Model Context Protocol · call graph · dependencies · code navigation",
+  story: [
+    {
+      title: "Where does this call go?",
+      body: "Suppose I’m reviewing a change to a request handler. The line I can see calls adapter.send(). I want to know which function could actually send the request. CodeGraph connects the caller to the method it calls, then follows that method to the implementations that can override it.",
+    },
+    {
+      title: "One map for both of us",
+      body: "The graph viewer and the agent’s find_path tool use the same search. It follows one step at a time, starting with the shortest paths, and records how each pair of functions connects. The result shows a possible route through the code. To know which implementation handled a particular request, I’d still check a runtime trace.",
+    },
+  ],
+};
+
+// The current Foundry and the reading index share the opening selection.
+// Preserve the original six studios separately for the archived simulation.
+export const recentProjects = [softwareFactory, stacksLedger, codegraph];
 const isExtension = ({ id }) => id === "gitcue" || id === "agentex";
 export const projectCollections = [
   {
     id: "projects",
     label: "Selected work",
-    items: [softwareFactory, ...projects.filter((p) => !isExtension(p))],
+    items: [...recentProjects, ...projects.filter((p) => !isExtension(p))],
   },
   { id: "mobile", label: "iPhone & iPad", items: mobileProjects },
   { id: "hackathons", label: "Hackathons", items: hackathonProjects },
@@ -488,7 +571,7 @@ export const projectCollections = [
   {
     id: "workbench",
     label: "The workbench",
-    items: [...workbenchProjects, ...projects.filter(isExtension)],
+    items: [handyPatch, ...workbenchProjects, ...projects.filter(isExtension)],
   },
   {
     id: "experiments",

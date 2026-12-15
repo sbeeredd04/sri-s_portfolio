@@ -1136,3 +1136,36 @@ test("A nearby cue sounds once per approach and leaves the next press available"
     assert.equal(ctx.oscillators.length, silent);
   }
 });
+
+test("Waterfront letters share the effects channel and respect quiet, media and volume", (t) => {
+  const { engine, ctx } = waterfrontEngine(t);
+  const count = () => ctx.sources.length;
+  const start = count();
+  engine.cue("glyph");
+  assert.equal(count(), start + 1);
+  const key = ctx.sources.at(-1);
+  assert.equal(engine.keys.output, engine.effects);
+  engine.cue("type");
+  assert.equal(count(), start + 1);
+  key.onended();
+  assert.ok(key.disconnected && !engine.nodes.has(key));
+  for (const state of [
+    { quiet: true },
+    { quiet: false, music: true },
+    { music: false, preferences: { ...sensoryDefaults, enabled: false } },
+    { preferences: { ...sensoryDefaults, effects: false } },
+    { preferences: { ...sensoryDefaults, effectsLevel: 0 } },
+    { preferences: { ...sensoryDefaults, volume: 0 } },
+  ]) {
+    engine.update(state);
+    ctx.currentTime++;
+    engine.cue("glyph");
+    engine.cue("type");
+    assert.equal(count(), start + 1);
+  }
+  engine.update({ preferences: sensoryDefaults });
+  ctx.currentTime++;
+  engine.cue("type");
+  assert.equal(count(), start + 2);
+  assert.equal(ctx.sources.at(-1).buffer, key.buffer);
+});

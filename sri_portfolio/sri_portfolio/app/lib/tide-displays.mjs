@@ -8,9 +8,14 @@ import {
   SRGBColorSpace,
 } from "three";
 import { gallery, drawPrint } from "./tide-gallery.mjs";
-import { projects, shows } from "../json/personal.js";
+import { allProjects, shows } from "../json/personal.js";
+import { itemIds } from "./tide-items.mjs";
 import { showClips } from "../json/show-clips.mjs";
-import { quarterScreens, harnessModules } from "./tide-quarters.mjs";
+import {
+  quarterScreens,
+  harnessModules,
+  printDepth,
+} from "./tide-quarters.mjs";
 import { globalPoint, survey } from "./tide-survey.mjs";
 
 const mono = '"SFMono-Regular", Menlo, Consolas, monospace';
@@ -38,13 +43,12 @@ function type(
     ctx.font = `${weight} ${Math.floor((size * maxWidth) / measured)}px ${family}`;
   ctx.fillText(text, x, y);
 }
-// The current GLBs predate the standalone review exercise. Reprint only the
-// console labels once on their shared sRGB sheets, leaving the book, chassis
-// and system monitors intact. No additional materials or textures per frame.
-// Retire this compatibility pass after the next export of both Foundry GLBs.
-const reprinted = new WeakSet();
+// The two main bench monitors share an atlas with the review console.
+// Keep its printer with the cached GLTF texture across scene remounts.
+const reprinted = new WeakMap();
 export function printReviewAtlas(map, quarter) {
-  if (!map || reprinted.has(map)) return;
+  if (!map) return;
+  if (reprinted.has(map)) return reprinted.get(map);
   const image = map.image;
   if (image?.width !== 1536 || image.height !== 1024) return;
   const sheet = document.createElement("canvas");
@@ -53,6 +57,7 @@ export function printReviewAtlas(map, quarter) {
   const ctx = sheet.getContext("2d", { alpha: false });
   if (!ctx) return;
   ctx.drawImage(image, 0, 0);
+  let selectBench;
   if (quarter) {
     ctx.fillStyle = "#081924";
     ctx.fillRect(284, 55, 968, 70);
@@ -89,12 +94,15 @@ export function printReviewAtlas(map, quarter) {
     ctx.fillRect(1050, 385, 464, 2);
     label(1050, 425, "UNCHECKED", 23);
     label(1511, 425, "SAMPLE", 22, ice, "right");
+    selectBench = benchPrinter(map, ctx);
   }
   // Color and emission share the same map. Keep its UV origin, sampling,
   // mipmaps and color space exactly as GLTFLoader configured them.
   map.image = sheet;
-  map.needsUpdate = true;
-  reprinted.add(map);
+  if (selectBench) selectBench(0);
+  else map.needsUpdate = true;
+  reprinted.set(map, selectBench);
+  return selectBench;
 }
 
 function line(ctx, points, color, width = 3) {
@@ -115,122 +123,197 @@ function circle(ctx, x, y, radius, fill, stroke, width = 3) {
 }
 const number = (index) => String(index + 1).padStart(2, "0");
 
-// The lobby's printed programme gives way to an original title card on the
-// real screen. The clips themselves remain linked to their official channels.
+// One original waterfront programme printed onto the glass on selection.
+// The bridge hangs behind the play mark, clear of even the longest title.
 const films = [
-  ["#291423", "#853840", "#f59c73"],
-  ["#111e38", "#1d5262", "#83d3c5"],
-  ["#331328", "#933934", "#ffb558"],
-  ["#221633", "#6c3460", "#e89fb2"],
-  ["#181e34", "#604455", "#e3ad67"],
+  ["#111b34", "#6c3a57", "#ff996b"],
+  ["#0b2136", "#125065", "#88dfc9"],
+  ["#2b122b", "#983e48", "#ffc16b"],
+  ["#1f1539", "#753664", "#ffa1c4"],
+  ["#1b2034", "#704455", "#ffd584"],
 ];
 function cinema(ctx, index) {
-  const show = shows[index],
-    clip = showClips[index];
-  const subtitle = clip.title.slice(show.length).replace(/^[ ·]+/, "");
-  const [dark, mid, accent] = films[index];
-  const ivory = "#ffe5b4",
-    gold = "#f3b676";
-  const sky = ctx.createRadialGradient(768, 749, 50, 768, 620, 881);
-  sky.addColorStop(0, mid);
-  sky.addColorStop(1, dark);
+  const [night, dusk, horizon] = films[index];
+  const cream = "#fff2d4";
+  const sky = ctx.createRadialGradient(768, 781, 57, 768, 795, 928);
+  sky.addColorStop(0, horizon);
+  sky.addColorStop(0.48, dusk);
+  sky.addColorStop(1, night);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 1536, 864);
-  ctx.save();
-  ctx.globalAlpha = 0.19;
-  for (let j = 0; j < 44; j++) {
-    const angle = (j * Math.PI) / 44;
-    ctx.beginPath();
-    ctx.moveTo(768, 784);
-    ctx.arc(768, 784, 1180, -angle - 0.028, -angle);
-    ctx.fillStyle = dark;
-    ctx.fill();
+  ctx.fillStyle = cream;
+  for (let i = 0; i < 96; i++) {
+    const x = (i * 619) % 1536,
+      y = (i * i * 17) % 573;
+    if (x < 172 || x > 1364 || y < 57)
+      ctx.fillRect(x, y, i % 4 === 0 ? 5 : 3, 3);
   }
-  ctx.globalAlpha = 0.58;
-  for (let j = 0; j < 8; j++) {
-    ctx.beginPath();
-    ctx.ellipse(768, 804, 538 + j * 32, 644 + j * 19, 0, Math.PI, 2 * Math.PI);
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = j === 7 ? 4 : 2;
-    ctx.stroke();
-  }
-  ctx.restore();
-  for (const inset of [29, 41]) {
-    ctx.strokeStyle = gold;
-    ctx.lineWidth = inset === 29 ? 4 : 2;
-    ctx.strokeRect(inset, inset, 1536 - 2 * inset, 864 - 2 * inset);
-  }
-  // Film sprockets frame each side. Keep the titles inside the portrait crop.
-  for (const x of [62, 1445]) {
-    for (let j = 0; j < 17; j++) {
-      ctx.fillStyle = accent;
-      ctx.fillRect(x, 67 + 44.6 * j, 29, 16);
+
+  // Receding headlands, suspension cables and the lamps along the deck.
+  for (const side of [-1, 1]) {
+    const x = (d) => 768 + side * d;
+    for (const [radius, y] of [
+      [527, 691],
+      [411, 742],
+    ]) {
+      ctx.beginPath();
+      ctx.ellipse(x(884), y, radius, 145, 0, Math.PI, 2 * Math.PI);
+      ctx.fillStyle = night + "83";
+      ctx.fill();
     }
+    const cable = [];
+    for (let d = 0; d <= 800; d += 28) {
+      const y = d <= 560 ? 666 - 219 * (d / 560) ** 2 : 447 + (d - 560) * 0.71;
+      cable.push([x(d), y]);
+      ctx.fillStyle = night;
+      ctx.fillRect(x(d) - 1, y, 3, 682 - y);
+    }
+    line(ctx, cable, night, 7);
+    ctx.fillStyle = night;
+    for (const d of [535, 565]) {
+      ctx.fillRect(x(d) - 8, 422, 16, 321);
+      ctx.fillRect(x(d) - 5, 404, 10, 23);
+    }
+    for (const y of [438, 495, 563, 634, 709])
+      ctx.fillRect(x(550) - 15, y, 30, 13);
+    ctx.fillStyle = cream;
+    for (let i = 0; i < 26; i++) ctx.fillRect(x(i * 30), 674, 6, 4);
   }
+  ctx.fillStyle = night;
+  ctx.fillRect(0, 682, 1536, 19);
+  ctx.fillRect(0, 740, 1536, 124);
+  for (let i = 0; i < 47; i++) {
+    const y = 747 + ((17 * i) % 114);
+    const w = 12 + ((23 * i) % 156);
+    ctx.fillStyle = horizon + (i % 4 ? "44" : "9a");
+    ctx.fillRect(768 - w / 2 + 0.017 * (y - 730) ** 2 * Math.cos(i), y, w, 4);
+  }
+
+  const words = shows[index].split(" ");
+  const cut = Math.ceil(words.length / 2);
+  const title =
+    words.length === 1
+      ? words
+      : [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
   type(
     ctx,
-    `COMFORT SHOWS    ${number(index)} / ${number(shows.length - 1)}`,
+    showClips[index].source,
     768,
-    246,
-    35,
-    gold,
-    mono,
-    630,
+    103,
+    54,
+    cream,
+    sans,
+    1090,
+    "center",
+    500,
   );
-  const words = show.split(" ");
-  const split = words.length > 2 ? Math.ceil(words.length / 2) : 0;
-  const title = split
-    ? [words.slice(0, split).join(" "), words.slice(split).join(" ")]
-    : [show];
   ctx.save();
-  ctx.shadowColor = dark;
-  ctx.shadowOffsetY = 8;
+  ctx.shadowColor = night;
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 6;
   for (const [i, text] of title.entries()) {
     type(
       ctx,
       text,
       768,
-      435 + (i - (title.length - 1) * 0.5) * 121,
-      title.length === 1 ? 146 : 119,
-      ivory,
+      315 + (i - (title.length - 1) / 2) * 156,
+      title.length === 1 ? 222 : 164,
+      cream,
       serif,
-      1032,
+      1208,
     );
   }
   ctx.restore();
-  line(
-    ctx,
-    [
-      [491, 605],
-      [1045, 605],
-    ],
-    gold,
-    3,
-  );
-  type(
-    ctx,
-    subtitle.charAt(0).toUpperCase() + subtitle.slice(1),
-    768,
-    677,
-    50,
-    ivory,
-    serif,
-    925,
-  );
-  type(ctx, clip.source, 768, 768, 30, gold, mono, 810);
+
+  circle(ctx, 768, 609, 109, night, cream, 5);
+  ctx.beginPath();
+  ctx.moveTo(742, 557);
+  ctx.lineTo(826, 609);
+  ctx.lineTo(742, 661);
+  ctx.fillStyle = cream;
+  ctx.fill();
 }
 
-const systems = [
-  { id: "aether", steps: ["Question", "Branch", "Compare"], mark: "#76deee" },
-  { id: "agentex", steps: ["LaTeX", "Editor", "PDF"], mark: "#87e8b1" },
-  { id: "gitcue", steps: ["Edits", "Wait", "Commit"], mark: "#ffbc78" },
-].map((s) => ({ ...s, project: projects.find((p) => p.id === s.id) }));
+const diagrams = {
+  "software-factory": {
+    steps: ["Test", "Both versions", "Verdict"],
+    shape: "split",
+    mark: "#76deee",
+  },
+  stacks: {
+    steps: ["Claim", "Source", "Entry"],
+    shape: "join",
+    mark: "#87e8b1",
+  },
+  codegraph: {
+    steps: ["Caller", "Method", "Override"],
+    shape: "path",
+    mark: "#ffbc78",
+  },
+  aether: {
+    steps: ["Question", "Branch", "Compare"],
+    shape: "split",
+    mark: "#76deee",
+  },
+  agentex: {
+    steps: ["LaTeX", "Editor", "PDF"],
+    shape: "join",
+    mark: "#87e8b1",
+  },
+  gitcue: {
+    steps: ["Edits", "Wait", "Commit"],
+    shape: "loop",
+    mark: "#ffbc78",
+  },
+  mesa: {
+    steps: ["Library", "Book", "Story"],
+    shape: "path",
+    mark: "#ffbc78",
+  },
+  csdna: {
+    steps: ["Image", "Clusters", "Labels"],
+    shape: "join",
+    mark: "#76deee",
+  },
+  soda: {
+    steps: ["Club API", "Discord", "Events"],
+    shape: "split",
+    mark: "#87e8b1",
+  },
+};
+function projectScreens(stop) {
+  return itemIds("foundry", stop).map((id) => ({
+    ...diagrams[id],
+    project: allProjects.find((p) => p.id === id),
+  }));
+}
+const systems = projectScreens("systems");
+const bench = projectScreens("desk");
+
+// The GLB samples two adjacent 759 × 365 prints with a four-pixel gutter.
+// Paint through the gutter to prevent seams in the smaller mip levels.
+export const benchStrip = { top: 650, width: 768, height: 374 };
+function benchPrinter(map, ctx) {
+  const { top, width, height } = benchStrip;
+  let selected;
+  return (index) => {
+    if (selected === index || !Number.isInteger(index) || !bench[index]) return;
+    for (let side = 0; side < 2; side++) {
+      ctx.save();
+      ctx.translate(side * width, top);
+      ctx.scale(width / 768, height / 420);
+      monitor(ctx, bench[index], index, side);
+      ctx.restore();
+    }
+    selected = index;
+    map.needsUpdate = true;
+  };
+}
 
 const mint = "#ccf4e5",
   gold = "#ffbb6a",
   navy = "#0c1928";
-function monitor(ctx, index, side) {
-  const { project, steps, mark } = systems[index];
+function monitor(ctx, { project, steps, mark, shape }, index, side) {
   ctx.fillStyle = navy;
   ctx.fillRect(0, 0, 768, 420);
   ctx.fillStyle = "#273c50";
@@ -312,8 +395,8 @@ function monitor(ctx, index, side) {
     "center",
     600,
   );
-  const lanes = [
-    [
+  const lanes = {
+    split: [
       [
         [108, 272],
         [242, 272],
@@ -331,7 +414,7 @@ function monitor(ctx, index, side) {
         [660, 272],
       ],
     ],
-    [
+    join: [
       [
         [108, 272],
         [660, 272],
@@ -342,7 +425,7 @@ function monitor(ctx, index, side) {
         [321, 272],
       ],
     ],
-    [
+    loop: [
       [
         [108, 272],
         [660, 272],
@@ -354,13 +437,29 @@ function monitor(ctx, index, side) {
         [230, 272],
       ],
     ],
-  ];
-  for (const [j, path] of lanes[index].entries()) {
+    path: [
+      [
+        [108, 272],
+        [660, 272],
+      ],
+      [
+        [346, 257],
+        [361, 272],
+        [346, 287],
+      ],
+      [
+        [623, 257],
+        [638, 272],
+        [623, 287],
+      ],
+    ],
+  };
+  for (const [j, path] of lanes[shape].entries()) {
     line(ctx, path, j === 0 ? mark : gold, 5);
-    if (j === 1 && index === 1) circle(ctx, ...path[0], 9, navy, gold);
+    if (j === 1 && shape === "join") circle(ctx, ...path[0], 9, navy, gold);
   }
   const nodes =
-    index === 0
+    shape === "split"
       ? [
           [108, 272],
           [383, 233],
@@ -535,11 +634,11 @@ function harness(ctx, index) {
 
 function placePanel(mesh, island, face) {
   const [x, y, z] = face.center;
-  mesh.position.set(...globalPoint(island, [x, y, z + 0.008]));
+  mesh.position.set(...globalPoint(island, [x, y, z + printDepth]));
   mesh.rotation.y = island.yaw;
 }
 
-export function displays() {
+export function displays(selectBench) {
   const group = new Group();
   group.name = "Exhibit displays";
   const panels = new Map();
@@ -621,7 +720,7 @@ export function displays() {
       const { mesh, ctx, texture } = display;
       if (print) drawPrint(ctx, print, item);
       else if (stop === "cinema") cinema(ctx, item);
-      else if (stop === "systems") monitor(ctx, item, side);
+      else if (stop === "systems") monitor(ctx, systems[item], item, side);
       else if (!side) preview ? invitation(ctx) : harness(ctx, item);
       else {
         placePanel(mesh, survey.foundry, harnessModules[item]);
@@ -632,9 +731,13 @@ export function displays() {
     }
   }
   function sync(view, placeId, { stop, item, nearestExhibit }) {
-    if (view === "desk") return update(stop, item || 0);
+    if (view === "desk") {
+      if (placeId === "foundry" && (!stop || stop === "desk"))
+        selectBench?.(item ?? 0);
+      return update(stop, item || 0);
+    }
     if (view === "walk" && placeId === "foundry") {
-      // Show Aether's workflow as visitors approach. The first desk view
+      // Show the first workflow as visitors approach. The first desk view
       // uses these same two textures without a second upload.
       if (nearestExhibit === "systems") return update("systems", 0);
       if (nearestExhibit === "workshop") return update("workshop", 0, true);

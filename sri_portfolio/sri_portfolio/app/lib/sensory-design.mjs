@@ -1,4 +1,16 @@
 import { defaultAmbience, tideProfiles } from "./tide-sound.mjs";
+export const sensoryStorageKey = "sri-sensory-preferences-v1";
+
+export function savedSensoryPreferences() {
+  try {
+    return sensoryPreferences(
+      JSON.parse(localStorage.getItem(sensoryStorageKey)),
+    );
+  } catch {
+    return sensoryDefaults;
+  }
+}
+
 export const sensoryDefaults = {
   volume: 0.42,
   enabled: true,

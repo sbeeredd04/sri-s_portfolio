@@ -136,7 +136,10 @@ test("Project-backed tool counts agree with Work filters, including aliases", ()
       .sort();
     assert.deepEqual(found(name), expected, name);
   }
-  assert.deepEqual(found("VS Code"), ["gitcue"]);
+  assert.deepEqual(found("VS Code"), ["codegraph", "gitcue"]);
+  assert.deepEqual(found("MCP"), ["codegraph"]);
+  assert.deepEqual(found("JSON Schema"), ["stacks"]);
+  assert.deepEqual(found("PostgreSQL"), ["beli-codes"]);
   assert.deepEqual(found("CUDA"), ["csdna"]);
   assert.deepEqual(found("Swift"), ["simsim"]);
   assert.deepEqual(found("Git"), ["gitcue", "software-factory"]);

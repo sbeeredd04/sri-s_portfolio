@@ -1,27 +1,21 @@
 import { useLayoutEffect, useRef, useId, useEffect } from "react";
 import { claimMedia, releaseMedia } from "../../lib/media-focus.mjs";
 import { showClips } from "../../json/show-clips.mjs";
-import { quarterScreens } from "../../lib/tide-quarters.mjs";
+import {
+  displayPoint,
+  printDepth,
+  quarterScreens,
+} from "../../lib/tide-quarters.mjs";
 import { globalPoint, survey } from "../../lib/tide-survey.mjs";
 import { gardens } from "../../lib/tide-gardens.mjs";
 import s from "./TideExhibit.module.css";
 
-const {
-  center: [x, y, z],
-  width,
-  height,
-} = quarterScreens.cinema;
-const screen = [
-  [-1, 1],
-  [1, 1],
-  [1, -1],
-  [-1, -1],
-].map(([u, v]) =>
-  globalPoint(survey["after-hours"], [
-    x + (u * width) / 2,
-    y + (v * height) / 2,
-    z + 0.012,
-  ]),
+const glass = quarterScreens.cinema;
+const screen = [-0.5, 0.5].map((side) =>
+  globalPoint(
+    survey["after-hours"],
+    displayPoint(glass, side * glass.width, -side * glass.height, printDepth),
+  ),
 );
 const [cx, cy, cz] = gardens.foundry.stops[0].target;
 const lamps = [-1, 0, 1].map((k) =>
@@ -33,7 +27,7 @@ const lamps = [-1, 0, 1].map((k) =>
 );
 const clamp = (val, min, max) => Math.max(min, Math.min(val, max));
 
-// Project just the four corners of the physical display. The browser hosts
+// The level cinema lens needs only two opposite corners. The browser hosts
 // YouTube's own accessible controls, with no remote frames read into WebGL.
 export default function TideExhibit({ ctl, name, item, select, setScreening }) {
   const root = useRef(null),
@@ -86,35 +80,14 @@ export default function TideExhibit({ ctl, name, item, select, setScreening }) {
       }
       if (!changed) return;
       if (cinema) {
-        const frame = layer.firstChild;
-        const [lt, rt, rb, lb] = points;
-        // Centre the projection on the lens axis. Allow a larger player on
-        // compact screens so the transport and caption controls stay usable.
-        const left = w > 760 ? Math.min(306, w * 0.32) : 6;
-        const maxWidth = Math.min(
-          w - left - 6,
-          Math.max(356, ((h - 150) * 16) / 9),
-        );
-        const width = clamp(
-          Math.max(rt[0] - lt[0], rb[0] - lb[0]) + 2,
-          Math.min(356, maxWidth),
-          maxWidth,
-        );
-        const height = Math.max(200, (width * 9) / 16);
-        const x = clamp(
-          (lt[0] + rt[0] + lb[0] + rb[0]) / 4 - width / 2,
-          left,
-          w - width - 6,
-        );
-        const y = clamp(
-          (lt[1] + rt[1] + lb[1] + rb[1]) / 4 - height / 2,
-          Math.min(h * 0.21, 146),
-          h - height - 67,
-        );
-        Object.assign(frame.style, {
-          left: x + "px",
-          top: y + "px",
-          width: width + "px",
+        const [[left, top], [right, bottom]] = points;
+        // Keep the picture on the glass. Short players gain letterboxing
+        // above and below so YouTube's transport controls have room.
+        const height = Math.max(200, bottom - top);
+        Object.assign(layer.firstChild.style, {
+          left: left + "px",
+          top: (top + bottom - height) / 2 + "px",
+          width: right - left + "px",
           height: height + "px",
         });
       } else {

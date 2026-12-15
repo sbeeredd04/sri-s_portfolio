@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 450" width="600" height="450">
+  <title>Stacks Ledger. An index file with links for each piece of evidence</title>
+  <defs>
+    <linearGradient id="desk" x2=".73" y2="1"><stop stop-color="#9ad6bd"/><stop offset=".65" stop-color="#40937f"/><stop offset="1" stop-color="#196052"/></linearGradient>
+    <linearGradient id="bin" x2=".16" y2="1"><stop stop-color="#0e4842"/><stop offset=".4" stop-color="#092f32"/><stop offset="1" stop-color="#081f26"/></linearGradient>
+    <linearGradient id="enamel" x2=".1" y2="1"><stop stop-color="#49b298"/><stop offset=".1" stop-color="#268872"/><stop offset=".9" stop-color="#136353"/><stop offset="1" stop-color="#0d403b"/></linearGradient>
+    <linearGradient id="paper" x2=".17" y2="1"><stop stop-color="#fffef1"/><stop offset=".67" stop-color="#f1ead0"/><stop offset="1" stop-color="#bcab84"/></linearGradient>
+    <linearGradient id="brass" x2=".15" y2="1"><stop stop-color="#ffefbe"/><stop offset=".14" stop-color="#d39440"/><stop offset=".43" stop-color="#f8cb76"/><stop offset=".94" stop-color="#a86e31"/><stop offset="1" stop-color="#754521"/></linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0h24" fill="none" stroke="#164138" stroke-width="1.5"/></pattern>
+    <pattern id="file" width="352" height="6" patternUnits="userSpaceOnUse"><rect width="352" height="6" rx="3" fill="url(#paper)" stroke="#a49069"/></pattern>
+    <path id="index" d="M0 50V34Q0 26 9 26h10q5 0 7-6l4-13q2-6 9-6h71q8 0 10 7l4 12q2 6 9 6h210q9 0 9 9v15Z"/>
+    <g id="link" fill="none" stroke="#1a6c5b" stroke-linecap="round" stroke-width="3.4" transform="rotate(-36)">
+      <path d="M-4-6h-5a6 6 0 0 0 0 12h5M4-6h5a6 6 0 0 1 0 12H4M-6 0H6"/>
+    </g>
+    <g id="row"><path d="M18 0H334M18 37H334" fill="none" stroke="#204939" opacity=".38"/><use xlink:href="#link" x="141" y="18"/><use xlink:href="#link" x="215" y="18"/><use xlink:href="#link" x="290" y="18"/></g>
+    <filter id="shadow" x="-60%" width="220%" y="-60%" height="220%"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <rect width="600" height="450" fill="url(#desk)"/>
+  <g transform="rotate(-7 300 220)">
+    <rect x="-60" y="-60" width="720" height="570" fill="url(#grid)" opacity=".3"/>
+    <rect x="120" y="98" width="415" height="318" rx="28" fill="#002521" opacity=".72" filter="url(#shadow)"/>
+    <rect x="94" y="70" width="412" height="322" rx="22" fill="url(#bin)" stroke="#87ccac" stroke-width="3"/>
+    <rect x="107" y="83" width="386" height="287" rx="14" fill="#0b181b" stroke="#0e5e51" stroke-width="4"/>
+    <g transform="translate(124 40)" stroke="#7d6038" stroke-width=".9">
+      <use xlink:href="#index" transform="translate(352) scale(-1 1)" fill="#ffc065"/>
+      <rect y="42" width="352" height="150" fill="url(#file)" stroke="none"/>
+      <use xlink:href="#index" transform="translate(0 32)" fill="#ee7950"/>
+      <rect y="73" width="352" height="125" fill="url(#file)" stroke="none"/>
+      <path d="M0 148v-36q0-10 10-10h109l9-19q2-6 10-6h74q6 0 10 6l9 19h110q11 0 11 10v36" fill="#78bfab"/>
+      <rect y="112" width="352" height="44" fill="url(#file)" stroke="none"/>
+      <path d="M0 253V138q0-9 10-9h8q6 0 9-6l5-13q2-5 9-5h71q7 0 10 6l6 14q2 4 7 4h207q10 0 10 9v115" fill="url(#paper)"/>
+      <g stroke="none" fill="#1e443e" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" letter-spacing="1.3">
+        <text x="275" y="19">SOURCES</text><text x="77" y="51">TOOLS</text><text x="175" y="95">CHECKS</text><text x="77" y="124">EVIDENCE</text>
+        <text x="58" y="180">COST</text><text x="58" y="217">QUALITY</text>
+      </g>
+      <path stroke="#2f5953" stroke-opacity=".42" d="M103 147v91m75-91v91m74-91v91"/>
+      <use xlink:href="#row" y="156"/><use xlink:href="#row" y="193"/>
+    </g>
+    <rect x="94" y="276" width="412" height="114" rx="17" fill="url(#enamel)"/>
+    <path d="M95 297q0-20 18-20h374q18 0 18 20" fill="none" stroke="#a2dcc0" stroke-width="4"/>
+    <rect x="189" y="309" width="226" height="61" rx="6" fill="#05362e"/>
+    <rect x="187" y="304" width="226" height="61" rx="6" fill="url(#brass)" stroke="#f9ce8d" stroke-width="1.5"/>
+    <rect x="208" y="313" width="184" height="43" rx="2" fill="url(#paper)" stroke="#895826" stroke-width="3"/>
+    <g fill="#694525"><circle cx="198" cy="334" r="4"/><circle cx="402" cy="334" r="4"/></g>
+    <text x="303" y="344" font-family="monospace" font-weight="bold" font-size="26" letter-spacing="6" fill="#123e36" text-anchor="middle">STACKS</text>
+  </g>
+</svg>

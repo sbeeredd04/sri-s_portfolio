@@ -2076,3 +2076,39 @@
       color 0.2s;
   }
 }
+
+.stepNumber {
+  font:
+    10px/1 ui-monospace,
+    monospace;
+  letter-spacing: 0.02em;
+  opacity: 0.78;
+}
+.full .actions[data-mode="desk"] .onward {
+  font-weight: 680;
+}
+@media (max-width: 760px) {
+  .stepNumber {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .onward svg {
+    transition: transform 0.24s ease;
+  }
+  .onward:is(:hover, :focus-visible) svg {
+    transform: translateX(3px);
+  }
+  .onward:active svg {
+    transform: translateX(1px) scale(0.88);
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) and (min-height: 650px) {
+  .full .notes[data-start="true"] :global(.narrative-copy) {
+    display: block;
+    margin: 4px 0 9px;
+    font-size: 13px;
+    line-height: 1.42;
+  }
+}

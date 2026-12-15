@@ -6,6 +6,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { places, walls, footprint, entrance } from "../app/lib/tide-places.mjs";
 import { matrixText } from "../app/lib/matrix-text.mjs";
+import { benchStrip } from "../app/lib/tide-displays.mjs";
 
 const loader = new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder)
@@ -34,6 +35,32 @@ for (const [
   const floor = meshes.find((o) => o.material.name === "Floor");
   const bounds = new Box3().setFromObject(floor, true);
   if (slug === "foundry") {
+    test("both bench monitors sample their own half of the live project print", () => {
+      const { top, width, height } = benchStrip;
+      const eye = new Vector3(...deskEye);
+      for (const side of [0, 1]) {
+        for (const x of [-1, 0, 1]) {
+          for (const y of [-1, 0, 1]) {
+            const target = new Vector3(
+              (side ? 0.571 : -0.571) + 0.51 * x,
+              1.633 - 0.3 * y,
+              -2.874,
+            );
+            const ray = new Raycaster(eye, target.sub(eye).normalize());
+            const hit = ray.intersectObjects(meshes)[0];
+            assert.equal(hit.object.material.name, "Instrument scales");
+            assert.equal(
+              hit.object.material.emissiveMap,
+              hit.object.material.map,
+            );
+            const u = (hit.uv.x * 1536) / width - side;
+            const v = (hit.uv.y * 1024 - top) / height;
+            assert.ok(Math.abs(u - (0.5 + 0.48 * x)) < 0.02);
+            assert.ok(Math.abs(v - (0.5 + 0.47 * y)) < 0.02);
+          }
+        }
+      }
+    });
     test("Foundry's entrance spells the interface's dot pattern from the approach", () => {
       const { path, width } = matrixText("FOUNDRY");
       const pitch = 3.6 / width;

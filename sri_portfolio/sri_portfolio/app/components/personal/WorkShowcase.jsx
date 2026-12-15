@@ -2,68 +2,65 @@
 
 import Image from "next/image";
 import { useId, useState } from "react";
-import { liveSites } from "../../lib/site-directory.mjs";
+import { recentProjects } from "../../json/personal";
 import UiIcon from "./UiIcon";
 import s from "./WorkShowcase.module.css";
 
-// Keep all four sites in the website directory. Feature the canvas and shell here.
-const featuredSites = liveSites.filter(({ slug }) =>
-  ["aether", "zsh-autocomplete"].includes(slug),
-);
-
 export default function WorkShowcase({ onRead }) {
   const group = useId();
-  const [site, setSite] = useState(featuredSites[0]);
-  const project = "#project-" + site.slug;
+  const [entry, setEntry] = useState(recentProjects[0]);
+  const project = "#project-" + entry.id;
 
   return (
     <div className={s.showcase}>
       <div
         className={s.sites}
         role="radiogroup"
-        aria-label="Live project websites"
+        aria-label="Recent GitHub projects"
       >
-        {featuredSites.map((item) => (
-          <label key={item.slug}>
+        {recentProjects.map((item) => (
+          <label key={item.id}>
             <input
               type="radio"
               name={group}
-              value={item.slug}
-              checked={site.slug === item.slug}
-              onChange={() => setSite(item)}
+              value={item.id}
+              checked={entry.id === item.id}
+              onChange={() => setEntry(item)}
               aria-controls={group + "-preview"}
             />
-            <span>{item.label}</span>
+            <span>{item.name}</span>
           </label>
         ))}
       </div>
       <div id={group + "-preview"} className={s.stage}>
         <a
           className={s.website}
-          href={site.href}
+          href={entry.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open ${site.name} at ${site.domain} in a new tab`}
+          aria-label={`Open ${entry.name} on GitHub in a new tab`}
           data-sound="open"
         >
           <Image
-            key={site.slug}
-            src={`/project-previews/${site.slug}.webp`}
-            alt={`${site.name} website preview`}
-            width={720}
-            height={533}
+            key={entry.id}
+            src={`/portfolio/${entry.cover}.svg`}
+            alt=""
+            width={600}
+            height={450}
             loading="eager"
             unoptimized
           />
           <span className={s.address}>
-            {site.domain}
+            {entry.id === "codegraph"
+              ? "Prototype on GitHub"
+              : "View on GitHub"}
             <UiIcon size={15} />
           </span>
         </a>
         <a
           className={s.jump}
           href={project}
-          aria-label={`Read the ${site.name} case study`}
+          aria-label={`Read the ${entry.name} case study`}
           onClick={(event) => {
             // A repeated fragment does not fire the library’s hashchange handler.
             if (
@@ -76,13 +73,13 @@ export default function WorkShowcase({ onRead }) {
             )
               return;
             event.preventDefault();
-            onRead(site.slug);
+            onRead(entry.id);
           }}
         >
           Read case <UiIcon name="arrowRight" size={15} />
         </a>
         <span className="sr-only" role="status">
-          {site.description} · {site.domain}
+          {entry.name} · {entry.description}
         </span>
       </div>
     </div>

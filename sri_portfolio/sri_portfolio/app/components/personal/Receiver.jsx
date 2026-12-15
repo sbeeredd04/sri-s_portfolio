@@ -8,6 +8,7 @@ import {
   dialPosition,
 } from "../../lib/receiver.mjs";
 import { worldTime } from "../../lib/world-time.mjs";
+import { glyphBeat } from "../../lib/interaction-sound.mjs";
 import "../../styles/morph-heading.css";
 import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
 import { RoomWebsite } from "./WebsiteMenu";
@@ -16,6 +17,7 @@ import { SocialLinks } from "./TideShelf";
 import ChapterTrack from "./ChapterTrack";
 import SignalBay from "./SignalBay";
 import UiIcon from "./UiIcon";
+import useReceiverSound from "./useReceiverSound";
 import s from "./Receiver.module.css";
 
 const icons = [
@@ -47,7 +49,11 @@ function Workbench() {
           ? "The test catches the original bug."
           : "Both pass. The test misses the bug."}
       </div>
-      <button type="button" onClick={() => setSpaces(!spaces)}>
+      <button
+        type="button"
+        data-sound={spaces ? "press" : "confirm"}
+        onClick={() => setSpaces(!spaces)}
+      >
         {spaces ? "Remove spaces" : "Add spaces"}
         <UiIcon name="arrowRight" size={16} />
       </button>
@@ -86,7 +92,11 @@ function Notes() {
           <span>Which part of the page still uses this animation?</span>
         )}
       </div>
-      <button type="button" onClick={() => setChecked(!checked)}>
+      <button
+        type="button"
+        data-sound={checked ? "press" : "confirm"}
+        onClick={() => setChecked(!checked)}
+      >
         {checked ? "Show original" : "Run /unslop"}{" "}
         <UiIcon size={16} name={checked ? "replay" : "arrowRight"} />
       </button>
@@ -121,6 +131,7 @@ function Dial({ index }) {
     <button
       type="button"
       className={s.rotary}
+      data-quiet=""
       aria-label={
         "Turn dial, next chapter. Current chapter: " + channels[index].name
       }
@@ -164,7 +175,7 @@ function Dial({ index }) {
     </button>
   );
 }
-function Device({ index, clock, active }) {
+function Device({ index, clock, active, audio }) {
   const [time, setTime] = useState(clock);
   useEffect(() => {
     if (!active || index !== 0) return;
@@ -174,6 +185,12 @@ function Device({ index, clock, active }) {
     return () => clearInterval(id);
   }, [index, active]);
   const channel = channels[index];
+  const retry = audio.status === "error";
+  const action = retry
+    ? "Sound unavailable. Try again."
+    : audio.enabled
+      ? "Mute interaction sounds"
+      : "Turn on interaction sounds";
   return (
     <div
       className={s.hardware}
@@ -181,9 +198,21 @@ function Device({ index, clock, active }) {
       aria-label="Interactive portfolio radio"
     >
       <div className={s.case}>
-        <div className={s.brand} aria-hidden="true">
+        <div className={s.brand}>
           <i />
-          <strong>SR–01</strong>
+          <strong aria-hidden="true">SR–01</strong>
+          <button
+            type="button"
+            className={s.sound}
+            data-audio-control=""
+            title={action}
+            aria-label={action}
+            aria-pressed={audio.enabled}
+            onClick={audio.toggle}
+          >
+            <UiIcon name={audio.enabled ? "sound" : "muted"} size={16} />
+            {retry ? "Retry sound" : audio.enabled ? "Sound on" : "Sound off"}
+          </button>
           <span className={s.grille} />
           <b />
         </div>
@@ -202,7 +231,17 @@ function Device({ index, clock, active }) {
                       aria-hidden="true"
                     >
                       <span className="biome-glyph-measure">{letter}</span>
-                      <span className="biome-glyph-ink" style={{ "--i": i }}>
+                      <span
+                        className="biome-glyph-ink"
+                        style={{ "--i": i }}
+                        onAnimationEnd={
+                          audio.enabled &&
+                          active &&
+                          glyphBeat(i, channel.screen.length)
+                            ? () => audio.cue("type")
+                            : undefined
+                        }
+                      >
                         {letter}
                       </span>
                     </span>
@@ -357,6 +396,8 @@ function Leaf({ i, active }) {
 }
 export default function Receiver({ clock }) {
   const root = useRef(null);
+  const audio = useReceiverSound();
+  const { cue } = audio;
   const [index, setIndex] = useState(null);
   const current = index ?? 0;
   const [active, setActive] = useState(true);
@@ -386,6 +427,8 @@ export default function Receiver({ clock }) {
         });
         pos = lastPosition;
       }
+      if (lastHeight && channelIndex(pos) !== channelIndex(lastPosition))
+        cue("tune");
       lastPosition = pos;
       lastHeight = h;
       setActive(pos < channels.length - 0.45 && !document.hidden);
@@ -409,13 +452,28 @@ export default function Receiver({ clock }) {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("pageshow", schedule);
     };
-  }, []);
+  }, [cue]);
   return (
     <section
       ref={root}
       className={s.story}
       data-channel={channels[current].id}
       aria-label="A portfolio in four chapters"
+      onClickCapture={
+        audio.enabled
+          ? (event) => {
+              const control = event.target.closest("a, button, summary");
+              if (
+                !control ||
+                control.closest(
+                  "[data-audio-control], [data-quiet], :disabled, [aria-disabled=true]",
+                )
+              )
+                return;
+              cue(control.dataset.sound === "confirm" ? "confirm" : "press");
+            }
+          : undefined
+      }
     >
       <div className={s.stage}>
         <header className={s.header}>
@@ -442,7 +500,7 @@ export default function Receiver({ clock }) {
           </nav>
         </header>
         <div className={s.right}>
-          <Device clock={clock} active={active} index={current} />
+          <Device clock={clock} active={active} index={current} audio={audio} />
         </div>
         <footer className={s.base}>
           <a

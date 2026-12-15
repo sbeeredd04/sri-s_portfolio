@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { recentProjects } from "../../json/personal";
 import {
   portfolioCollections,
-  portfolioProject,
   portfolioProjects,
   portfolioRepositories as repositories,
 } from "../../lib/portfolio-projects";
@@ -84,26 +84,8 @@ function Chronology() {
   );
 }
 
-// These sketches illustrate the specific decision behind each project.
-// Keep the normal project URL so Back recovers the visitor’s desk and tab.
-const spotlights = [
-  {
-    slug: "aether",
-    sketch: "aether-branches.webp",
-    subject: "Conversation context",
-    detail:
-      "I built a chat canvas where you can branch from an earlier message and compare answers without losing the original thread.",
-  },
-  {
-    slug: "mesa",
-    sketch: "mesa-exhibit.svg",
-    subject: "Interactive exhibit",
-    detail: "At the Mesa Historical Museum, visitors open books in a 3D room to explore local history. I helped bring it to the museum kiosk.",
-  },
-];
-
 function ProjectAccess({ project }) {
-  const primary = spotlights.some(({ slug }) => slug === project.slug);
+  const primary = recentProjects.some(({ id }) => id === project.slug);
   if (!primary && !projectSite(project)) return null;
   return (
     <div className={s.access}>
@@ -127,29 +109,27 @@ function ProjectAccess({ project }) {
 }
 
 function ProjectList({ results, featured, projectHref }) {
-  const leads = featured ? spotlights : [];
-  const rows = results.filter(
-    (project) => !leads.some(({ slug }) => slug === project.slug),
-  );
+  // Use the same order as the reading index, including when filters change.
+  const leads = featured ? results.slice(0, 2) : [];
+  const rows = results.slice(leads.length);
   return (
     <ul className={s.list} data-featured={featured}>
-      {leads.map(({ slug, sketch, subject, detail }) => {
-        const project = portfolioProject(slug);
+      {leads.map((project) => {
         return (
-          <li key={slug} className={s.spotlight}>
+          <li key={project.slug} className={s.spotlight}>
             <ProjectLink
               project={project}
               projectHref={projectHref}
               className={s.lead}
             >
               <img
-                width="900"
-                height="678"
-                src={`/portfolio/${sketch}`}
+                width="600"
+                height="450"
+                src={`/portfolio/${project.cover}.svg`}
                 alt=""
               />
               <span className={s.subject}>
-                {subject}
+                {project.category.split(" · ")[0]}
                 {project.year && " · " + project.year}
               </span>
               <h3>
@@ -159,7 +139,7 @@ function ProjectList({ results, featured, projectHref }) {
                   <UiIcon name="arrowRight" size={19} />
                 </span>
               </h3>
-              <p>{detail}</p>
+              <p>{project.description}</p>
             </ProjectLink>
             <ProjectAccess project={project} />
           </li>

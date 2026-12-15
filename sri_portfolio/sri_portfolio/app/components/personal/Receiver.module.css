@@ -361,6 +361,53 @@
   );
   margin-left: 1cqw;
 }
+.sound {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  margin-left: auto;
+  min-height: clamp(21px, 6.1cqw, 42px);
+  min-width: max(79px, 24cqw);
+  padding: 0 1.6cqw;
+  border: 1px solid #98968b;
+  border-radius: 99px;
+  font: 690 clamp(10px, 2.13cqw, 15px)/1 var(--font-sans);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  color: #393930;
+  background: linear-gradient(#faf9f4, #dcdad1);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 1px 0 #6d6b63,
+    0 2px 2px #514e3a36;
+}
+.sound::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: max(44px, 100%);
+}
+.sound svg {
+  width: clamp(13px, 3cqw, 21px);
+  height: auto;
+  stroke-width: 2;
+}
+.sound[aria-pressed="true"] {
+  color: #241b12;
+  background: #ff853f;
+  border-color: #a94713;
+  box-shadow:
+    inset 0 1px 3px #6b2e083d,
+    0 1px 1px #fff8;
+}
+.sound:hover {
+  filter: brightness(1.06);
+}
+.sound:active {
+  translate: 0 1px;
+}
 .grille {
   height: 4.4cqw;
   width: 19.7cqw;

@@ -20,7 +20,7 @@ export const skillAreas = [
     id: "harness",
     name: "Harness engineering",
     description:
-      "At Offseason I build tools and checks for AI agents. In my own project, Software Factory, I built a workflow that sets acceptance criteria before the agent edits code.",
+      "In Software Factory, I set acceptance criteria before the agent edits code. Then I check what changed by testing both versions.",
     projects: ["software-factory"],
   },
   {
@@ -42,14 +42,29 @@ export const skillAreas = [
     name: "Interfaces & 3D",
     description:
       "I’ve built interfaces for a museum kiosk, a branching chat workspace and games you can play in a browser.",
-    projects: ["mesa", "aether", "headbobbergames", "psych", "food-thought"],
+    projects: [
+      "mesa",
+      "aether",
+      "beli-codes",
+      "headbobbergames",
+      "psych",
+      "food-thought",
+    ],
   },
   {
     id: "tools",
     name: "APIs & developer tools",
     description:
-      "At ASU I built club APIs and Discord integrations. I also wrote a shell plugin to suggest commands as I type.",
-    projects: ["zsh-autocomplete", "soda", "mine-alliance", "gitcue"],
+      "I built Stacks Ledger to compare the evidence behind coding tools. CodeGraph lets me and a coding agent follow the same path through a codebase.",
+    projects: [
+      "stacks",
+      "codegraph",
+      "handy",
+      "zsh-autocomplete",
+      "soda",
+      "mine-alliance",
+      "gitcue",
+    ],
   },
   {
     id: "search",
@@ -96,7 +111,10 @@ export function toolGroups(query) {
 export function areaFilters(projects) {
   const stack = skillTools(projects);
   const marked = stack.filter(
-    (tool) => Object.hasOwn(toolkitLogos, tool) || tool === "Claude Code",
+    (tool) =>
+      Object.hasOwn(toolkitLogos, tool) ||
+      tool === "Claude Code" ||
+      tool === "MCP",
   );
   for (const project of projects) {
     if (marked.some((tool) => usesTool(project, tool))) continue;

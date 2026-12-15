@@ -4,7 +4,12 @@ import R from "@dimforge/rapier3d-compat";
 import { islands } from "../app/lib/tide-survey.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 import { arrival, walls, rails } from "../app/lib/tide-plan.mjs";
-import { tour, walkingRoute, locationOf } from "../app/lib/tide-tour.mjs";
+import {
+  tour,
+  nextHighlight,
+  walkingRoute,
+  locationOf,
+} from "../app/lib/tide-tour.mjs";
 import { makeWalk } from "../app/lib/night-walk.mjs";
 test("Successive tap and tour searches do not reuse predecessors or mutate an active route", () => {
   const start = arrival(islands[0]);
@@ -65,5 +70,26 @@ test("The public tour and all optional detours reach their marked stands on the 
     }
   } finally {
     motor.free();
+  }
+});
+
+test("A visitor can follow the short route from any exhibit without starting a tour", () => {
+  for (const [place, stations] of Object.entries(stops)) {
+    for (const station of stations) {
+      const next = nextHighlight(place, station.id);
+      const expected = {
+        home: "foundry/desk",
+        foundry: "after-hours/cinema",
+        "after-hours": "fieldnotes/desk",
+        fieldnotes:
+          station.id === "lookout" ? "home/desk" : "fieldnotes/lookout",
+      };
+      assert.equal(next.place + "/" + next.id, expected[place]);
+      assert.equal(
+        next.stand,
+        stops[next.place].find((s) => s.id === next.id).stand,
+      );
+      assert.ok(next.body);
+    }
   }
 });

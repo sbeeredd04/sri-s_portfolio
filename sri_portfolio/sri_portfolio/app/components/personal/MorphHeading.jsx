@@ -2,10 +2,12 @@
 import "../../styles/morph-heading.css";
 import { useLayoutEffect, useRef } from "react";
 import { biomeSkinStyle } from "../../lib/biome-skins.mjs";
+import { glyphBeat } from "../../lib/interaction-sound.mjs";
 import {
   MORPH,
   decodedGlyph,
   glyphStart,
+  morphSettle,
   skinIdentity,
 } from "../../lib/biome-morph.mjs";
 
@@ -21,6 +23,7 @@ export default function MorphHeading({
   compact,
   motion,
   turnPages = false,
+  onGlyph,
 }) {
   const stage = useRef(null);
   const copy = useRef(null);
@@ -85,7 +88,10 @@ export default function MorphHeading({
     const finish = () => {
       clearInterval(timer);
       clearTimeout(finishTimer);
-      animations.forEach((animation) => animation.cancel());
+      animations.forEach((animation) => {
+        animation.onfinish = null;
+        animation.cancel();
+      });
       layer.replaceChildren();
       restore();
       running = false;
@@ -147,49 +153,55 @@ export default function MorphHeading({
             0.75,
             Math.min(1.3, (from?.height || target.height) / target.height),
           );
-          animations.push(
-            ink.animate(
-              [
-                {
-                  opacity: 0,
-                  ...(turnPages &&
-                    biome === "projects" && {
-                      fontVariationSettings: '"DOTT" 0',
-                    }),
-                  transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
-                },
-                { opacity: 0.7, offset: 0.35 },
-                {
-                  opacity: 1,
-                  transform: "translate(0,0) scale(1)",
-                  ...(turnPages &&
-                    biome === "projects" && {
-                      fontVariationSettings: '"DOTT" 100',
-                    }),
-                },
-              ],
+          const animation = ink.animate(
+            [
               {
-                duration: turn ? 210 : 330,
-                delay: glyphStart(i, inks.length) * tempo,
-                easing,
-                fill: "both",
+                opacity: 0,
+                ...(turnPages &&
+                  biome === "projects" && {
+                    fontVariationSettings: '"DOTT" 0',
+                  }),
+                transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
               },
-            ),
+              { opacity: 0.7, offset: 0.35 },
+              {
+                opacity: 1,
+                transform: "translate(0,0) scale(1)",
+                ...(turnPages &&
+                  biome === "projects" && {
+                    fontVariationSettings: '"DOTT" 100',
+                  }),
+              },
+            ],
+            {
+              duration: turn ? 210 : 330,
+              delay: glyphStart(i, inks.length) * tempo,
+              easing,
+              fill: "both",
+            },
           );
+          if (onGlyph && glyphBeat(i, inks.length))
+            animation.onfinish = onGlyph;
+          animations.push(animation);
         });
         const started = performance.now();
-        const decode = () =>
+        const decode = () => {
+          const elapsed = (performance.now() - started) / tempo;
           inks.forEach((ink, i) => {
-            ink.textContent = decodedGlyph(
+            const glyph = decodedGlyph(
               letters[i],
               i,
               inks.length,
-              (performance.now() - started) / tempo,
+              elapsed,
               biome,
             );
+            if (ink.textContent !== glyph) ink.textContent = glyph;
           });
-        // A page turn keeps the real title readable throughout the handoff.
-        if (!turnPages) {
+          if (elapsed >= morphSettle) clearInterval(timer);
+        };
+        // The lab resolves a short run of symbols into the measured title.
+        // The other exhibits keep their own letterforms throughout the turn.
+        if (!turnPages || biome === "projects") {
           decode();
           timer = setInterval(decode, 50);
         }
@@ -246,7 +258,7 @@ export default function MorphHeading({
     };
     // Weather/clock renders don't replay the score.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biome, stop, motion, title, turnPages]);
+  }, [biome, stop, motion, title, turnPages, onGlyph]);
 
   return (
     <div className="biome-heading-stage" ref={stage}>

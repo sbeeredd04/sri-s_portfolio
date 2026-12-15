@@ -61,8 +61,16 @@ test("Foundry and Connections account for every curated repository, including te
   const mine = portfolioProjects.find(({ slug }) => slug === "mine-alliance");
   assert.notEqual(mine.url, mine.sourceUrl);
   assert.ok(listed.includes(mine.sourceUrl));
+  const branches = {
+    codegraph: "/tree/feat/epic1-foundation",
+    Handy: "/tree/codex/keep-dictation-on-paste-failure",
+  };
   for (const { owner, repo, url } of portfolioRepositories) {
-    assert.equal(url.replace(/\/$/, ""), `https://github.com/${owner}/${repo}`);
+    const tree = branches[repo] || "";
+    assert.equal(
+      url.replace(/\/$/, ""),
+      `https://github.com/${owner}/${repo}${tree}`,
+    );
   }
 });
 

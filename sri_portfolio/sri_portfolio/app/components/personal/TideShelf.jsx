@@ -14,7 +14,18 @@ const shelves = {
 };
 
 export function TideShelf({ place, open, mode, preferred, hidden }) {
-  const [unfolded, setUnfolded] = useState(true);
+  // Keep the reading links in view when the portrait card and three
+  // previews cannot fit side by side. An explicit choice takes priority.
+  const [compact, setCompact] = useState(false);
+  const [choice, setUnfolded] = useState(null);
+  const unfolded = choice ?? !(mode === "desk" && compact);
+  useLayoutEffect(() => {
+    const query = matchMedia("(orientation:portrait) and (max-width:440px)");
+    const resize = () => setCompact(query.matches);
+    resize();
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
   const root = useRef(null);
   const trigger = useRef(null);
   const list = useRef(null);
@@ -101,7 +112,7 @@ export function TideShelf({ place, open, mode, preferred, hidden }) {
           <rect x="2" y="3" width="16" height="10" rx="2" />
           <path d="M5 16h10" />
         </svg>
-        Quick links <UiIcon name="chevronDown" size={14} />
+        <span>Quick links</span> <UiIcon name="chevronDown" size={14} />
       </button>
       <div id={listId} className={s.fold} inert={!unfolded}>
         <div className={s.list} ref={list} key={place}>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="450" viewBox="0 0 600 450">
+  <title>CodeGraph. A highlighted path crosses three layers of source code</title>
+  <defs>
+    <linearGradient id="sky" x2=".5" y2="1"><stop stop-color="#45499b"/><stop offset="1" stop-color="#11193f"/></linearGradient>
+    <linearGradient id="acrylic" x2=".75" y2=".75"><stop stop-color="#a9abfa"/><stop offset=".42" stop-color="#686ad0"/><stop offset=".9" stop-color="#453c99"/><stop offset="1" stop-color="#6d75d4"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#8b89f0"/><stop offset=".03" stop-color="#5345a2"/><stop offset=".48" stop-color="#3e377f"/><stop offset=".5" stop-color="#8990f4"/><stop offset=".52" stop-color="#312864"/><stop offset=".98" stop-color="#272563"/><stop offset="1" stop-color="#8f90de"/></linearGradient>
+    <radialGradient id="lamp" cx=".34" cy=".28" r=".72"><stop stop-color="#fffef1"/><stop offset=".47" stop-color="#ffc964"/><stop offset="1" stop-color="#ff6528"/></radialGradient>
+    <pattern id="pins" width="40" height="21" patternUnits="userSpaceOnUse"><circle cx="10" cy="5" r="1.3" fill="#c9d1ff"/><circle cx="30" cy="15.5" r="1.3" fill="#c9d1ff"/></pattern>
+    <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
+    <g id="board">
+      <path d="M-177-3v20q0 7 12 12L-18 102q18 9 36 0l147-73q12-5 12-12V-3" fill="url(#side)" stroke="#adb7fa" stroke-width="1.5"/>
+      <path d="M-168-8q-18 8 0 16l150 75q18 9 36 0l150-75q18-8 0-16L18-83q-18-9-36 0Z" fill="url(#acrylic)" stroke="#d1dfff" stroke-width="2"/>
+      <g transform="matrix(1 .5 -1 .5 0 0)">
+        <rect x="-78" y="-78" width="156" height="156" rx="12" stroke="#bdc7ff" stroke-width="2" fill="#1b2058"/>
+        <path d="M-78-47H78" stroke="#8188df" stroke-width="2"/>
+        <circle fill="#ff8d5e" cx="-59" cy="-62" r="5"/><circle fill="#ffc75a" cx="-44" cy="-62" r="5"/><circle fill="#76e9ed" cx="-29" cy="-62" r="5"/>
+        <g stroke-width="6" fill="none" stroke-linecap="round">
+          <path d="M-59-27h37m-22 38h13m22 18h38m-88 22h16" stroke="#a3abe7"/>
+          <path d="M-12-27h35M-44-8h39m-15 19h67m-91 18h20" stroke="#7df3dc"/>
+          <path d="M8-8h31m-8-19h25M-32 51h48" stroke="#ffac77"/>
+        </g>
+      </g>
+      <path d="M31 83l22-11m7-3 22-11" stroke="#90ffe8" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="node">
+      <ellipse cy="7" rx="23" ry="12" fill="#262657" stroke="#c8cfff" stroke-width="2"/>
+      <circle r="16" fill="url(#lamp)" stroke="#ffdd82" stroke-width="2"/>
+    </g>
+    <path id="route" d="M102 221 52 196Q30 185 52 174L215 92M354 263l164-82q26-13 0-26l-98-49M193 337l86 43q22 11 44 0l125-62q19-10 0-20l-39-20"/>
+  </defs>
+  <rect width="600" height="450" fill="url(#sky)"/>
+  <rect width="600" height="450" fill="url(#pins)" opacity=".38"/>
+  <path d="M0 356 251 231 600 405M0 300 493 54 600 107M440 450 600 370M243 450 0 328M600 59 482 0M600 246 108 0M0 115 230 0" fill="none" stroke="#a8adff" opacity=".33" stroke-width="2"/>
+  <g fill="#07091e" filter="url(#blur)" opacity=".67">
+    <ellipse cx="199" cy="337" rx="175" ry="65"/><ellipse cx="372" cy="277" rx="180" ry="67"/><ellipse cx="256" cy="145" rx="165" ry="65"/>
+  </g>
+  <use xlink:href="#board" transform="translate(279 110) scale(.91)"/>
+  <use xlink:href="#board" transform="translate(392 212) scale(1.04)"/>
+  <use xlink:href="#board" transform="translate(206 294) scale(1.06)"/>
+  <g fill="none" stroke-linejoin="round">
+    <use xlink:href="#route" stroke="#ff6628" stroke-width="18" filter="url(#blur)"/>
+    <use xlink:href="#route" stroke="#ff8c36" stroke-width="9"/>
+    <use xlink:href="#route" stroke="#ffed9d" stroke-width="4"/>
+  </g>
+  <use xlink:href="#node" x="102" y="221"/><use xlink:href="#node" x="215" y="92"/>
+  <use xlink:href="#node" x="420" y="106"/><use xlink:href="#node" x="354" y="263"/>
+  <use xlink:href="#node" x="193" y="337"/><use xlink:href="#node" x="409" y="278"/>
+</svg>

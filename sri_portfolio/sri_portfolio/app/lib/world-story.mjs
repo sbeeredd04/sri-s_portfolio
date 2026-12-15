@@ -18,7 +18,7 @@ export const allChapters = [
     number: "02",
     title: "Selected work",
     description:
-      "See how I test a patch in Software Factory, branch a conversation in Aether and help visitors explore the Mesa Historical Museum.",
+      "See how I test a patch in Software Factory, compare coding tools in Stacks Ledger and trace a call across files in CodeGraph.",
     action: "Read the project stories",
     content: "work",
     note: "Each studio represents a project. Open its story to see what it does and how I contributed.",
@@ -79,7 +79,8 @@ export const readingSections = [
   {
     id: "work",
     name: "Projects & ideas",
-    caption: "AI tools, research software, and collaborative projects — their purpose, implementation, and my contribution.",
+    caption:
+      "AI tools, research software, and collaborative projects — their purpose, implementation, and my contribution.",
   },
   {
     id: "journey",
@@ -114,7 +115,8 @@ export const readingSections = [
   {
     id: "socials",
     name: "Posts",
-    caption: "Short posts from X and LinkedIn about building AI agents and working with them.",
+    caption:
+      "Short posts from X and LinkedIn about building AI agents and working with them.",
   },
   {
     id: "contact",

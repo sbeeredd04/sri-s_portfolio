@@ -1,6 +1,7 @@
 import PersonalSignature from "../../components/personal/PersonalSignature";
 import { pageMetadata } from "../../lib/page-metadata.mjs";
 import { itemIds } from "../../lib/tide-items.mjs";
+import { recentProjects } from "../../json/personal";
 import { foundryReturn, foundryReturnLabel } from "../../lib/night-line.mjs";
 import { notFound } from "next/navigation";
 import {
@@ -52,17 +53,20 @@ export default async function ProjectPage({ params, searchParams }) {
   const catalogHref = `/${query ? `?${query}` : ""}#catalog-${project.slug}`;
   const { slug } = project;
   const factory = slug === "software-factory";
+  const recent = recentProjects.some(({ id }) => id === slug);
   const chapters = project.story?.map(({ title, body }) => (
     <section key={title}>
       <h2>{title}</h2>
       <p>{body}</p>
     </section>
   ));
-  const exhibit = itemIds("foundry").includes(slug)
-    ? "/explore?place=foundry&camera=desk&item=" + slug
-    : itemIds("after-hours", "stage").includes(slug)
-      ? "/explore?place=after-hours&camera=desk&stop=stage&item=" + slug
-      : null;
+  const exhibit = recent
+    ? "/explore?place=foundry&camera=desk&stop=systems&item=" + slug
+    : itemIds("foundry").includes(slug)
+      ? "/explore?place=foundry&camera=desk&item=" + slug
+      : itemIds("after-hours", "stage").includes(slug)
+        ? "/explore?place=after-hours&camera=desk&stop=stage&item=" + slug
+        : null;
   const studioHref = query
     ? `${project.simulationHref}&${query}`
     : project.simulationHref;
@@ -184,7 +188,7 @@ export default async function ProjectPage({ params, searchParams }) {
             </li>
           </ul>
         )}
-        {!factory && (
+        {!recent && (
           <p>
             <a href={studioHref}>
               Archive · Earlier 3D demo <UiIcon />

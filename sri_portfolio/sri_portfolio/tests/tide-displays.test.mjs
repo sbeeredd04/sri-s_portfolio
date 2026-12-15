@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { displays, printReviewAtlas } from "../app/lib/tide-displays.mjs";
+import {
+  benchStrip,
+  displays,
+  printReviewAtlas,
+} from "../app/lib/tide-displays.mjs";
 import { gallery, selectedObject } from "../app/lib/tide-gallery.mjs";
 import { Ray, SRGBColorSpace, Texture, Vector3 } from "three";
 import {
@@ -11,7 +15,9 @@ import {
   quarters,
 } from "../app/lib/tide-quarters.mjs";
 import { globalPoint, survey } from "../app/lib/tide-survey.mjs";
-import { projects, shows } from "../app/json/personal.js";
+import { shows } from "../app/json/personal.js";
+import { portfolioProject } from "../app/lib/portfolio-projects.js";
+import { itemIds } from "../app/lib/tide-items.mjs";
 import { showClips } from "../app/json/show-clips.mjs";
 
 // Record the print calls. Mesh transforms, texture uploads and disposal are
@@ -19,6 +25,12 @@ import { showClips } from "../app/json/show-clips.mjs";
 function canvas() {
   const drawn = [];
   const writes = [];
+  const labels = [];
+  const transforms = [];
+  let dx = 0,
+    dy = 0,
+    sx = 1,
+    sy = 1;
   function noop() {}
   const context = {
     beginPath: noop,
@@ -28,19 +40,33 @@ function canvas() {
     ellipse: noop,
     fill: noop,
     stroke: noop,
-    save: noop,
-    restore: noop,
+    save: () => transforms.push([dx, dy, sx, sy]),
+    restore: () => {
+      [dx, dy, sx, sy] = transforms.pop();
+    },
+    translate: (x, y) => {
+      dx += x * sx;
+      dy += y * sy;
+    },
+    scale: (x, y) => {
+      sx *= x;
+      sy *= y;
+    },
     drawImage: noop,
-    fillRect: (...rect) => writes.push(rect),
+    fillRect: (x, y, w, h) =>
+      writes.push([dx + sx * x, dy + sy * y, sx * w, sy * h]),
     strokeRect: noop,
     createRadialGradient: () => ({ addColorStop: noop }),
     measureText: (text) => ({ width: text.length * 21 }),
-    fillText: (text) => drawn.push(text),
+    fillText: (text, x, y) => {
+      drawn.push(text);
+      labels.push([text, dx + x * sx, dy + y * sy]);
+    },
   };
-  return { drawn, writes, getContext: () => context };
+  return { drawn, writes, labels, getContext: () => context };
 }
 
-test("the review signs reuse each shipped Foundry atlas and leave the project screens intact", async (t) => {
+test("the Foundry signs and bench share the shipped textures without overwriting the book or chassis", async (t) => {
   const previous = globalThis.document;
   globalThis.document = { createElement: canvas };
   t.after(() => {
@@ -68,12 +94,12 @@ test("the review signs reuse each shipped Foundry atlas and leave the project sc
     const map = new Texture(bitmap);
     map.flipY = false;
     map.colorSpace = SRGBColorSpace;
-    printReviewAtlas(map, quarter);
+    const selectBench = printReviewAtlas(map, quarter);
     const sheet = map.image;
     assert.deepEqual([sheet.width, sheet.height], [1536, 1024]);
     for (const [x, y, w, h] of sheet.writes) {
-      assert.ok(y + h < 650, "keep both monitor textures");
-      if (!quarter)
+      if (quarter) assert.ok(y + h < benchStrip.top, "keep the lab monitors");
+      else if (y < benchStrip.top)
         assert.ok(
           x >= 1026 && x + w <= 1536 && y + h < 478,
           "keep the book and chassis",
@@ -83,9 +109,47 @@ test("the review signs reuse each shipped Foundry atlas and leave the project sc
     assert.doesNotMatch(sheet.drawn.join(" "), /gitcue|agentex/i);
     assert.equal(map.colorSpace, SRGBColorSpace);
     assert.equal(map.flipY, false);
-    printReviewAtlas(map, quarter);
+    assert.equal(printReviewAtlas(map, quarter), selectBench);
     assert.equal(map.image, sheet);
     assert.equal(map.version, 1);
+    if (quarter) continue;
+    const { group, sync, dispose } = displays(selectBench);
+    t.after(dispose);
+    const { top, width, height } = benchStrip;
+    for (const [item, slug] of itemIds("foundry").entries()) {
+      const project = portfolioProject(slug);
+      const route = { item, stop: item % 2 ? "desk" : undefined };
+      sync("desk", "foundry", route);
+      const left = [],
+        right = [];
+      for (const [text, x, y] of sheet.labels) {
+        if (y >= top) (x < width ? left : right).push(text);
+      }
+      assert.ok(left.includes(project.name.split(" / ")[0]), slug);
+      const [, owner, repo] = new URL(project.url).pathname.split("/");
+      assert.deepEqual(right, [
+        "TOOLS",
+        "REPOSITORY",
+        ...project.stack,
+        owner + "/",
+        repo,
+      ]);
+      for (let side = 0; side < 2; side++)
+        assert.ok(
+          sheet.writes.some(
+            ([x, y, w, h]) =>
+              x === side * width && y === top && w === width && h === height,
+          ),
+        );
+      if (item) assert.ok(sheet.writes.every(([, y]) => y >= top));
+      sheet.writes.length = sheet.labels.length = 0;
+      sync("desk", "foundry", route);
+      sync("desk", "home", { item: 0 });
+      assert.equal(map.version, item + 1);
+      assert.equal(sheet.labels.length, 0);
+      assert.equal(map.image, sheet);
+      assert.equal(group.children.length, 0);
+    }
   }
 });
 
@@ -126,15 +190,17 @@ test("show, project and harness selections match their physical screen planes", 
     assert.equal(map.version, version);
     assert.deepEqual(map.image.drawn, []);
   }
-  for (const [index, id] of ["aether", "agentex", "gitcue"].entries()) {
+  for (const [index, id] of itemIds("foundry", "systems").entries()) {
     update("systems", index);
     assert.equal(visible().length, 2);
     const maps = visible().map((mesh, i) =>
       check(mesh, survey.foundry, quarterScreens.systems[i]),
     );
-    const project = projects.find((p) => p.id === id);
+    const project = portfolioProject(id);
     assert.ok(maps[0].image.drawn.includes(project.name.split(" / ")[0]));
-    assert.ok(maps[1].image.drawn.includes(project.url.split("/").at(-1)));
+    assert.ok(
+      maps[1].image.drawn.includes(new URL(project.url).pathname.split("/")[2]),
+    );
     assert.ok(
       project.stack.every((skill) => maps[1].image.drawn.includes(skill)),
     );
@@ -229,7 +295,7 @@ test("show, project and harness selections match their physical screen planes", 
   assert.equal(group.children.length, 0);
 });
 
-test("walking to Systems reveals Aether and reuses the same screens on focus", (t) => {
+test("walking to Systems reveals Software Factory and reuses the same screens on focus", (t) => {
   const previous = globalThis.document;
   globalThis.document = { createElement: canvas };
   t.after(() => {
@@ -249,9 +315,9 @@ test("walking to Systems reveals Aether and reuses the same screens on focus", (
   const [workflow, stack] = visible();
   assert.match(
     workflow.image.drawn.join(" "),
-    /Aether Question Branch Compare/,
+    /Software Factory Test Both versions Verdict/,
   );
-  assert.ok(stack.image.drawn.includes("React Flow"));
+  assert.ok(stack.image.drawn.includes("Claude Code"));
   const versions = visible().map((map) => map.version);
   sync("walk", "foundry", ctl);
   sync("desk", "foundry", { stop: "systems", item: 0 });

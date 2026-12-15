@@ -2,7 +2,51 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { appliedSkills } from "../app/components/personal/portfolio-catalog.mjs";
 import { matchesProject } from "../app/lib/project-library.mjs";
-import { portfolioProject } from "../app/lib/portfolio-projects.js";
+import {
+  portfolioCollections,
+  portfolioProject,
+  portfolioProjects,
+  portfolioRepositories,
+} from "../app/lib/portfolio-projects.js";
+import { itemIds } from "../app/lib/tide-items.mjs";
+import { projectFollowups } from "../app/lib/work-history.mjs";
+
+test("Handy credits the submitted contribution and links to the upstream pull request", () => {
+  const project = portfolioProject("handy");
+  assert.match(project.category, /CONTRIBUTION/);
+  assert.match(project.description, /submitted a patch/);
+  assert.equal(
+    projectFollowups.handy[1],
+    "https://github.com/cjpais/Handy/pull/2596",
+  );
+  assert.ok(matchesProject(project, "Rust"));
+});
+
+test("the same recent public work leads the reading index, GitHub and both Foundry stops", () => {
+  const recent = ["software-factory", "stacks", "codegraph"];
+  for (const items of [portfolioProjects, portfolioRepositories])
+    assert.deepEqual(
+      items.slice(0, 3).map(({ slug }) => slug),
+      recent,
+    );
+  for (const stop of ["desk", "systems"]) {
+    const ids = itemIds("foundry", stop);
+    assert.deepEqual(ids.slice(0, 3), recent);
+    for (const slug of ["aether", "agentex", "gitcue"])
+      assert.ok(ids.includes(slug));
+  }
+  assert.doesNotMatch(JSON.stringify(portfolioProjects), /off[ -]?season/i);
+  const ledger = portfolioProject("stacks");
+  assert.equal(ledger.url, "https://github.com/sbeeredd04/stacks");
+  assert.ok(ledger.story.some(({ body }) => body.includes("unranked")));
+  const graph = portfolioProject("codegraph");
+  assert.equal(
+    graph.url,
+    "https://github.com/sbeeredd04/codegraph/tree/feat/epic1-foundation",
+  );
+  assert.match(graph.category, /PROTOTYPE/);
+  assert.ok(graph.story.some(({ body }) => body.includes("find_path")));
+});
 
 test("the work shortcuts do not promote archived extensions as harness projects", () => {
   const featured = appliedSkills.map(({ project }) => project);
@@ -44,7 +88,6 @@ test("Software Factory and Zsh have a readable case tied to their actual code", 
   assert.ok(zsh.story.some(({ body }) => body.includes("prefix tree")));
 });
 
-import { portfolioCollections } from "../app/lib/portfolio-projects.js";
 import {
   indexDescriptions,
   collectionTitle,

@@ -1,38 +1,28 @@
 import { portfolioProject } from "../../lib/portfolio-projects";
 import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
-import { projectSite } from "../../lib/project-sites.mjs";
+import { recentProjects } from "../../json/personal";
 import UiIcon from "./UiIcon";
 import s from "./SelectedWork.module.css";
 
-const selection = [
-  {
-    slug: "software-factory",
-    field: "Harness engineering",
-    cover: "test-bench",
-    summary:
-      "My verifier checks that a new test catches the original bug. If the test passes on both versions, the fix still needs proof.",
-    action: `Explore ${factorySkills.length} skills`,
-    target: "/projects/software-factory#factory-skills",
+const selection = recentProjects.map(
+  ({ id, cover, url, description, linkLabel }) => {
+    const factory = id === "software-factory";
+    return {
+      slug: id,
+      cover,
+      field: factory
+        ? "Harness engineering"
+        : id === "stacks"
+          ? "Tool evaluation"
+          : "Code navigation · Prototype",
+      summary: factory
+        ? "My verifier checks that a new test catches the original bug. If the test passes on both versions, the fix still needs proof."
+        : description,
+      action: factory ? `Explore ${factorySkills.length} skills` : linkLabel,
+      target: factory ? "/projects/software-factory#factory-skills" : url,
+    };
   },
-  {
-    slug: "aether",
-    field: "AI interfaces",
-    cover: "aether-light",
-    summary:
-      "I built a canvas where I can branch a conversation from any message and compare the answers side by side.",
-    action: "Open Aether",
-    target: new URL("/", projectSite("aether").href).href,
-  },
-  {
-    slug: "mesa",
-    field: "Spatial design",
-    cover: "mesa-exhibit",
-    summary:
-      "I helped turn a room of books into a 3D museum kiosk. Visitors pick a book to step into a piece of Arizona history.",
-    action: "See the walkthrough",
-    target: "/rooms/work?idea=mesa#foundry-desk",
-  },
-];
+);
 
 export default function SelectedWork() {
   return (

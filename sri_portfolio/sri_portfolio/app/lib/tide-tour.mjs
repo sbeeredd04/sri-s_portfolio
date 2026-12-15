@@ -12,6 +12,41 @@ function leg([place, stop, body, item]) {
   return destination;
 }
 
+// The default walk gives a single, optional next stop in each district.
+// It shares the actual walking destinations and the skippable tour camera.
+const highlights = {
+  home: leg([
+    "home",
+    "desk",
+    "Back to the studio for projects, skills and source code.",
+  ]),
+  foundry: leg([
+    "foundry",
+    "desk",
+    "At the project bench, use the arrows to compare Software Factory, Stacks Ledger and CodeGraph.",
+  ]),
+  "after-hours": leg([
+    "after-hours",
+    "cinema",
+    "Take a seat and pick a show. Tap the screen to play a clip.",
+  ]),
+  fieldnotes: leg([
+    "fieldnotes",
+    "desk",
+    "At the reading desk, open an essay or take a closer look at my camera.",
+  ]),
+};
+const finish = leg([
+  "fieldnotes",
+  "lookout",
+  "Frame the Golden Gate and take a postcard home.",
+]);
+export function nextHighlight(place, stop) {
+  const index = islands.findIndex((i) => i.id === place);
+  if (index === islands.length - 1 && stop !== "lookout") return finish;
+  return highlights[islands[(index + 1) % islands.length].id];
+}
+
 // A first visit foregrounds the engineering work. The remaining places are
 // detours accessible from the same guide and the same physical network.
 export const tour = [
@@ -117,7 +152,7 @@ export const sideTrips = [
   [
     "foundry",
     "desk",
-    "Try the project bench. Switch between six builds to see their diagrams and tools.",
+    "Switch projects at the bench to see how I built each one.",
   ],
   [
     "after-hours",

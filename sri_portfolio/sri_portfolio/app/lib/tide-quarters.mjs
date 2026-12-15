@@ -52,6 +52,9 @@ export function displayPoint(face, u, v, depth = 0) {
     z - Math.sin(tilt) * v + Math.cos(tilt) * depth,
   ];
 }
+const cinema = { center: [-31.31, 2.759, -6.682], width: 7.965, height: 4.48 };
+// The in-world print, its clickable surface and the video share one plane.
+export const printDepth = 0.008;
 export const quarters = {
   foundry: quarter(
     0,
@@ -96,8 +99,10 @@ export const quarters = {
       {
         id: "cinema",
         title: "Cinema",
-        eye: [19.75, 1.6, 0.57],
-        target: [19.75, 2.7, -6.47],
+        // A level lens over the centre aisle keeps the projection square.
+        // As with the folio, undo this wing's -51 m shift before quarter().
+        eye: displayPoint(cinema, 51, 0, 10.55),
+        target: displayPoint(cinema, 51, 0),
         stand: [19.75, -0.64],
       },
       {
@@ -142,7 +147,7 @@ export const quarters = {
 // Dynamic overlays sit just ahead of the glass on that same axis.
 export const quarterScreens = {
   bindery: folio,
-  cinema: { center: [-31.31, 2.759, -6.682], width: 7.965, height: 4.48 },
+  cinema,
   workshop: { center: [31.25, 2.03, -3.145], width: 3.22, height: 1.48 },
   systems: [
     { center: [18.946, 1.639, -3.194], width: 1.517, height: 0.83 },

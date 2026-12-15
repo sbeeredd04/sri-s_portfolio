@@ -26,8 +26,12 @@ import {
   sceneGesture,
   stationShortcut,
 } from "../../lib/tide-gesture.mjs";
-import { tour as waterfront, handsOn } from "../../lib/tide-tour.mjs";
-import { stops, stopAt } from "../../lib/tide-stops.mjs";
+import {
+  tour as waterfront,
+  handsOn,
+  nextHighlight,
+} from "../../lib/tide-tour.mjs";
+import { stopAt } from "../../lib/tide-stops.mjs";
 import { sceneFor } from "../../lib/tide-sound.mjs";
 import { skyTime } from "../../lib/night-line.mjs";
 import { islands, survey } from "../../lib/tide-survey.mjs";
@@ -119,7 +123,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [guided, setGuided] = useState(-1),
     [tapWalking, setTapWalking] = useState(false),
     [following, setFollowing] = useState(false),
-    [remaining, setRemaining] = useState(null),
+    [walkDistance, setWalkDistance] = useState(null),
     [firstPerson, setFirstPerson] = useState(false);
   const [atlas, setAtlas] = useState(false),
     [custom, setCustom] = useState(null);
@@ -228,7 +232,11 @@ export default function TideStation({ explore = false, initial, clock }) {
     item: itemIndex(initial),
     nearby: setNear,
     tapWalking: setTapWalking,
-    remaining: setRemaining,
+    remaining: (remaining) =>
+      setWalkDistance((last) => ({
+        total: Math.max(last?.total || 1, remaining),
+        remaining,
+      })),
     distance: setDistance,
     view: initial.mode,
     place: initial.place,
@@ -303,7 +311,9 @@ export default function TideStation({ explore = false, initial, clock }) {
   useEffect(() => {
     if (!showing || stop.id !== "cinema") setScreening(false);
   }, [showing, stop.id]);
-  const list = stops[place];
+  const next = nextHighlight(place, stop.id);
+  const nextLabel =
+    next.place === place ? next.title : survey[next.place].label;
   const reset = () => {
     ctl.held.clear();
     ctl.taps.clear();
@@ -412,7 +422,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     reset();
     setHint(false);
     setPaused(false);
-    setRemaining(null);
+    setWalkDistance(null);
     setHidden(false);
     setCustom(dest);
     ctl.guide = dest;
@@ -453,7 +463,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     reset();
     setHint(false);
     setPaused(false);
-    setRemaining(null);
+    setWalkDistance(null);
     setHidden(false);
     setGuided(index);
     ctl.guide = routeStops[index];
@@ -504,8 +514,6 @@ export default function TideStation({ explore = false, initial, clock }) {
       : lab && item > 0
         ? "Replay"
         : "Try AI review";
-  const nextStop = () =>
-    inspect(list[(list.indexOf(stop) + 1) % list.length].id);
   const exit = () => go(place, "walk", false);
   const pause = () => {
     reset();
@@ -521,6 +529,11 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.cameraDetail = cameraDetail;
     ctl.toggleCameraDetail = toggleCameraDetail;
     ctl.select = select;
+    ctl.watchClip = () => {
+      ctl.center?.();
+      setHidden(false);
+      setScreening(true);
+    };
     ctl.readProof = readProof;
     ctl.focusDesk = inspect;
     if (blocked || paused) reset();
@@ -840,19 +853,11 @@ export default function TideStation({ explore = false, initial, clock }) {
   // Keep the optical axis between the two side panels, including when the
   // preview grip is dragged. Never read layout inside the render loop.
   useLayoutEffect(() => {
-    if (
-      !explore ||
-      !ready ||
-      mode !== "desk" ||
-      cameraDetail ||
-      paused ||
-      screening
-    )
-      return;
+    if (!explore || !ready || mode !== "desk" || cameraDetail || paused) return;
     const holder = stage.current;
     const card = holder.querySelector("." + s.notes);
     const previews = holder.querySelector("[data-quick-links]");
-    if (!card || !previews) return;
+    if (!card) return;
     const measure = () => {
       const width = holder.clientWidth;
       if (!width) return;
@@ -864,25 +869,40 @@ export default function TideStation({ explore = false, initial, clock }) {
           ? (card.offsetLeft + card.offsetWidth) / width
           : 0;
       const right =
-        horizontal && previews.dataset.quickLinks === "open"
+        horizontal && previews?.dataset.quickLinks === "open"
           ? (previews.offsetWidth + card.offsetLeft + 12) / width
           : 0;
       ctl.readingInset = left;
-      ctl.deskMargins = { left, right };
+      const bottom =
+        !horizontal && !hidden && holder.clientHeight
+          ? (holder.clientHeight - card.offsetTop) / holder.clientHeight
+          : 0;
+      ctl.deskMargins = { left, right, bottom };
     };
     measure();
     const observer = new ResizeObserver(measure);
-    for (const el of [holder, card, previews]) observer.observe(el);
+    for (const el of [holder, card, previews]) if (el) observer.observe(el);
     const folded = new MutationObserver(measure);
-    folded.observe(previews, {
-      attributes: true,
-      attributeFilter: ["data-quick-links"],
-    });
+    if (previews)
+      folded.observe(previews, {
+        attributes: true,
+        attributeFilter: ["data-quick-links"],
+      });
     return () => {
       observer.disconnect();
       folded.disconnect();
     };
-  }, [ctl, explore, mode, ready, cameraDetail, paused, hidden, screening]);
+  }, [
+    ctl,
+    explore,
+    mode,
+    ready,
+    cameraDetail,
+    paused,
+    hidden,
+    screening,
+    stop.id,
+  ]);
   useLayoutEffect(() => {
     const bar = dock.current;
     if (!bar || bar.hidden) return;
@@ -1030,7 +1050,10 @@ export default function TideStation({ explore = false, initial, clock }) {
             <a href="/resume">Résumé</a>
             <TideWebsite
               shelf={
-                mode === "world" || paused || screening || cameraDetail
+                mode === "world" ||
+                paused ||
+                (mode === "desk" && stop.id === "cinema") ||
+                cameraDetail
                   ? null
                   : {
                       place,
@@ -1141,6 +1164,13 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {ready && mode !== "world" && !paused && !cameraDetail && (
               <TideNotes
+                onGlyph={audio.glyph}
+                walkHere={() =>
+                  findPlace(
+                    places.find((p) => p.place === place && p.id === stop.id),
+                    true,
+                  )
+                }
                 ctl={ctl}
                 setPostcardOpen={setPostcardOpen}
                 screening={screening}
@@ -1172,7 +1202,10 @@ export default function TideStation({ explore = false, initial, clock }) {
                           ...destination,
                           label: survey[destination.place].label,
                         },
-                        remaining,
+                        remaining: walkDistance?.remaining ?? null,
+                        progress: walkDistance
+                          ? 1 - walkDistance.remaining / walkDistance.total
+                          : 0,
                         count: tour.length,
                         skip: () => finishLeg(destination),
                       }
@@ -1303,8 +1336,18 @@ export default function TideStation({ explore = false, initial, clock }) {
                         <UiIcon name="arrowRight" />
                       </button>
                     ) : (
-                      <button onClick={nextStop}>
-                        {list[(list.indexOf(stop) + 1) % list.length].title}
+                      <button
+                        className={s.onward}
+                        onClick={() => findPlace(next, true)}
+                        title={
+                          "Walk to " +
+                          next.title +
+                          " · " +
+                          survey[next.place].label
+                        }
+                      >
+                        {next.place === "home" ? "Back to " : "Next · "}
+                        {nextLabel}
                         <UiIcon name="arrowRight" />
                       </button>
                     )}
@@ -1315,11 +1358,10 @@ export default function TideStation({ explore = false, initial, clock }) {
                 ) : (
                   <>
                     {hint && (
-                      <span>WASD to walk · A/D to steer · Shift to run</span>
+                      <span>WASD to walk · Drag to look · Shift to run</span>
                     )}
                     <button onClick={() => inspect()}>
-                      <kbd aria-hidden="true">E</kbd>{" "}
-                      {distance > 4 ? "Open " + stop.title : "Inspect"}
+                      <kbd aria-hidden="true">E</kbd> {"Open " + stop.title}
                       <UiIcon />
                     </button>
                   </>
@@ -1340,7 +1382,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 <UiIcon name="globe" size={17} />
                 <span>World</span>
               </button>
-              {islands.map((i) => (
+              {islands.map((i, index) => (
                 <button
                   key={i.id}
                   aria-label={i.label}
@@ -1349,6 +1391,9 @@ export default function TideStation({ explore = false, initial, clock }) {
                   }
                   onClick={() => go(i.id)}
                 >
+                  <small aria-hidden="true" className={s.stepNumber}>
+                    0{index + 1}
+                  </small>
                   {i.label}
                 </button>
               ))}

@@ -121,6 +121,9 @@ test("Every selection is shareable, controls and copied links agree, other rooms
 test("Amano and the project bench restore the actual exhibit, lighting and focus, not a work panel", () => {
   for (const [place, stop, item, title] of [
     ["after-hours", "stage", "amano", "Music stage"],
+    ["foundry", undefined, "software-factory", "Project bench"],
+    ["foundry", "systems", "stacks", "Systems lab"],
+    ["foundry", "systems", "codegraph", "Systems lab"],
     ["foundry", undefined, "aether", "Project bench"],
     ["foundry", "systems", "agentex", "Systems lab"],
     ["foundry", "workshop", "review", "Harness lab"],

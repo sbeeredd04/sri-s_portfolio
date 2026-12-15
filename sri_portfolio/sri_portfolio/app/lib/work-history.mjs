@@ -16,9 +16,19 @@ export const projectFollowups = {
     github +
       "/software-factory/blob/main/plugins/factory/factory_cli/verify_run.py",
   ],
+  stacks: [
+    "Read the validation rules",
+    github + "/stacks/blob/main/scripts/validate.py",
+  ],
+  codegraph: [
+    "See how I trace a call",
+    github +
+      "/codegraph/blob/53cef9737eeb4c3d1a0753f800ad6a5df9ece148/src/core/graph/path.ts",
+  ],
   gitcue: ["GitCue’s commit", gitcueCommit],
   agentex: ["First editor commit", agentex],
   prom10: ["My Handy pull request", handy],
+  handy: ["Read my pull request", handy],
   "song-rec": ["Next version · Amano", "/projects/amano"],
   amano: ["First version · Song Rec", "/projects/song-rec"],
 };
@@ -27,11 +37,21 @@ export const projectFollowups = {
 // They are not product launch dates or claims about other companies' timelines.
 export const workHistory = [
   {
-    date: "2026-12",
+    date: "2026-12-09",
+    name: "Comparing coding tools in Stacks Ledger",
+    text: "I wanted to know which tools had published a comparison against the same task without the tool. I built a table that keeps those measurements separate from descriptions of how a tool works. My own project, Software Factory, stays unranked.",
+    links: [
+      ["Read the case", "/projects/stacks"],
+      ["Open the ledger", github + "/stacks"],
+      ["How I compare tools", github + "/stacks/blob/main/METHODOLOGY.md"],
+    ],
+  },
+  {
+    date: "2026-12-02",
     name: "From Prom10 to Handy",
     text: "I use Handy to dictate instructions to coding agents. Sometimes I’d finish a thought, hit Paste and get whatever was on my clipboard yesterday. In 2024, I built Prom10 to improve a prompt as I typed. Two years later, I sent a patch to Handy to make sure the words I’d already chosen survived a failed paste.",
     links: [
-      ["My Handy pull request", handy],
+      ["The Handy patch", "/projects/handy"],
       ["Prom10", projectDemos.prom10.url],
       ["Extension code", github + "/promen"],
     ],
@@ -43,7 +63,15 @@ export const workHistory = [
     links: [
       ["Read the case", "/projects/software-factory"],
       ["Software Factory", github + "/software-factory"],
-      ["Agent workflows", github + "/stacks"],
+    ],
+  },
+  {
+    date: "2026-07",
+    name: "A shared view of the code in CodeGraph",
+    text: "When I asked an agent how one function reached another, I wanted to follow its answer in my editor. I gave the agent a way to query the same graph I could explore in VS Code.",
+    links: [
+      ["Read the prototype story", "/projects/codegraph"],
+      projectFollowups.codegraph,
     ],
   },
   {

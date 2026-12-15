@@ -88,7 +88,7 @@ function build(loaded, maps, small, anisotropy, camera) {
   // before shading the water. The sky dome follows at order 50.
   water.sea.renderOrder = 49;
   const root = new T.Group();
-  let journal;
+  let journal, selectBench;
   const mats = new Map(),
     panes = new Set();
   const [avatar, coast, ...buildings] = loaded.map(({ scene }, index) => {
@@ -111,8 +111,11 @@ function build(loaded, maps, small, anisotropy, camera) {
         if (
           islands[(index - 2) % islands.length].id === "foundry" &&
           o.material.name === "Instrument scales"
-        )
-          printReviewAtlas(o.material.map, index >= 2 + islands.length);
+        ) {
+          const quarter = index >= 2 + islands.length;
+          const select = printReviewAtlas(o.material.map, quarter);
+          if (!quarter) selectBench = select;
+        }
       }
       if (
         ["Optical glass", "Insulated glass"].includes(o.material.name) &&
@@ -135,7 +138,7 @@ function build(loaded, maps, small, anisotropy, camera) {
   const foil = foilMotion(buildings.pop(), water);
   const gardens = buildings.pop();
   root.add(gardens);
-  const exhibits = displays(),
+  const exhibits = displays(selectBench),
     events = waterfrontEvents(small),
     trail = wayfinding();
   root.add(trail.group, events.group);

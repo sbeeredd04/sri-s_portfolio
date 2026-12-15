@@ -21,13 +21,17 @@ export const portfolioCollections = projectCollections.map((collection) => ({
   }),
 }));
 
-export const portfolioProjects = portfolioCollections.flatMap(({ items }) => items);
+export const portfolioProjects = portfolioCollections.flatMap(
+  ({ items }) => items,
+);
 
 // The main link can lead to a product or a competition submission instead.
-// Keep team-owned repositories with their projects in both public listings.
+// Keep team sources and links to working branches intact in both listings.
 export const portfolioRepositories = portfolioProjects.flatMap((project) => {
   const url = [project.url, project.sourceUrl].find((link) =>
-    /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(link || ""),
+    /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/tree\/[\w./-]+)?\/?$/.test(
+      link || "",
+    ),
   );
   if (!url) return [];
   const [, owner, repo] = new URL(url).pathname.split("/");

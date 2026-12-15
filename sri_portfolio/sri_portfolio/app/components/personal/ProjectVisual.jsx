@@ -1,4 +1,5 @@
 import { hackathonArt } from "../../lib/hackathon-art.mjs";
+import { recentProjects } from "../../json/personal";
 import FactoryProof from "./FactoryProof";
 
 export default function ProjectVisual({ id }) {
@@ -6,6 +7,20 @@ export default function ProjectVisual({ id }) {
     return (
       <div className="project-visual" aria-hidden="true">
         <FactoryProof />
+      </div>
+    );
+  const cover = recentProjects.find((project) => project.id === id)?.cover;
+  if (cover)
+    return (
+      <div className="project-visual" aria-hidden="true">
+        <img
+          alt=""
+          loading="lazy"
+          src={`/portfolio/${cover}.svg`}
+          width="600"
+          height="450"
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
       </div>
     );
   const art = hackathonArt[id];

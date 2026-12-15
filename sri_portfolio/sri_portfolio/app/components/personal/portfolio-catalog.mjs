@@ -7,16 +7,16 @@ export const appliedSkills = [
       "In Software Factory I check whether an agent’s test can catch the original bug.",
   },
   {
-    query: "TypeScript",
-    project: "aether",
+    query: "Python",
+    project: "stacks",
     detail:
-      "In Aether I used React Flow to give a conversation branches you can follow independently.",
+      "In Stacks Ledger I check that a measurement supports the claim it’s cited for.",
   },
   {
-    query: "Python",
-    project: "csdna",
+    query: "TypeScript",
+    project: "codegraph",
     detail:
-      "I built a way for researchers to inspect and label groups of points in microscopy images.",
+      "In CodeGraph I trace a call from a function to the methods that could handle it.",
   },
   {
     query: "Three.js",
@@ -35,6 +35,8 @@ export const appliedSkills = [
 // The short index line tells a reader what a name means before opening a case.
 export const indexDescriptions = {
   "software-factory": "Checking an agent’s fix against the original bug",
+  stacks: "Comparing the evidence behind coding agent tools",
+  codegraph: "Tracing function calls across a codebase",
   aether: "Branching conversations on a single canvas",
   mesa: "A 3D library kiosk for museum visitors",
   csdna: "Finding clusters in DNA microscopy images",
@@ -48,6 +50,7 @@ export const indexDescriptions = {
   "mine-alliance": "Mapping environmental information near mines",
   "sage-ai": "A shared workspace for data science",
   chalant: "An app in development",
+  handy: "Recovering dictation after a failed paste",
   "food-thought": "Shift planning for staff and managers",
   nous: "An experiment in memory and background reasoning",
   psych: "A chat interface for personal reflection",

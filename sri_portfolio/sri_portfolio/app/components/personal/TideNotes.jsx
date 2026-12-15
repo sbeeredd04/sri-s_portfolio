@@ -29,7 +29,7 @@ const notes = {
     "Take the last path past the piano for an outdoor listening session.",
   "reading-grove":
     "A bench in the shade. Read a few lines about my morning routine.",
-  home: "Open the desk for projects, skills and GitHub. Follow the boardwalk past the café to see my work history in the gallery.",
+  home: "Start here for projects. Then head to Foundry, the cinema and Fieldnotes.",
   coffee: "Look inside the café or head past the houses to the gallery.",
   experience:
     "From software for researchers in Arizona to building AI agents in San Francisco.",
@@ -38,7 +38,7 @@ const notes = {
   foundry:
     "Start at the project bench. In the Harness lab, check an AI draft against the code.",
   systems:
-    "Three ways to bring an AI assistant into work that’s already in progress.",
+    "Compare the tools behind Software Factory, Stacks Ledger and CodeGraph.",
   workshop:
     "Can you spot what the AI got wrong? Check its draft against a one-line edit.",
   "after-hours":
@@ -80,7 +80,7 @@ const exhibits = {
   home: [
     {
       title: "Projects",
-      body: "Software Factory checks an agent’s code changes. Aether lets me try two ideas in the same chat. You can see how I built both.",
+      body: "Browse my projects here or walk to Foundry to see how I test AI fixes, compare tools and trace code.",
       tab: "projects",
       action: "Browse projects",
     },
@@ -421,6 +421,8 @@ function PageRail({ pages, current, pick, close }) {
 
 export default function TideNotes({
   ctl,
+  onGlyph,
+  walkHere,
   setPostcardOpen,
   screening,
   watch,
@@ -493,6 +495,7 @@ export default function TideNotes({
     <aside
       className={s.notes + " " + n.card}
       data-motion={motion}
+      data-start={!close && !travelling && id === "home"}
       data-decision={close && id === "workshop" && item >= 3}
       data-project={close && !!entry.project}
       data-expanded={expanded}
@@ -515,10 +518,11 @@ export default function TideNotes({
       <div className={s.leaf + " " + n.page} hidden={hidden}>
         <div ref={content} className={n.content}>
           <MorphHeading
+            onGlyph={onGlyph}
             biome={section.biome}
             stop={
               travelling
-                ? "tour-" + guide.index
+                ? "tour-" + guide.target.place + "-" + guide.target.id
                 : id + "-" + (close ? item : "walk")
             }
             motion={motion && !hidden && !suspended}
@@ -543,6 +547,15 @@ export default function TideNotes({
               travelling ? guide.target.body : close ? entry.body : notes[id]
             }
           />
+          {!close && !travelling && distance > 4 && (
+            <button
+              className={n.follow}
+              onClick={walkHere}
+              title={"Walk to " + stop.title}
+            >
+              Follow path <UiIcon name="arrowRight" size={15} />
+            </button>
+          )}
           {close && entry.project && (
             <button
               type="button"
@@ -657,6 +670,11 @@ export default function TideNotes({
         </div>
         {travelling ? (
           <div className={s.touring}>
+            <i
+              aria-hidden="true"
+              className={n.progress}
+              style={{ transform: "scaleX(" + guide.progress + ")" }}
+            />
             <span>
               {guide.remaining !== null ? guide.remaining + " m" : "Route"}
             </span>

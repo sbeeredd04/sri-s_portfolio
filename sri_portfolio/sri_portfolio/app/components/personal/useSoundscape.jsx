@@ -10,6 +10,8 @@ import {
 import {
   sensoryDefaults,
   sensoryPreferences,
+  sensoryStorageKey,
+  savedSensoryPreferences,
   hapticPulse,
   soundPlaces,
   soundDestination,
@@ -21,7 +23,6 @@ function cancelVibration() {
   navigator.vibrate?.(0);
 }
 
-const storageKey = "sri-sensory-preferences-v1";
 export default function useSoundscape(
   biome,
   section = null,
@@ -98,6 +99,14 @@ export default function useSoundscape(
     },
     [pulse],
   );
+  const glyph = useCallback(() => {
+    if (
+      !focus.current.quiet &&
+      !tactile.current.reducedMotion &&
+      !document.hidden
+    )
+      engine.current?.cue("glyph");
+  }, []);
   const drive = useCallback(
     (frame) => {
       if (frame.waterfront) {
@@ -131,7 +140,7 @@ export default function useSoundscape(
       engine.current?.update({ preferences: next });
       if (waterfront && key === "enabled") listening.current = next.enabled;
       try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
+        localStorage.setItem(sensoryStorageKey, JSON.stringify(next));
         if (waterfront && key === "enabled") {
           if (value) sessionStorage.setItem("sri-bay-listening", "yes");
           else sessionStorage.removeItem("sri-bay-listening");
@@ -311,13 +320,8 @@ export default function useSoundscape(
 
   useEffect(() => {
     live.current = true;
-    try {
-      const saved = sensoryPreferences(
-        JSON.parse(localStorage.getItem(storageKey)),
-      );
-      settings.current = saved;
-      setPreferences(saved);
-    } catch {}
+    settings.current = savedSensoryPreferences();
+    setPreferences(settings.current);
     changeStatus(settings.current.enabled ? "ready" : "off");
     // Try on every entry route, including a return from a full reading page.
     // A saved mute wins; a browser-blocked attempt waits for activation below.
@@ -512,6 +516,7 @@ export default function useSoundscape(
     introduction,
     disable,
     cue,
+    glyph,
     drive,
     press,
     setPreference,

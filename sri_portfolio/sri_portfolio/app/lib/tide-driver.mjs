@@ -26,7 +26,12 @@ import {
   nearest,
   onDeck,
 } from "./tide-plan.mjs";
-import { folio, displayPoint } from "./tide-quarters.mjs";
+import {
+  folio,
+  displayPoint,
+  quarterScreens,
+  printDepth,
+} from "./tide-quarters.mjs";
 import { stops, stopAt } from "./tide-stops.mjs";
 import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
@@ -60,7 +65,6 @@ const exhibitSpan = {
   photos: 0.67,
   experience: 0.65,
   college: 0.65,
-  cinema: 0.68,
 };
 // Reserve another 13 cm for the near plane and projecting door trims.
 // These bounds only shorten the lens boom, never the walkable floor.
@@ -123,24 +127,28 @@ const cameraLens = new Box3().setFromPoints([
   deskPoint([-0.92, 0.851, -2.945]),
   deskPoint([-0.638, 1.133, -2.701]),
 ]);
-// Hit the tilted page itself rather than the air in a box around it.
-const paper = deskPoint(folio.center);
-const paperAxis = (u, v, d) =>
-  deskPoint(displayPoint(folio, u, v, d)).sub(paper);
-const paperPlane = new Plane().setFromNormalAndCoplanarPoint(
-  paperAxis(0, 0, 1),
-  paper,
-);
-const paperRight = paperAxis(1, 0, 0);
-const paperUp = paperAxis(0, 1, 0);
-function hitsPage(ray, p) {
-  if (!ray.intersectPlane(paperPlane, p)) return false;
-  p.sub(paper);
-  return (
-    Math.abs(p.dot(paperRight)) <= folio.width / 2 &&
-    Math.abs(p.dot(paperUp)) <= folio.height / 2
+// Pick the actual page or screen, including the folio's tilt.
+function displayHit(site, face, depth = 0) {
+  const at = (u, v, d = 0) => vec(site, displayPoint(face, u, v, depth + d));
+  const center = at(0, 0),
+    right = at(1, 0).sub(center),
+    up = at(0, 1).sub(center);
+  const plane = new Plane().setFromNormalAndCoplanarPoint(
+    at(0, 0, 1).sub(center),
+    center,
   );
+  return (ray, p) => {
+    if (!ray.intersectPlane(plane, p)) return false;
+    p.sub(center);
+    return (
+      Math.abs(p.dot(right)) <= face.width / 2 &&
+      Math.abs(p.dot(up)) <= face.height / 2
+    );
+  };
 }
+const hitsPage = displayHit(survey.fieldnotes, folio);
+const cinema = quarterScreens.cinema;
+const hitsScreen = displayHit(survey["after-hours"], cinema, printDepth);
 const detailEye = deskPoint([-0.34, 1.36, -1.16]);
 const detailTarget = deskPoint([-0.95, 0.947, -2.98]);
 
@@ -395,6 +403,8 @@ export function tideDriver({
     if (mode === "desk") {
       if (stop.id === "bindery" && hitsPage(ray.ray, point))
         return { kind: "proof" };
+      if (stop.id === "cinema" && ctl.watchClip && hitsScreen(ray.ray, point))
+        return { kind: "clip" };
       if (place.id === "home" && stop.id === "desk") {
         // The curved ultrawide and portrait glass share one 74-triangle mesh.
         // Pick only its visible area, then the closest of the three panels.
@@ -433,6 +443,7 @@ export function tideDriver({
     const hit = targetAt(x, y);
     if (hit?.kind === "camera") return ctl.toggleCameraDetail();
     if (hit?.kind === "proof") return ctl.readProof?.();
+    if (hit?.kind === "clip") return ctl.watchClip();
     if (hit?.kind === "item") return ctl.select(hit.index);
     if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
@@ -495,13 +506,11 @@ export function tideDriver({
         ? 0.77 - narrow * 0.303
         : main
           ? 0.968
-          : data.id === "cinema"
-            ? 0.91
-            : data.id === "systems"
-              ? 0.935
-              : data.id === "workshop" && gl.domElement.clientWidth > 760
-                ? 0.9
-                : 0.811;
+          : data.id === "systems"
+            ? 0.935
+            : data.id === "workshop" && gl.domElement.clientWidth > 760
+              ? 0.9
+              : 0.811;
     return clamp(
       MathUtils.radToDeg(
         2 * Math.atan(wide / Math.max(main ? 0.735 : 0.61, camera.aspect)),
@@ -577,7 +586,8 @@ export function tideDriver({
       props.explore &&
       mode === "walk" &&
       (props.arrival === "waiting" || props.arrival === "entering");
-    let fov = 58;
+    let fov = 58,
+      cinemaLift = null;
     avatar.visible = shadow.visible = false;
     let zone = "landing",
       nearestStop;
@@ -621,7 +631,31 @@ export function tideDriver({
       fov = 58;
     } else if (mode === "desk") {
       if (dt) transition = props.still ? 0 : damp(transition, 0, 5.25, dt);
-      fov = closeUp(place, transition * 0.34, stop);
+      if (stop.id === "cinema") {
+        // Keep both axes parallel to the glass, including during the short
+        // push down the aisle. A lens shift leaves the player rectangular.
+        eye.copy(vec(place, stop.eye));
+        target.copy(stopTargets.get(stop));
+        const distance = eye.distanceTo(target) - printDepth;
+        eye.lerp(target, -0.032 * transition);
+        const width = gl.domElement.clientWidth;
+        const height = width / camera.aspect;
+        const { left = 0, right = 0, bottom = 0 } = ctl.deskMargins || {};
+        const playing = !!ctl.projectExhibit;
+        const top = Math.min(height * 0.26, clamp(height * 0.2, 118, 155));
+        const free = height - top - Math.max(height * bottom, 65);
+        const span = width * Math.max(0.2, 1 - left - right);
+        const scale = playing ? 0.95 : width <= 760 ? 0.88 : 0.83;
+        const size = Math.min(
+          (span * scale * cinema.height) / cinema.width,
+          height * (playing ? 0.65 : 0.54),
+          Math.max(1, free) * (playing ? 0.98 : 0.9),
+        );
+        const middle = top + size / 2 + (free - size) * (playing ? 0.5 : 0.32);
+        cinemaLift = (height / 2 - middle) / width;
+        const tangent = (cinema.height * height) / (2 * distance * size);
+        fov = MathUtils.radToDeg(2 * Math.atan(tangent * zoom));
+      } else fov = closeUp(place, transition * 0.34, stop);
       const street = Boolean(stop.promenade && ctl.item === 0);
       if (street !== coffeeWide) {
         // Each lens has a different origin and heading. Do not carry a drag
@@ -1124,11 +1158,12 @@ export function tideDriver({
       }
     }
     const lift =
-      !props.explore && ctl.wideHome && progress < 0.19
+      cinemaLift ??
+      (!props.explore && ctl.wideHome && progress < 0.19
         ? (-0.115 / camera.aspect) * (1 - smoothstep(progress, 0.01, 0.19))
         : !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1
           ? (offset * 0.122) / camera.aspect
-          : 0;
+          : 0);
     if (
       (inset || lift) &&
       (camera.view?.offsetX !== -inset ||

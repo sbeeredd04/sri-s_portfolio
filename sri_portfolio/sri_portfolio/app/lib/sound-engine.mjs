@@ -5,6 +5,7 @@ import {
   sensoryPreferences,
 } from "./sensory-design.mjs";
 import { playMorph } from "./morph-sound.mjs";
+import { InteractionSounds } from "./interaction-sound.mjs";
 import { voices } from "./sound-voices.mjs";
 import { StreamingScore } from "./streaming-score.mjs";
 import { playBayEntry, playEntranceSound } from "./entrance-sound.mjs";
@@ -429,9 +430,9 @@ export class SoundEngine {
     gain.gain.linearRampToValueAtTime(level, now + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     source.connect(filter).connect(gain).connect(destination);
+    this.track(source, [source, filter, gain]);
     source.start(now);
     source.stop(now + duration + 0.02);
-    this.track(source, [source, filter, gain]);
   }
 
   cityCues() {
@@ -501,12 +502,28 @@ export class SoundEngine {
     )
       return;
     const now = context.currentTime;
+    if (this.nodes.size > 32) return;
+    if (
+      kind === "glyph" ||
+      (kind === "type" && this.place?.startsWith("bay-"))
+    ) {
+      if (
+        this.focus.music ||
+        !this.preferences.effectsLevel ||
+        !this.preferences.volume ||
+        now - this.lastCue < 0.1
+      )
+        return;
+      this.keys ??= new InteractionSounds(context, this.effects);
+      const source = this.keys.play("type");
+      if (source) this.track(source, [source]);
+      return;
+    }
     // Micro feedback cannot swallow the next intentional click. A ceiling also
     // bounds rapid navigation and release tails on slower devices.
     const reveal = kind === "reveal" || kind === "nearby";
     if (reveal && (this.focus.music || !this.preferences.effectsLevel)) return;
     const micro = kind === "type" || kind === "hover" || reveal;
-    if (this.nodes.size > 32) return;
     if (micro) {
       if (now - this.lastMicroCue < 0.12 || now - this.lastCue < 0.1) return;
       this.lastMicroCue = now;
@@ -560,10 +577,17 @@ export class SoundEngine {
       if (kind !== "basket-bounce") return;
       kind = "press";
     }
-    const cue =
-      tideCue(this.place, kind) ||
-      interactionCues[kind] ||
-      interactionCues.press;
+    const local = tideCue(this.place, kind);
+    if (
+      local &&
+      kind === "press" &&
+      !this.focus.music &&
+      this.preferences.effectsLevel
+    ) {
+      // A little key contact precedes the softer pitched district response.
+      this.noiseCue(1250, 0.031, 0.049, 0.0018);
+    }
+    const cue = local || interactionCues[kind] || interactionCues.press;
     cue.notes.forEach((hz, i) => {
       const source = context.createOscillator(),
         gain = context.createGain();
