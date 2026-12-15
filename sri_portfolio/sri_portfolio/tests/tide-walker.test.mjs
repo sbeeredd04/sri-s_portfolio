@@ -190,6 +190,65 @@ test("Both soles plant without drift, then Jog and Run lift into distinct flight
   }
 });
 
+test("The side-view poses extend on contact, compress under load and clear the passing knee", async () => {
+  const { scene, animations } = await model();
+  const mixer = new AnimationMixer(scene);
+  const joint = (name) =>
+    scene.getObjectByName(name).getWorldPosition(new Vector3());
+  for (const gait of ["Walk", "Jog", "Run"]) {
+    const clip = animations.find((c) => c.name === gait);
+    const action = mixer.clipAction(clip).play();
+    for (const [side, other, half] of [
+      ["L", "R", 0],
+      ["R", "L", 0.5],
+    ]) {
+      const sample = (phase) => {
+        mixer.setTime((half + phase) * clip.duration);
+        const hip = joint("Thigh_" + side);
+        const knee = joint("Shin_" + side);
+        const ankle = joint("Foot_" + side);
+        const flexion =
+          (knee.clone().sub(hip).angleTo(ankle.sub(knee)) * 180) / Math.PI;
+        return {
+          flexion,
+          height: joint("Hips").y,
+          knees: knee.z - joint("Shin_" + other).z,
+          trail: joint("Foot_" + other).z,
+          wrist: joint("Hand_" + other).z,
+        };
+      };
+      const contact = sample(0);
+      const down = sample(1 / 8);
+      const pass = sample(2 / 8);
+      const up = sample(3 / 8);
+      assert.ok(down.flexion > contact.flexion + 9, gait + " absorbs the step");
+      assert.ok(
+        Math.max(pass.height, up.height) > down.height + 0.02,
+        gait + " hips rise after loading",
+      );
+      assert.ok(
+        contact.knees > 0.07 && contact.trail < -0.2,
+        gait + " opposite leg trails at contact",
+      );
+      if (gait === "Walk") {
+        assert.ok(
+          contact.flexion > 6 && contact.flexion < 21,
+          "long lead leg without locking",
+        );
+        assert.ok(
+          pass.flexion < 22 && pass.knees < -0.08,
+          "swing knee passes the support leg",
+        );
+        assert.ok(
+          contact.wrist > 0.24 && Math.abs(pass.wrist) < 0.09,
+          "arm returns alongside the body",
+        );
+      }
+    }
+    action.stop();
+  }
+});
+
 test("Each boot travels back before landing and the arms pump progressively higher at speed", async () => {
   const { scene, animations } = await model();
   const data = scene.getObjectByName("NightWalker").userData;
@@ -422,6 +481,46 @@ async function walkingRig(t) {
   };
   return { avatar, ctl, stick, driver, strides, options, sample };
 }
+
+test("Both hands curl progressively in the live jog and run, then relax on stopping", async (t) => {
+  const { avatar, ctl, driver, options, stick } = await walkingRig(t);
+  const hands = avatar.getObjectByName("Human_Hands");
+  const curl = hands.morphTargetDictionary.Curl;
+  const grip = () => hands.morphTargetInfluences[curl];
+  const advance = () => {
+    for (let i = 0; i < 36; i++) driver.frame(1 / 60, options);
+    return grip();
+  };
+  // Measure the furthest fingertip from each wrist on the skinned mesh.
+  const reach = (side) => {
+    avatar.updateMatrixWorld(true);
+    const bone = avatar.getObjectByName("Hand_" + side);
+    const wrist = bone.getWorldPosition(new Vector3());
+    const index = hands.skeleton.bones.indexOf(bone);
+    let length = 0;
+    const p = new Vector3();
+    const { skinIndex } = hands.geometry.attributes;
+    for (let i = 0; i < skinIndex.count; i++) {
+      if (skinIndex.getX(i) !== index) continue;
+      hands.getVertexPosition(i, p).applyMatrix4(hands.matrixWorld);
+      length = Math.max(length, p.distanceTo(wrist));
+    }
+    return length;
+  };
+  assert.equal(advance(), 0);
+  const open = ["L", "R"].map(reach);
+  ctl.held.add("w");
+  const jog = advance();
+  assert.ok(jog > 0.3 && jog < 0.8);
+  ctl.held.add("shift");
+  assert.ok(advance() > 0.98);
+  for (const [i, side] of ["L", "R"].entries()) {
+    assert.ok(open[i] - reach(side) > 0.03, "fingertips draw toward the palm");
+  }
+  ctl.held.clear();
+  stick.current.d = 0;
+  assert.ok(advance() < 0.01);
+});
 
 test("One instanced contact pass follows the animated heel and toe and hides in first person", async (t) => {
   const { avatar, ctl, driver, options } = await walkingRig(t);

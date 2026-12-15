@@ -856,7 +856,13 @@ def tailoring(m):
     bpy.data.objects.remove(source, do_unlink=True)
 
 
-def fingers(m):
+def fingers(m, curled=False):
+    # Knuckles to fingertips, expressed as fractions of each finger's length.
+    joints = (
+        ((0.29, 0.38), (0.68, 0.34), (0.77, 0.09))
+        if curled
+        else ((0.06, 0.54), (0.23, 0.93), (0.39, 1.10))
+    )
     for s, side in [(1, "L"), (-1, "R")]:
         hand = single("Hand_" + side)
         m.rings(
@@ -881,9 +887,10 @@ def fingers(m):
                 [
                     (s * 0.283, 0.796, z),
                     (s * 0.28, 0.784, z + 0.001),
-                    (s * 0.276, 0.776 - length * 0.42, z + 0.001),
-                    (s * 0.265, 0.776 - length * 0.82, z + 0.001),
-                    (s * 0.254, 0.776 - length, z + 0.001),
+                    *[
+                        (s * (0.28 - length * inward), 0.784 - length * down, z + 0.001)
+                        for inward, down in joints
+                    ],
                 ],
                 [0.009, 0.0097, 0.0089, 0.0082, 0.0056],
                 "skin",
@@ -896,7 +903,7 @@ def fingers(m):
                 (s * 0.265, 0.837, 0.054),
                 (s * 0.256, 0.814, 0.066),
                 (s * 0.245, 0.793, 0.067),
-                (s * 0.238, 0.773, 0.062),
+                (s * 0.234, 0.787, 0.076) if curled else (s * 0.238, 0.773, 0.062),
             ],
             [0.014, 0.014, 0.011, 0.009],
             "palm",
@@ -1513,10 +1520,45 @@ def bake(rig):
 # Each gait covers one complete left-to-left stride. Integral contact frames
 # keep heel-strikes on samples for the clip mixer and the spatial audio.
 GAITS = {
-    "Walk": (28, 15, 0.595, 0.266, 0.074, 20),
-    "Jog": (24, 9, 0.598, 0.261, 0.138, 28),
+    "Walk": (28, 15, 0.595, 0.266, 0.074, 18),
+    "Jog": (24, 9, 0.598, 0.261, 0.138, 25),
     "Run": (32, 7, 0.574, 0.25, 0.215, 37),
 }
+
+
+# Side-view pose sheet. Each column is an eighth of a stride. The ninth
+# pose is the first again. The hips repeat on each step, while the arms
+# take a full stride and the opposite side starts four columns later.
+# Pelvis height relative to bind (mm), shoulder extension and elbow flexion
+# (degrees). The forearm lags the upper arm as it changes direction.
+POSES = {
+    # Hip keys follow contact, down, pass and up.
+    "Walk": (
+        (-35, -34, -7, -16),
+        (24, 17, 3, -13, -18, -11, 4, 19),
+        (18, 13, 12, 17, 21, 21, 18, 17),
+    ),
+    "Jog": (
+        (-44, -60, -29, -29),
+        (37, 25, 6, -9, -12, -4, 15, 32),
+        (36, 32, 38, 47, 54, 53, 48, 41),
+    ),
+    "Run": (
+        (-65, -94, -50, -22),
+        (56, 38, 9, -14, -16, 0, 30, 54),
+        (72, 68, 76, 88, 96, 96, 87, 79),
+    ),
+}
+
+
+def cyclic(keys, phase):
+    """Periodic Catmull-Rom interpolation, including the last-to-first tangent."""
+    n = len(keys)
+    i, t = divmod((phase % 1) * n, 1)
+    a, b, c, d = (keys[(int(i) + k) % n] for k in (-1, 0, 1, 2))
+    return b + 0.5 * t * (
+        c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))
+    )
 
 
 def step(shoe, side, t, gait):
@@ -1528,7 +1570,12 @@ def step(shoe, side, t, gait):
         u = t / k
         z = lead - travel * u
         lift = 0
-        angle = heel * (1 - smooth(0, 0.23, u)) + toe * smooth(0.58, 1, u)
+        # Roll up onto the forefoot without pausing at the last contact
+        # frame. The heel keeps rising as the toes leave the ground.
+        push = max(0, (u - 0.62) / 0.38)
+        angle = heel * (1 - smooth(0, 0.23, u)) + toe * push ** (
+            3 if gait == "Walk" else 2
+        )
     else:
         u = (t - k) / (1 - k)
         # The heel keeps travelling back after toe-off. Recover the leg
@@ -1538,14 +1585,20 @@ def step(shoe, side, t, gait):
         forward = {"Walk": 0.023, "Jog": 0.032, "Run": 0.043}[gait]
         speed = travel * (1 - k) / k
         fold, reach = 3 * backward / speed, 3 * forward / speed
-        h = smooth(fold, 1 - reach, u)
+        # Hold the trailing heel back until the support leg has loaded.
+        # Re-time only the free swing, leaving the landing velocity intact.
+        v = (u - fold) / (1 - reach - fold)
+        delay = {"Walk": 0.12, "Jog": 0.32, "Run": 0.58}[gait]
+        h = smooth(0, 1, v - delay * v * (1 - v))
         z = lead - travel - backward + (travel + backward + forward) * h
         z += backward * max(0, 1 - u / fold) ** 3
         z -= forward * max(0, 1 - (1 - u) / reach) ** 3
         lift = (
-            clearance * sin(pi * u) ** (2.15 if run else 1.45) * (1 + 0.4 * cos(pi * u))
+            clearance
+            * sin(pi * u) ** (2.15 if run else 1.45)
+            * (1 + (0.04 if run else 0.26) * cos(pi * u))
         )
-        angle = toe + (15 if gait == "Walk" else 32) * sin(pi * u) * (1 - u) ** 2
+        angle = toe + (32 if gait == "Walk" else 36) * sin(pi * u) * (1 - u) ** 2
         angle += (heel - toe) * smooth(0.16, 0.89, u)
     pitch = math.radians(angle)
     sign = 1 if side == "L" else -1
@@ -1575,11 +1628,8 @@ def posture(rig, shoes, t, gait):
         lean = 0.012 + 0.013 * sin(a)
     else:
         sway = (0.021 - 0.012 * strength) * sin(a)
-        drop = (
-            -0.044
-            - 0.034 * strength
-            - (0.019 + 0.013 * strength) * cos(2 * a - (0.53 + strength * 0.92))
-        )
+        hips, shoulder, flexion = POSES[gait]
+        drop = cyclic(hips, t * 2) * 0.001
         twist = -(0.067 + 0.035 * strength) * cos(a + 0.14 * strength)
         roll = (0.031 - 0.013 * strength) * sin(a + 0.4)
         lean = 0.038 + 0.129 * strength + 0.012 * sin(2 * a - 0.58)
@@ -1633,20 +1683,16 @@ def posture(rig, shoes, t, gait):
         else:
             # Opposite shoulder leads the advancing knee. The elbow folds
             # on recovery and opens on the backswing, trailing the shoulder.
-            drive = beat + 0.12 + strength * 0.39
-            swing = 0.095 + 0.255 * strength + (0.32 + 0.29 * strength) * cos(drive)
-            if gait == "Jog":
-                swing += 0.124 * smooth(-0.35, 0.89, -cos(drive))
-            elbow = -0.245 - 1.23 * strength + (0.094 + 0.248 * strength) * cos(
-                drive - 0.54
-            )
+            drive = beat + 0.12 * strength
+            swing = math.radians(cyclic(shoulder, phase))
+            elbow = -math.radians(cyclic(flexion, phase))
             turn("Clavicle_" + side, lateral, sign * 0.042 * sin(drive - 0.11))
         turn("UpperArm_" + side, pitch, swing)
         turn("Forearm_" + side, pitch, elbow)
-        fold = 0 if idle else smooth(0.34, 0.95, -cos(drive))
-        turn("Forearm_" + side, yaw, -sign * (0.038 + 0.336 * strength * fold))
+        fold = 0 if idle else smooth(-0.08, 0.96, -cos(drive))
+        turn("Forearm_" + side, yaw, -sign * (0.038 + 0.38 * strength * fold))
         turn("Hand_" + side, pitch, 0.045 + 0.055 * sin(beat) - 0.125 * strength)
-        turn("Hand_" + side, yaw, sign * (0.082 - 0.265 * strength * fold))
+        turn("Hand_" + side, yaw, sign * (0.082 - 0.25 * strength * fold))
 
 
 def motion(rig, shoes, name, frames):
@@ -1705,6 +1751,17 @@ def assemble():
         m = Skin()
         fn(m)
         m.object(name, rig, mat)
+        if name == "Human_Hands":
+            # Both poses share the same knuckle rings. Curl the fingers
+            # toward the palm without adding finger bones to the shared rig.
+            folded = Skin()
+            fingers(folded, curled=True)
+            hands = bpy.data.objects[name]
+            hands.shape_key_add(name="Basis")
+            grip = hands.shape_key_add(name="Curl", from_mix=False)
+            grip.value = 0.0
+            for vertex, point in zip(grip.data, folded.verts, strict=True):
+                vertex.co = point
         if name == "Human_HeadAndNeck":
             face_range = m.face_range
             face = bpy.data.objects[name]

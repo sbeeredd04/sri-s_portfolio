@@ -223,6 +223,8 @@ export function tideDriver({
   const neckPose = neck?.quaternion.clone();
   const leftBoot = bootPlant(avatar, "L");
   const rightBoot = bootPlant(avatar, "R");
+  const hands = avatar.getObjectByName("Human_Hands");
+  const curl = hands?.morphTargetDictionary?.Curl;
   let nextBlink = 2.7;
   const idle = mixer
     .clipAction(AnimationClip.findByName(assets.animations, "Idle"))
@@ -1102,6 +1104,10 @@ export function tideDriver({
       const stance = stancePhase(walking, jogging, running, j, r, stride);
       leftBoot?.fit(phase, stance, blend, sequence, dt);
       rightBoot?.fit((phase + 0.5) % 1, stance, blend, sequence, dt);
+      // Use the same weights as the shoulders. Fingers relax as the
+      // visitor slows, including during a turn or a guided stop.
+      if (curl !== undefined)
+        hands.morphTargetInfluences[curl] = blend * lerp(0.53 * j, 1, r);
       if (blink !== undefined) {
         const age = elapsed - nextBlink;
         if (age >= 0.224)
