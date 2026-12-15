@@ -82,7 +82,11 @@ test("A visitor can follow the short route from any exhibit without starting a t
         foundry: "after-hours/cinema",
         "after-hours": "fieldnotes/desk",
         fieldnotes:
-          station.id === "lookout" ? "home/desk" : "fieldnotes/lookout",
+          station.id === "desk"
+            ? "fieldnotes/bindery"
+            : station.id === "lookout"
+              ? "home/desk"
+              : "fieldnotes/lookout",
       };
       assert.equal(next.place + "/" + next.id, expected[place]);
       assert.equal(

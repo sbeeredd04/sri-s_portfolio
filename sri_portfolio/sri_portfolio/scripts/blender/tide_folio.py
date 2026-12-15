@@ -283,14 +283,14 @@ def fluted_leg(x, z):
 
 def writing_table(rect, face):
     t.PALETTE.update(
-        eucalyptus="2D534A",
-        bottle="112D28",
-        champagne="DCB67D",
-        celery="789887",
-        oat="E6E1C7",
+        eucalyptus="394E77",
+        bottle="151D32",
+        champagne="B6C6DE",
+        celery="899FC6",
+        oat="DEDFE3",
         barkInk="64442F",
-        tea="885D3F",
-        parchment="F3E8D2",
+        tea="4B5B80",
+        parchment="E8EBF3",
     )
     left, right, back, front = rect
     x, z = (left + right) / 2, (back + front) / 2
@@ -373,11 +373,11 @@ def headlands(rect):
     z = (back + front) / 2
     span = front - back - 0.18
     t.PALETTE.update(
-        haze="E7E2CD",
-        farHill="99B5A5",
-        bayHill="548277",
-        headland="25584E",
-        pineInk="143933",
+        haze="CEDBEB",
+        farHill="94B5DF",
+        bayHill="566CA0",
+        headland="344376",
+        pineInk="242D52",
         apricot="EA955B",
     )
     t.bevel(t.stone, left + 0.135, 2.31, z, 0.04, 4.45, span, 0.016, "haze")

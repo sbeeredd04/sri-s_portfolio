@@ -35,8 +35,9 @@
   font-weight: 610;
 }
 .card[data-place="fieldnotes"] .page :global(.biome-title) {
-  font-weight: 480;
-  letter-spacing: -0.028em;
+  color: #f7faff;
+  font-weight: 610;
+  letter-spacing: -0.038em;
 }
 .card .page :global(.narrative-copy) {
   text-wrap: pretty;
@@ -127,6 +128,15 @@
   border-radius: var(--pin);
   border: 1px solid currentColor;
   box-shadow: 0 0 9px color-mix(in srgb, currentColor 30%, transparent);
+}
+.card[data-place="fieldnotes"] .rail::after {
+  /* Frame the current stop without adding a second status indicator. */
+  border-radius: 4px;
+  box-shadow: none;
+  mask:
+    linear-gradient(90deg, black 28%, transparent 28% 72%, black 72%),
+    linear-gradient(black 28%, transparent 28% 72%, black 72%);
+  mask-composite: intersect;
 }
 .card .preview {
   position: absolute;

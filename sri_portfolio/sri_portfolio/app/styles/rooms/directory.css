@@ -44,9 +44,9 @@
   --door-font: var(--font-caveat), var(--font-serif);
 }
 .room-tone[data-room="writing"] {
-  --door-paper: #f4f1ea;
-  --door-ink: #5e6b50;
-  --door-font: var(--font-instrument), var(--font-serif);
+  --door-paper: #f0f4ff;
+  --door-ink: #31458a;
+  --door-font: var(--font-manrope), sans-serif;
 }
 .room-tone[data-room="socials"] {
   --door-paper: #b98f63;
@@ -83,7 +83,7 @@
   --lobby: #18221b;
 }
 .room-directory:has([data-room="writing"] a:is(:hover, :focus-visible)) {
-  --lobby: #1c201a;
+  --lobby: #101831;
 }
 .room-directory:has([data-room="socials"] a:is(:hover, :focus-visible)) {
   --lobby: #261d15;

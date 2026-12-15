@@ -41,8 +41,8 @@ export const channels = [
     name: "Fieldnotes",
     screen: "Editing desk",
     destination:
-      "/explore?place=fieldnotes&camera=desk&stop=lookout&item=golden-gate",
-    invitation: "Make a postcard at the 3D lookout",
+      "/explore?place=fieldnotes&camera=desk&stop=bindery&item=draft",
+    invitation: "Open my draft in the 3D bindery",
   },
 ];
 

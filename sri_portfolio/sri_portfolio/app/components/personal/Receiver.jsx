@@ -388,14 +388,14 @@ function Leaf({ i, active }) {
     );
   return (
     <>
-      <small>Fieldnotes / Writing</small>
+      <small>Fieldnotes / Software</small>
       <h2>
         What I<br />
         <em>cut.</em>
       </h2>
       <p>
-        I changed the intro to this site and left an old animation behind. I
-        wrote <strong>/unslop</strong> to find code I could safely delete.
+        I rewrote the intro to this site. The old animation was still in my
+        CSS. I wrote <strong>/unslop</strong> to find the pieces I’d left behind.
       </p>
       <div className={s.actions}>
         <a tabIndex={tabIndex} href="/fieldnotes/proof-of-a-fix">

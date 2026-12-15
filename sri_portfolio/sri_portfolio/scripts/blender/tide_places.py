@@ -65,8 +65,10 @@ def press(slug, destination):
             draw.polygon(ridge + [(left + width, top + height), (left, top + height)], tone)
 
     if slug in ("foundry", "fieldnotes"):
+        if slug == "fieldnotes":
+            ink, brick, paper, teal = "#11223A", "#405790", "#F0F3F7", "#1F3968"
         # Each side bends with its own leaf. Subject lines come from the public
-        # Fieldnotes index and the earlier portfolio blog, or the project catalog.
+        # Fieldnotes index or the project catalog.
         notes = (
             [
                 (
@@ -75,7 +77,7 @@ def press(slug, destination):
                     ["When agents do", "more, what do", "engineers do?"],
                     ["Context", "Coordination", "Review"],
                 ),
-                ("October 2025", "How I Power Up", ["Stoic", "Notion", "Endel", "SyncTasks"], []),
+                ("Engineering", "Proof of a fix", ["Would this test", "have caught the", "original bug?"], ["Original", "Patch", "Same test"]),
             ]
             if slug == "fieldnotes"
             else [
@@ -105,8 +107,6 @@ def press(slug, destination):
                 draw.line((x + 46, y, x + 468, y), "#CEC9A9", 1)
             type_at(x + 56, 66, heading.upper(), 22, brick, mono)
             type_at(x + 56, 119, title, 42, teal, book)
-            if slug == "fieldnotes" and j:
-                type_at(x + 56, 160, "My Day", 40, teal, book)
             for k, line in enumerate(lines):
                 type_at(x + 65, 205 + k * 42, line, 39, ink, hand)
             if bullets:
@@ -207,12 +207,13 @@ def press(slug, destination):
             x = 1060 + k * 82
             type_at(x, 562, label, 38, paper, "Arial Bold", "mm")
             draw.line((x, 592, x, 620), amber, 5)
-        from tide_prints import woodcut, font
-        print_art = woodcut().resize((555, 373), Image.Resampling.LANCZOS)
-        pen = ImageDraw.Draw(print_art)
-        pen.text((30, 11), "Fieldnotes", font=font("Caveat", 75, 570), fill="#123e33")
-        pen.text((42, 108), "SRI UJJWAL REDDY", font=font("CourierPrime-Bold", 20, 700), fill="#33564d")
-        atlas.paste(print_art, (0, 650))
+        draw.rectangle((0, 650, 554, 1023), "#101B34")
+        type_at(35, 702, "FIELDNOTES   /   ESSAY", 21, "#A7CAFF", "Arial Bold")
+        draw.line((35, 731, 521, 731), "#6381A7", 2)
+        type_at(30, 799, "Proof of a fix", 69, "#ECF5FF", "Arial Bold")
+        type_at(35, 891, "Would the same test have passed", 28, "#CCDCF0", "Arial")
+        type_at(35, 929, "before the change?", 28, "#CCDCF0", "Arial")
+        type_at(35, 987, "SRI UJJWAL REDDY", 18, "#A7CAFF", "Arial Bold")
         draw.rectangle((558, 651, 1535, 1023), "#24272B")
         # A coastal roll, from the bridge in morning fog to the last ferry.
         # Landmarks use broad silhouettes to read on a foreshortened proof.
@@ -470,9 +471,9 @@ survey = json.loads(
             "node",
             "--input-type=module",
             "-e",
-            "import {places,footprint,walls,entrance} from './app/lib/tide-places.mjs';"
+            "import {places,footprint,walls,entrance,deskReader} from './app/lib/tide-places.mjs';"
             "import {matrixText} from './app/lib/matrix-text.mjs';"
-            "console.log(JSON.stringify({places,footprint,walls,entrance,foundrySign:matrixText('FOUNDRY')}))",
+            "console.log(JSON.stringify({places,footprint,walls,entrance,deskReader,foundrySign:matrixText('FOUNDRY')}))",
         ],
         cwd=APP,
     )
@@ -704,6 +705,9 @@ def start(slug):
         (leaf, "Terra", 0.574, 0.067),
         (wax, "Shellac", 0.28, 0.19),
     ]
+    if slug == "fieldnotes":
+        import tide_publication
+        tide_publication.finishes()
     slab(floor, survey["footprint"], -0.119, 0.238, "wharfAsh" if slug == "foundry" else "sand")
     slab(
         stone,
@@ -2007,171 +2011,12 @@ def after_hours():
 
 def fieldnotes():
     import tide_library as library
-    envelope("fieldnotes", "FIELDNOTES", "cedar", wood)
-    # The overhanging reading gallery and sunken clerestory are carried
-    # on paired glulam knees rising from the full-height column capitals.
-    box(wood, 0, 5.641, 0, 24.947, 0.383, 17.409, "cedar")
-    box(ink, 0, 5.833, 0, 24.83, 0.071, 17.311, "charcoal")
-    # Archive cabinets on the upper gallery are visible through the curtain wall.
-    for s in [-1, 1]:
-        for i in range(4):
-            x = s * (1.237 + i * 2.346)
-            box(wood, x, 7.371, -3.94, 2.276, 3.013, 0.839, "walnut")
-            for shelf in range(4):
-                y = 6.02 + 0.71 * shelf
-                for j in range(9):
-                    h = 0.325 + 0.298 * (0.5 + 0.5 * sin(17 * i + 13 * j + 2 * shelf))
-                    box(
-                        linen,
-                        x - 0.967 + j * 0.242,
-                        y + h / 2,
-                        -3.42,
-                        0.224,
-                        h,
-                        0.244,
-                        ["olive", "cedar", "latte", "indigo", "sandstone"][
-                            (shelf * 2 + i + j) % 5
-                        ],
-                    )
-                box(lamp, x, y + 0.622, -3.4, 2.139, 0.021, 0.072, "gold")
-            R(ink, (x, 10.893, 2.418), (x, 8.892, 2.418), 0.019, "iron")
-            lampshade(x, 8.542, 2.418, 0.346)
-    for s in [-1, 1]:
-        for j in range(6):
-            z = -7.52 + j * 3.008
-            box(wood, s * 11.447, 2.923, z, 0.228, 5.846, 0.317, "cedar")
-            for sign in [-1, 1]:
-                truss(
-                    wood,
-                    (s * 11.447, 3.585, z),
-                    (s * 11.447, 5.508, z + sign * 1.346),
-                    0.201,
-                    0.233,
-                    "cedar",
-                )
-        for j in range(7):
-            x = 2.471 + j * 1.519
-            box(wood, s * x, 8.21, 7.332, 0.173, 4.832, 0.199, "cedar")
-            box(metal, s * x, 6.19, 7.414, 0.105, 0.521, 0.096, "brass")
-        for j in range(3):
-            x = s * (2.416 + j * 4.11)
-            box(wood, x, 2.7, 7.569, 0.305, 5.4, 0.311, "cedar")
-            truss(wood, (x, 3.456, 7.562), (x + s * 1.551, 5.409, 7.562), 0.218, 0.315, "cedar")
-        # Emerald ceramic sun baffles with open edges and pinned joints.
-        for j in range(8):
-            for level in range(2):
-                x = s * ((2.789 if level == 0 else 7.109) + 0.529 * j)
-                y0 = 0.1 + level * 5.271
-                h = 5.762 if not level else 4.963 + 0.044 * j
-                for k in range(5):
-                    colors = ["glaze", "reef", "kelp", "glaze", "reef", "moss"]
-                    tint = colors[(3 * k + j + level) % len(colors)]
-                    lathe(
-                        ceramic,
-                        x,
-                        y0 + k * h / 5,
-                        7.793,
-                        [
-                            (0, 0.163),
-                            (0.057, 0.192),
-                            (h / 5 - 0.047, 0.183),
-                            (h / 5 - 0.017, 0.149),
-                        ],
-                        tint,
-                        10,
-                    )
-                    disk(metal, x, y0 + k * h / 5 - 0.024, 7.793, 0.171, 0.039, "brass", 10)
-        for i in range(6):
-            x = s * (0.877 + i * 1.83)
-            box(wood, x, 5.197, 0, 0.144, 0.267, 15.091, "cedar")
-            box(lamp, x, 5.043, 0, 0.048, 0.038, 13.81, "ivory")
+    import tide_publication
+    tide_publication.pavilion()
     library.pendant()
-
-    # The roof folds down to a central valley. Photovoltaic stripes and a
-    # planted parapet run around its edge and follow the same contour.
-    def canopy(x, z):
-        return 10.82 + 0.0113 * x * x + 0.415 * sin(z * 0.332 + x * 0.198)
-
-    for xsign in [-1, 1]:
-        for horizontal in [False, True]:
-            w = 11.633 if horizontal else 7.266
-            for j in range(15):
-                a, b = -w + j * 2 * w / 15, -w + (j + 1) * 2 * w / 15
-                x, z = (a, xsign * 7.265) if horizontal else (xsign * 11.632, a)
-                u, v = (b, xsign * 7.265) if horizontal else (xsign * 11.632, b)
-                P(
-                    glass,
-                    [(x, 5.853, z), (u, 5.853, v), (u, canopy(u, v), v), (x, canopy(x, z), z)],
-                    "mist",
-                )
-                box(
-                    ink,
-                    x,
-                    (5.822 + canopy(x, z)) / 2,
-                    z,
-                    0.101,
-                    canopy(x, z) - 5.822,
-                    0.101,
-                    "iron",
-                )
-            pts = [
-                (-12.43 + 24.86 * i / 36, xsign * 8.525)
-                if horizontal
-                else (xsign * 12.43, -8.525 + 17.05 * i / 36)
-                for i in range(37)
-            ]
-            sheet(
-                wood,
-                [[(x, canopy(x, z) + h, z) for x, z in pts] for h in [-0.333, 0.217]],
-                "cedar",
-            )
-            path(metal, [(x, canopy(x, z) + 0.228, z) for x, z in pts], 0.057, "brass")
-            # Upright and trailing clusters around the edge of the planted roof.
-            for j in range(48):
-                x, z = pts[rand.randrange(len(pts))]
-                x += rand.uniform(-0.082, 0.082)
-                y = canopy(x, z) + 0.192
-                for k in range(6):
-                    angle = k * 2.399
-                    h = rand.uniform(0.29, 0.767)
-                    d = Vector((cos(angle), 0, sin(angle)))
-                    p = Vector((x, y, z))
-                    e = Vector((-sin(angle), 0, cos(angle))) * 0.087
-                    mid = p + d * h * 0.38 + Vector((0, h * 0.424, 0))
-                    tip = p + d * h + Vector((0, h * rand.uniform(-0.448, 0.791), 0))
-                    c = rand.choice(["bracken", "moss", "fresh", "kelp", "lichen"])
-                    P(leaf, [p, mid - e, mid, tip], c)
-                    P(leaf, [p, mid + e, tip, mid + Vector((0, 0.047, 0))], c)
-    for h, m, c in [(-0.342, wood, "cedar"), (0.142, leaf, "moss")]:
-        sheet(
-            m,
-            [
-                [(x, canopy(x, z) + h, z) for x in [-12.44 + i * 1.244 for i in range(21)]]
-                for z in [-8.525 + j * 0.8525 for j in range(21)]
-            ],
-            c,
-        )
-    for s in [-1, 1]:
-        for j in range(7):
-            x = s * (1.674 + j * 1.379)
-            for k in range(7):
-                z = -5.779 + k * 1.922
-                coords = [
-                    (a, canopy(a, b) + 0.23, b)
-                    for a, b in [
-                        (x - 0.664, z - 0.898),
-                        (x - 0.664, z + 0.898),
-                        (x + 0.664, z + 0.898),
-                        (x + 0.664, z - 0.898),
-                    ]
-                ]
-                P(ink, coords, "indigo")
-                path(metal, coords + [coords[0]], 0.018, "steel", 4)
     library.stacks()
 
-    # A clipped branch brings the reading grove inside. Each flexible
-    # midrib carries two tapered, folded leaf surfaces.
-    def sprig(x, y, z, k, segments=16):
+    def pen_holder(x, y, z, k, segments=16):
         lathe(
             ceramic,
             x,
@@ -2204,41 +2049,15 @@ def fieldnotes():
             segments,
         )
         disk(ink, x, y + 0.265 * k, z, 0.042 * k, 0.003, "oil", 20)
-        for n in range(5):
-            angle = n * 2.4 + x
-            u, v = cos(angle), sin(angle)
-            h = 0.266 + 0.051 * n
-
-            def stem(t):
-                return (
-                    x + u * k * (0.016 + 0.183 * t * t),
-                    y + k * (0.264 + h * t),
-                    z + v * k * (0.016 + 0.183 * t * t),
-                )
-
-            path(leaf, [stem(j / 7) for j in range(8)], 0.004 * k, "kelp", 4)
-            for j in range(6):
-                base = stem(0.29 + j * 0.134)
-                a = angle + (-1) ** j * 0.95
-
-                def point(t, s):
-                    length = 0.154 * k * t
-                    width = sin(pi * t) * 0.04 * k
-                    return (
-                        base[0] + length * cos(a) + s * width * sin(a),
-                        base[1] + k * (0.064 * t + 0.037 * sin(t * pi)) - abs(s) * 0.39 * width,
-                        base[2] + length * sin(a) - s * width * cos(a),
-                    )
-
-                for sign in [-1, 1]:
-                    sheet(
-                        leaf,
-                        [[point(0.005 + 0.247 * i, d) for i in range(5)] for d in [0, sign]],
-                        ("reef" if j < 4 else "moss")
-                        if sign < 0
-                        else ("kelp" if j < 4 else "olive"),
-                        sign < 0,
-                    )
+        # The ceramic neck supports the shafts. Ink barrels have nickel clips.
+        for i, (vx, vz) in enumerate([(-0.42, -0.24), (0, 0.65), (0.56, -0.22)]):
+            def shaft(u):
+                distance = (0.042 + u*0.117) * k
+                return x + vx*distance, y + (0.262+u)*k, z + vz*distance
+            length = 0.198 + i*0.044
+            R(ink, shaft(0), shaft(length), 0.012*k, "graphite", 10)
+            R(metal, shaft(length), shaft(length+0.01), 0.013*k, "silver", 10)
+            R(steel, shaft(length+0.01), shaft(length+0.092), 0.013*k, "fold", 10)
 
     def writing_pad(x, y, z, k):
         bevel(hide, x + 0.036 * k, y + 0.003, z, 0.824 * k, 0.006, 0.541 * k, 0.002, "reef")
@@ -2270,7 +2089,7 @@ def fieldnotes():
         x = (a + b) / 2
         library.table(rect)
         writing_pad(x, 0.839, (u + v) * 0.5, 1.329)
-        sprig(x + 1.01, 0.839, u + 0.568, 1.22 if x > 0 else 0.895)
+        pen_holder(x + 1.01, 0.839, u + 0.568, 1.22 if x > 0 else 0.895)
         disk(metal, x - 0.983, 0.839, v - 0.58, 0.131, 0.049, "brass")
         orb(x - 0.983, 1.066, v - 0.58, 0.186)
     # Sample where the vase, strap, lens and paper meet the wood. The same
@@ -2326,7 +2145,7 @@ def fieldnotes():
         ),
     )
     writing_pad(0.008, 0.83, -2.918, 1.302)
-    sprig(-1.579, 0.83, -3.361, 1.289, segments=48)
+    pen_holder(-1.579, 0.83, -3.361, 1.289, segments=48)
 
     # Continuous folded edges with a short chamfer across the top and bottom
     # of each plate. Unlike a box bevel, the plan radius is independent of
@@ -2606,11 +2425,15 @@ def fieldnotes():
             ],
             c,
         )
+    display = survey["deskReader"]
+    cx, cy, cz = display["center"]
+    rx, ry = display["width"] / 2, display["height"] / 2
+    theta = display["tilt"]
     label(
         printed,
         [
-            reader(1.028 + x, 0.315 + y, 0.013)
-            for x, y in [(-0.408, -0.262), (0.408, -0.262), (0.408, 0.262), (-0.408, 0.262)]
+            (cx + x, cy + cos(theta)*y, cz - sin(theta)*y)
+            for x, y in [(-rx, -ry), (rx, -ry), (rx, ry), (-rx, ry)]
         ],
         (3, 654, 549, 365),
     )
@@ -2696,6 +2519,7 @@ def fieldnotes():
         8,
     )
     library.task_light()
+    colors = ["midnight", "fold", "silver", "reef"]
     for i in range(4):
         y = 0.83 + 0.076 * i
         x = 1.571 + 0.014 * sin(1.7 * i)

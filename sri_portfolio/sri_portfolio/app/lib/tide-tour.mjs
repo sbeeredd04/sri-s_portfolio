@@ -33,7 +33,7 @@ const featured = {
   fieldnotes: leg([
     "fieldnotes",
     "desk",
-    "At the reading desk, open an essay or take a closer look at my camera.",
+    "Tap the screen on my desk to flip through essays and posts about the software I build.",
   ]),
 };
 const finish = leg([
@@ -41,8 +41,22 @@ const finish = leg([
   "lookout",
   "Frame the Golden Gate and take a postcard home.",
 ]);
-export const highlights = [...islands.map(({ id }) => featured[id]), finish];
+const revision = leg([
+  "fieldnotes",
+  "bindery",
+  "Compare the first draft with what I could actually prove from the code.",
+]);
+export const highlights = [
+  ...islands.map(({ id }) => featured[id]),
+  revision,
+  finish,
+];
 export function nextHighlight(place, stop) {
+  if (
+    place === "fieldnotes" &&
+    (stop === "bindery" || stop === "reading-grove")
+  )
+    return finish;
   const index =
     stop === "lookout" && place === finish.place
       ? highlights.length - 1
@@ -91,7 +105,8 @@ export const tour = [
   [
     "fieldnotes",
     "reading-grove",
-    "Follow the trees past the bindery for a quiet read.",
+    "Read my short posts on AI agents and the tools I use to build them.",
+    "portable-context",
   ],
   [
     "fieldnotes",
@@ -171,7 +186,7 @@ export const sideTrips = [
   [
     "fieldnotes",
     "bindery",
-    "Finish at the press. Compare an agent’s first draft with the edit that survived a test.",
+    "Finish at the bindery. Compare an agent’s first draft with the edit that survived a test.",
   ],
 ].map(leg);
 

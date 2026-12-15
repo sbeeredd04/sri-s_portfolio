@@ -1,113 +1,148 @@
 "use client";
-import UiIcon from "./UiIcon";
-import { useId, useState } from "react";
 
+import { useEffect, useRef } from "react";
+import UiIcon from "./UiIcon";
 import {
   externalFieldnotes,
   publishedFieldnotes,
   writingArchive,
 } from "../../lib/fieldnotes.mjs";
+import { roomPageHref } from "../../lib/reading-rooms.mjs";
+import { xPosts } from "../../lib/social-posts.mjs";
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+// A preview of the article's working example. Mark the spaces that survive.
+function SearchExample() {
+  const query = " Bay ";
+  return (
+    <div className="fn-example" aria-hidden="true">
+      {[
+        ["Input", query],
+        ["Original", query.toLowerCase()],
+        ["Patched", query.trim().toLowerCase()],
+      ].map(([label, value]) => (
+        <div key={label}>
+          <span>{label}</span>
+          <code>
+            &quot;
+            {[...value].map((char, i) =>
+              char === " " ? <i key={i}>·</i> : char,
+            )}
+            &quot;
+          </code>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function WritingRoom() {
-  const id = useId();
-  const [opening, setOpening] = useState(false);
-  // A note opens like a page turning; reduced motion and new-tab clicks go straight there.
-  function openNote(event) {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    event.preventDefault();
-    const href = event.currentTarget.href;
-    setOpening(true);
-    setTimeout(() => window.location.assign(href), 520);
-  }
+  const archive = useRef(null);
+  useEffect(() => {
+    // The 3D reading room also links here directly.
+    const reveal = () => {
+      if (window.location.hash !== "#" + writingArchive.id) return;
+      archive.current.open = true;
+      archive.current.scrollIntoView({ block: "start" });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, []);
+
   return (
     <div className="writing-room fn-index">
-      <header className="fn-index-heading">
-        <div className="fn-folio">
-          <span>FIELDNOTES · BY SRI</span>
-          <a href={"#" + writingArchive.id}>Blog archive ↓</a>
+      <header className="fn-mast">
+        <div>
+          <span className="fn-meta">
+            Software engineering · Sri Ujjwal Reddy
+          </span>
+          <h2>Fieldnotes</h2>
         </div>
-        <div className="fn-intro-grid">
-          <h2>
-            Notes from
-            <br />
-            <em>the in-between.</em>
-          </h2>
-          <p>How I build and review AI systems, with examples you can try.</p>
-        </div>
+        <a className="fn-link" href={roomPageHref("socials")}>
+          Social posts <UiIcon name="arrowRight" />
+        </a>
       </header>
-      <section className="fn-published fn-latest" aria-label="Latest writing">
-        <h3 className="fn-published-title">Latest writing</h3>
-        <ol>
-          {publishedFieldnotes.map((note) => (
-            <li key={note.slug}>
+      <section className="fn-latest" aria-label="Technical articles">
+        {publishedFieldnotes.map((note) => (
+          <a
+            className="fn-feature"
+            key={note.slug}
+            id={"note-" + note.slug}
+            href={"/fieldnotes/" + note.slug}
+          >
+            <div>
+              <span className="fn-meta">
+                {note.category} ·{" "}
+                <time dateTime={note.publishedAt}>
+                  {dateFormat.format(new Date(note.publishedAt))}
+                </time>
+              </span>
+              <h3>{note.title}</h3>
+              <p>{note.summary}</p>
+              <span className="fn-link">
+                Read and try the example <UiIcon name="arrowRight" />
+              </span>
+            </div>
+            {note.slug === "proof-of-a-fix" && <SearchExample />}
+          </a>
+        ))}
+        <div className="fn-columns">
+          <div>
+            {externalFieldnotes.map((note) => (
               <a
-                id={"note-" + note.slug}
-                href={"/fieldnotes/" + note.slug}
-                onClick={openNote}
+                key={note.id}
+                href={note.href}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <span>{note.category}</span>
-                <strong>{note.title}</strong>
+                <span className="fn-meta">
+                  {note.category} · {note.dateLabel}
+                </span>
+                <h3>{note.title}</h3>
                 <p>{note.summary}</p>
-                <small>
-                  <time dateTime={note.publishedAt}>{note.publishedAt}</time> ·
-                  Read and try the example →
-                </small>
+                <span className="fn-link">
+                  Read on LinkedIn <UiIcon />
+                </span>
               </a>
-            </li>
-          ))}
-          {externalFieldnotes.map((note) => (
-            <li key={note.id}>
-              <a href={note.href} target="_blank" rel="noopener noreferrer">
-                <span>{note.category}</span>
-                <strong>{note.title}</strong>
-                <p>{note.summary}</p>
-                <small>
-                  {note.dateLabel} · Read on LinkedIn <UiIcon />
-                </small>
+            ))}
+          </div>
+          <aside aria-label="Recent posts on X">
+            <span className="fn-meta">Recent posts on X</span>
+            {xPosts.slice(0, 3).map((post) => (
+              <a
+                key={post.id}
+                href={post.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{post.title}</span>
+                <UiIcon />
               </a>
-            </li>
-          ))}
-        </ol>
+            ))}
+          </aside>
+        </div>
       </section>
-      <article
-        id={writingArchive.id}
-        aria-labelledby={`${id}-archive-title`}
-        className="fn-published fn-archive"
-        tabIndex={-1}
-      >
-        <p className="fn-published-title">
-          Excerpts from my old blog ·{" "}
-          <time dateTime={writingArchive.month}>
-            {writingArchive.dateLabel}
-          </time>
-        </p>
-        <h3 id={`${id}-archive-title`}>{writingArchive.title}</h3>
+      <details className="fn-archive" id={writingArchive.id} ref={archive}>
+        <summary>
+          <span>Personal archive · {writingArchive.title}</span>
+          <UiIcon name="chevronDown" />
+        </summary>
+        <time className="fn-meta" dateTime={writingArchive.month}>
+          Blog excerpts · {writingArchive.dateLabel}
+        </time>
         <blockquote>
           {writingArchive.excerpts.map((excerpt) => (
             <p key={excerpt}>{excerpt}</p>
           ))}
         </blockquote>
-      </article>
-      <footer className="fn-index-footer">
-        <span>Thoughts can start as conversations, too.</span>
-        <a
-          href="https://linkedin.com/in/sriujjwal"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Find me on LinkedIn <UiIcon />
-        </a>
-      </footer>
-      {opening && <div className="fn-page-turn" aria-hidden="true" />}
+      </details>
     </div>
   );
 }

@@ -13,7 +13,12 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
-import { footTraffic, stroll, walks } from "../app/lib/tide-passers.mjs";
+import {
+  footTraffic,
+  residents,
+  stroll,
+  walks,
+} from "../app/lib/tide-passers.mjs";
 import { onDeck, rails, walls } from "../app/lib/tide-plan.mjs";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
 
@@ -95,7 +100,10 @@ test("both exported resident outfits follow the traveller's walk and pause in pl
   const root = new Group();
   const shadow = new Mesh(new PlaneGeometry(), new MeshBasicMaterial());
   shadow.rotation.x = -Math.PI / 2;
-  const traffic = footTraffic(root, model.scene, shadow, walk, stride);
+  const idle = AnimationClip.findByName(player.animations, "Idle");
+  assert.ok(idle);
+  const traffic = footTraffic(root, model.scene, shadow, walk, stride, idle);
+  assert.equal(root.children.length, residents.length);
   t.after(() => {
     traffic.dispose();
     assert.equal(root.children.length, 0);
@@ -129,9 +137,12 @@ test("both exported resident outfits follow the traveller's walk and pause in pl
     }
     assert.ok(lowest > -0.008 && highest < 0.014, [lowest, highest].join("/"));
     assert.ok(Math.max(...rotations) - Math.min(...rotations) > 0.07);
+    const head = person.skeleton.getBoneByName("Head");
+    const gaze = head.quaternion.clone();
     const paused = resident.position.clone();
     traffic.update(camera, null, 0, false, false);
     assert.ok(paused.equals(resident.position));
+    assert.ok(gaze.equals(head.quaternion));
     assert.equal(foot.quaternion.x, rotations.at(-1));
     traffic.update(camera, paused, 0, false, false);
     assert.equal(resident.visible, false);
@@ -141,5 +152,94 @@ test("both exported resident outfits follow the traveller's walk and pause in pl
     camera.updateMatrixWorld();
     traffic.update(camera, null, 1 / 30, true, false);
     assert.equal(resident.visible, false);
+  }
+});
+
+function onRoute({ x, z, dx, dz }, u, v, du = 0, dv = 0) {
+  return {
+    x: x + dx * u - dz * v,
+    z: z + dz * u + dx * v,
+    vx: dx * du - dz * dv,
+    vz: dz * du + dx * dv,
+  };
+}
+
+test("residents anticipate a runner in either direction, yield at a crossing and turn early near occupied landings", () => {
+  for (const r of walks)
+    for (const fps of [15, 60]) {
+      for (const [du, dv] of [
+        [-4.85, 0],
+        [4.85, 0],
+        [0, 2.32],
+        [0, 0],
+      ]) {
+        const start = 5;
+        const step = stroll({ ...r, start });
+        const prev = { ...step(0) };
+        const landing = !du && !dv;
+        const player = onRoute(
+          r,
+          landing ? r.straight + 0.6 : start + (r.pace - du) * 3,
+          -r.radius - dv * 3,
+          du,
+          dv,
+        );
+        let gap = Infinity,
+          slowest = Infinity,
+          glance = 0;
+        for (let f = 0; f < (landing ? 55 : 9) * fps; f++) {
+          player.x += player.vx / fps;
+          player.z += player.vz / fps;
+          const p = step(1 / fps, player);
+          gap = Math.min(gap, Math.hypot(p.x - player.x, p.z - player.z));
+          slowest = Math.min(slowest, p.speed);
+          glance = Math.max(glance, Math.abs(p.glance));
+          assert.ok(Math.abs(prev.yaw - p.yaw) * fps < 4.51);
+          assert.ok(Math.hypot(p.x - prev.x, p.z - prev.z) * fps < 2.4);
+          assert.ok(onDeck(p.x, p.z));
+          Object.assign(prev, p);
+        }
+        assert.ok(gap > 1.14 && gap < 2.2);
+        if (dv) assert.ok(slowest < 0.3 && prev.speed > 0.8);
+        if (landing) assert.ok(prev.travel > r.straight && glance > 0.25);
+        assert.deepEqual(step(0, player), prev);
+      }
+    }
+});
+
+test("terrace neighbours pass a stationary visitor and each other without stopping or leaving the pavement", () => {
+  const neighbors = residents.slice(walks.length);
+  assert.equal(neighbors.length, 4);
+  for (const [i, other] of neighbors.entries()) {
+    const route = walks[i];
+    for (const [u, v] of [
+      [3, -1.3],
+      [19, 0],
+      [route.straight - 0.5, 1.2],
+    ]) {
+      const a = stroll(route),
+        b = stroll(other),
+        player = onRoute(route, u, v);
+      const A = { ...a(0) },
+        B = { ...b(0) };
+      for (let f = 0; f < 152 * 20; f++) {
+        const one = a(0.05, player, B),
+          two = b(0.05, player, A);
+        assert.ok(Math.hypot(one.x - two.x, one.z - two.z) > 1.1);
+        for (const p of [one, two]) {
+          if (f > 40)
+            assert.ok(Math.hypot(p.x - player.x, p.z - player.z) > 1.1);
+          assert.ok(p.speed < 2.4);
+          assert.ok(onDeck(p.x, p.z));
+          assert.ok(
+            Math.abs((p.z - route.z) * route.dx - (p.x - route.x) * route.dz) <=
+              route.halfWidth - 0.79,
+          );
+        }
+        Object.assign(A, one);
+        Object.assign(B, two);
+      }
+      assert.ok(Math.min(A.travel, B.travel) > route.half * 2);
+    }
   }
 });

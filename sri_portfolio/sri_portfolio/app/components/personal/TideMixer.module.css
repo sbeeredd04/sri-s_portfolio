@@ -249,11 +249,16 @@
     8px 8px;
 }
 .mixer[data-scene="bay-fieldnotes"] .record::before {
-  background: repeating-radial-gradient(
-    ellipse at 104% 110%,
-    transparent 0 7px,
-    #dcffa233 8px,
-    transparent 9px 11px
+  background: radial-gradient(
+    circle at calc(100% - 51px) 53%,
+    #bfdfff4d 35px,
+    transparent 36px 39px,
+    #d5edff88 40px,
+    transparent 41px 46px,
+    #9aabff99 47px,
+    transparent 48px 60px,
+    #a4d3ff4f 61px,
+    transparent 62px
   );
 }
 .mixer:is([data-scene="bay-after-hours"], [data-scene="bay-cinema"]) h3 {

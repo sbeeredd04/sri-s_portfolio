@@ -32,6 +32,8 @@ import {
   quarterScreens,
   printDepth,
 } from "./tide-quarters.mjs";
+import { deskReader } from "./tide-places.mjs";
+import { readingList } from "./tide-items.mjs";
 import { stops, stopAt } from "./tide-stops.mjs";
 import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
@@ -167,6 +169,7 @@ function displayHit(site, face, depth = 0) {
     );
   };
 }
+const hitsReader = displayHit(survey.fieldnotes, deskReader);
 const hitsPage = displayHit(survey.fieldnotes, folio);
 const cinema = quarterScreens.cinema;
 const hitsScreen = displayHit(survey["after-hours"], cinema, printDepth);
@@ -425,6 +428,11 @@ export function tideDriver({
       return { kind: "camera" };
     if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
+      if (readingDesk() && hitsReader(ray.ray, point))
+        return {
+          kind: "item",
+          index: ((ctl.item ?? 0) + 1) % readingList.length,
+        };
       if (stop.id === "bindery" && hitsPage(ray.ray, point))
         return { kind: "proof" };
       if (stop.id === "cinema" && ctl.watchClip && hitsScreen(ray.ray, point))

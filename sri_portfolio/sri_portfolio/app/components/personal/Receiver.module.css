@@ -25,6 +25,11 @@
   grid-template-columns: minmax(0, 1fr);
   isolation: isolate;
 }
+.story[data-channel="home"] {
+  --ink: #152c3a;
+  --paper: #faf1e2;
+  --signal: #ff723d;
+}
 .story[data-channel="foundry"] {
   --paper: #e1e7e4;
 }
@@ -32,7 +37,9 @@
   --paper: #f1dcd3;
 }
 .story[data-channel="fieldnotes"] {
-  --paper: #e6e9d8;
+  --paper: #e6edff;
+  --ink: #152047;
+  --signal: #ff7c49;
 }
 .story :is(button, a):focus-visible {
   outline: 3px solid #dd4a0f;
@@ -258,7 +265,7 @@
 }
 .leaves article:nth-child(4) h2 em {
   font-family: var(--font-caveat), cursive;
-  color: #426146;
+  color: #354f9c;
   font-style: normal;
 }
 .actions {

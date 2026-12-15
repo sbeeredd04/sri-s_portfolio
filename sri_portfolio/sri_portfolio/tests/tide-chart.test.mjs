@@ -202,6 +202,7 @@ test("Map highlights match the Next buttons all the way back home", () => {
       "foundry/desk",
       "after-hours/cinema",
       "fieldnotes/desk",
+      "fieldnotes/bindery",
       "fieldnotes/lookout",
     ],
   );

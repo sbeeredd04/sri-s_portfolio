@@ -1,6 +1,40 @@
 import { xPosts } from "./social-posts.mjs";
-import { externalFieldnotes } from "./fieldnotes.mjs";
+import { publishedFieldnotes, externalFieldnotes } from "./fieldnotes.mjs";
 import { recentProjects } from "../json/personal.js";
+
+// The desk, its physical reader and the URL all use the same publication order.
+export const dispatches = xPosts.map(
+  ({ id, title, summary, href, dateLabel }) => ({
+    id,
+    title,
+    body: summary,
+    href,
+    dateLabel,
+    source: "X",
+    action: "Read on X",
+  }),
+);
+export const readingList = [
+  ...publishedFieldnotes.map(({ slug, title, summary, publishedAt }) => ({
+    id: slug,
+    title,
+    body: summary,
+    dateLabel: publishedAt,
+    href: "/fieldnotes/" + slug,
+    source: "Essay",
+    action: "Read the essay",
+  })),
+  ...externalFieldnotes.map(({ id, title, summary, href, dateLabel }) => ({
+    id,
+    title,
+    body: summary,
+    href,
+    dateLabel,
+    source: "LinkedIn",
+    action: "Read on LinkedIn",
+  })),
+  ...dispatches,
+];
 
 const systems = [
   ...recentProjects.map(({ id }) => id),
@@ -39,13 +73,9 @@ const exhibits = {
     "listening-grove": ["v4", "song-rec"],
   },
   fieldnotes: {
-    desk: [
-      ...xPosts.map(({ id }) => id),
-      ...externalFieldnotes.map(({ id }) => id),
-      "archive",
-    ],
+    desk: readingList.map(({ id }) => id),
     bindery: ["draft", "evidence", "revision"],
-    "reading-grove": ["journaling", "planning", "focus", "checking-in"],
+    "reading-grove": dispatches.map(({ id }) => id),
     lookout: ["viewfinder", "golden-gate", "inner-bay"],
   },
 };

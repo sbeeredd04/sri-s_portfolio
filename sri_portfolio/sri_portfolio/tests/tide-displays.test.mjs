@@ -6,6 +6,7 @@ import {
   benchStrip,
   displays,
   printReviewAtlas,
+  readerPrinter,
 } from "../app/lib/tide-displays.mjs";
 import { gallery, selectedObject } from "../app/lib/tide-gallery.mjs";
 import { Ray, SRGBColorSpace, Texture, Vector3 } from "three";
@@ -36,6 +37,7 @@ function canvas() {
     beginPath: noop,
     moveTo: noop,
     lineTo: noop,
+    bezierCurveTo: noop,
     arc: noop,
     ellipse: noop,
     fill: noop,
@@ -389,4 +391,35 @@ test("selecting the six printed entries updates one reusable texture per physica
     assert.ok(group.children.every((mesh) => !mesh.visible));
   }
   assert.equal(group.children.length, 2);
+});
+
+test("The desk redraws only the e-paper face and only when the article changes", (t) => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: canvas };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  const source = { width: 1536, height: 1024 };
+  const map = new Texture(source);
+  const print = readerPrinter(map);
+  const panels = displays(undefined, print);
+  const page = (item) =>
+    panels.sync("desk", "fieldnotes", { stop: "desk", item });
+  panels.sync("walk", "fieldnotes", { nearestExhibit: "desk" });
+  assert.equal(map.image, source);
+  assert.equal(map.version, 0);
+  for (const [i, id] of itemIds("fieldnotes").entries()) {
+    page(i);
+    page(i);
+    assert.equal(map.version, i + 1);
+    assert.deepEqual(map.image.writes.at(-1), [0, 650, 555, 373]);
+    assert.ok(
+      map.image.drawn.includes(i + 1 + " / " + itemIds("fieldnotes").length),
+    );
+    if (id === "agent-wars") assert.ok(map.image.drawn.includes("Wars"));
+  }
+  assert.equal(readerPrinter(map), print);
+  assert.equal(panels.group.children.length, 0);
+  panels.dispose();
 });

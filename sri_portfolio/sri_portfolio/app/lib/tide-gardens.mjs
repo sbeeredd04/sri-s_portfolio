@@ -67,7 +67,7 @@ export const gardens = {
     ],
     [45.32, 48.68, -2.82, -1.41],
     "reading-grove",
-    "Reading grove",
+    "Post bench",
     [-47.8, 1.39, 0.93],
     [-46.99, 0.86, -2.12],
   ),

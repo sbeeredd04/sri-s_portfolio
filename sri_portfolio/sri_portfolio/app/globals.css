@@ -78,7 +78,7 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
 .tide-pointer-echo::after { transform: rotate(90deg); }
 .tide-pointer-echo[data-tone="foundry"] { color: #16c6b2 }
 .tide-pointer-echo[data-tone="after-hours"] { color: #fc7769 }
-.tide-pointer-echo[data-tone="fieldnotes"] { color: #99bc42 }
+.tide-pointer-echo[data-tone="fieldnotes"] { color: #92bcff }
 
 /* All navigation symbols use the same stroke artwork, including on iOS. */
 .ui-icon {

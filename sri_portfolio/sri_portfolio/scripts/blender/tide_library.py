@@ -1,15 +1,13 @@
-"""A window onto the grove. The main library and sheltered reading terrace."""
+"""A window onto the bay. The main library and sheltered reading terrace."""
 
 from math import cos, sin, pi
-from random import Random
 import tide_places as t
 from tide_folio import island, fluted_leg
-from tide_bindery import _alcove, _planter, _vine
+from tide_bindery import _alcove
 
 
 def garden_window(h):
     """Unbroken middle pane, deep return with a narrow lit inner lip."""
-    t.PALETTE.update(tea="885D3F", bottle="112D28", champagne="DCB67D", chalk="D3CFC0")
     z = -7.765
     ends = [-11.575, -8.32, -5.32, 5.32, 8.32, 11.575]
     for left, r in zip(ends, ends[1:]):
@@ -40,56 +38,10 @@ def garden_window(h):
         t.sheet(m, [outline, nxt], tone)
         outline = nxt
 
-    # A recessed planter at the sill screens the bare foundation from the desk.
-    island(t.stone, 0, 0, -7.55, 10.48, 0.525, 0.322, 0.15, "chalk", 0.018)
-    island(t.ink, 0, 0.525, -7.55, 9.96, 0.016, 0.26, 0.125, "oil")
-    rng = Random(817)
-    # Clusters of broad, folded fronds leave open stretches in front of the
-    # viewfinder. Each blade turns down as it reaches the light.
-    for center, scale in [
-        (-4.27, 1.25),
-        (-3.82, 0.86),
-        (-2.67, 1.09),
-        (-1.89, 0.66),
-        (-1.53, 0.46),
-        (-0.48, 0.33),
-        (1.04, 0.49),
-        (1.44, 0.68),
-        (2.85, 1.37),
-        (3.29, 0.78),
-        (4.24, 1.19),
-    ]:
-        for j in range(15):
-            x = center + rng.uniform(-0.201, 0.201)
-            lean = rng.uniform(-0.43, 0.43) * scale
-            height = rng.uniform(0.39, 0.78) * scale - 0.33 * abs(lean)
-            depth = rng.uniform(-0.099, 0.083)
-            width = rng.uniform(0.042, 0.102) * scale
-            rows = []
-            for u, w in [
-                (0, 0.022),
-                (0.24, 0.051),
-                (0.49, 0.75),
-                (0.73, 1),
-                (0.92, 0.61),
-                (1, 0.02),
-            ]:
-                rows.append(
-                    [
-                        (
-                            x + lean * u**1.7 + s * w * width,
-                            0.535 + height * sin(1.79 * u) - lean * w * width * s,
-                            -7.55 + depth * u + abs(s) * w * width * 0.36,
-                        )
-                        for s in (-1, 0, 1)
-                    ]
-                )
-            t.sheet(
-                t.leaf,
-                rows,
-                rng.choice(["kelp", "olive", "coastSage", "bracken"]),
-                True,
-            )
+    # An unbroken light reveal follows the long sill below the rear window.
+    island(t.ink, 0, 0, -7.55, 10.48, 0.506, 0.322, 0.15, "graphite", 0.018)
+    island(t.lamp, 0, 0.506, -7.55, 9.93, 0.018, 0.28, 0.125, "fold")
+    island(t.steel, 0, 0.524, -7.55, 10, 0.058, 0.31, 0.132, "silver", 0.01)
 
 
 def window_seat(side, rect):
@@ -123,10 +75,7 @@ def window_seat(side, rect):
         sign = 2 * j - 1
         x = mid + sign * (mid - 1.03)
         seed = j + 9 * side
-        top = _alcove(x, 1.87, 5 if side == j else 4, seed)
-        if side == j:
-            _vine(x - sign * 0.41, top, seed + 10)
-        _planter(mid + sign * 4.875, 0.86 if side == j else 1.05, seed)
+        _alcove(x, 1.87, 5 if side == j else 4, seed)
         island(
             t.linen,
             mid + sign * 3.298,
@@ -198,10 +147,7 @@ def stacks():
         for j in range(2):
             x = center + sign * (1.38 - j * 1.81)
             seed = 3 + 4 * side + j
-            top = _alcove(x, 1.77, 6 - j, seed)
-            if j == 0:
-                _vine(x, top, seed)
-        _planter(center - sign * 1.828, 1.01, 18 + side)
+            _alcove(x, 1.77, 6 - j, seed)
         for mesh, k in bounds:
             assert all(
                 left <= x <= right and 0 <= -y <= depth for x, y, _ in mesh.vertices[k:]

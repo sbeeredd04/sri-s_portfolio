@@ -114,7 +114,10 @@ test("Every selection is shareable, controls and copied links agree, other rooms
     const url = new URL(exploreRoomHref(id), "https://bay.test");
     const point = tideRoute(url.searchParams, true);
     assert.equal(point.item, id === "contact" ? "contact" : "agent-wars");
-    assert.equal(itemIndex(point), id === "contact" ? 2 : 0);
+    assert.equal(
+      itemIndex(point),
+      id === "contact" ? 2 : itemIds("fieldnotes").indexOf("agent-wars"),
+    );
   }
 });
 

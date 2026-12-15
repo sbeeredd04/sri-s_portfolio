@@ -5,10 +5,8 @@ import { gallery } from "../../lib/tide-gallery-content.mjs";
 import { shows } from "../../json/personal";
 import { showClips } from "../../json/show-clips.mjs";
 import { portfolioProject } from "../../lib/portfolio-projects";
-import { xPosts } from "../../lib/social-posts.mjs";
-import { externalFieldnotes, writingArchive } from "../../lib/fieldnotes.mjs";
 import { claimMedia, releaseMedia } from "../../lib/media-focus.mjs";
-import { itemIds } from "../../lib/tide-items.mjs";
+import { itemIds, readingList, dispatches } from "../../lib/tide-items.mjs";
 import { destinations, projectFromExhibit } from "../../lib/night-line.mjs";
 import { stops } from "../../lib/tide-stops.mjs";
 import { pageAtPointer, pageAtKey } from "../../lib/tide-rail.mjs";
@@ -28,7 +26,7 @@ const notes = {
   "listening-grove":
     "Take the last path past the piano for an outdoor listening session.",
   "reading-grove":
-    "A bench in the shade. Read a few lines about my morning routine.",
+    "A few things I’ve learned from using coding agents, one short post at a time.",
   home: "Start here for projects. Then head to Foundry, the cinema and Fieldnotes.",
   coffee: "Look inside the café or head past the houses to the gallery.",
   experience:
@@ -46,7 +44,7 @@ const notes = {
   stage: "Listen to a track I made from the front row of the music room.",
   cinema: "Five comfort shows. Pick one to change what’s on the screen.",
   fieldnotes:
-    "Read an essay at the desk. Turn left along the water to find the telescope and bindery.",
+    "Did that one-line fix really improve search ranking? Open my notebook to see how I checked.",
   bindery: "Turn the pages of a draft and see which words the code can prove.",
   lookout:
     "Frame the Golden Gate through the telescope and save your view as a postcard.",
@@ -75,7 +73,6 @@ const track = {
   body: "An original track by Sri Ujjwal Reddy.",
   audio: true,
 };
-const excerptTitles = ["Journaling", "Planning", "Focus", "Checking in"];
 const exhibits = {
   home: [
     {
@@ -194,12 +191,7 @@ const exhibits = {
       action: "Song Rec",
     },
   ],
-  "reading-grove": writingArchive.excerpts.map((body, i) => ({
-    title: excerptTitles[i],
-    body,
-    href: "/rooms/writing#archive",
-    action: "Writing archive",
-  })),
+  "reading-grove": dispatches,
   "after-hours": [
     track,
     {
@@ -216,27 +208,7 @@ const exhibits = {
     href: "https://www.youtube.com/watch?v=" + video,
     action: "Watch official clip",
   })),
-  fieldnotes: [
-    ...xPosts.map(({ title, summary, href, dateLabel }) => ({
-      title,
-      body: summary,
-      href,
-      action: "Read on X",
-      dateLabel,
-    })),
-    ...externalFieldnotes.map(({ title, summary, href }) => ({
-      title,
-      body: summary,
-      href,
-      action: "Read on LinkedIn",
-    })),
-    {
-      title: writingArchive.title,
-      body: writingArchive.excerpts[0],
-      href: "/rooms/writing#archive",
-      action: "Read excerpts",
-    },
-  ],
+  fieldnotes: readingList,
   bindery: [
     {
       title: "The first draft",
@@ -617,7 +589,7 @@ export default function TideNotes({
       ? select(item + d)
       : inspect(list[(index + list.length + d) % list.length].id);
   const category = close ? "item" : "stop";
-  const label = close ? (entry.dateLabel ?? stop.title) : section.label;
+  const label = close ? (entry.source ?? stop.title) : section.label;
   const href = entry.href?.startsWith("/projects/")
     ? projectFromExhibit(entry.href, {
         ...route,

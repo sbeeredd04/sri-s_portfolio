@@ -9,7 +9,7 @@ import {
 } from "three";
 import { gallery, drawPrint } from "./tide-gallery.mjs";
 import { allProjects, shows } from "../json/personal.js";
-import { itemIds } from "./tide-items.mjs";
+import { itemIds, readingList } from "./tide-items.mjs";
 import { showClips } from "../json/show-clips.mjs";
 import {
   quarterScreens,
@@ -103,6 +103,110 @@ export function printReviewAtlas(map, quarter) {
   else map.needsUpdate = true;
   reprinted.set(map, selectBench);
   return selectBench;
+}
+
+// Each cover is a small editorial composition. The full, accessible title
+// and link are always available on the adjacent reading card.
+const covers = {
+  "proof-of-a-fix": ["Proof of", "a fix", "#243d99", "#ff9a65"],
+  "agentic-software-factory": ["When agents", "do more", "#352d63", "#f3b5ff"],
+  "agent-wars": ["Agent", "Wars", "#722f24", "#ffba79"],
+  "portable-context": ["Sharing", "context", "#174950", "#a4ebe9"],
+  expertise: ["What makes", "an expert?", "#2b3166", "#ffe575"],
+  "steering-agents": ["Steering a", "coding agent", "#30225a", "#ffb9d4"],
+};
+
+export function readerPrinter(map) {
+  if (!map) return;
+  if (reprinted.has(map)) return reprinted.get(map);
+  if (map.image?.width !== 1536 || map.image.height !== 1024) return;
+  // Keep the notebook, camera and film on their original atlas and sampler.
+  // Only materialise the canvas when a visitor opens the desk.
+  let ctx,
+    last = -1;
+  const choose = (index) => {
+    const entry = readingList[index];
+    if (!entry || index === last) return;
+    if (!ctx) {
+      const source = map.image;
+      const sheet = document.createElement("canvas");
+      sheet.width = source.width;
+      sheet.height = source.height;
+      ctx = sheet.getContext("2d", { alpha: false });
+      if (!ctx) return;
+      ctx.drawImage(source, 0, 0);
+      map.image = sheet;
+    }
+    last = index;
+    const [a, b, bg, accent] = covers[entry.id] || [
+      entry.title,
+      "",
+      "#23366d",
+      "#ffc496",
+    ];
+    ctx.save();
+    ctx.translate(0, 650);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 555, 373);
+    const cream = "#fff7e4";
+    type(
+      ctx,
+      entry.source.toUpperCase(),
+      31,
+      49,
+      30,
+      cream,
+      mono,
+      238,
+      "left",
+      700,
+    );
+    type(
+      ctx,
+      index + 1 + " / " + readingList.length,
+      523,
+      49,
+      30,
+      cream,
+      mono,
+      179,
+      "right",
+      700,
+    );
+    type(ctx, a, 25, 134, 96, cream, sans, 498, "left", 700);
+    type(ctx, b, 25, 227, 96, cream, sans, 498, "left", 700);
+    // A grease-pencil line under the last word becomes the turn arrow.
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(32, 302);
+    ctx.bezierCurveTo(162, 264 + index * 8, 278, 333, 372, 303);
+    ctx.stroke();
+    line(
+      ctx,
+      [
+        [436, 305],
+        [516, 305],
+      ],
+      cream,
+      9,
+    );
+    line(
+      ctx,
+      [
+        [485, 275],
+        [518, 305],
+        [485, 335],
+      ],
+      cream,
+      9,
+    );
+    ctx.restore();
+    map.needsUpdate = true;
+  };
+  reprinted.set(map, choose);
+  return choose;
 }
 
 function line(ctx, points, color, width = 3) {
@@ -638,7 +742,7 @@ function placePanel(mesh, island, face) {
   mesh.rotation.y = island.yaw;
 }
 
-export function displays(selectBench) {
+export function displays(selectBench, selectNote) {
   const group = new Group();
   group.name = "Exhibit displays";
   const panels = new Map();
@@ -734,6 +838,8 @@ export function displays(selectBench) {
     if (view === "desk") {
       if (placeId === "foundry" && (!stop || stop === "desk"))
         selectBench?.(item ?? 0);
+      if (placeId === "fieldnotes" && (!stop || stop === "desk"))
+        selectNote?.(item ?? 0);
       return update(stop, item || 0);
     }
     if (view === "walk" && placeId === "foundry") {

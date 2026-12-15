@@ -32,8 +32,8 @@ export const continuations = {
   },
   socials: {
     id: "writing",
-    label: "A page for what comes next",
-    note: "A home for longer stories, connected to the conversations elsewhere.",
+    label: "Read my essays",
+    note: "How I test code written by agents and decide what needs a human review.",
   },
   contact: {
     id: "work",
@@ -160,8 +160,8 @@ export const roomCovers = {
   },
   writing: {
     kicker: "Fieldnotes",
-    title: "Notes from the in-between.",
-    detail: "AI engineering · Ideas · Observations",
+    title: "Fieldnotes",
+    detail: "Software, AI and the tools I use",
     mark: "✳",
   },
   socials: {

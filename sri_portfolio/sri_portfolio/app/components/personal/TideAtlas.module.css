@@ -39,9 +39,11 @@
 [data-theme="after-hours"] .marks button > span {
   font-style: italic;
 }
-[data-theme="fieldnotes"] .marks button > span {
-  font-size: 1.26em;
-  font-weight: 680;
+[data-theme="fieldnotes"] .marks button {
+  border-color: #b8dcff99;
+  color: #f7faff;
+  font-weight: 610;
+  letter-spacing: -0.02em;
 }
 [data-theme="foundry"] .marks small {
   font-variation-settings: "DOTT" 32;

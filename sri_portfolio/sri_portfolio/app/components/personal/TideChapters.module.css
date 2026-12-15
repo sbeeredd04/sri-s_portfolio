@@ -147,8 +147,7 @@
 }
 .page[data-island="fieldnotes"] h2 {
   font:
-    590 min(9vw, 13svh)/0.95 var(--font-caveat),
-    cursive;
+    630 min(7vw, 11svh)/1 var(--font-manrope), sans-serif;
   letter-spacing: -0.048em;
 }
 .edit {
@@ -411,7 +410,7 @@
     max-width: none;
   }
   .page[data-island="fieldnotes"] h2 {
-    font-size: min(16vw, 7.5svh);
+    font-size: min(13vw, 7.5svh);
   }
   .copy {
     max-width: 100%;

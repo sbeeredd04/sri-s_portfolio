@@ -39,7 +39,7 @@ export const tideProfiles = {
   "bay-fieldnotes": profile(
     "paper-light",
     "Paper Light",
-    "Light keys along the garden path.",
+    "Soft keys in the writing studio.",
     "lakeside",
     0.26,
     0.31,
@@ -78,7 +78,7 @@ export const soundStops = {
   fieldnotes: {
     desk: ["paper", "Reading desk", "Turning pages"],
     bindery: ["paper", "Bindery", "Paper rustling"],
-    "reading-grove": ["grove", "Reading grove", "Wind in the leaves"],
+    "reading-grove": ["grove", "Post bench", "Wind in the leaves"],
     lookout: ["lookout", "Lookout", "Ropes against a mast"],
   },
 };

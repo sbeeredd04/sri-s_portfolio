@@ -30,9 +30,9 @@ const sections = {
     href: "/rooms/music",
   },
   fieldnotes: {
-    label: "From my notebook",
+    label: "Essays and posts",
     title: "Fieldnotes",
-    body: "How do I know an agent’s test would have caught the bug before the fix?",
+    body: "An agent changed one line of code and wrote a passing test. I wanted to see it fail first.",
     action: "Read “Proof of a fix”",
     href: "/fieldnotes/proof-of-a-fix",
   },

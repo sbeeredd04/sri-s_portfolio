@@ -6,6 +6,13 @@ export const entrance = {
   signDrop: 0.864,
   signDepth: 7.929,
 };
+// The e-paper glass on the reading desk. Used for the physical UV face and picking.
+export const deskReader = {
+  center: [1.028, 1.27203, -3.437995],
+  width: 0.816,
+  height: 0.524,
+  tilt: Math.atan2(0.273, 0.962),
+};
 export const footprint = [-12, 12, -8, 8];
 export const walls = [
   [-12, -11.25, -8, 8],

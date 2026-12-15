@@ -36,9 +36,50 @@
   --font-sans: var(--heading);
 }
 .itinerary[data-district="fieldnotes"] {
-  --pigment: #355d34;
-  --heading: var(--font-caveat), cursive;
-  --font-sans: var(--font-newsreader), serif;
+  --pigment: #364b9a;
+  --paper: #f0f4ff;
+  --ink: #101934;
+  --hairline: #152a6526;
+  --visited: #566ca9;
+  --unvisited: #d7def4;
+  --pin-ink: var(--ink);
+  --pin-fill: #f9fdff;
+  --heading: var(--font-manrope), sans-serif;
+  --font-sans: var(--heading);
+  border-radius: 16px;
+}
+.itinerary[data-district="fieldnotes"] .routes button {
+  font-family: var(--heading);
+}
+.itinerary[data-district="fieldnotes"] .chart {
+  background: radial-gradient(ellipse at 52% 33%, #eef6ff, #c3d3f1);
+}
+.itinerary[data-district="fieldnotes"] .footprint {
+  fill: #f7fbff;
+  stroke: #5771a9;
+}
+.itinerary[data-district="fieldnotes"] .footprint polygon[fill] {
+  fill: #bfccf3;
+}
+.itinerary[data-district="fieldnotes"] .footprint polygon[stroke="none"] {
+  fill: #8ba0d6;
+}
+.itinerary[data-district="fieldnotes"] :is(.compass, .ripples, .caption) {
+  color: #304573;
+}
+.itinerary[data-district="fieldnotes"] .caption text {
+  font: 600 13px var(--heading);
+}
+.itinerary[data-district="fieldnotes"]
+  .choice:not([data-selected="true"])
+  :is(small, span, svg) {
+  color: #435689;
+}
+.itinerary[data-district="fieldnotes"] .pin span {
+  border-color: #5771a9;
+}
+.itinerary[data-district="fieldnotes"] .pin[data-here="true"] span {
+  outline-color: var(--pigment);
 }
 .itinerary::backdrop {
   background: #110f13a8;
@@ -129,11 +170,11 @@
 .progress b {
   height: 4px;
   width: 9px;
-  background: #e2d9ca;
+  background: var(--unvisited, #e2d9ca);
   border-radius: 6px;
 }
 .progress b[data-seen="true"] {
-  background: #33665b;
+  background: var(--visited, #33665b);
 }
 .body {
   display: grid;
@@ -208,9 +249,9 @@
 .pin span {
   display: grid;
   place-items: center;
-  background: #fff9ef;
+  background: var(--pin-fill, #fff9ef);
   border: 1px solid #49645b;
-  color: #27483f;
+  color: var(--pin-ink, #27483f);
   border-radius: 50%;
   width: 76%;
   aspect-ratio: 1;
@@ -219,7 +260,7 @@
 }
 .pin[data-seen="true"] span {
   color: white;
-  background: #386251;
+  background: var(--visited, #386251);
 }
 .pin[data-here="true"] span {
   outline: 1px solid #27483f;
@@ -311,8 +352,8 @@
   margin: 6px 0;
 }
 .itinerary[data-district="fieldnotes"] :is(h2, h3) {
-  font-weight: 690;
-  letter-spacing: 0;
+  font-weight: 610;
+  letter-spacing: -0.038em;
 }
 .itinerary[data-district="foundry"] :is(h2, h3) {
   letter-spacing: 0;

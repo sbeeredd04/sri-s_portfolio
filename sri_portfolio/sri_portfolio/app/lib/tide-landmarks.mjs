@@ -50,7 +50,7 @@ const descriptions = {
   fieldnotes: "Writing about AI and engineering",
   bindery: "An annotated engineering draft, from claim to proof",
   lookout: "The Golden Gate and the inner bay",
-  "reading-grove": "Read beneath the trees",
+  "reading-grove": "Short posts about software and AI",
 };
 
 export const places = islands.flatMap((site) =>

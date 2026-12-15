@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { agentWars, xPosts, xProfile } from "../app/lib/social-posts.mjs";
-import { externalFieldnotes } from "../app/lib/fieldnotes.mjs";
+import {
+  publishedFieldnotes,
+  externalFieldnotes,
+} from "../app/lib/fieldnotes.mjs";
 import { itemIds } from "../app/lib/tide-items.mjs";
 import { tideRoute } from "../app/lib/tide-route.mjs";
 import { exploreRoomHref } from "../app/lib/website-pages.mjs";
@@ -33,10 +36,21 @@ test("Social posts enters the reading desk at Agent Wars and preserves published
   assert.equal(route.place, "fieldnotes");
   assert.equal(route.item, agentWars.id);
   const items = itemIds("fieldnotes");
-  assert.deepEqual(
-    items,
-    [...xPosts, ...externalFieldnotes].map((post) => post.id).concat("archive"),
-  );
+  assert.deepEqual(items, [
+    ...publishedFieldnotes.map(({ slug }) => slug),
+    ...[...externalFieldnotes, ...xPosts].map((post) => post.id),
+  ]);
   assert.ok(items.includes("agentic-software-factory"));
+  assert.ok(items.includes("proof-of-a-fix"));
+  assert.deepEqual(
+    itemIds("fieldnotes", "reading-grove"),
+    xPosts.map(({ id }) => id),
+  );
+  for (const item of items) {
+    assert.equal(
+      tideRoute({ place: "fieldnotes", camera: "desk", item }, true).item,
+      item,
+    );
+  }
   assert.equal(new Set(items).size, items.length);
 });

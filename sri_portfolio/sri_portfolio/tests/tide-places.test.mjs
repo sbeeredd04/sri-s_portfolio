@@ -4,7 +4,14 @@ import { readFile } from "node:fs/promises";
 import { Box3, Texture, Raycaster, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
-import { places, walls, footprint, entrance } from "../app/lib/tide-places.mjs";
+import { displayPoint } from "../app/lib/tide-quarters.mjs";
+import {
+  places,
+  walls,
+  footprint,
+  entrance,
+  deskReader,
+} from "../app/lib/tide-places.mjs";
 import { matrixText } from "../app/lib/matrix-text.mjs";
 import { benchStrip } from "../app/lib/tide-displays.mjs";
 
@@ -282,6 +289,25 @@ for (const [
     );
   });
   if (slug === "fieldnotes") {
+    test("The full touch surface of the reader matches its printed page", () => {
+      const eye = new Vector3(...deskEye);
+      for (const x of [-0.48, 0, 0.48])
+        for (const y of [-0.48, 0, 0.48]) {
+          const position = new Vector3(
+            ...displayPoint(
+              deskReader,
+              deskReader.width * x,
+              deskReader.height * y,
+            ),
+          );
+          const [hit] = new Raycaster(
+            eye,
+            position.clone().sub(eye).normalize(),
+          ).intersectObjects(meshes);
+          assert.equal(hit.object.material.name, "Letterpress");
+          assert.ok(hit.point.distanceTo(position) < 0.003);
+        }
+    });
     test("The camera lens has clear glass in front of a recessed printed iris", () => {
       const axis = new Vector3(0, 0, -1);
       const cast = (y) =>

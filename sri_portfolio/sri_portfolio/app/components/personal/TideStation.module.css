@@ -871,6 +871,13 @@
   --reading: var(--face);
   --corner: 30px;
 }
+.full[data-theme="home"],
+.scroll[data-theme="home"] {
+  --surface: #fff6e8f5;
+  --accent: #263a46;
+  --card: #172834ed;
+  --glint: #ffc296;
+}
 .full[data-theme="foundry"],
 .scroll[data-theme="foundry"] {
   --surface: #dfefecf2;
@@ -892,13 +899,14 @@
 }
 .full[data-theme="fieldnotes"],
 .scroll[data-theme="fieldnotes"] {
-  --surface: #f0f4dcf2;
-  --accent: #2b5039;
-  --card: #152e22e3;
-  --glint: #dcebaa;
-  --face: var(--font-caveat), cursive;
-  --reading: var(--font-newsreader), serif;
-  --corner: 19px;
+  --paper: #f0f4ff;
+  --ink: #101934;
+  --surface: #e6edfff2;
+  --accent: #364b9a;
+  --card: #101831eb;
+  --glint: #b8dcff;
+  --face: var(--font-manrope), sans-serif;
+  --corner: 12px;
 }
 .links .pages,
 .dock,
@@ -927,11 +935,6 @@
 .full[data-theme="foundry"]
   :is(.switch a, .dock button, .actions[data-mode="desk"] button) {
   font-size: 1em;
-}
-.full[data-theme="fieldnotes"]
-  :is(.switch a, .dock button, .actions[data-mode="desk"] button) {
-  font-size: 1.29em;
-  font-weight: 690;
 }
 .full .notes .leaf {
   background: var(--card);
@@ -1451,8 +1454,9 @@
     --walk-offset: clamp(48px, 9dvh, 76px);
     --guide-width: 42vw;
   }
+  /* Leave the first letters of the sign visible on the walk in. */
   .full[data-theme="fieldnotes"] .stage {
-    --guide-width: 39vw;
+    --guide-width: clamp(138px, 36vw, 182px);
   }
   .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
     width: min(
@@ -1467,12 +1471,6 @@
 @media (max-width: 560px) and (min-height: 561px) {
   .full .stage .notes[data-mode="walk"] :global(.biome-title) {
     font-size: clamp(17px, 4.65vw, 23px);
-  }
-  .full[data-theme="fieldnotes"]
-    .stage
-    .notes[data-mode="walk"]
-    :global(.biome-title) {
-    font-size: clamp(20px, 5.55vw, 25px);
   }
   .full .stage .notes[data-mode="walk"] .turn {
     margin-top: 2px;
@@ -1620,55 +1618,41 @@
   background-position: top right;
   border-radius: 23px 23px 9px 9px;
 }
-[data-theme="fieldnotes"] .stage .notes .leaf {
+[data-theme="fieldnotes"]
+  .stage
+  :is(.tour, .tools, .dock, .switch, .actions[data-mode="desk"]) {
   box-shadow:
-    inset 4px 0 #c8dd956b,
-    0 8px 30px #110c132e;
-  background-image: repeating-linear-gradient(
-    transparent 0 21px,
-    #d0e6af10 21px 22px
-  );
-  border-radius: 7px 19px 19px 7px;
-}
-[data-theme="fieldnotes"] .stage .notes :global(.biome-title) {
-  font-weight: 690;
-  font-style: normal;
-  letter-spacing: 0;
-  font-size: clamp(26px, 2.4vw, 37px);
-  line-height: 1.05;
-}
-[data-theme="fieldnotes"] .stage .notes :global(.eyebrow) {
-  font-family: var(--font-courier), monospace;
+    inset 0 1px 0 #ffffff75,
+    0 5px 22px #07122e30;
 }
 [data-theme="fieldnotes"]
   .stage
-  :is(
-    .links > a,
-    .links > button,
-    .web > button,
-    .tour button,
-    .actions[data-mode="walk"] button,
-    [data-quick-links] > button:first-child,
-    [data-quick-links] [data-room] span
-  ) {
-  font-size: clamp(16px, 1.45vw, 22px);
-  font-weight: 690;
-  line-height: 1.05;
+  .actions[data-mode="desk"]
+  button:not(:first-child):hover {
+  background: #c9d6fb;
 }
-@media (min-width: 761px) {
-  [data-theme="fieldnotes"] .stage .notes :global(.narrative-copy) {
-    font-size: clamp(15px, 1.16vw, 18px);
-  }
+[data-theme="fieldnotes"] .stage .notes .leaf {
+  background: linear-gradient(128deg, #192a4af5, #10162ceb 70%, #1c2147eb);
+  color: #f7faff;
+  border-color: #bad4ff45;
+  box-shadow:
+    inset 0 1px 0 #d9ecff52,
+    0 10px 30px #070f332e;
 }
-@media (max-width: 760px) {
-  .full[data-theme="fieldnotes"] .dock button {
-    font-size: clamp(13px, 3.72vw, 17px) !important;
-  }
-  [data-theme="fieldnotes"]
-    .stage
-    :is(.tour button, [data-quick-links] [data-room] span) {
-    font-size: 14px;
-  }
+[data-theme="fieldnotes"] .stage .notes :global(.eyebrow) {
+  font-family: var(--font-jetbrains), monospace;
+  font-weight: 500;
+  letter-spacing: 0.065em;
+}
+[data-theme="fieldnotes"] .stage .notes :global(.narrative-copy) {
+  color: #e1e9fa;
+  letter-spacing: -0.008em;
+  line-height: 1.55;
+}
+[data-theme="fieldnotes"]
+  .stage
+  :is(.dock button, .switch a, .links > a, .links > button, .web > button) {
+  font-weight: 610;
 }
 
 /* All masters share advance widths. Open each row of lamps without
@@ -1689,10 +1673,14 @@
     opacity: 0.65;
   }
 }
-@keyframes ink {
+@keyframes refocus {
   from {
-    translate: -4px 1px;
-    opacity: 0.55;
+    scale: 0.955;
+    opacity: 0.45;
+  }
+  62% {
+    scale: 1.008;
+    opacity: 1;
   }
 }
 @keyframes swing {
@@ -1733,7 +1721,7 @@
       animation-duration: 650ms;
     }
     [data-theme="fieldnotes"] & {
-      animation-name: ink;
+      animation-name: refocus;
     }
     [data-theme="after-hours"] & {
       animation-name: swing;
@@ -1802,9 +1790,9 @@
   --headline: clamp(146px, 25svh, 296px);
   overflow-anchor: none;
   --window: calc(100svh - var(--header) - var(--rail));
-  --paper: #090f19;
-  --ink: #f7f8fa;
-  --highlight: #ffbf84;
+  --paper: #101e28;
+  --ink: #fff6e8;
+  --highlight: #ffaf80;
   --fine: color-mix(in srgb, currentColor 21%, transparent);
   background: var(--paper);
   color: var(--ink);
@@ -1820,9 +1808,7 @@
   --highlight: #ffb490;
 }
 .scroll[data-theme="fieldnotes"] {
-  --paper: #edf0df;
-  --ink: #172e24;
-  --highlight: #386146;
+  --highlight: var(--accent);
 }
 .scroll .stage:has(.web > nav) {
   z-index: 5;
@@ -1865,8 +1851,8 @@
     background: linear-gradient(
       to bottom,
       var(--paper) 1%,
-      rgb(9 15 25 / 0.84) 16%,
-      rgb(9 15 25 / 0.73) 27%,
+      rgb(16 30 40 / 0.84) 16%,
+      rgb(16 30 40 / 0.73) 27%,
       transparent 50%,
       transparent 83%,
       var(--paper) 99%
@@ -2067,9 +2053,6 @@
 .scroll .bar .switch a {
   font-size: max(14px, 1.05em);
 }
-.scroll[data-theme="fieldnotes"] .bar .switch a {
-  font-size: max(17px, 1.28em);
-}
 .scroll .stage .tools .lensButton {
   padding-inline: 7px;
 }
@@ -2081,9 +2064,6 @@
 @media (max-width: 365px) {
   .scroll .bar .switch a {
     font-size: 12px;
-  }
-  .scroll[data-theme="fieldnotes"] .bar .switch a {
-    font-size: 15px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

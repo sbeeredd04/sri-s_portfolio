@@ -32,7 +32,11 @@ import { groundFloor, isFloor } from "../../lib/tide-floor.mjs";
 import { soleShadows } from "../../lib/tide-contact.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
-import { displays, printReviewAtlas } from "../../lib/tide-displays.mjs";
+import {
+  displays,
+  printReviewAtlas,
+  readerPrinter,
+} from "../../lib/tide-displays.mjs";
 import {
   renderClock,
   renderMeter,
@@ -92,7 +96,7 @@ function build(loaded, maps, small, anisotropy, camera) {
   // before shading the water. The sky dome follows at order 50.
   water.sea.renderOrder = 49;
   const root = new T.Group();
-  let journal, selectBench;
+  let journal, selectBench, selectNote;
   const mats = new Map(),
     panes = new Set();
   const [avatar, coast, ...buildings] = loaded.map(({ scene }, index) => {
@@ -105,6 +109,12 @@ function build(loaded, maps, small, anisotropy, camera) {
       if (architecture) {
         if (isFloor(o.material.name)) groundFloor(o, index - 2, maps[3]);
         filterSurface(o.material, small, anisotropy);
+        if (
+          index < 2 + islands.length &&
+          islands[index - 2].id === "fieldnotes" &&
+          o.material.name === "Letterpress"
+        )
+          selectNote = readerPrinter(o.material.map);
         if (
           index >= 2 + islands.length &&
           islands[index - 2 - islands.length].id === "fieldnotes" &&
@@ -144,7 +154,7 @@ function build(loaded, maps, small, anisotropy, camera) {
   const foil = foilMotion(buildings.pop(), water);
   const gardens = buildings.pop();
   root.add(gardens);
-  const exhibits = displays(selectBench),
+  const exhibits = displays(selectBench, selectNote),
     events = waterfrontEvents(small),
     trail = wayfinding();
   root.add(trail.group, events.group);
@@ -296,22 +306,29 @@ function build(loaded, maps, small, anisotropy, camera) {
         });
         return;
       }
+      const studio = i.id === "fieldnotes";
       light(
         0,
         home ? [-10.658, 1.342, -1.455] : [0, 2.3, -1.45],
-        0xffc778,
+        studio ? 0xd9eaff : 0xffc778,
         home ? 2.1 : 10,
         home ? 3 : 6,
       );
       light(
         1,
         home ? [-2.3, 3.7, 0.2] : [-2, 3.2, 5.65],
-        i.id === "after-hours" ? 0xff977b : 0xffbc78,
+        studio ? 0xc1caff : i.id === "after-hours" ? 0xff977b : 0xffbc78,
         24,
         10,
       );
       for (const s of [-1, 1])
-        light(s === 1 ? 2 : 3, [s * 5.48, 0.56, 7.61], 0xffa458, 4.8, 5.2);
+        light(
+          s === 1 ? 2 : 3,
+          [s * 5.48, 0.56, 7.61],
+          studio ? 0x96caff : 0xffa458,
+          4.8,
+          5.2,
+        );
     },
     relight(scene, sky, solar, weather, view) {
       const l = weatherLight(sky, weather);

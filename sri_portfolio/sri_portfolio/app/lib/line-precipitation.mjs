@@ -77,7 +77,7 @@ export const localEaves = {
   home: [-16.76, 13.54, -11.35, 11.11],
   foundry: [-12.73, 12.73, -8.81, 8.81],
   "after-hours": [-13.18, 13.18, -12.26, 9.21],
-  fieldnotes: [-13.48, 13.48, -9.52, 9.36],
+  fieldnotes: [-12.7, 12.7, -8.4, 10.22],
 };
 function cover(site, [left, right, back, front]) {
   const [x, , z] = globalPoint(site, [left, 0, back]);

@@ -15,3 +15,5 @@ December 13, 2026 portfolio review. Replaced the Work, Experience, Skills, Writi
 December 14, 2026. Recaptured Work and Skills from the production build in the Codex browser. The Work switcher features Aether and Zsh. Skills shows one harness engineering project and links to its individual commands. Used the December 13 crop at y=75 and the same WebP settings.
 
 December 14, 2026. Recaptured Social posts from the local production build after adding selected public posts from X. Same in-app browser, 1050 × 650 crop at x=0 and y=75, 720 × 446 WebP at quality 86.
+
+December 15, 2026. The Writing preview now shows the software essays, regression example and social links. Captured in the in-app browser at 1080 × 800 CSS pixels with the same 1050 × 650 crop from y=75, encoded at 720 × 446 and quality 86.
