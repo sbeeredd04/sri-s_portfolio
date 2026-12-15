@@ -59,10 +59,12 @@ export function travellerMotion(avatar) {
   const hood = panel(avatar.getObjectByName("Storm_Hood"), 12, 19);
   const hem = panel(avatar.getObjectByName("Human_Shirt"), 16, 24);
   const wind = target(avatar.getObjectByName("Tide_Curls"), "Wind");
+  const waves = target(avatar.getObjectByName("HairStrands"), "Wind");
   const hair = spring(15, 22);
   const face = avatar.getObjectByName("Human_HeadAndNeck");
-  const left = target(face, "LookLeft");
-  const right = target(face, "LookRight");
+  const eyes = avatar.getObjectByName("Eyes") ?? face;
+  const left = target(eyes, "LookLeft");
+  const right = target(eyes, "LookRight");
   const smile = target(face, "Smile");
   let gaze = 0,
     expression = 0;
@@ -94,7 +96,9 @@ export function travellerMotion(avatar) {
     const drift = still ? 0 : 19 * bank;
     hood(pressure, drift + 0.48 * drive * Math.sin(beat), dt, reset);
     hem(pressure, drift - 0.64 * drive * Math.sin(beat - 0.4), dt, reset);
-    wind?.(clamp(hair(pressure, dt, reset), 0, 1));
+    const breeze = clamp(hair(pressure, dt, reset), 0, 1);
+    wind?.(breeze);
+    waves?.(breeze);
     // Look slightly into the turn, then let the head catch up. The two
     // targets trace the cornea, so the gaze also works during a blink.
     const interest = MathUtils.smoothstep(facing, 0.34, 0.96) * (1 - drive);

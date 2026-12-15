@@ -166,6 +166,8 @@ export function tideDriver({
   // One pair of eyelids, independent of the four looping gait clips.
   const head = avatar.getObjectByName("Human_HeadAndNeck");
   const blink = head?.morphTargetDictionary?.Blink;
+  const lashes = avatar.getObjectByName("Lashes");
+  const lashBlink = lashes?.morphTargetDictionary?.Blink;
   const spine = avatar.getObjectByName("Spine");
   const neck = avatar.getObjectByName("Neck");
   const spinePose = spine?.quaternion.clone();
@@ -1133,6 +1135,9 @@ export function tideDriver({
         head.morphTargetInfluences[blink] = props.still
           ? 0
           : smoothstep(age, 0, 0.079) * (1 - smoothstep(age, 0.106, 0.224));
+        if (lashBlink !== undefined)
+          lashes.morphTargetInfluences[lashBlink] =
+            head.morphTargetInfluences[blink];
       }
     }
     if (lastPlace !== place || zone !== lastZone) {

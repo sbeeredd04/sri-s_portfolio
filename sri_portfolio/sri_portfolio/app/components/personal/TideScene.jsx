@@ -64,7 +64,7 @@ import { ToneMappingMode } from "postprocessing";
 const physics = R.init();
 
 const models = [
-  "/tide/walker.glb",
+  "/tide/traveller.glb",
   "/tide/bay.glb",
   ...islands.map((i) => "/tide/" + i.id + ".glb"),
   ...islands.map((i) => "/tide/" + i.id + "-quarter.glb"),
@@ -105,7 +105,14 @@ function build(loaded, maps, small, anisotropy, camera) {
     tree.traverse((o) => {
       if (!o.isMesh) return;
       if (!architecture) coastalLeaves(o.material, water.u);
-      if (index === 0) filterSurface(o.material, small, anisotropy);
+      if (index === 0) {
+        filterSurface(o.material, small, anisotropy);
+        // The eyebrow and lash cards are flat, feathered cutouts. A second
+        // transparent pass would double the cost of these two surfaces.
+        if (o.name === "Brows" || o.name === "Lashes") {
+          o.material.forceSinglePass = true;
+        }
+      }
       if (index === 1) marineLayer(o.material, water.u);
       if (architecture) {
         if (isFloor(o.material.name)) groundFloor(o, index - 2, maps[3]);
