@@ -26,7 +26,7 @@ import {
   sceneGesture,
   stationShortcut,
 } from "../../lib/tide-gesture.mjs";
-import { tour } from "../../lib/tide-tour.mjs";
+import { tour as waterfront, handsOn } from "../../lib/tide-tour.mjs";
 import { stops, stopAt } from "../../lib/tide-stops.mjs";
 import { sceneFor } from "../../lib/tide-sound.mjs";
 import { skyTime } from "../../lib/night-line.mjs";
@@ -124,6 +124,23 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [atlas, setAtlas] = useState(false),
     [custom, setCustom] = useState(null);
   const [seen, setSeen] = useState(() => new Set());
+  const [tour, setTour] = useState(waterfront);
+  useEffect(() => {
+    if (!explore) return;
+    try {
+      const ids = JSON.parse(sessionStorage.getItem("sri:visits"));
+      if (Array.isArray(ids)) {
+        const known = places.map(({ place, id }) => place + "/" + id);
+        setSeen(new Set(known.filter((id) => ids.includes(id))));
+      }
+    } catch {}
+  }, [explore]);
+  useEffect(() => {
+    if (!explore || !seen.size) return;
+    try {
+      sessionStorage.setItem("sri:visits", JSON.stringify([...seen]));
+    } catch {}
+  }, [explore, seen]);
   const destination = following && custom ? custom : tour[guided];
   useEffect(() => {
     if (!explore || status !== "ready" || mode !== "desk") return;
@@ -178,8 +195,10 @@ export default function TideStation({ explore = false, initial, clock }) {
       : lens;
   const [tracing, setTracing] = useState(false);
   const [screening, setScreening] = useState(false);
+  const [postcardOpen, setPostcardOpen] = useState(false);
   const quiet =
     (explore && arrival === "waiting") ||
+    postcardOpen ||
     screening ||
     paused ||
     !visible ||
@@ -242,7 +261,8 @@ export default function TideStation({ explore = false, initial, clock }) {
       setRoute((prev) => (prev.place === id ? prev : { ...prev, place: id }));
     },
   }));
-  const obscured = !visible || !!panel || !!menu || itinerary || atlas;
+  const obscured =
+    !visible || !!panel || !!menu || itinerary || atlas || postcardOpen;
   const blocked = obscured || !!arrival;
   function enter(withSound, skip) {
     if (entered.current || (status !== "ready" && (explore || !skip))) return;
@@ -421,12 +441,12 @@ export default function TideStation({ explore = false, initial, clock }) {
       },
     };
   }
-  function guideTo(index) {
+  function guideTo(index, routeStops = tour) {
     setCustom(null);
-    if (index >= tour.length) {
+    if (index >= routeStops.length) {
       endTour();
       // The last pair of binoculars opens onto the city and contact link.
-      select(1);
+      if (routeStops === waterfront) select(1);
       return;
     }
     if (mode !== "walk") go(place, "walk", false);
@@ -436,7 +456,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     setRemaining(null);
     setHidden(false);
     setGuided(index);
-    ctl.guide = tour[index];
+    ctl.guide = routeStops[index];
     setFollowing(true);
   }
   const select = (n = item + 1, playback = false) => {
@@ -637,14 +657,19 @@ export default function TideStation({ explore = false, initial, clock }) {
     if (explore && status === "ready" && !intro.current) {
       intro.current = true;
       if (
-        new URLSearchParams(location.search).get("tour") === "1" &&
+        ["1", "hands-on"].includes(
+          new URLSearchParams(location.search).get("tour"),
+        ) &&
         mode === "walk" &&
         !panel
       ) {
         const url = new URL(location.href);
+        const routeStops =
+          url.searchParams.get("tour") === "hands-on" ? handsOn : waterfront;
         url.searchParams.delete("tour");
         history.replaceState(history.state, "", url);
-        guideTo(0);
+        setTour(routeStops);
+        guideTo(0, routeStops);
       }
     }
     if (!explore || status !== "ready" || !hint) return;
@@ -1116,6 +1141,8 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {ready && mode !== "world" && !paused && !cameraDetail && (
               <TideNotes
+                ctl={ctl}
+                setPostcardOpen={setPostcardOpen}
                 screening={screening}
                 watch={() => {
                   ctl.center?.();
@@ -1212,17 +1239,20 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {itinerary && (
               <TideItinerary
+                tour={tour}
                 current={arrived ? guided : -1}
                 resume={guided}
                 origin={mode === "desk" ? place + "/" + stop.id : ctl.walker}
                 seen={seen}
-                visit={(index) => {
+                visit={(index, routeStops) => {
+                  setTour(routeStops);
                   setGuided(index);
-                  finishLeg(tour[index]);
+                  finishLeg(routeStops[index]);
                 }}
                 close={() => showItinerary(false)}
-                walk={(index) => {
-                  guideTo(index);
+                walk={(index, routeStops) => {
+                  setTour(routeStops);
+                  guideTo(index, routeStops);
                   stage.current.focus({ preventScroll: true });
                 }}
               />

@@ -1,4 +1,10 @@
-import { locationOf, tour, walkingRoute } from "./tide-tour.mjs";
+import {
+  locationOf,
+  tour,
+  handsOn,
+  sideTrips,
+  walkingRoute,
+} from "./tide-tour.mjs";
 import { islands, globalPoint } from "./tide-survey.mjs";
 import { districts, paving } from "./tide-plan.mjs";
 import { gardens } from "./tide-gardens.mjs";
@@ -18,6 +24,14 @@ const tab = {
   "fieldnotes/reading-grove": [311, 302],
   "fieldnotes/lookout": [231, 302],
   "home/vista": [337, 157],
+  "home/experience": [306, 195],
+  "home/college": [333, 146],
+  "home/photos": [304, 97],
+  "home/coffee": [184, 194],
+  "foundry/desk": [24, 122],
+  "after-hours/stage": [24, 251],
+  "after-hours/listening-grove": [24, 306],
+  "fieldnotes/bindery": [258, 304],
 };
 const project = ({ x, z }) =>
   [202 + 1.72 * x, 157 + 1.72 * z].map((n) => Number(n.toFixed(3)));
@@ -51,7 +65,7 @@ const positions = new Map(
     list.map((s) => [place + "/" + s.id, locationOf(place, s)]),
   ),
 );
-export const destinations = tour.map(({ place, id, ...rest }) => {
+function marker({ place, id, ...rest }) {
   const key = place + "/" + id;
   return {
     ...rest,
@@ -60,13 +74,20 @@ export const destinations = tour.map(({ place, id, ...rest }) => {
     pin: tab[key],
     point: project(positions.get(key)),
   };
-});
+}
 
-export function initialChoice(here, current, resume) {
+export const destinations = tour.map(marker);
+export const guides = [
+  { name: "Waterfront", stops: tour, markers: destinations },
+  { name: "Hands-on", stops: handsOn, markers: handsOn.map(marker) },
+  { name: "Side trips", stops: sideTrips, markers: sideTrips.map(marker) },
+];
+
+export function initialChoice(here, current, resume, markers = destinations) {
   // A detour may itself be a listed stop. Resume the interrupted leg
   // until the tour has actually arrived at its intended destination.
-  if (current < 0 && destinations[resume]) return resume;
-  return Math.min(here + 1, destinations.length - 1);
+  if (current < 0 && markers[resume]) return resume;
+  return Math.min(here + 1, markers.length - 1);
 }
 
 const cache = new Map();

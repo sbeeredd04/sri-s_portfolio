@@ -2,7 +2,16 @@ import { islands, survey, globalPoint } from "./tide-survey.mjs";
 import { paving, walls, rails, districts } from "./tide-plan.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { stopAt } from "./tide-stops.mjs";
+import { itemIndex } from "./tide-items.mjs";
 import { BODY_RADIUS } from "./night-walk.mjs";
+// Each route uses the same stand, eye and target as a self-guided visit.
+// Only specific activities override the opening page of the exhibit.
+function leg([place, stop, body, item]) {
+  const destination = { place, ...stopAt(place, stop), body };
+  if (item) destination.choice = itemIndex({ place, stop, item });
+  return destination;
+}
+
 // A first visit foregrounds the engineering work. The remaining places are
 // detours accessible from the same guide and the same physical network.
 export const tour = [
@@ -56,7 +65,78 @@ export const tour = [
     "vista",
     "Finish at the waterfront overlook. Look across to the city or get in touch.",
   ],
-].map(([place, id, body]) => ({ place, ...stopAt(place, id), body }));
+].map(leg);
+
+export const handsOn = [
+  [
+    "foundry",
+    "workshop",
+    "A model wrote a commit message. Read the change and choose the claim you can defend.",
+    "evaluation",
+  ],
+  [
+    "foundry",
+    "agent-garden",
+    "Step through the lights to see what the model could read, what it could do and who made the final call.",
+  ],
+  [
+    "after-hours",
+    "cinema",
+    "Pick one of my five comfort shows and play a clip on the big screen.",
+  ],
+  [
+    "fieldnotes",
+    "lookout",
+    "Frame the Golden Gate through the telescope and take a postcard home.",
+    "golden-gate",
+  ],
+].map(leg);
+
+export const sideTrips = [
+  [
+    "home",
+    "experience",
+    "Start in the gallery with the agents I work on at Offseason. Follow the wall back to my time at Biodesign.",
+  ],
+  [
+    "home",
+    "college",
+    "Find the student developer group at ASU and our project for museum visitors in Mesa.",
+  ],
+  [
+    "home",
+    "photos",
+    "Find me at an ASU student event. Turn the page to see the software we built for SoDA.",
+  ],
+  [
+    "home",
+    "coffee",
+    "Stop at the café for a few things I like away from a screen.",
+    "hobbies",
+  ],
+  [
+    "foundry",
+    "desk",
+    "Try the project bench. Switch between six builds to see their diagrams and tools.",
+  ],
+  [
+    "after-hours",
+    "stage",
+    "I wanted Spotify to learn what I actually played. Meet Amano, my second take on that idea.",
+    "amano",
+  ],
+  [
+    "after-hours",
+    "listening-grove",
+    "Follow the trees to the listening spot and play a track I made.",
+  ],
+  [
+    "fieldnotes",
+    "bindery",
+    "Finish at the press. Compare an agent’s first draft with the edit that survived a test.",
+  ],
+].map(leg);
+
 export function locationOf(place, stop) {
   const [u, v] = stop.stand;
   const [x, , z] = globalPoint(survey[place], [u, 0, v]);

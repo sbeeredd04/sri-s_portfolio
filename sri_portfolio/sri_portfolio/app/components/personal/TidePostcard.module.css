@@ -1,0 +1,88 @@
+button.camera[aria-haspopup] {
+  display: flex;
+  width: fit-content;
+}
+.dialog {
+  border: 0;
+  color: #fff8e9;
+  padding: 0;
+  margin: auto;
+  background: transparent;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  font: 540 15px/1.5 var(--font-sans, sans-serif);
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: rgba(9, 18, 18, 0.84);
+}
+.stock {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 5px;
+}
+.stock canvas {
+  max-width: min(920px, calc(100vw - 34px));
+  max-height: max(60px, calc(100dvh - 106px));
+  width: auto;
+  height: auto;
+  border-radius: 2px;
+}
+.stock p {
+  text-align: center;
+  max-width: 28ch;
+  text-wrap: balance;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 18px;
+  min-height: 44px;
+  border: 1px solid #fff8e97a;
+  border-radius: 40px;
+  background: #142923;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+.actions a {
+  background: #fff8e9;
+  color: #142923;
+}
+.actions :is(button, a):hover {
+  border-color: #fff8e9;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.actions :is(button, a):focus-visible {
+  outline: 2px solid #ffbd79;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stock canvas:not([hidden]) {
+    animation: develop 0.44s ease-out both;
+  }
+  @keyframes develop {
+    from {
+      opacity: 0.38;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+}

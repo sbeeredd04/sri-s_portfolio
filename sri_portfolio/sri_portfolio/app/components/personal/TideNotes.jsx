@@ -16,11 +16,13 @@ import SiteIcon from "./SiteIcon";
 import { liveSites } from "../../lib/site-directory.mjs";
 import UiIcon from "./UiIcon";
 import MorphHeading from "./MorphHeading";
+import TidePostcard from "./TidePostcard";
 import s from "./TideStation.module.css";
 import n from "./TideNotes.module.css";
 
 const notes = {
-  vista: "Look past the roofline toward the city through the brass binoculars.",
+  vista:
+    "Look through the brass binoculars and take home a postcard of the skyline.",
   "agent-garden":
     "Follow the lights to see what an agent can read, which tools it can use and when a person steps in.",
   "listening-grove":
@@ -47,7 +49,7 @@ const notes = {
     "Read an essay at the desk. Turn left along the water to find the telescope and bindery.",
   bindery: "Turn the pages of a draft and see which words the code can prove.",
   lookout:
-    "Use the telescope to frame the Golden Gate and the waterfront from above.",
+    "Frame the Golden Gate through the telescope and save your view as a postcard.",
 };
 const projects = (...ids) =>
   ids.map((id) => {
@@ -156,10 +158,12 @@ const exhibits = {
   vista: [
     {
       title: "Bay overlook",
+      caption: "Brass binoculars",
       body: "Use the arrows for a closer view across the water toward the skyline.",
     },
     {
       title: "San Francisco",
+      caption: "The skyline",
       body: "This is where I build harnesses for AI agents at Offseason. Want to compare notes?",
       href: "/rooms/contact",
       action: "Get in touch",
@@ -254,6 +258,7 @@ const exhibits = {
   lookout: [
     {
       title: "Viewfinder",
+      caption: "The telescope",
       body: "Use the arrows to frame the bridge and the bay.",
     },
     {
@@ -415,6 +420,8 @@ function PageRail({ pages, current, pick, close }) {
 }
 
 export default function TideNotes({
+  ctl,
+  setPostcardOpen,
   screening,
   watch,
   route,
@@ -548,6 +555,16 @@ export default function TideNotes({
             </button>
           )}
           {close && entry.quiz && <Evaluation review={() => select(4)} />}
+          {close && (id === "lookout" || id === "vista") && (
+            <TidePostcard
+              key={id + item}
+              ctl={ctl}
+              setPostcardOpen={setPostcardOpen}
+              title={entry.caption ?? entry.title}
+              place={stop.title}
+              className={s.details}
+            />
+          )}
           {close &&
             (id === "cinema" ? (
               <div className={n.project} data-quiet>

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   destinations,
+  guides,
   initialChoice,
   chartSize,
   chartRoute,
@@ -9,6 +10,8 @@ import {
   shores,
 } from "../app/lib/tide-chart.mjs";
 import { tour, walkingRoute, locationOf } from "../app/lib/tide-tour.mjs";
+import { stops } from "../app/lib/tide-stops.mjs";
+import { itemIds } from "../app/lib/tide-items.mjs";
 import { arrival, onDeck, paving } from "../app/lib/tide-plan.mjs";
 import { islands } from "../app/lib/tide-survey.mjs";
 
@@ -35,23 +38,33 @@ test("All surveyed decks and every distinct tour pin fit on the chart", () => {
   ]) {
     for (const pair of pairs(p)) inside(pair);
   }
-  assert.deepEqual(
-    destinations.map((s) => s.key),
-    tour.map((s) => s.place + "/" + s.id),
-  );
-  for (const [i, stop] of destinations.entries()) {
-    inside(stop.point);
-    inside(stop.pin, 23);
-    for (const other of destinations.slice(i + 1))
-      assert.ok(
-        Math.hypot(other.pin[0] - stop.pin[0], other.pin[1] - stop.pin[1]) > 46,
-        "overlapping markers",
-      );
+  for (const { markers: destinations, stops: tour } of guides) {
+    assert.deepEqual(
+      destinations.map((s) => s.key),
+      tour.map((s) => s.place + "/" + s.id),
+    );
+    for (const [i, stop] of destinations.entries()) {
+      inside(stop.point);
+      inside(stop.pin, 23);
+      for (const other of destinations.slice(i + 1))
+        assert.ok(
+          Math.max(
+            Math.abs(other.pin[0] - stop.pin[0]),
+            Math.abs(other.pin[1] - stop.pin[1]),
+          ) > 46,
+          "overlapping markers",
+        );
+    }
   }
 });
 // Project every point independently, including the unrounded first step
 // between a walker in free motion and the nearest quarter-metre cell.
-function verifyLeg(origin, start, j) {
+function verifyLeg(
+  origin,
+  start,
+  j,
+  { markers: destinations, stops: tour } = guides[0],
+) {
   const stop = destinations[j];
   const route = chartRoute(origin, stop.key);
   const path = [start, ...walkingRoute(start, locationOf(stop.place, tour[j]))];
@@ -85,6 +98,40 @@ test("Route previews include every bend taken by the walker and give its distanc
     const start = locationOf(a.place, tour[i]);
     for (const j of destinations.keys()) {
       if (i !== j) assert.deepEqual(verifyLeg(a.key, start, j).origin, a.point);
+    }
+  }
+});
+
+test("The three routes cover the whole waterfront and open each hands-on activity directly", () => {
+  const known = new Set(
+    Object.entries(stops).flatMap(([place, list]) =>
+      list.map((s) => place + "/" + s.id),
+    ),
+  );
+  const [main, short, detours] = guides;
+  assert.equal(main.stops, tour);
+  assert.equal(known.size, 18);
+  const all = [...main.markers, ...detours.markers];
+  assert.equal(all.length, known.size);
+  assert.deepEqual(new Set(all.map((d) => d.key)), known);
+  assert.deepEqual(
+    short.stops.map((s) => itemIds(s.place, s.id)[s.choice ?? 0]),
+    ["evaluation", "context", "brooklyn-nine-nine", "golden-gate"],
+  );
+  for (const guide of guides) {
+    const { markers, stops } = guide;
+    const last = markers.length - 1;
+    assert.equal(initialChoice(last, last, last, markers), last);
+    assert.equal(initialChoice(-1, -1, last, markers), last);
+    assert.equal(initialChoice(-1, -1, last + 1, markers), 0);
+    for (let i = 1; i < markers.length; i++) {
+      const previous = stops[i - 1];
+      verifyLeg(
+        markers[i - 1].key,
+        locationOf(previous.place, previous),
+        i,
+        guide,
+      );
     }
   }
 });

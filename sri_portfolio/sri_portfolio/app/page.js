@@ -1,8 +1,8 @@
 import { worldTime } from "./lib/world-time.mjs";
 import NightStation from "./components/personal/NightStation";
 import { nightRoute } from "./lib/night-line.mjs";
-import TideStation from "./components/personal/TideStation";
-import { tideRoute } from "./lib/tide-route.mjs";
+import Receiver from "./components/personal/Receiver";
+import { tideRoute, tideAddress } from "./lib/tide-route.mjs";
 import { xProfile } from "./lib/social-posts.mjs";
 import Portfolio from "./components/personal/Portfolio";
 import { redirect } from "next/navigation";
@@ -16,6 +16,11 @@ export default async function Home({ searchParams }) {
     redirect(`/simulation?${legacy}`);
   }
   const legacyLine = Boolean(query.view || query.preview || query.island);
+  // Older shared panel links should still open the requested 3D exhibit.
+  if (!legacyLine && query.panel) {
+    const route = tideRoute(query, true);
+    if (route.panel) redirect(tideAddress(route));
+  }
   const identity = {
     "@context": "https://schema.org",
     "@graph": [
@@ -56,7 +61,7 @@ export default async function Home({ searchParams }) {
           clock={worldTime(new Date())}
         />
       ) : (
-        <TideStation initial={tideRoute(query)} clock={worldTime(new Date())} />
+        <Receiver clock={worldTime(new Date()).label} />
       )}
       <Portfolio
         catalogOnly={!legacyLine}

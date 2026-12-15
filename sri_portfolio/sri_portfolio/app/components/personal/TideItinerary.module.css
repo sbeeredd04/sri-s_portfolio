@@ -84,8 +84,41 @@
 .itinerary button:hover {
   background: #241e1810;
 }
+.routes {
+  display: flex;
+  align-items: center;
+  background: #392a1610;
+  border-radius: 10px;
+  padding: 3px;
+}
+.routes button {
+  gap: 6px;
+  width: auto;
+  border-radius: 8px;
+  padding-inline: 12px;
+  border: 0;
+  font:
+    620 14px/1 var(--font-bricolage),
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.routes small {
+  font:
+    500 11px/1 var(--font-jetbrains),
+    monospace;
+  opacity: 0.8;
+}
+.routes button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--pigment);
+  box-shadow: 0 1px 4px #38291926;
+}
 .progress {
   font-size: 13px;
+  white-space: nowrap;
+}
+.progress div b {
+  flex-grow: 1;
 }
 .progress div {
   display: flex;
@@ -204,13 +237,12 @@
   overflow-anchor: none;
   scroll-behavior: auto;
   display: grid;
-  grid-template-rows: repeat(10, minmax(44px, 1fr));
+  grid-template-rows: repeat(var(--stops), minmax(44px, 1fr));
   list-style: none;
   margin: 0;
   padding: 8px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   scroll-padding: 8px;
 }
 .choice {
@@ -314,13 +346,30 @@
 .actions button:last-child:hover {
   background: var(--ink);
 }
+@media (max-width: 860px) {
+  .itinerary header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding-block: 9px;
+  }
+  .routes {
+    order: 1;
+    width: 100%;
+  }
+  .routes button {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    font-size: clamp(12px, 3.5vw, 14px);
+    gap: 4px;
+  }
+}
 @media (max-width: 690px) {
   .itinerary {
     border-radius: 18px;
   }
   .itinerary section {
     height: calc(100dvh - 24px);
-    min-height: 590px;
+    min-height: 540px;
   }
   .itinerary h2 {
     font-size: clamp(18px, 5.3vw, 25px);
@@ -337,7 +386,10 @@
   }
   .body {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: min(84vw, 38dvh) minmax(0, 1fr);
+    grid-template-rows: min(84vw, 35dvh, max(148px, 100dvh - 460px)) minmax(
+        0,
+        1fr
+      );
   }
   .choice {
     padding: 0 9px;
@@ -366,6 +418,9 @@
   }
 }
 @media (max-width: 365px) {
+  .routes small {
+    display: none;
+  }
   .choice {
     gap: 4px;
     grid-template-columns: 20px 1fr auto 14px;

@@ -49,8 +49,11 @@ test("The public tour and all optional detours reach their marked stands on the 
     for (const stop of tour) follow(p, stop.place, stop);
     // Every stop in the itinerary is selectable from every other stop.
     // Replay both directions against the actual fixtures, including rails.
-    for (const start of tour) {
-      for (const end of tour) {
+    const allStops = Object.entries(stops).flatMap(([place, list]) =>
+      list.map((stop) => ({ place, ...stop })),
+    );
+    for (const start of allStops) {
+      for (const end of allStops) {
         if (start !== end)
           follow(locationOf(start.place, start), end.place, end);
       }

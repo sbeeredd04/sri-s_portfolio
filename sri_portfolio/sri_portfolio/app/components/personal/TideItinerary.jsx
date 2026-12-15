@@ -3,7 +3,7 @@ import {
   chartRoute,
   chartSize,
   decks,
-  destinations,
+  guides,
   initialChoice,
   shores,
 } from "../../lib/tide-chart.mjs";
@@ -39,7 +39,7 @@ const captions = {
   ],
 };
 
-function Chart({ route, selected, ids, here, seen }) {
+function Chart({ destinations, route, selected, ids, here, seen }) {
   const pattern = useId();
   return (
     <div className={s.chart} aria-hidden="true">
@@ -186,6 +186,7 @@ function Chart({ route, selected, ids, here, seen }) {
 }
 
 export default function TideItinerary({
+  tour = guides[0].stops,
   current = -1,
   resume = -1,
   origin,
@@ -197,13 +198,39 @@ export default function TideItinerary({
   const dialog = useRef(null);
   const listRef = useRef(null);
   const ids = useId();
-  const from = origin ?? destinations[current]?.key;
+  const active = guides.find((g) => g.stops === tour) || guides[0];
+  const [guide, showGuide] = useState(active);
+  const destinations = guide.markers;
+  const from = origin ?? active.markers[current]?.key;
   const here = destinations.findIndex((d) => d.key === from);
-  const [choice, choose] = useState(() => initialChoice(here, current, resume));
+  const [choice, choose] = useState(() =>
+    initialChoice(here, current, resume, destinations),
+  );
+
+  // Switching the map only previews a route. The current tour survives
+  // cancellation and resumes at its original stop after a detour.
+  function preview(next) {
+    if (guide === next) return;
+    const index =
+      next === active
+        ? initialChoice(
+            next.markers.findIndex((d) => d.key === from),
+            current,
+            resume,
+            next.markers,
+          )
+        : Math.max(
+            0,
+            next.markers.findIndex((d) => !seen.has(d.key)),
+          );
+    showGuide(next);
+    choose(index);
+  }
   const stop = destinations[choice];
   const route = chartRoute(from, stop.key);
   const count = destinations.filter((d) => seen.has(d.key)).length;
   const isHere = choice === here;
+  const switchHere = isHere && (guide !== active || current < 0);
   useLayoutEffect(() => {
     const el = dialog.current;
     el.showModal();
@@ -235,12 +262,13 @@ export default function TideItinerary({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [choice]);
+  }, [choice, guide]);
 
   function depart(action) {
     dialog.current.close();
     close();
-    if (!isHere) action?.(choice);
+    if (switchHere) visit?.(choice, guide.stops);
+    else if (!isHere) action?.(choice, guide.stops);
   }
   return (
     <dialog
@@ -255,7 +283,20 @@ export default function TideItinerary({
     >
       <section>
         <header>
-          <h2 id={ids + "title"}>Choose a stop</h2>
+          <h2 id={ids + "title"}>Tour map</h2>
+          <div className={s.routes} role="group" aria-label="Choose a tour">
+            {guides.map((g) => (
+              <button
+                key={g.name}
+                type="button"
+                aria-pressed={g === guide}
+                aria-label={g.name + " tour, " + g.stops.length + " stops"}
+                onClick={() => preview(g)}
+              >
+                {g.name} <small>{g.stops.length}</small>
+              </button>
+            ))}
+          </div>
           <div className={s.progress}>
             <span>
               {count} of {destinations.length} visited
@@ -272,13 +313,18 @@ export default function TideItinerary({
         </header>
         <div className={s.body}>
           <Chart
+            destinations={destinations}
             route={route}
             selected={choice}
             ids={ids}
             here={here}
             seen={seen}
           />
-          <ol ref={listRef} aria-label="Choose a stop">
+          <ol
+            ref={listRef}
+            aria-label={guide.name + " stops"}
+            style={{ "--stops": destinations.length }}
+          >
             {destinations.map((d, i) => (
               <li key={d.key}>
                 <label
@@ -346,11 +392,13 @@ export default function TideItinerary({
               </button>
             )}
             <button type="button" onClick={() => depart(walk)}>
-              {isHere
-                ? "Return"
-                : route?.length
-                  ? `Walk ${route.length} m`
-                  : "Walk here"}
+              {switchHere
+                ? "Start here"
+                : isHere
+                  ? "Return"
+                  : route?.length
+                    ? `Walk ${route.length} m`
+                    : "Walk here"}
               <UiIcon name="arrowRight" />
             </button>
           </div>

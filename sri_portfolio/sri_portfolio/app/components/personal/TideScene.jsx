@@ -364,6 +364,21 @@ function Harbor(props) {
   const driver = useRef(null);
   const composer = useRef(null);
   const clock = useMemo(() => renderClock(invalidate), [invalidate]);
+  const shutter = useRef(null);
+  useLayoutEffect(() => {
+    if (!props.explore) return;
+    ctl.capturePostcard = (capture) => {
+      shutter.current = capture;
+      invalidate();
+      return () => {
+        if (shutter.current === capture) shutter.current = null;
+      };
+    };
+    return () => {
+      shutter.current = null;
+      delete ctl.capturePostcard;
+    };
+  }, [props.explore, ctl, invalidate]);
   const measure = useMemo(renderMeter, []);
   const refresh = useMemo(renderPasses, []);
   const idle = useRef(null);
@@ -568,6 +583,13 @@ function Harbor(props) {
   // The composer draws at priority 1. Loaders, physics and the driver must
   // all be mounted and the renderer must have submitted a frame this tick.
   useFrame(({ invalidate }) => {
+    // Copy the composited pixels synchronously before WebGL discards them.
+    // No second render, persistent back buffer or readback on ordinary frames.
+    if (shutter.current && gl.info.render.calls > 0) {
+      const capture = shutter.current;
+      shutter.current = null;
+      capture(gl.domElement);
+    }
     if (ctl.ready) return;
     if (driver.current && composer.current && gl.info.render.calls > 0)
       ctl.done();
