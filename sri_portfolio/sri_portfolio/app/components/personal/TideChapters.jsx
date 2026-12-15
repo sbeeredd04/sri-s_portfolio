@@ -11,7 +11,7 @@ import s from "./TideChapters.module.css";
 
 const sections = {
   home: {
-    body: "I’m a Founding Engineer at Offseason in San Francisco. I build harnesses for AI agents and test the code they write.",
+    body: "Founding Engineer at Offseason. I build harnesses for AI agents.",
     action: "View selected work",
     href: "#factory",
   },
@@ -73,31 +73,6 @@ export function Signature() {
     </span>
   );
 }
-
-// The four little elevations form the chapter index. From left to right,
-// a wing roof, sawtooth workshop, record pavilion and an open book.
-const elevations = {
-  home: [
-    "M3 43 Q14 39 21 40 L26 34 H60 L69 38 L75 39 M11 46 H60 M19 49 H43 M31 34 V22 M37 34 V23 M43 34 V22 M49 34 V21 M55 34 V17 M61 34 V14",
-    "M16 18 Q40 25 55 13 Q62 8 74 9 Q57 16 44 24 L34 26 Q23 24 16 18 Z M22 21 Q29 25 29 34 M53 19 Q47 26 48 34 M27 31 H62",
-    "M5 38 L9 29 L3 28 L9 24 L6 23 L13 19 L20 23 L17 25 L24 28 L19 29 L22 32 L14 31 L15 39 M12 24 L12 38 M37 17 A9 9 0 0 1 55 12",
-  ],
-  foundry: [
-    "M4 42 L13 38 H67 L75 42 M17 45 H72 M23 48 H47 M15 37 V24 L32 15 V24 L48 15 V24 L65 15 V37 Z M15 27 H65",
-    "M20 37 V31 H25 V37 M32 37 V31 H37 V37 M48 37 V31 H54 V37 M56 37 V31 H61 V37 M18 22 V10 H22 V20 M25 18 V6 H29 V15",
-    "M36 19 H43 M50 22 H59 M14 6 Q10 1 6 6 M34 8 Q38 4 44 7 M43 9 L51 9",
-  ],
-  "after-hours": [
-    "M3 42 Q21 40 31 42 T74 41 M18 46 H58 M30 49 H43 M12 38 V26 Q12 7 39 7 Q66 7 66 26 V38 Z M17 38 V28 Q17 12 39 12 Q61 12 61 28 V38",
-    "M22 28 H57 L60 33 H19 Z M24 28 C23 10 55 10 55 28 M28 28 C28 14 51 14 51 28 M32 28 C32 20 47 20 47 28 M38 28 V26 H41 V28",
-    "M24 34 V38 M29 34 V38 M49 34 V38 M54 34 V38 M6 25 L12 26 M66 26 L73 25 M67 13 L72 10 M8 9 L13 14",
-  ],
-  fieldnotes: [
-    "M4 41 Q20 37 36 42 Q47 37 71 41 M13 45 H61 M31 48 H52 M9 17 Q23 13 39 22 Q54 13 68 17 L66 35 Q49 32 39 39 Q25 33 12 35 Z",
-    "M39 22 V39 M12 16 L14 12 Q27 12 39 22 Q49 12 64 12 L66 16 M15 21 Q26 19 34 25 M16 25 Q25 23 34 29 M16 29 Q22 27 29 31 M44 25 Q54 20 62 21 M44 29 Q52 25 60 25",
-    "M40 21 Q46 8 55 4 Q54 12 47 15 M38 20 Q38 8 31 4 Q30 12 34 14",
-  ],
-};
 
 // A resize preserves manual scroll progress, which can interrupt a smooth
 // anchor jump halfway there. Keep its destination until arrival or new input.
@@ -172,16 +147,9 @@ function Itinerary({ place }) {
             data-sound="travel"
             aria-current={place === id ? "location" : undefined}
           >
-            <svg
-              viewBox="0 0 78 51"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-            >
-              {elevations[id].map((d, j) => (
-                <path key={j} d={d} />
-              ))}
-            </svg>
+            <span className={s.number} aria-hidden="true">
+              0{index + 1}
+            </span>
             <span>{label}</span>
           </a>
         </Fragment>
@@ -217,23 +185,7 @@ export default function Chapters({ place, active }) {
               }}
             >
               {id === "home" ? (
-                <h1>
-                  Sri Ujjwal{" "}
-                  <em>
-                    Reddy
-                    <svg
-                      viewBox="0 0 300 30"
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M3 24 Q88 3 249 6 Q333 9 268 12 Q150 12 76 26 Q151 9 275 7"
-                        fill="none"
-                        pathLength="1"
-                      />
-                    </svg>
-                  </em>
-                </h1>
+                <h1>Sri Ujjwal Reddy</h1>
               ) : (
                 <>
                   <div className={s.index}>

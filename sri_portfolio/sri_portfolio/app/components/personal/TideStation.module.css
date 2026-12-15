@@ -1781,13 +1781,13 @@
    translation never resize the WebGL buffer or distort its pointer ray. */
 .scroll {
   --header: clamp(61px, 9.2svh, 106px);
-  --rail: clamp(74px, 11.5svh, 122px);
-  --headline: clamp(163px, 23.5svh, 284px);
+  --rail: clamp(66px, 9.2svh, 108px);
+  --headline: clamp(146px, 25svh, 296px);
   overflow-anchor: none;
   --window: calc(100svh - var(--header) - var(--rail));
-  --paper: #fbf7ee;
-  --ink: #182b2b;
-  --highlight: #aa361e;
+  --paper: #090f19;
+  --ink: #f7f8fa;
+  --highlight: #ffbf84;
   --fine: color-mix(in srgb, currentColor 21%, transparent);
   background: var(--paper);
   color: var(--ink);
@@ -1807,33 +1807,63 @@
   --ink: #172e24;
   --highlight: #386146;
 }
+.scroll .stage:has(.web > nav) {
+  z-index: 5;
+}
 .scroll .stage {
   height: 100svh;
 }
 .scroll .scene {
   --closed: var(--framing, 1);
-  --column: 0.56;
+  --column: 0.52;
   --panorama: 1;
-  --side: calc(50% - var(--column) * 50%);
+  --side: calc(50% - 50% * var(--column) - var(--edge));
   --x: 0%;
-  --y: 0px;
   --radius: 0px;
   top: var(--header);
-  left: var(--edge);
-  width: calc(100% - var(--edge) * 2);
+  left: 0;
+  width: 100%;
   height: var(--window);
-  translate: calc(var(--closed) * var(--x)) calc(var(--closed) * var(--y));
+  translate: calc(var(--closed) * var(--x));
   clip-path: inset(
-    calc(var(--closed) * var(--y))
-      calc(var(--closed) * max(var(--x), -1 * var(--x))) round var(--radius)
+    0 calc(var(--edge) + var(--closed) * max(var(--x), -1 * var(--x))) round
+      var(--radius)
   );
 }
 .scroll .scene::after {
   display: none;
 }
-.scroll[data-theme="home"] .scene {
-  --y: calc(var(--headline) / 2);
+@media (min-height: 511px) {
+  .scroll[data-theme="home"] .scene {
+    background: var(--paper);
+    clip-path: inset(0 calc((1 - var(--closed)) * var(--edge)));
+  }
+  /* Keep the canvas inside the opaque ends of the fade at fractional zoom. */
+  .scroll[data-theme="home"] .scene canvas {
+    clip-path: inset(2px 0);
+  }
+  .scroll[data-theme="home"] .scene:after {
+    display: block;
+    inset: -1px 0;
+    background: linear-gradient(
+      to bottom,
+      var(--paper) 1%,
+      rgb(9 15 25 / 0.84) 16%,
+      rgb(9 15 25 / 0.73) 27%,
+      transparent 50%,
+      transparent 83%,
+      var(--paper) 99%
+    );
+    opacity: var(--closed);
+  }
 }
+.scroll[data-theme="home"] .bar {
+  border: none;
+}
+.scroll[data-theme="home"] .bar .switch a {
+  font-family: var(--font-sans);
+}
+
 .scroll:is([data-theme="foundry"], [data-theme="fieldnotes"]) .scene {
   --x: calc(-1 * var(--side));
 }
@@ -1920,7 +1950,6 @@
     --column: 0.9;
     --panorama: 0;
     --x: 0%;
-    --y: 0px;
     --radius: 0px;
     top: auto;
     bottom: var(--rail);
@@ -1928,6 +1957,17 @@
     width: 100%;
     clip-path: inset(
       0 calc(var(--closed) * var(--edge)) round var(--radius) var(--radius) 0 0
+    );
+  }
+  .scroll[data-theme="home"] .scene {
+    clip-path: inset(0);
+  }
+  .scroll[data-theme="home"] .scene:after {
+    background: linear-gradient(
+      var(--paper) 1%,
+      transparent 21%,
+      transparent 77%,
+      var(--paper) 99%
     );
   }
   .scroll .stage .tools {
@@ -1959,10 +1999,9 @@
     --edge: 2.6vw;
   }
   .scroll[data-theme] .scene {
-    --column: 0.54;
+    --column: 0.51;
     --panorama: 0;
     --x: var(--side);
-    --y: 0px;
     --radius: 0px;
   }
   .scroll .bar {
@@ -1994,15 +2033,19 @@
   display: none;
 }
 .scroll .scene .pendingScene > span {
-  bottom: calc(var(--y) + 9%);
+  bottom: 9%;
 }
 .scroll .scene .loading {
+  background: #141f2d;
+  color: #fff;
+  z-index: 1;
   flex-wrap: wrap;
   align-content: center;
   padding: 0 var(--side);
 }
-.scroll .bar .links > a {
-  text-shadow: none;
+.scroll[data-theme="home"] .bar :is(.links > a, .web > button, .switch a),
+.scroll[data-theme="home"] .tools button span {
+  animation: none;
 }
 .scroll .bar .switch a {
   font-size: max(14px, 1.05em);

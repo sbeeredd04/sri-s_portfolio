@@ -1510,17 +1510,51 @@ test("Studio pointer follows the shipped display glass without selecting anythin
   }
 });
 
+test("Scroll frames the studio displays below the introduction and returns to them", (t) => {
+  const site = islands.find((island) => island.id === "home");
+  for (const [width, height] of [
+    [1526, 837],
+    [1280, 652],
+    [1920, 630],
+    [768, 895],
+  ]) {
+    const { ctl, frame, setView, camera } = rig(t, width, height);
+    Object.assign(ctl, { column: 0.52, wideHome: true, progress: 0 });
+    setView("home", "scroll");
+    function displays() {
+      for (let i = 0; i < 100; i++) frame(false);
+      return plans.home.screens.map((screen) => {
+        const p = new Vector3(...globalPoint(site, screen)).project(camera);
+        assert.ok(
+          Math.abs(p.x) < 0.95 &&
+            p.y < 0.18 &&
+            p.y > -0.85 &&
+            Math.abs(p.z) < 1,
+          width + "px display " + p.toArray(),
+        );
+        return p;
+      });
+    }
+    const first = displays();
+    for (let i = 0; i <= 240; i++) {
+      ctl.progress = 1 - Math.abs(1 - i / 120);
+      frame(false);
+    }
+    displays().forEach((p, i) => assert.ok(p.distanceTo(first[i]) < 0.001));
+  }
+});
+
 test("Scroll keeps the Fieldnotes camera in the visible crop and retraces the approach", (t) => {
   const site = islands.find((island) => island.id === "fieldnotes");
   const lens = [-0.779, 0.992, -2.701];
   for (const [width, height, column, wideHome] of [
-    [1192, 635, 0.56, true],
-    [1508, 1204, 0.56, true],
-    [728, 650, 0.56, true],
-    [708, 815, 0.56, true],
-    [845, 1212, 0.56, true],
+    [1192, 635, 0.52, true],
+    [1508, 1204, 0.52, true],
+    [728, 650, 0.52, true],
+    [708, 815, 0.52, true],
+    [845, 1212, 0.52, true],
     [390, 439, 0.9, false],
-    [801, 289, 0.54, false],
+    [801, 289, 0.51, false],
   ]) {
     const { ctl, frame, setView, camera, thresholds } = rig(t, width, height);
     Object.assign(ctl, { column, wideHome });

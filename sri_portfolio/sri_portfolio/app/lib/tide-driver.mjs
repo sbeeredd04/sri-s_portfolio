@@ -1125,7 +1125,7 @@ export function tideDriver({
     }
     const lift =
       !props.explore && ctl.wideHome && progress < 0.19
-        ? (0.062 / camera.aspect) * (1 - smoothstep(progress, 0.01, 0.19))
+        ? (-0.115 / camera.aspect) * (1 - smoothstep(progress, 0.01, 0.19))
         : !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1
           ? (offset * 0.122) / camera.aspect
           : 0;
