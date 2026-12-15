@@ -50,7 +50,7 @@ import { fallbackWeather, weatherOverride } from "../../lib/weather.mjs";
 import useSoundscape from "./useSoundscape";
 import useWeather from "./useWeather";
 import UiIcon from "./UiIcon";
-import { Joystick, GraphicsBoundary } from "./NightWalk";
+import { Joystick, GraphicsBoundary, releaseStick } from "./NightWalk";
 import controls from "./NightWalk.module.css";
 import s from "./TideStation.module.css";
 // Distance counters change every metre. The camera reads the live controller
@@ -198,7 +198,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     stage = useRef(null),
     viewport = useRef(null),
     sample = useRef(null),
-    stick = useRef({ x: 0, d: 0 }),
+    stick = useRef({ x: 0, d: 0, sprint: 0 }),
     focus = useRef(null);
   const [gesture] = useState(sceneGesture);
   const [cursor] = useState(sceneCursor);
@@ -353,7 +353,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   const reset = () => {
     ctl.held.clear();
     ctl.taps.clear();
-    stick.current.x = stick.current.d = 0;
+    releaseStick(stick);
     gesture.reset();
     cursor.clear(viewport.current);
   };
@@ -1214,7 +1214,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             </div>
             {mode === "walk" && ready && (
               <div className={controls.layer + " " + s.walk}>
-                <Joystick stick={stick} disabled={paused || blocked} />
+                <Joystick stick={stick} disabled={paused || blocked} sprint />
               </div>
             )}
             {ready && mode !== "world" && !paused && !cameraDetail && (

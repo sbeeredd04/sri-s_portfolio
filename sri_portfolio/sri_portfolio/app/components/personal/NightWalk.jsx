@@ -19,16 +19,22 @@ export class GraphicsBoundary extends Component {
     return this.state.failed ? null : this.props.children;
   }
 }
-function releaseStick(stick, event) {
+export function releaseStick(stick, event) {
   const { pad, pointer } = stick.current;
-  if (!pad || (event && pointer !== event.pointerId)) return;
-  stick.current = { x: 0, d: 0 };
+  if (event && pointer !== event.pointerId) return;
+  stick.current = { x: 0, d: 0, sprint: 0 };
+  if (!pad) return;
   pad.style.removeProperty("--jx");
   pad.style.removeProperty("--jy");
+  pad.style.removeProperty("--sprint");
   if (pad.hasPointerCapture(pointer)) pad.releasePointerCapture(pointer);
 }
 
-export function Joystick({ stick, disabled }) {
+export function Joystick({ stick, disabled, sprint = false }) {
+  useLayoutEffect(() => {
+    if (disabled) releaseStick(stick);
+    return () => releaseStick(stick);
+  }, [stick, disabled, sprint]);
   const move = (e) => {
     if (disabled || e.pointerId !== stick.current.pointer) return;
     const pad = e.currentTarget,
@@ -42,19 +48,26 @@ export function Joystick({ stick, disabled }) {
     pad.style.setProperty("--jy", y * norm * travel + "px");
     stick.current.x = x * norm;
     stick.current.d = -y * norm;
+    if (sprint) {
+      // Keep direction normalized while extra thumb travel controls pace.
+      const run = Math.min(1, Math.max(0, (length / box.width - 0.4) / 0.28));
+      stick.current.sprint = run;
+      pad.style.setProperty("--sprint", String(run));
+    }
   };
   const release = (e) => releaseStick(stick, e);
   return (
     <button
-      className={styles.stick}
+      className={sprint ? styles.stick + " " + styles.runner : styles.stick}
       aria-label="Drag to walk"
+      aria-description={sprint ? "Hold beyond the ring to run." : undefined}
       type="button"
       disabled={disabled}
       onPointerDown={(e) => {
         if (disabled || stick.current.pad || e.button !== 0) return;
         const pad = e.currentTarget;
         pad.setPointerCapture(e.pointerId);
-        stick.current = { pad, pointer: e.pointerId, x: 0, d: 0 };
+        stick.current = { pad, pointer: e.pointerId, x: 0, d: 0, sprint: 0 };
         move(e);
       }}
       onPointerMove={move}
@@ -62,6 +75,11 @@ export function Joystick({ stick, disabled }) {
       onPointerCancel={release}
       onLostPointerCapture={release}
     >
+      {sprint && (
+        <svg aria-hidden="true" viewBox="0 0 20 16">
+          <path d="m3 8 7-5 7 5M3 14l7-5 7 5" />
+        </svg>
+      )}
       <span />
     </button>
   );

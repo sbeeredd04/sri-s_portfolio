@@ -105,6 +105,7 @@ function build(loaded, maps, small, anisotropy, camera) {
     tree.traverse((o) => {
       if (!o.isMesh) return;
       if (!architecture) coastalLeaves(o.material, water.u);
+      if (index === 0) filterSurface(o.material, small, anisotropy);
       if (index === 1) marineLayer(o.material, water.u);
       if (architecture) {
         if (isFloor(o.material.name)) groundFloor(o, index - 2, maps[3]);

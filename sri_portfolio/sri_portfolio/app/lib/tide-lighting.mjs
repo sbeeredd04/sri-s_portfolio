@@ -84,17 +84,19 @@ export function wingDistance(site, view, body) {
 
 // Keep the chase lens clear when it sweeps past the grass outside a railing.
 // Dither only the near blades so cutouts keep their depth writes and shadows.
-export const sedgeClearance = 1.9;
+// Full zoom-out at the Foundry rail sweeps through blades as far as
+// 2.48 metres along the view ray. Retain a 90 cm feather beyond that.
+export const sedgeClearance = 2.55;
 
 export function coastalLeaves(material, water) {
   if (material.name === "Silky shore sedge") {
-    material.customProgramCacheKey = () => "tide-sedge-v1";
+    material.customProgramCacheKey = () => "tide-sedge-v2";
     material.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <alphatest_fragment>",
         `#include <alphatest_fragment>
-        if (vViewPosition.z < 2.8) {
-          float coverage = smoothstep(${sedgeClearance}, 2.8, vViewPosition.z);
+        if (vViewPosition.z < 3.45) {
+          float coverage = smoothstep(${sedgeClearance}, 3.45, vViewPosition.z);
           float grain = fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
           if (coverage <= grain) discard;
         }`,

@@ -90,7 +90,6 @@ function integrate(p, motor, vx, vz, dt, response) {
   return distance;
 }
 export const maxTurnRate = 13; // radians per second
-const pushOffAngle = (2 * Math.PI) / 3;
 export function move(
   p,
   ctl,
@@ -144,8 +143,11 @@ function advance(p, ctl, { x, f }, dt, motor, routeSpeed) {
   let time = dt,
     travel = 0;
   if ((x || f) && !ctl.firstPerson) {
-    // Brake through the first 60° of an about-face. Split at the instant
-    // the hips can push off again so a slow frame doesn't skip the pivot.
+    // A walking foot can push off after 60° of a reversal. Wait for 90°
+    // at sprint pace to avoid skating backward. Use requested pace so the
+    // pivot point stays fixed as the old velocity decays.
+    const sprint = MathUtils.smoothstep(rate, 2.32, 4.35);
+    const pushOffAngle = ((4 - sprint) * Math.PI) / 6;
     const delta = Math.atan2(dx, dz) - p.angle;
     const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
     if (Math.abs(turn) > pushOffAngle) {
@@ -154,7 +156,7 @@ function advance(p, ctl, { x, f }, dt, motor, routeSpeed) {
         (Math.abs(turn) - pushOffAngle) / maxTurnRate,
       );
       p.angle += Math.sign(turn) * pivot * maxTurnRate;
-      travel += integrate(p, motor, 0, 0, pivot, 24);
+      travel += integrate(p, motor, 0, 0, pivot, 32);
       time -= pivot;
     }
   }

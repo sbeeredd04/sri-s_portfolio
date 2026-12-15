@@ -94,6 +94,33 @@
   background: #f6f1e7;
   box-shadow: 0 3px 11px #281b174a;
 }
+.runner::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 2px solid var(--glint);
+  opacity: var(--sprint, 0);
+  transform: scale(calc(1 + var(--sprint, 0) * 0.1));
+  pointer-events: none;
+}
+.runner svg {
+  position: absolute;
+  pointer-events: none;
+  width: 20px;
+  left: calc(50% - 10px);
+  bottom: calc(100% + 4px);
+  fill: none;
+  stroke: var(--glint);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #161411);
+  transform: translateY(calc(-6px * var(--sprint, 0)));
+}
+.runner span {
+  background: var(--surface);
+}
 .stick:disabled,
 .layer .enter button:disabled {
   opacity: 0.45;

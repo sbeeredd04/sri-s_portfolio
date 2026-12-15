@@ -100,12 +100,17 @@ function slot(u, v, width, height, near, walker, controls, used) {
 }
 
 // No DOM measurements or React renders in the frame loop.
-export function createMarkers() {
+export function createMarkers(avatar) {
   const point = new Vector3(),
     used = [];
   return (elements, camera, body, site, x, z, width, height, guide) => {
     if (!elements) return;
-    const walker = walkerBounds(camera, body, point, width, height);
+    // An obstructed boom slides up to eye level. The body can be hidden
+    // before the camera reaches the pivot, so distance alone is ambiguous.
+    const walker =
+      avatar?.visible === false
+        ? null
+        : walkerBounds(camera, body, point, width, height);
     const outside = z >= 7.72 || Math.abs(x) > 37;
     used.length = 0;
     for (const s of places) {

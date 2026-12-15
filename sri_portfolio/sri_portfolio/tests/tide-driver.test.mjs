@@ -398,7 +398,8 @@ test("Forward from each desk leaves the exhibit through its aisle, with delibera
     const { x, z, yaw } = body;
     setView(site.id, "walk");
     ctl.held.add("w");
-    for (let i = 0; i < 29; i++) frame();
+    // Cover the same aisle distance at the new walking pace.
+    for (let i = 0; i < 45; i++) frame();
     assert.ok(
       (body.x - x) * Math.sin(yaw) + (body.z - z) * Math.cos(yaw) > 0.7,
       site.id,
@@ -702,6 +703,116 @@ test("Stopping a tap walk or replacing it with a tour clears only the active rou
   assert.deepEqual(states, [true, false, true, false, true, false]);
 });
 
+test("The sprint lens holds the walker clear of the dock on wide, square and tall screens", (t) => {
+  for (const [w, h, minimumHeight] of [
+    [1440, 900, 0.29],
+    [1024, 1024, 0.25],
+    [390, 844, 0.32],
+  ]) {
+    const { camera, ctl, frame, setView, avatar } = rig(t, w, h);
+    setView("home", "walk", undefined, true);
+    frame();
+    ctl.center();
+    for (let i = 0; i < 90; i++) frame();
+    const screen = (y) =>
+      (1 - avatar.position.clone().setY(y).project(camera).y) * 0.5;
+    const check = () => {
+      assert.ok(avatar.visible);
+      const feet = screen(0);
+      assert.ok(feet < 0.81, `controls cover the boots at ${w}px`);
+      assert.ok(
+        feet - screen(1.83) > minimumHeight,
+        `walker too small at ${w}px`,
+      );
+    };
+    check();
+    const initial = camera.fov;
+    ctl.held.add("w");
+    ctl.held.add("shift");
+    for (let i = 0; i < 90; i++) {
+      const last = camera.fov;
+      frame();
+      assert.ok(Math.abs(camera.fov - last) < 0.3, "sprint zoom pulse");
+      check();
+    }
+    assert.ok(camera.fov > initial + 2);
+    ctl.held.clear();
+    for (let i = 0; i < 90; i++) frame();
+    assert.ok(Math.abs(camera.fov - initial) < 0.01);
+    check();
+  }
+});
+
+test("Turning at a sprint inside the Home door compresses and recovers the lens without a jump", (t) => {
+  for (const fps of [20, 60, 120]) {
+    const { camera, avatar, ctl, frame, setView } = rig(t, 1280, 800);
+    setView("home", "walk", undefined, true);
+    const step = () => frame(true, false, false, 1 / fps).body;
+    const body = step();
+    ctl.center();
+    for (let i = 0; i < fps; i++) step();
+    ctl.held.add("shift");
+    ctl.held.add("w");
+    // The boom should travel straight through a clear doorway. Previously
+    // the front and back corners of each jamb gave it two sharp kicks.
+    for (let i = 0; i < 4 * fps && body.z > 7.25; i++) {
+      const range = body.range;
+      step();
+      if (body.z < 9) assert.ok(Math.abs(body.range - range) < 0.1 / fps);
+    }
+    assert.ok(body.z <= 7.25);
+    ctl.held.delete("w");
+    ctl.held.add("d");
+    const eye = camera.position.clone();
+    const rotation = camera.quaternion.clone();
+    let changes = 0;
+    for (let i = 0; i < fps * 2; i++) {
+      const visible = avatar.visible;
+      const fov = camera.fov;
+      step();
+      if (visible !== avatar.visible) changes++;
+      assert.ok(eye.distanceTo(camera.position) < 24 / fps, "eye jumps");
+      assert.ok(rotation.angleTo(camera.quaternion) < 3.7 / fps, "pitch jumps");
+      assert.ok(Math.abs(camera.fov - fov) < 115 / fps, "lens pulses");
+      eye.copy(camera.position);
+      rotation.copy(camera.quaternion);
+    }
+    assert.equal(changes, 2, "one tuck and one release");
+    assert.ok(avatar.visible);
+  }
+});
+
+test("Reversing a held sprint turn brakes before the lens follows the opposite key", (t) => {
+  const { camera, ctl, frame, setView } = rig(t, 1280, 800);
+  setView("home", "walk", undefined, true);
+  frame();
+  ctl.center();
+  const axis = new Vector3();
+  const yaw = () => {
+    camera.getWorldDirection(axis);
+    return Math.atan2(-axis.x, -axis.z);
+  };
+  ctl.held.add("shift");
+  ctl.held.add("w");
+  ctl.held.add("d");
+  for (let i = 0; i < 98; i++) frame();
+  let angle = yaw();
+  frame();
+  let speed = (yaw() - angle) * 60;
+  assert.ok(speed < -1.6);
+  ctl.held.delete("d");
+  ctl.held.add("a");
+  for (let i = 0; i < 36; i++) {
+    angle = yaw();
+    frame();
+    const delta = yaw() - angle;
+    const next = Math.atan2(Math.sin(delta), Math.cos(delta)) * 60;
+    assert.ok(Math.abs(next - speed) < 0.5, "discontinuous steering");
+    speed = next;
+  }
+  assert.ok(speed > 1.4);
+});
+
 test("Running leads a strafe without steering the input axes, and free look takes priority", (t) => {
   for (const still of [false, true]) {
     const { camera, ctl, frame, setView, avatar } = rig(t, 1280, 800);
@@ -925,7 +1036,7 @@ test("Sprint, braking and a buffered tap cover the same distance through a frame
     const tap = distance();
     assert.ok(sprint > 4.4 && brake > 0.25);
     assert.ok(Math.abs(sprint + brake - 4.85) < 0.001);
-    assert.ok(Math.abs(tap - 2.32 * 0.12) < 0.001);
+    assert.ok(Math.abs(tap - 1.48 * 0.12) < 0.001);
     baseline ??= { sprint, brake };
     assert.ok(Math.abs(sprint - baseline.sprint) < 0.001);
     assert.ok(Math.abs(brake - baseline.brake) < 0.001);
@@ -1347,7 +1458,7 @@ test("A held right turn at the Foundry rail keeps foreground sedge off the walke
   material.onBeforeCompile(shader);
   assert.ok(
     shader.fragmentShader.includes(
-      `smoothstep(${sedgeClearance}, 2.8, vViewPosition.z)`,
+      `smoothstep(${sedgeClearance}, 3.45, vViewPosition.z)`,
     ),
   );
 
@@ -1355,13 +1466,17 @@ test("A held right turn at the Foundry rail keeps foreground sedge off the walke
   assert.ok(rock);
   const ray = new Raycaster();
   let crossings = 0;
-  for (const [width, height] of [
-    [1120, 780],
-    [390, 844],
+  // Exercise the long boom as well as the closer phone chase lens.
+  for (const [width, height, zoomOut] of [
+    [1120, 780, false],
+    [390, 844, false],
+    [390, 844, true],
   ]) {
     const { camera, ctl, frame, setView } = rig(t, width, height);
     setView("foundry", "walk", undefined, true);
-    for (let i = 0; i < 150; i++) frame();
+    frame();
+    if (zoomOut) ctl.zoom(1000);
+    for (let i = 1; i < 150; i++) frame();
     ctl.held.add("d");
     for (let i = 1; i <= 230; i++) {
       const { body } = frame();

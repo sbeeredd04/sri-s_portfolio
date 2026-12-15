@@ -174,7 +174,7 @@ export function bootPlant(avatar, side) {
         0.012 *
         smoothstep(phase, stance, stance + 0.035) *
         (1 - smoothstep(phase, 0.95, 1));
-      goal.y += loaded ? -lowest : Math.max(0, lift - lowest);
+      goal.y += phase <= stance ? -lowest : Math.max(0, lift - lowest);
       if (goal.distanceToSquared(ankle) > 1e-12) solve(ankle, goal);
     },
   };

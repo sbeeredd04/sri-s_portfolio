@@ -2101,8 +2101,10 @@
   }
 }
 
-@media (max-width: 760px) and (orientation: portrait) and (min-height: 650px) {
-  .full .notes[data-start="true"] :global(.narrative-copy) {
+/* The camera moves closer after the studio visit. Clear the arrival
+   directions before the traveller stands in front of the desk. */
+@media (max-width: 760px) and (orientation: portrait) and (min-height: 780px) {
+  .full .notes[data-start="true"][data-near="false"] :global(.narrative-copy) {
     display: block;
     margin: 4px 0 9px;
     font-size: 13px;

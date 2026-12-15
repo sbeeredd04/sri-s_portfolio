@@ -27,7 +27,7 @@ const notes = {
     "Take the last path past the piano for an outdoor listening session.",
   "reading-grove":
     "A few things I’ve learned from using coding agents, one short post at a time.",
-  home: "Start here for projects. Then head to Foundry, the cinema and Fieldnotes.",
+  home: "See my projects, then head to Foundry.",
   coffee: "Look inside the café or head past the houses to the gallery.",
   experience:
     "From software for researchers in Arizona to building AI agents in San Francisco.",

@@ -39,11 +39,13 @@ import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { selectedObject } from "./tide-gallery.mjs";
 import { createMarkers } from "./tide-waypoints.mjs";
+import { travellerMotion } from "./tide-clothing.mjs";
 import { bootPlant, stancePhase } from "./tide-grounding.mjs";
 import { passers } from "./tide-passers.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
 import { maxTurnRate, move, walkingInput } from "./line-driver.mjs";
-import { makeWalk, boom, BOOM_PADDING, clamp } from "./night-walk.mjs";
+import { makeWalk, clamp } from "./night-walk.mjs";
+import { cameraClearance, chaseSpring, shoulderSpace } from "./tide-chase.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
 const studioTargets = plans.home.screens.map((p) => vec(survey.home, p));
@@ -69,59 +71,6 @@ const exhibitSpan = {
   experience: 0.65,
   college: 0.65,
 };
-// Reserve another 13 cm for the near plane and projecting door trims.
-// These bounds only shorten the lens boom, never the walkable floor.
-const cameraWalls = walls.map(([l, r, b, f]) => [
-  l - 0.13,
-  r + 0.13,
-  b - 0.13,
-  f + 0.13,
-]);
-
-// Start retracting before a corner crosses the line of sight. Project each
-// nearby corner onto the boom and allow another 2.5 m of extension for each
-// metre of lateral clearance. Corners behind the visitor fall away faster.
-function cornerLimit(x, z, dx, dz) {
-  const along = x * dx + z * dz;
-  return Math.max(along, -3 * along) + 2.5 * Math.abs(x * dz - z * dx);
-}
-
-function cameraClearance(p, dx, dz, reach, nearby) {
-  // Soft framing never overrides the actual wall hit. Keep two metres for
-  // the walker wherever possible, even in the middle of a narrow passage.
-  let safe = boom(p.x, p.z, dx, dz, reach, 0, nearby);
-  for (const wall of nearby) {
-    if (safe <= 2) break;
-    const left = wall[0] - BOOM_PADDING - p.x,
-      right = wall[1] + BOOM_PADDING - p.x,
-      back = wall[2] - BOOM_PADDING - p.z,
-      front = wall[3] + BOOM_PADDING - p.z;
-    const limit = Math.min(
-      cornerLimit(left, back, dx, dz),
-      cornerLimit(left, front, dx, dz),
-      cornerLimit(right, back, dx, dz),
-      cornerLimit(right, front, dx, dz),
-    );
-    safe = Math.min(safe, Math.max(2, limit));
-  }
-  return safe;
-}
-
-// Reuse these same nearby colliders for shoulder framing and boom checks.
-// Bring the lens toward the centre line as the visitor passes a doorpost.
-function shoulderSpace(p, nearby, radius) {
-  nearby.length = 0;
-  let room = 3.25;
-  for (const wall of cameraWalls) {
-    const x = Math.max(0, wall[0] - p.x, p.x - wall[1]);
-    const z = Math.max(0, wall[2] - p.z, p.z - wall[3]);
-    if (x > radius || z > radius) continue;
-    nearby.push(wall);
-    if (x < room && z < room) room = Math.min(room, Math.hypot(x, z));
-  }
-  return smoothstep(room, 0.85, 3.25);
-}
-
 const ground = new Plane(new Vector3(0, 1, 0), 0);
 
 // Granite rises above the forward rail on the right of each bridge mouth.
@@ -211,7 +160,7 @@ export function tideDriver({
   stick,
   gl,
 }) {
-  const projectMarks = createMarkers();
+  const projectMarks = createMarkers(avatar);
   const motor = makeWalk(R, false, { walls, rails });
   const mixer = new AnimationMixer(avatar);
   // One pair of eyelids, independent of the four looping gait clips.
@@ -249,7 +198,14 @@ export function tideDriver({
   const traffic = root && passers(root, assets, shadow, walking);
   const jogging = data.jogStride ?? walking;
   const running = data.runStride ?? jogging;
-  let phase = 0;
+  const cloth = travellerMotion(avatar);
+  let phase = 0,
+    j = 0,
+    r = 0;
+  const mixPace = (value, goal, dt) => {
+    const next = damp(value, goal, 19, dt);
+    return Math.abs(next - goal) < 0.0005 ? goal : next;
+  };
   const ray = new Raycaster(),
     pointer = new Vector2(),
     point = new Vector3();
@@ -262,6 +218,9 @@ export function tideDriver({
     sequence = -1,
     progress = ctl.progress;
   const nearbyWalls = [];
+  const paceLens = chaseSpring();
+  const obstructionLens = chaseSpring();
+  const tiltLens = chaseSpring();
   let freeRange = p.range,
     arriving = false,
     mapAngle = 0,
@@ -301,9 +260,10 @@ export function tideDriver({
     gazeDelay = 0;
   // Keep the movement basis independent of the chase lens. Only a held
   // A/D steers it. Arrows and sticks still travel along a straight line.
-  function inheritLens() {
+  function inheritLens(steering = false) {
     p.yaw += lead;
-    lead = chaseRate = chaseAge = steerAge = 0;
+    lead = chaseAge = steerAge = 0;
+    if (!steering) chaseRate = 0;
   }
   function setTapWalking(active) {
     if (active === tapWalking) return;
@@ -369,8 +329,13 @@ export function tideDriver({
     zoom = 1;
     p.target = null;
     p.vx = p.vz = p.speed = 0;
+    phase = j = r = 0;
+    idle.setEffectiveWeight(1);
     cinematic = reset || (sequence === 0 && mode === "walk") ? 1 : 0;
     framing = guidedLens = lead = chaseAge = chaseRate = steerAge = 0;
+    paceLens.reset();
+    obstructionLens.reset();
+    tiltLens.reset();
     sprint = bank = glance = bankLift = 0;
     tucked = looking = false;
     gazeDelay = 0;
@@ -612,7 +577,8 @@ export function tideDriver({
   function frame(delta, props) {
     const dt = props.paused || !props.active ? 0 : Math.min(0.095, delta);
     if (!props.still) elapsed += dt;
-    if (sequence !== ctl.sequence) {
+    const changedView = sequence !== ctl.sequence;
+    if (changedView) {
       sequence = ctl.sequence;
       setView(ctl);
     }
@@ -816,8 +782,11 @@ export function tideDriver({
             changed &&
             Math.abs(lead) > 0.45 &&
             Math.abs(chaseRate) < 0.9)
-        )
-          inheritLens();
+        ) {
+          // Let a reversal brake the previous turn before following the
+          // opposite key. Releasing the keys or dragging still stops it.
+          inheritLens(direction !== 0);
+        }
         if (changed || !chaseAge) {
           inputBearing = bearing;
           if (held <= tap) chaseAge = 0;
@@ -831,15 +800,18 @@ export function tideDriver({
         const arc = steering * (ctl.held.has("shift") ? 1.7 : 1.44) * dt;
         p.yaw += arc;
         lead -= arc;
-        move(
-          p,
-          ctl,
-          stick.current,
-          dt,
-          motor,
-          route.length ? routePace(p, route, ctl.held.has("shift")) : undefined,
-          axes,
-        );
+        // A continuous run-up outside the thumb ring, on the same
+        // acceleration curve as the keyboard and guided walk.
+        const { x: stickX, d: stickZ, sprint: boost = 0 } = stick.current;
+        const runningKey = ctl.held.has("shift");
+        // The old digital rate (2.32 m/s) always selected the jog.
+        // Let keyboard walkers take a normal heel-to-toe step. The outer
+        // stick range still crosses the jog before reaching a full run.
+        let pace;
+        if (route.length) pace = routePace(p, route, runningKey);
+        else if (moving && !runningKey)
+          pace = stickX || stickZ ? lerp(2.32, 4.85, clamp(boost, 0, 1)) : 1.48;
+        move(p, ctl, stick.current, dt, motor, pace, axes);
         // A rail can block travel, but the player can still turn away.
         if (steering)
           p.angle = turn(
@@ -919,18 +891,15 @@ export function tideDriver({
           const weight =
             smoothstep(chaseAge, 0.13, 0.43) *
             (steering ? 1 : smoothstep(p.speed, 0.15, 1.15) * (1 - framing));
-          chaseRate = damp(
-            chaseRate,
-            clamp(offset * 4.8, -limit, limit) * weight,
-            15,
-            dt,
-          );
-          lead += chaseRate * dt;
+          const goal = clamp(offset * 4.8, -limit, limit) * weight;
+          const previous = chaseRate;
+          chaseRate = damp(previous, goal, 15, dt);
+          // Integrate the whole frame instead of using its final speed.
+          lead += goal * dt + (previous - chaseRate) / 15;
         }
-        sprint = damp(
-          sprint,
+        sprint = paceLens.step(
           free ? smoothstep(p.speed, 2.85, 4.7) * follow : 0,
-          5,
+          10,
           dt,
         );
         // Lean into a fast change of course, easing out as the feet align.
@@ -955,10 +924,19 @@ export function tideDriver({
       const yaw = p.yaw + (ctl.firstPerson ? 0 : lead);
       const dx = Math.sin(yaw),
         dz = Math.cos(yaw);
+      // A very wide vertical field shrinks the walker on tall phones.
+      // Keep the wider, over-shoulder lens for viewing the guided trail.
+      const tall = smoothstep(small, 0.35, 1) * (1 - guidedLens);
+      // Give the floating marker room between the notes and the head
+      // while approaching an exhibit. A deliberate zoom keeps priority.
+      const headroom =
+        tall * (1 - framing) * (1 - smoothstep(nearestStop.distance, 1, 5));
+      const portrait = tall - 0.4 * headroom;
       const desired =
         (4.74 +
-          0.48 * sprint +
-          small * 0.88 +
+          0.22 * sprint +
+          small * 0.88 -
+          portrait * (1.5 + 0.28 * cinematic) +
           cinematic * (place.id === "foundry" ? 1.62 : 0.54) +
           transition * 1.2 * cinematic) *
         zoom;
@@ -986,32 +964,39 @@ export function tideDriver({
         ez / reach,
         reach,
         nearbyWalls,
+        guidedLens,
       );
-      // Retract directly but ease back to full length as the corner clears.
-      const range = arriving ? desired : damp(p.range, desired, 9, dt);
+      // Never smooth through a wall. Cap recovery speed so clearing a
+      // narrow corner cannot fling the camera back several metres.
+      const range = arriving
+        ? desired
+        : Math.min(p.range + 6.5 * dt, damp(p.range, desired, 9, dt));
       const fraction = Math.min(range / freeRange, clearance / reach);
       const safe = reach * fraction;
       p.range = Math.max(0.05, freeRange * fraction);
-      // Reserve first person for a genuinely blocked view, with hysteresis.
-      tucked = safe < (tucked ? 1.22 : 0.75);
-      const first =
-        ctl.firstPerson || tucked || p.pitch < -0.22 || p.pitch > 0.86;
-      const offset = first ? 0 : shoulder * fraction;
+      // Visibility has hysteresis. The optics stay continuous through both
+      // thresholds, even when squeezing the boom down to the eyes.
+      tucked = safe < (tucked ? 1.38 : 1.16);
+      const manualFirst = ctl.firstPerson || p.pitch < -0.22 || p.pitch > 0.86;
+      const first = manualFirst || tucked;
+      const outside = manualFirst ? 0 : smoothstep(safe, 0.06, 1.14);
+      const arm = fraction * outside;
+      const offset = shoulder * arm;
+      const pivot = 1.48 + 0.143 * framing + 0.18 * headroom;
       // Keep the third-person eye above the rails and below the transoms.
       const height =
-        1.48 +
-        0.16 * sprint +
+        pivot +
+        0.085 * sprint +
         p.range * Math.sin(p.pitch) +
-        transition * 0.6 * cinematic +
-        (first ? 0 : 0.143 * framing);
+        transition * 0.6 * cinematic;
       eye.set(
-        p.x + (first ? 0 : ex * fraction),
-        first ? 1.59 : clamp(height, 1.34, 2.94),
-        p.z + (first ? 0 : ez * fraction),
+        p.x + ex * arm,
+        lerp(1.59, clamp(height, 1.34, 2.94), outside),
+        p.z + ez * arm,
       );
       target.set(
         p.x - dx * 5 - dz * offset * 1.82,
-        (first ? 1.59 : 1.48 + 0.143 * framing) -
+        lerp(1.59, pivot, outside) -
           5 * Math.tan(p.pitch) +
           (place.id === "foundry" ? 0.68 : 0.12) * cinematic,
         p.z - dz * 5 + dx * offset * 1.82,
@@ -1027,36 +1012,44 @@ export function tideDriver({
         eye.y += lift;
         target.y -= (lift * 5) / safe;
       } else bankLift = 0;
-      fov = first
-        ? clamp(lerp(70, 87, small) * zoom, 42, 104)
-        : lerp(
-            lerp(55 + cinematic * 3, 77, small) +
-              3.4 * sprint +
-              10 * (1 - smoothstep(safe, 1.32, 3)),
-            lerp(29, 39, small),
-            framing,
-          );
-      // The short boom inside the studio used to put the heels behind
-      // the dock. Allow space below them without pushing the lens through
-      // the bookcase. Ease the correction out for deliberate zoom or tilt.
-      if (!first && safe < 4.6) {
-        const fit =
-          (1 - small) *
-          (1 - cinematic) *
-          (1 - guidedLens) *
-          (1 - smoothstep(Math.abs(p.pitch - 0.12), 0.04, 0.22)) *
-          smoothstep(zoom, 0.74, 0.98) *
-          (1 - smoothstep(safe, 2.45, 4.6));
-        fov += 8 * fit;
-        const slope =
-          Math.atan2(eye.y, safe) -
-          Math.atan(0.54 * Math.tan(MathUtils.degToRad(fov * 0.5)));
-        const length = Math.hypot(target.x - eye.x, target.z - eye.z);
-        const pitch = Math.atan2(eye.y - target.y, length);
-        target.y =
-          eye.y -
-          length * Math.tan(pitch + fit * clamp(slope - pitch, 0, 0.16));
-      }
+      // Ease the optics independently. Position has to yield instantly to
+      // a wall, but the lens need not pulse when brushing against a post.
+      const naturalFov = lerp(
+        lerp(55 + cinematic * 3, 77, small) -
+          portrait * (18 + 2 * cinematic) +
+          3.4 * sprint,
+        lerp(29, 39, small),
+        framing,
+      );
+      const firstFov = clamp(lerp(70, 87, small) * zoom, 42, 104);
+      const fit =
+        (1 - cinematic) *
+        (1 - guidedLens) *
+        (1 - smoothstep(Math.abs(p.pitch - 0.12), 0.04, 0.22)) *
+        smoothstep(zoom, 0.74, 0.98) *
+        smoothstep(safe, 0.65, 1.62) *
+        (1 - smoothstep(safe, 2.45, 4.6));
+      const pressure = lerp(
+        firstFov - naturalFov,
+        10 * (1 - smoothstep(safe, 1.32, 3)) * (1 - framing) + 8 * fit,
+        outside,
+      );
+      const instant = manualFirst || arriving || (props.still && dt);
+      if (instant) obstructionLens.reset(pressure);
+      fov = naturalFov + obstructionLens.step(pressure, 21, dt);
+      // Keep the heels above the dock on a short boom inside the studio.
+      // The horizon mustn't jump as the lens passes a post and returns.
+      const length = Math.hypot(target.x - eye.x, target.z - eye.z);
+      const opticalPitch = Math.atan2(eye.y - target.y, length);
+      const slope =
+        Math.atan2(eye.y, safe) -
+        Math.atan(0.54 * Math.tan(MathUtils.degToRad(fov * 0.5)));
+      const correction = manualFirst
+        ? 0
+        : fit * clamp(slope - opticalPitch, 0, 0.24);
+      if (instant) tiltLens.reset(correction);
+      const tilt = tiltLens.step(correction, 22, dt);
+      if (tilt) target.y = eye.y - length * Math.tan(opticalPitch + tilt);
       if (arriving && !props.still && !first) {
         // Start just behind the walking camera. Keep its heading, lens and
         // landmark in frame, without an aerial turn or a second zoom.
@@ -1073,10 +1066,18 @@ export function tideDriver({
       shadow.position.set(p.x, 0.012, p.z);
       // All clips plant the left heel at 0 and the right at 0.5. One distance
       // clock keeps the feet and audio aligned through changes of gait.
-      const blend = damp(1 - idle.weight, p.speed > 0.035 ? 1 : 0, 19, dt);
-      const j = jog ? smoothstep(p.speed, 1.54, 2.26) : 0;
-      const r = run ? smoothstep(p.speed, 2.85, 4.35) : 0;
-      const stride = lerp(lerp(walking, jogging, j), running, r);
+      // Ease each level separately so a hard brake cannot exchange
+      // an airborne running pose for a planted walk in a single frame.
+      const blend = mixPace(
+        1 - idle.weight,
+        smoothstep(p.speed, 0.025, 1.06),
+        dt,
+      );
+      if (dt) {
+        j = jog ? mixPace(j, smoothstep(p.speed, 1.54, 2.26), dt) : 0;
+        r = run ? mixPace(r, smoothstep(p.speed, 2.85, 4.35), dt) : 0;
+      }
+      const stride = walking * (1 - j) + jogging * (j - r) + running * r;
       phase = (phase + (p.speed * dt) / stride) % 1;
       idle.setEffectiveWeight(1 - blend);
       walk.setEffectiveWeight(blend * (1 - j)).time =
@@ -1092,18 +1093,33 @@ export function tideDriver({
       rightBoot?.restore();
       if (spine) spine.quaternion.copy(spinePose);
       if (neck) neck.quaternion.copy(neckPose);
-      if (!props.still || p.speed > 0 || blend > 0.001) mixer.update(dt);
-      if (spine) {
-        spinePose.copy(spine.quaternion);
-        spine.rotateZ(-bank * 2.4);
-      }
-      if (neck) {
-        neckPose.copy(neck.quaternion);
-        neck.rotateY(glance).rotateZ(bank * 1.7);
-      }
+      if (changedView || !props.still || p.speed > 0 || blend > 0.001)
+        mixer.update(dt);
       const stance = stancePhase(walking, jogging, running, j, r, stride);
       leftBoot?.fit(phase, stance, blend, sequence, dt);
       rightBoot?.fit((phase + 0.5) % 1, stance, blend, sequence, dt);
+      const pitch = cloth(
+        sequence,
+        dt,
+        p.speed,
+        phase,
+        bank,
+        props.still,
+        glance,
+        elapsed,
+        Math.cos(yaw - p.angle),
+      );
+      if (spine) {
+        spinePose.copy(spine.quaternion);
+        spine.rotateZ(-bank * 2.4).rotateX(pitch);
+      }
+      if (neck) {
+        neckPose.copy(neck.quaternion);
+        neck
+          .rotateY(glance)
+          .rotateZ(bank * 1.7)
+          .rotateX(-pitch * 0.58);
+      }
       // Use the same weights as the shoulders. Fingers relax as the
       // visitor slows, including during a turn or a guided stop.
       if (curl !== undefined)

@@ -343,9 +343,10 @@ function Settings({
           <p>
             Drag to look around. Walk with WASD, the movement stick or a tap. In
             third person, hold A or D to keep turning. Use the left and right
-            arrows to step sideways. Hold Shift to run. Pinch, scroll or use +
-            and − to zoom. Press R to reset the camera, E to inspect, Escape to
-            return and P to pause.
+            arrows to step sideways. To run, hold Shift or drag the stick past
+            the ring and hold it there. Pinch, scroll or use + and − to zoom.
+            Press R to reset the camera, E to inspect, Escape to return and P to
+            pause.
           </p>
         </details>
       ) : (

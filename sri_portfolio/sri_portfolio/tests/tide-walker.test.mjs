@@ -280,17 +280,33 @@ test("The side-view poses extend on contact, compress under load and clear the p
       );
       if (gait === "Walk") {
         assert.ok(
-          contact.flexion > 6 && contact.flexion < 21,
+          contact.flexion > 6 && contact.flexion < 10,
           "long lead leg without locking",
         );
-        assert.ok(
-          pass.flexion < 22 && pass.knees < -0.08,
-          "swing knee passes the support leg",
-        );
+        assert.ok(pass.knees < -0.08, "swing knee passes the support leg");
         assert.ok(
           contact.wrist > 0.24 && Math.abs(pass.wrist) < 0.09,
           "arm returns alongside the body",
         );
+        for (let tick = 8; tick <= 12; tick++) {
+          const { flexion } = sample(tick / 32);
+          assert.ok(
+            flexion > 2 && flexion < 10,
+            side + " supports the body through midstance without locking",
+          );
+        }
+      } else if (gait === "Jog") {
+        assert.ok(
+          up.flexion > 4 && up.flexion < 15,
+          "leg extends into toe-off",
+        );
+      } else {
+        for (const { flexion } of [sample(7 / 32), pass]) {
+          assert.ok(
+            flexion > 6 && flexion < 19,
+            side + " pushes off before the heel folds up",
+          );
+        }
       }
     }
     action.stop();
@@ -766,4 +782,121 @@ test("The live mixer uses measured travel and keeps sound on the planted foot as
   }
   assert.ok(turn > 0.2 && turn < 0.51, "eyes lead the turn");
   assert.ok(Math.abs(neck.rotation.y) < 0.01, "neck settles to neutral");
+});
+
+test("Keyboard walking and the outer thumb ring select distinct live gaits", async (t) => {
+  const { avatar, ctl, driver, stick, options, sample } = await walkingRig(t);
+  const settle = (expected) => {
+    for (let i = 0; i < 45; i++) driver.frame(1 / 60, options);
+    assert.ok(
+      Math.abs(sample.speed - expected) < 0.02,
+      "Measured speed " + sample.speed + " m/s, expected " + expected,
+    );
+  };
+  stick.current = { x: 0, d: 0 };
+  ctl.held.add("w");
+  settle(1.48);
+  const hands = avatar.getObjectByName("Human_Hands");
+  assert.equal(
+    hands.morphTargetInfluences[hands.morphTargetDictionary.Curl],
+    0,
+  );
+  ctl.held.clear();
+  stick.current = { x: 0, d: 1, sprint: 0 };
+  settle(2.32);
+  stick.current.sprint = 0.5;
+  settle(3.585);
+  stick.current.sprint = 1;
+  settle(4.85);
+});
+
+test("The live coat, hood, curls and face move independently and reset on pause, rest and travel", async (t) => {
+  const { avatar, ctl, stick, driver, options } = await walkingRig(t);
+  const amount = (name, key) => {
+    const mesh = avatar.getObjectByName(name);
+    const value = mesh.morphTargetInfluences[mesh.morphTargetDictionary[key]];
+    assert.ok(Number.isFinite(value) && Math.abs(value) <= 1, name + " " + key);
+    return value;
+  };
+  const state = () => [
+    amount("Human_Shirt", "Lift"),
+    amount("Storm_Hood", "Lift"),
+    amount("Human_Shirt", "Trail"),
+    amount("Storm_Hood", "Trail"),
+    amount("Tide_Curls", "Wind"),
+    amount("Human_HeadAndNeck", "Smile"),
+    amount("Human_HeadAndNeck", "LookLeft"),
+    amount("Human_HeadAndNeck", "LookRight"),
+  ];
+  const step = (n, override = {}) => {
+    const settings = { ...options, ...override };
+    for (let i = 0; i < n; i++) driver.frame(1 / 60, settings);
+    return state();
+  };
+  stick.current.d = 0;
+  step(1);
+  ctl.look(Math.PI / 0.004, 0);
+  const facing = step(45);
+  assert.ok(
+    facing[5] > 0.9 && facing[6] + facing[7] > 0.1,
+    "eyes and smile respond at rest",
+  );
+  ctl.center();
+  ctl.held.add("w");
+  ctl.held.add("shift");
+  step(35);
+  const peak = [0, 0];
+  let separation = 0;
+  for (let i = 0; i < 38; i++) {
+    const [hem, hood, hemSide, hoodSide, hair] = step(1);
+    assert.ok(
+      hem > 0.2 && hood > 0.2 && hair > 0.2,
+      "airflow lifts the fabric and curls",
+    );
+    separation = Math.max(separation, Math.abs(hoodSide - hemSide));
+    for (const [j, key] of ["Knee_L", "Knee_R"].entries()) {
+      peak[j] = Math.max(peak[j], amount("Human_Trousers", key));
+    }
+  }
+  assert.ok(
+    peak.every((value) => value > 0.7),
+    "both knees retain volume in deep flexion",
+  );
+  assert.ok(separation > 0.4, "hood and hem trail on different beats");
+  const freeze = state();
+  assert.deepEqual(step(10, { paused: true }), freeze);
+  ctl.held.clear();
+  assert.ok(
+    step(70)
+      .slice(0, 5)
+      .every((x) => Math.abs(x) < 0.001),
+    "airflow settles after stopping",
+  );
+  ctl.held.add("shift");
+  ctl.held.add("w");
+  step(40);
+  assert.ok(
+    step(1, { still: true }).every((x) => x === 0),
+    "reduced motion keeps the secondary pose neutral",
+  );
+  step(10);
+  ctl.held.clear();
+  Object.assign(ctl, {
+    sequence: 1,
+    id: "foundry",
+    place: "foundry",
+    reset: true,
+  });
+  assert.ok(
+    step(1, { paused: true }).every((x) => x === 0),
+    "no carryover at a new destination",
+  );
+  avatar.updateMatrixWorld(true);
+  for (const side of ["L", "R"]) {
+    const sole = new Box3().setFromObject(
+      avatar.getObjectByName("Human_Shoe_" + side),
+      true,
+    );
+    assert.ok(Math.abs(sole.min.y) < 0.004, "both feet start planted");
+  }
 });

@@ -209,6 +209,35 @@ for (const [width, height] of [
   });
 }
 
+test("A tucked camera reserves no label space for a hidden walker", () => {
+  const avatar = new Group();
+  const project = createMarkers(avatar);
+  const marks = elements();
+  const dest = places.find((p) => p.key === "fieldnotes/desk");
+  const camera = new PerspectiveCamera(70, 390 / 844, 0.045, 720);
+  // Simulate the last half metre of the camera arm during retraction.
+  const { x, z } = dest.standWorld;
+  camera.position.set(x, 1.59, z - 0.5);
+  camera.lookAt(dest.anchor.clone().add(new Vector3(0, 0.34, 0)));
+  camera.updateMatrixWorld();
+  const update = () =>
+    project(
+      marks,
+      camera,
+      dest.standWorld,
+      survey.fieldnotes,
+      ...dest.stand,
+      390,
+      844,
+    );
+  update();
+  assert.ok(marks[dest.key].hidden);
+  avatar.visible = false;
+  update();
+  assert.equal(marks[dest.key].hidden, false);
+  assert.equal(marks[dest.key].dataset.near, "true");
+});
+
 for (const [width, height, guide] of [
   [390, 844, { left: 20, right: 270, top: 117, bottom: 293 }],
   [880, 613, { left: 30, right: 267, top: 196, bottom: 430 }],
