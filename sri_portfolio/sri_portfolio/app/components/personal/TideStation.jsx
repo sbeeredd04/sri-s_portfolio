@@ -15,6 +15,7 @@ import { places } from "../../lib/tide-landmarks.mjs";
 import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
 import TideEntrance from "./TideEntrance";
+import comparison from "./TideComparison.module.css";
 import TidePrint from "./TidePrint";
 import { chapterMotion, chapterFrame } from "../../lib/chapter-motion.mjs";
 import { firstArrival } from "../../lib/tide-arrival.mjs";
@@ -107,6 +108,14 @@ function SoundMeter({ active, reduced, read }) {
 export default function TideStation({ explore = false, initial, clock }) {
   const [route, setRoute] = useState(initial),
     { mode, panel, place } = route;
+  const [studio, setStudio] = useState(explore);
+  const compare = (next) => {
+    const url = new URL(location.href);
+    if (next) url.searchParams.delete("finish");
+    else url.searchParams.set("finish", "original");
+    history.replaceState(history.state, "", url);
+    setStudio(next);
+  };
   // Measure the first visible section after restoring the fragment. A
   // direct link into the work catalogue should never fetch models, load
   // physics or allocate a WebGL context until the bay actually appears.
@@ -241,6 +250,8 @@ export default function TideStation({ explore = false, initial, clock }) {
     const [path, hash] = tideAddress(next).split("#");
     const url = new URL(path, "https://bay.invalid");
     if (next.tour) url.searchParams.set("tour", "1");
+    if (explore && !studio && next.mode !== "scroll")
+      url.searchParams.set("finish", "original");
     if (light !== "live") url.searchParams.set("light", light);
     if (preview) url.searchParams.set("weather", preview.kind);
     return url.pathname + url.search + (hash ? "#" + hash : "");
@@ -614,7 +625,9 @@ export default function TideStation({ explore = false, initial, clock }) {
     setEntry(null);
     showItinerary(false);
     setAtlas(false);
-    const next = tideRoute(new URLSearchParams(location.search), explore);
+    const params = new URLSearchParams(location.search);
+    if (explore) setStudio(params.get("finish") !== "original");
+    const next = tideRoute(params, explore);
     if (!explore) next.place = ctl.place;
     if (
       explore &&
@@ -633,6 +646,10 @@ export default function TideStation({ explore = false, initial, clock }) {
     if (shouldRestoreStage(route, next)) restore();
   });
   useEffect(() => {
+    if (explore)
+      setStudio(
+        new URLSearchParams(location.search).get("finish") !== "original",
+      );
     setPreview(weatherOverride(location.search));
     const angle = new URLSearchParams(location.search).get("light");
     if (["day", "night", "dusk"].includes(angle)) setLight(angle);
@@ -767,6 +784,10 @@ export default function TideStation({ explore = false, initial, clock }) {
         return;
       }
       if (!explore) return;
+      if (k === "b" && ready && !screening && !cameraDetail && !e.repeat) {
+        compare(!studio);
+        return;
+      }
       if (k === "m" && !e.repeat) {
         e.preventDefault();
         setAtlas(true);
@@ -1041,6 +1062,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   sample,
                   economy,
                 }}
+                studio={explore && studio}
                 view={mode}
                 solar={light === "live" ? now.direction : null}
                 drive={drive}
@@ -1178,6 +1200,53 @@ export default function TideStation({ explore = false, initial, clock }) {
         </div>
         {explore ? (
           <>
+            {ready && !blocked && !screening && !cameraDetail && (
+              <div
+                className={comparison.control}
+                role="group"
+                aria-label="Compare environments"
+                data-studio={studio}
+              >
+                <button
+                  type="button"
+                  className={comparison.compact}
+                  onClick={() => compare(!studio)}
+                  aria-label={
+                    studio
+                      ? "Studio · Switch to Original"
+                      : "Original · Switch to Studio"
+                  }
+                  aria-keyshortcuts="B"
+                >
+                  {studio ? "Studio" : "Original"}
+                  <svg
+                    viewBox="0 0 20 20"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    aria-hidden="true"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 6h14l-4-4m4 12H3l4 4" />
+                  </svg>
+                </button>
+                {["Original", "Studio"].map((name, i) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={studio === Boolean(i)}
+                    aria-keyshortcuts="B"
+                    title={name + " environment · B to compare"}
+                    onClick={() => compare(Boolean(i))}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
             {atlas && (
               <Atlas
                 current={route}

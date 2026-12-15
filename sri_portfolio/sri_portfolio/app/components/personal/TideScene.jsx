@@ -30,6 +30,8 @@ import {
 } from "../../lib/tide-lighting.mjs";
 import { groundFloor, isFloor } from "../../lib/tide-floor.mjs";
 import { soleShadows } from "../../lib/tide-contact.mjs";
+import { createStudy, studyURLs } from "../../lib/bay-study.mjs";
+import { lightRig } from "../../lib/bay-light.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
 import {
@@ -71,6 +73,7 @@ const models = [
   "/tide/gardens.glb",
   "/tide/foil.glb",
 ];
+const wildlife = ["/tide/study/gull.glb"];
 const textures = ["color", "normal", "arm"].map(
   (k) => "/station-materials/wood-floor/" + k + ".webp",
 );
@@ -86,7 +89,13 @@ useLoader.preload(GLTFLoader, models, decode);
 useLoader.preload(T.TextureLoader, textures);
 useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 
-function build(loaded, maps, small, anisotropy, camera) {
+// Start the branch-only payload alongside the main GLBs on direct visits.
+if (typeof window !== "undefined" && window.location.pathname === "/explore") {
+  useLoader.preload(GLTFLoader, wildlife, decode);
+  useLoader.preload(T.TextureLoader, studyURLs(window.innerWidth < 570));
+}
+
+function build(loaded, maps, small, anisotropy, camera, gull) {
   const deck = paths(maps.slice(0, 3), small);
   const water = bay(small, loaded[1].scene, true);
   // The wet timber's virtual camera clips everything below deck level.
@@ -229,7 +238,33 @@ function build(loaded, maps, small, anisotropy, camera) {
     lightMix = 1,
     lamplight = 1;
   const dir = new T.Vector3();
+  let study,
+    studio = false;
   return {
+    study(enable, extra) {
+      if (enable && !study)
+        study = createStudy(
+          {
+            root,
+            gull,
+            buildings,
+            coast,
+            gardens,
+            headland: loaded[1].scene,
+            water,
+            deck,
+            foil,
+            small,
+            anisotropy,
+          },
+          extra,
+        );
+      study?.select(enable);
+      studio = enable;
+    },
+    updateStudy() {
+      study?.update();
+    },
     avatar,
     studioDisplay: buildings[0].getObjectByName("Night_console"),
     exhibits,
@@ -385,10 +420,12 @@ function build(loaded, maps, small, anisotropy, camera) {
       deck.pool.opacity = l.lamp * 0.68;
       deck.film.material.uniforms.amount.value =
         0.16 + 0.21 * l.lamp + 0.22 * weather.rain;
+      if (studio) lightRig(scene, sky, hemi, sun, water, deck);
       deck.film.userData.dirty = true;
       focused = null;
     },
     dispose() {
+      study?.dispose();
       disposeScenery();
       exhibits.dispose();
       events.dispose();
@@ -410,6 +447,13 @@ function build(loaded, maps, small, anisotropy, camera) {
 function Harbor(props) {
   const { ctl, stick } = props;
   const loaded = useLoader(GLTFLoader, models, decode);
+  const [gull] = useLoader(GLTFLoader, props.explore ? wildlife : [], decode);
+  // Lock the tier at entry so rotating a phone never rebuilds this world.
+  const small = useMemo(() => window.innerWidth < 570, []);
+  const extra = useLoader(
+    T.TextureLoader,
+    props.explore ? studyURLs(small) : [],
+  );
   const maps = useLoader(T.TextureLoader, textures);
   const env = useLoader(HDRLoader, "/hdri/sunset-sky.hdr");
   use(physics);
@@ -446,14 +490,15 @@ function Harbor(props) {
       build(
         loaded,
         maps,
-        gl.domElement.clientWidth < 570,
+        small,
         Math.max(
           1,
           Math.min(pointer.matches ? 8 : 4, gl.capabilities.getMaxAnisotropy()),
         ),
         camera,
+        gull?.scene,
       ),
-    [loaded, maps, gl, pointer, camera],
+    [loaded, maps, gl, pointer, camera, small, gull],
   );
   // An immediate React effect replay reuses the same memoized world.
   // Release its GL resources only when that world actually leaves the tree.
@@ -501,11 +546,15 @@ function Harbor(props) {
     };
   }, [world, env, camera, gl, scene, ctl, stick]);
   useLayoutEffect(() => {
+    world.study(props.studio, extra);
+  }, [world, extra, props.studio]);
+  useLayoutEffect(() => {
     world.relight(scene, props.sky, props.solar, props.weather, props.view);
     invalidate();
   }, [
     scene,
     world,
+    props.studio,
     props.sky,
     props.solar,
     props.weather,
@@ -635,6 +684,7 @@ function Harbor(props) {
       props.economy,
     );
     world.water.update(elapsed, camera, props.view, props.still);
+    world.updateStudy();
     world.harbor.update(elapsed, 0, props.still);
     world.foil.update(elapsed);
   });

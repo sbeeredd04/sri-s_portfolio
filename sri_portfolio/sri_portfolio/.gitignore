@@ -47,6 +47,11 @@ next-env.d.ts
 !/asset-src/authored/
 /asset-src/authored/*
 !/asset-src/authored/district-library/
+!/asset-src/authored/bay-study/
+!/asset-src/authored/bay-surfaces/
+!/asset-src/authored/bay-landscape/
+!/asset-src/authored/bay-tide/
+!/asset-src/authored/bay-gull/
 
 # Python bytecode from the Blender asset scripts
 __pycache__/

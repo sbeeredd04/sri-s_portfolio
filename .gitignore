@@ -85,3 +85,6 @@ dist/
 # Temporary files
 *.tmp
 *.temp
+
+# Reproducible packed lighting scenes for the environment study
+/output/bay-study/
