@@ -4,6 +4,8 @@ import { playLocalAccent, playLocalTouch } from "../app/lib/tide-foley.mjs";
 import { SoundEngine } from "../app/lib/sound-engine.mjs";
 import { sensoryDefaults } from "../app/lib/sensory-design.mjs";
 
+import { flightLength } from "../app/lib/tide-arrival.mjs";
+
 const textures = [
   "harbor",
   "studio",
@@ -189,7 +191,7 @@ test("The bay entry resolves inside the reveal and releases its stereo voices", 
   engine.context.createStereoPanner = () =>
     Object.assign(engine.context.createGain(), { pan: parameter() });
   SoundEngine.prototype.cue.call(engine, "bay-entry");
-  assert.ok(engine.nodes.size <= 12);
+  assert.ok(engine.nodes.size <= 6);
   const pans = [];
   let ends = 0;
   for (const source of engine.nodes) {
@@ -208,13 +210,13 @@ test("The bay entry resolves inside the reveal and releases its stereo voices", 
     assert.ok(startAt >= engine.context.currentTime);
     const { events } = envelope.gain;
     assert.deepEqual(events[0], { value: 0, time: startAt });
-    assert.ok(events[1].value <= 0.09);
+    assert.ok(events[1].value <= 0.055);
     assert.equal(events.at(-1).value, 0);
     assert.ok(events.at(-1).time < stopAt);
     ends = Math.max(ends, stopAt - engine.context.currentTime);
     source.onended();
   }
-  assert.ok(ends > 2.2 && ends < 2.35);
+  assert.ok(ends > 0.7 && ends * 1000 < flightLength);
   assert.ok(Math.min(...pans) < -0.2 && Math.max(...pans) > 0.2);
   assert.equal(engine.nodes.size, 0);
   assert.ok(graph.every((node) => node.out === null));

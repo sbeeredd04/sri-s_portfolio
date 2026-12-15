@@ -124,23 +124,13 @@ export function playBayEntry(engine) {
   }
 
   if (preferences.music && preferences.musicLevel) {
-    // The low voices bloom slowly. Each glass strike has a brief, slightly
-    // stretched upper partial, leaving space for the streamed piano.
-    voice(0, 146.83, 0.085, 0.44, 2.16, 0);
-    voice(0.09, 220, 0.048, 0.51, 2.11, 0.13);
-    for (const [at, hz, peak, pan, length] of [
-      [0, 293.66, 0.085, -0.26, 1.56],
-      [0.23, 440, 0.057, -0.08, 1.43],
-      [0.525, 659.26, 0.042, 0.29, 1.08],
-      [0.9, 587.33, 0.05, 0.12, 1.4],
-    ]) {
-      voice(at, hz, peak, 0.025, length, pan);
-      voice(at, hz * 2.013, peak * 0.21, 0.014, 0.43, pan);
-    }
-    voice(1.19, 587.33, 0.012, 0.067, 1.13, -0.34);
+    // A single glass chord with a quiet reflection, resolved before walking.
+    voice(0, 146.83, 0.048, 0.09, 0.76, 0);
+    voice(0, 293.66, 0.055, 0.024, 0.68, -0.24);
+    voice(0.07, 440, 0.033, 0.045, 0.59, 0.24);
+    voice(0.14, 659.26, 0.018, 0.023, 0.46, 0.15);
+    voice(0.24, 293.66, 0.009, 0.055, 0.49, -0.32);
   }
-  // The swell belongs to Interactions. Ambience-only listeners still hear
-  // the air open up, while Music only gets the unaccompanied chord.
   if (preferences.effects && preferences.effectsLevel)
-    voice(0.035, 334, 0.066, 0.425, 0.95, 0, true);
+    voice(0.035, 334, 0.032, 0.19, 0.63, 0, true);
 }

@@ -462,7 +462,7 @@ export default function WebsiteMenu({
       >
         Website <UiIcon name={directoryOpen ? "chevronUp" : "chevronDown"} />
       </button>
-      {shelf && (
+      {shelf && shelf.mode !== "scroll" && (
         <TideShelf
           place={shelf.place}
           hidden={directoryOpen}

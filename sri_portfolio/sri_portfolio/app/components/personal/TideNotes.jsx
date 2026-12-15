@@ -22,29 +22,29 @@ import n from "./TideNotes.module.css";
 const notes = {
   vista: "Look past the roofline toward the city through the brass binoculars.",
   "agent-garden":
-    "A walk through the decisions around a language model, from instructions to review.",
+    "Follow the lights to see what an agent can read, which tools it can use and when a person steps in.",
   "listening-grove":
     "Take the last path past the piano for an outdoor listening session.",
   "reading-grove":
     "A bench in the shade. Read a few lines about my morning routine.",
-  home: "Start at the studio desk, then follow the waterfront past the café and gallery to the city overlook.",
+  home: "Open the desk for projects, skills and GitHub. Follow the boardwalk past the café to see my work history in the gallery.",
   coffee: "Look inside the café or head past the houses to the gallery.",
   experience:
     "From software for researchers in Arizona to building AI agents in San Francisco.",
   college: "The people and projects that shaped my time at Arizona State.",
   photos: "A photograph from my student days, at the far end of the gallery.",
   foundry:
-    "Browse my projects at the bench or check an AI draft in the Harness lab.",
+    "Start at the project bench. In the Harness lab, check an AI draft against the code.",
   systems:
     "Three ways to bring an AI assistant into work that’s already in progress.",
   workshop:
     "Can you spot what the AI got wrong? Check its draft against a one-line edit.",
   "after-hours":
-    "Drop the needle on the record, or head left along the pier to the piano and cinema.",
+    "Play a record here, or turn left on the pier for the piano and cinema.",
   stage: "Listen to a track I made from the front row of the music room.",
   cinema: "Five comfort shows. Pick one to change what’s on the screen.",
   fieldnotes:
-    "Read a note at the desk. Follow the waterfront left for the telescope and bindery.",
+    "Read an essay at the desk. Turn left along the water to find the telescope and bindery.",
   bindery: "Turn the pages of a draft and see which words the code can prove.",
   lookout:
     "Use the telescope to frame the Golden Gate and the waterfront from above.",
@@ -78,7 +78,7 @@ const exhibits = {
   home: [
     {
       title: "Projects",
-      body: "At Offseason I build the tools, context and checks that AI agents need to do useful work.",
+      body: "Software Factory checks an agent’s code changes. Aether lets me try two ideas in the same chat. You can see how I built both.",
       tab: "projects",
       action: "Browse projects",
     },

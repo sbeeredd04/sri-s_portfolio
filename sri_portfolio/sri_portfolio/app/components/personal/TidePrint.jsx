@@ -54,7 +54,7 @@ function Headlands() {
         strokeLinecap="round"
         opacity=".64"
       />
-      <g className={s.clouds}>
+      <g>
         <path
           fill="#c37c98"
           opacity=".23"
@@ -177,7 +177,7 @@ function Bridge() {
           </g>
         </g>
       </defs>
-      <g className={s.span}>
+      <g>
         <path stroke="#95372c" strokeWidth="1.65" fill="none" d={cables} />
         <path
           stroke="#602639"
@@ -186,7 +186,6 @@ function Bridge() {
           d="M30 233Q260 233 490 41Q720 345 950 41Q1180 233 1410 233"
         />
         <path
-          className={s.cable}
           pathLength="1"
           stroke="#ff9a54"
           strokeWidth="2"
@@ -209,7 +208,7 @@ function Bridge() {
           strokeWidth="9"
           d="M185 244v54m107-54v54m837-54v54m128-54v54"
         />
-        <g className={s.beacon}>
+        <g>
           <path d="M0 230h29" stroke="#ff9d52" strokeWidth="3" />
           <circle cx="29" cy="230" r="3" fill="#fffadb" />
         </g>
@@ -240,7 +239,7 @@ function Water() {
           </linearGradient>
         </defs>
         <path fill="url(#print-tide)" d="M0 0H1440V320H0Z" />
-        <path className={s.ripples} fill="url(#wake)" d={ripple} />
+        <path fill="url(#wake)" d={ripple} />
         <path d={swell} stroke="#ffdecb" opacity=".31" strokeWidth="1.2" />
         <path
           fill="#2c2c4a"

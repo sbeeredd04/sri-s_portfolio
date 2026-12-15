@@ -111,7 +111,6 @@ export default function TideStation({ explore = false, initial, clock }) {
     [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("loading");
   const [entry, setEntry] = useState(() => firstArrival(initial));
-  const [titlesDone, setTitlesDone] = useState(false);
   const arrival = panel || status === "error" ? null : entry;
   const entered = useRef(false);
   const dock = useRef(null),
@@ -228,7 +227,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     },
     done() {
       this.ready = true;
-      setStatus("ready");
+      setStatus((last) => (last === "error" ? last : "ready"));
     },
     location(id) {
       if (!explore) return;
@@ -880,9 +879,8 @@ export default function TideStation({ explore = false, initial, clock }) {
     >
       {arrival && (
         <TideEntrance
-          {...{ ready, explore, ctl, arrival, enter, viewport }}
+          {...{ ready, explore, ctl, arrival, enter }}
           reduced={audio.reducedMotion}
-          onTitles={setTitlesDone}
         />
       )}
       <div
@@ -925,7 +923,6 @@ export default function TideStation({ explore = false, initial, clock }) {
                   sample,
                   economy,
                 }}
-                deferCanvas={arrival === "waiting" && !titlesDone}
                 view={mode}
                 solar={light === "live" ? now.direction : null}
                 drive={(frame) => {
@@ -942,12 +939,12 @@ export default function TideStation({ explore = false, initial, clock }) {
           {visible && !arrival && !ready && status !== "error" && (
             <div className={s.pendingScene} role="status">
               <TidePrint />
-              <span>Loading 3D…</span>
+              <span>Loading the 3D scene…</span>
             </div>
           )}
           {status === "error" && (
             <div className={s.loading} role="status">
-              3D is unavailable. <a href="/story">Read the story</a>{" "}
+              The 3D scene couldn’t load. <a href="/story">Read the story</a>{" "}
               <a href="/#work">See the work</a>
             </div>
           )}
@@ -966,7 +963,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             href="/#home"
             aria-label="Sri Ujjwal Reddy, Home"
           >
-            <Signature loading={status === "loading"} />
+            <Signature />
           </a>
           <nav aria-label="View" className={s.switch}>
             <a
@@ -983,8 +980,14 @@ export default function TideStation({ explore = false, initial, clock }) {
             </a>
           </nav>
           <div className={s.links}>
-            <SocialLinks />
-            <button onClick={() => open("foundry")}>Work</button>
+            {explore ? (
+              <>
+                <SocialLinks />
+                <button onClick={() => open("foundry")}>Work</button>
+              </>
+            ) : (
+              <a href="#projects">Projects</a>
+            )}
             <a href="/resume">Résumé</a>
             <TideWebsite
               shelf={
@@ -1018,7 +1021,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             />
           </div>
         </header>
-        <div className={s.tools}>
+        <div className={s.tools} hidden={!explore && !ready}>
           {!explore && cameraButton}
           {(!explore || mode === "desk") && listen}
           {explore && mode === "walk" && (
@@ -1269,7 +1272,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                   <>
                     {hint && (
                       <span>
-                        WASD to walk · Hold A/D to turn · Shift to run
+                        WASD to walk · A/D to steer · Shift to run
                       </span>
                     )}
                     <button onClick={() => inspect()}>
@@ -1348,14 +1351,7 @@ export default function TideStation({ explore = false, initial, clock }) {
           />
         )}
       </div>
-      {!explore && (
-        <Chapters
-          open={open}
-          place={place}
-          viewHref={viewHref}
-          arrival={arrival}
-        />
-      )}
+      {!explore && <Chapters place={place} />}
     </section>
   );
 }

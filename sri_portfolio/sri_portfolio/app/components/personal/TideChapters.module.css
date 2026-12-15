@@ -12,15 +12,10 @@
   color: inherit;
   overflow: visible;
 }
-.mark circle {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 .pages {
   --inset: var(--edge);
-  --chart: clamp(72px, min(8.3vw, 13.8svh), 164px);
-  --footer: calc(var(--chart) + clamp(42px, 7svh, 82px));
+  --chart: clamp(56px, min(7.4vw, 12svh), 138px);
+  --footer: calc(var(--chart) + clamp(42px, 7.5svh, 94px));
   grid-area: 1/1;
   width: var(--split);
   pointer-events: none;
@@ -81,52 +76,105 @@
 .pages[data-bound] .page {
   grid-area: 1/1;
 }
+
+/* Hidden chapters must also leave the tab order and accessibility tree.
+   Before hydration the four chapters remain normal, readable sections. */
 .pages[data-bound] .page[data-current="false"] {
+  visibility: hidden;
   opacity: 0;
-}
-.pages[data-bound] .page[data-current="false"] .copy {
-  pointer-events: none;
-}
-.page,
-.stop {
-  --pigment: var(--accent);
-  --heading: var(--font-instrument), var(--font-serif);
-  --size: min(9.44vw, 13.3svh);
-  --weight: 400;
-  --style: normal;
-  --spacing: -0.046em;
-}
-.page[data-island="foundry"],
-.stop[data-island="foundry"] {
-  --heading: "Foundry Signal", var(--font-jetbrains), monospace;
-  --size: min(6.95vw, 11svh);
-  --weight: 400;
-  --spacing: 0em;
-}
-.page[data-island="after-hours"],
-.stop[data-island="after-hours"] {
-  --heading: var(--font-fraunces), var(--font-serif);
-  --size: min(7.78vw, 11.5svh);
-  --weight: 420;
-  --style: italic;
-  --spacing: -0.064em;
-}
-.page[data-island="fieldnotes"],
-.stop[data-island="fieldnotes"] {
-  --heading: var(--font-caveat), cursive;
-  /* Reserve the journal's full rotated width beside the handwritten title. */
-  --size: min(6.18vw, 10.4svh);
-  --weight: 670;
-  --style: normal;
-  --spacing: -0.02em;
 }
 .page {
   position: relative;
   height: 100svh;
-
   display: flex;
   align-items: center;
   padding: var(--header) var(--inset) var(--footer);
+}
+.copy {
+  pointer-events: auto;
+  position: relative;
+  width: 100%;
+}
+.index {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  text-transform: uppercase;
+  font: 560 clamp(10px, 0.88vw, 15px)/1.25 var(--font-mono);
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+.index span {
+  display: inline-flex;
+  gap: 1em;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.index span::after {
+  content: "";
+  width: 2.8em;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.65;
+}
+.page :is(h1, h2) {
+  font:
+    400 min(10vw, 12.85svh)/0.92 var(--font-instrument),
+    var(--font-serif);
+  letter-spacing: -0.045em;
+  margin: 3.15svh 0 3.6svh -0.03em;
+  color: inherit;
+  text-wrap: balance;
+}
+.page h1 {
+  line-height: 1.055;
+}
+.page h1 em {
+  display: block;
+  font-weight: inherit;
+}
+.page[data-island="foundry"] h2 {
+  font:
+    400 min(7.5vw, 11svh)/1 "Foundry Signal",
+    var(--font-jetbrains),
+    monospace;
+  font-variation-settings: "DOTT" 100;
+}
+.page[data-island="after-hours"] h2 {
+  font:
+    italic 440 min(8.15vw, 11.5svh)/0.94 var(--font-fraunces),
+    var(--font-serif);
+  letter-spacing: -0.06em;
+}
+.page[data-island="fieldnotes"] h2 {
+  font:
+    650 min(8.18vw, 11svh)/1 var(--font-caveat),
+    cursive;
+  letter-spacing: -0.025em;
+}
+.copy p {
+  max-width: 34ch;
+  font: 480 clamp(15px, min(1.42vw, 2.38svh), 24px)/1.55 var(--font-sans);
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: pretty;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 2.1svh;
+  gap: 0.65em;
+  color: var(--accent);
+  font: 650 clamp(14px, 1.23vw, 21px)/1.3 var(--font-sans);
+  letter-spacing: -0.018em;
+}
+.action[href^="#"] svg {
+  rotate: 90deg;
+}
+.action:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.27em;
 }
 .page::before {
   content: "";
@@ -154,271 +202,6 @@
     #386b3210 31px 32px
   );
 }
-.tides {
-  width: 105%;
-  position: absolute;
-  top: 9%;
-  right: 0;
-  stroke-width: 0.76;
-  color: #af5b27;
-  opacity: 0.22;
-  mask-image: linear-gradient(-65deg, black 15%, transparent 56%);
-}
-.copy {
-  position: relative;
-  pointer-events: auto;
-  width: 100%;
-}
-.index {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  text-transform: uppercase;
-  font: 600 clamp(10px, 0.84vw, 15px)/1 var(--font-mono);
-  letter-spacing: 0.103em;
-  color: var(--pigment);
-}
-.index i {
-  display: block;
-  background: currentColor;
-  flex: 1;
-  height: 1px;
-  opacity: 0.6;
-  transform-origin: left;
-}
-.index span {
-  font: 500 1.08em/1 var(--font-mono);
-  letter-spacing: 0.04em;
-}
-.display {
-  position: relative;
-  font-size: var(--size);
-  margin-block: clamp(16px, 2.8svh, 48px) clamp(15px, 2.25svh, 44px);
-}
-.page h1,
-.page h2 {
-  font: var(--style) var(--weight) 1em/0.94 var(--heading);
-  letter-spacing: var(--spacing);
-  margin: 0 0 0 -0.034em;
-  color: var(--ink);
-  position: relative;
-}
-.page[data-island="home"] .display {
-  margin-block-end: max(3svh, 0.32em);
-}
-.page h2 {
-  color: var(--ink);
-}
-.word {
-  display: block;
-  white-space: nowrap;
-}
-.glyph {
-  display: inline-block;
-  transform-origin: center bottom;
-  position: relative;
-}
-.page h1 .word:nth-child(2) {
-  font-style: italic;
-  letter-spacing: -0.033em;
-}
-.underline {
-  position: absolute;
-  display: block;
-  width: 1.7em;
-  height: auto;
-  bottom: -0.14em;
-  left: -0.01em;
-  overflow: visible;
-  fill: none;
-  stroke: var(--pigment);
-  stroke-linecap: round;
-  stroke-width: 2.6;
-}
-/* Printed links have a full touch target, independent of the type scale. */
-.display a {
-  position: absolute;
-  display: block;
-  right: 0;
-  color: var(--pigment);
-  min-width: 40px;
-  aspect-ratio: 1;
-}
-.display a svg {
-  display: block;
-  width: 100%;
-}
-.postmark {
-  width: min(8.25vw, 12.4svh);
-  bottom: -0.045em;
-  rotate: 13deg;
-  border-radius: 50%;
-}
-.postmark text {
-  font: 720 10px var(--font-mono);
-  letter-spacing: 1px;
-}
-.record {
-  top: -0.02em;
-  width: 1.31em;
-  border-radius: 50%;
-}
-.journal {
-  top: -0.13em;
-  width: 1.04em;
-  rotate: 12deg;
-}
-.page p {
-  margin: 0;
-  max-width: 32ch;
-  font: 485 clamp(15px, min(1.33vw, 2.69svh), 25px)/1.51 var(--font-sans);
-  text-wrap: pretty;
-  letter-spacing: -0.018em;
-}
-.page[data-island="home"] p {
-  font-size: clamp(15px, min(1.39vw, 2.6svh), 25px);
-  text-wrap: balance;
-}
-.review {
-  color: var(--accent);
-  white-space: nowrap;
-  font-weight: 680;
-}
-.review:hover {
-  text-decoration: underline;
-}
-.factory {
-  display: flex;
-  gap: 1em;
-  align-items: center;
-  width: 100%;
-  margin-top: clamp(10px, 2svh, 32px);
-  border-block: 1px solid #9cf3db42;
-  padding-block: 0.74em;
-  font: 620 clamp(14px, 1.25vw, 21px)/1.3 var(--font-sans);
-  color: var(--ink);
-}
-.factory svg:first-child {
-  width: 2.7em;
-  color: var(--accent);
-}
-.factory small {
-  display: block;
-  margin-top: 0.33em;
-  color: var(--accent);
-  font: 500 0.78em/1.15 var(--font-mono);
-}
-.factory svg:last-child {
-  margin-left: auto;
-}
-.factory:is(:hover, :focus-visible) svg circle {
-  fill: currentColor;
-}
-.factory + .visit {
-  margin-top: 1svh;
-}
-.factory:is(:hover, :focus-visible) span,
-.project:is(:hover, :focus-visible) span {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-.project,
-.visit {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  align-items: center;
-  gap: 0.8em;
-  min-height: 44px;
-  margin-top: clamp(12px, 2.77svh, 45px);
-  color: var(--pigment);
-  font-size: clamp(13px, min(1.25vw, 2.64svh), 22px);
-  font-weight: 665;
-  letter-spacing: -0.018em;
-}
-.project {
-  width: 100%;
-  padding-block: 0.45em;
-  border-block: 1px solid #8645244a;
-}
-.project > svg:last-child {
-  margin-left: auto;
-}
-.project small {
-  margin-left: 0.55em;
-  font: 510 0.95em var(--font-sans);
-  color: var(--ink);
-}
-.project + .visit {
-  margin-top: 1.1svh;
-}
-.branch {
-  width: 2.55em;
-  flex-shrink: 0;
-}
-.project:is(:hover, :focus-visible) circle {
-  fill: currentColor;
-}
-.compass {
-  width: 2.55em;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: var(--corner, 50%);
-  flex-shrink: 0;
-}
-.compass svg {
-  width: 1.44em;
-  height: 1.44em;
-}
-.visit:is(:hover, :focus-visible) .compass {
-  background: var(--pigment);
-  color: var(--paper);
-  border-color: var(--pigment);
-}
-.contents {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: clamp(13px, 3.5svh, 46px);
-  column-gap: 7%;
-}
-.contents :is(a, button) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.3em;
-  border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 23%, transparent);
-  min-height: clamp(36px, 6.04svh, 64px);
-  background: none;
-  padding: 0;
-  color: inherit;
-  font: 610 clamp(13px, min(1.2vw, 2.52svh), 21px)/1.26 var(--font-sans);
-  letter-spacing: -0.022em;
-  text-align: left;
-}
-/* Keep the room type on short actions and a solid face on the story. */
-.page:not([data-island="home"]) :is(.visit, .contents button, .contents a) {
-  font-family: var(--heading);
-  font-style: var(--style);
-}
-.page[data-island="fieldnotes"] :is(.visit, .contents button, .contents a) {
-  font-size: clamp(17px, 1.65vw, 26px);
-  letter-spacing: 0;
-}
-.page[data-island="foundry"] :is(.visit, .contents button, .contents a) {
-  font-variation-settings: "DOTT" 58;
-  font-synthesis: none;
-  letter-spacing: 0;
-}
-.contents svg {
-  opacity: 0.61;
-}
-.contents :is(a, button):hover {
-  color: var(--pigment);
-  border-color: currentColor;
-}
 .itinerary {
   z-index: 2;
   --ink-progress: clamp(0, var(--journey, var(--stop)), 3);
@@ -430,28 +213,6 @@
   background: linear-gradient(to bottom, transparent, var(--paper) 15%);
   color: var(--accent);
   pointer-events: none;
-}
-.advance {
-  display: none;
-}
-@media (min-width: 980px) and (min-height: 700px) {
-  .advance {
-    display: inline-flex;
-    position: absolute;
-    bottom: 100%;
-    right: var(--inset);
-    min-height: 30px;
-    align-items: center;
-    gap: 0.7em;
-    font: 550 11px/1 var(--font-mono);
-    color: inherit;
-    pointer-events: auto;
-    letter-spacing: 0.065em;
-    text-transform: uppercase;
-  }
-  .advance svg {
-    rotate: 90deg;
-  }
 }
 .chart {
   position: relative;
@@ -505,7 +266,7 @@
   bottom: calc(100% - var(--chart) * 0.486);
 }
 .stop:is(:hover, :focus-visible, [aria-current]) {
-  color: var(--pigment);
+  color: var(--accent);
   font-weight: 760;
 }
 .stop[aria-current] svg {
@@ -515,23 +276,9 @@
   translate: 0 -0.32em;
 }
 
-@media (max-width: 940px) {
+@media (max-width: 975px) {
   .pages {
     --inset: 2.8vw;
-  }
-  .branch,
-  .compass {
-    width: 2.21em;
-  }
-  .project,
-  .visit {
-    gap: 0.55em;
-  }
-  .contents {
-    column-gap: 4%;
-  }
-  .contents :is(button, a) {
-    font-size: 12.5px;
   }
   .stop {
     font-size: 11px;
@@ -539,500 +286,156 @@
 }
 @media (max-width: 760px) and (min-height: 511px) {
   .pages {
-    --chart: min(20.7vw, 8.4svh);
-    --footer: calc(var(--chart) + 4.75svh);
+    --chart: min(17vw, 7.6svh);
+    --footer: calc(var(--chart) + 5.25svh);
     --inset: 5.7vw;
-    --glide: 1.3svh;
     width: 100%;
   }
   .page {
     padding-top: var(--scene-height);
   }
-  .page .display {
-    font-size: min(15.8vw, 7.04svh);
-    margin-block: 1.86svh 1.25svh;
-  }
-  .page[data-island="home"] .display {
-    font-size: min(15.8vw, 5.96svh);
-    margin-block-end: 2.1svh;
-  }
-  .page[data-island="after-hours"] .display {
-    font-size: min(14vw, 7svh);
-  }
-  .record {
-    width: 1.14em;
-    top: -0.09em;
-  }
-  .postmark {
-    width: min(20vw, 9.5svh);
-    right: 4vw;
-    bottom: 0;
-  }
-  .page h2 .word {
-    display: inline;
-  }
   .page::before {
     top: var(--scene-height);
   }
-  .factory {
-    margin-top: 0.8svh;
-    padding-block: 0.38em;
+  .page :is(h1, h2) {
+    margin-block: 1.8svh 2svh;
+    font-size: min(14.8vw, 7.2svh);
   }
-  .tides {
-    top: var(--scene-height);
-    height: 23svh;
-    width: auto;
+  .page[data-island="foundry"] h2 {
+    font-size: min(15vw, 7svh);
   }
-  .page .index {
-    font-size: 10px;
+  .page[data-island="after-hours"] h2 {
+    font-size: min(15vw, 7svh);
   }
-  .page p,
-  .page[data-island="home"] p {
-    max-width: 48ch;
-    font-size: clamp(14px, 1.87svh, 20px);
-    line-height: 1.37;
+  .page[data-island="fieldnotes"] h2 {
+    font-size: min(18vw, 8svh);
   }
-  .project + .visit {
-    margin-top: 0.4svh;
+  .copy p {
+    max-width: 44ch;
+    font-size: clamp(14px, 1.89svh, 19px);
+    line-height: 1.45;
   }
-  .project,
-  .visit {
-    font-size: 14px;
-    min-height: 39px;
-    margin-top: 0.8svh;
-  }
-  .project {
-    padding-block: 0.25em;
-  }
-  .contents {
+  .action {
     margin-top: 1svh;
   }
-  .contents :is(button, a) {
-    font-size: 14px;
-    min-height: min(4.7svh, 44px);
-  }
   .stop {
-    font-size: clamp(12px, 3.23vw, 16px);
-  }
-  .chart {
-    max-width: 510px;
-    margin-inline: auto;
-    margin-top: 0.53svh;
+    font-size: clamp(11px, 3vw, 14px);
   }
 }
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 779px) {
-  .pages {
-    --chart: 6.75svh;
-    --footer: calc(var(--chart) + 5.28svh);
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 744px) {
+  .page h1 {
+    font-size: min(14.5vw, 6.4svh);
   }
-  .page .display {
-    font-size: min(13.7vw, 6.15svh);
-    margin-block: 1.32svh 1svh;
+  .page :is(h1, h2) {
+    margin-block: 1.3svh;
   }
-  .page[data-island="after-hours"] .display {
-    font-size: min(13.7vw, 6svh);
-  }
-  .page[data-island="home"] .display {
-    font-size: min(13.7vw, 6svh);
-    margin-block-end: 2.02svh;
-  }
-  .page p,
-  .page[data-island="home"] p {
-    font-size: 13.5px;
-  }
-  .project,
-  .visit {
-    font-size: 13px;
-    min-height: 34px;
-    margin-top: 0.4svh;
-  }
-  .contents {
-    margin-top: 0.45svh;
-  }
-  .contents :is(button, a) {
-    font-size: 13px;
-    min-height: 4.95svh;
-  }
-}
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 675px) {
-  .page h1 .word {
-    display: inline;
-  }
-  .page[data-island="home"] .display {
-    font-size: min(12.7vw, 7.4svh);
-  }
-  .underline {
-    left: 3.1em;
-  }
-  .postmark {
-    width: 1.13em;
-    right: 0;
-  }
-}
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 596px) {
-  .page .display {
-    font-size: 5.6svh;
-  }
-  .page p,
-  .page[data-island="home"] p {
-    font-size: 13px;
-    line-height: 1.29;
-  }
-}
-@media (min-width: 761px) and (max-height: 650px), (max-height: 510px) {
-  .pages {
-    --chart: 11svh;
-    --footer: calc(var(--chart) + 34px);
-  }
-  .page .display {
-    font-size: min(7.5vw, 11svh);
-    margin-block: 2svh;
-  }
-  .page[data-island="fieldnotes"] .display {
-    font-size: min(6vw, 10svh);
-  }
-  .page[data-island="home"] .display {
-    margin-block-end: 3.15svh;
-  }
-  .page p,
-  .page[data-island="home"] p {
-    font-size: clamp(13px, 3.1svh, 17px);
-    line-height: 1.35;
-  }
-  .project,
-  .visit {
-    margin-top: 1.15svh;
-    min-height: 33px;
-    font-size: 13px;
-  }
-  .contents {
-    margin-top: 1.3svh;
-  }
-  .contents :is(button, a) {
-    min-height: 6.5svh;
-    font-size: 12.5px;
-  }
-  .chart {
-    margin-top: 0.4svh;
-  }
-  .stop {
-    font-size: 12px;
-  }
-}
-@media (max-width: 760px) and (max-height: 510px) {
-  .pages {
-    width: 47%;
-    --inset: 3vw;
-  }
-  .page .display {
-    font-size: min(8.1vw, 10.5svh);
-  }
-  .page h2 .word {
-    display: inline;
-  }
-  .page[data-island="after-hours"] .display {
-    font-size: min(6.85vw, 10.5svh);
-  }
-  .stop {
-    font-size: 11px;
-  }
-}
-@media (max-height: 510px), (max-width: 760px) and (max-height: 735px) {
-  .factory {
-    padding-block: 0.25em;
-    margin-top: 0.6svh;
-  }
-  .factory span {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.2em 0.5em;
-    align-items: baseline;
-  }
-  .factory small {
-    margin-top: 0;
+  .index {
     font-size: 10px;
   }
-}
-@media (max-height: 400px) {
-  .index,
-  .stop svg,
-  .route {
-    display: none;
-  }
-  .pages {
-    --footer: 33px;
-  }
-  .stop span {
-    margin-top: 5px;
-  }
-  .page {
-    padding-top: 54px;
-  }
-  .contents :is(button, a) {
-    min-height: 28px;
-  }
-}
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 675px) {
-  .page[data-island="foundry"] .index {
-    display: none;
-  }
-  .factory {
-    gap: 0.45em;
-    font-size: 13px;
-  }
-  .factory svg:first-child {
-    display: none;
-  }
-  .factory svg:last-child {
-    flex-shrink: 0;
-  }
-  .page[data-island="foundry"] .display {
+  .action {
     margin-top: 0;
   }
+  .pages {
+    --chart: min(15vw, 6.5svh);
+    --footer: calc(var(--chart) + 35px);
+  }
 }
-@media (min-width: 761px) and (max-width: 960px) {
-  .page[data-island="after-hours"] .display {
-    font-size: min(7.1vw, 10.4svh);
+@media (max-height: 630px) and (min-width: 761px), (max-height: 510px) {
+  .pages {
+    --chart: 48px;
+    --footer: 84px;
+  }
+  .page :is(h1, h2) {
+    margin-block: 2svh;
+  }
+  .page h1 {
+    font-size: min(10.1vw, 11svh);
+  }
+  .copy p {
+    font-size: 14px;
+    line-height: 1.42;
+  }
+  .action {
+    margin-top: 0.5svh;
+    font-size: 14px;
+  }
+}
+@media (max-height: 510px), (max-width: 760px) and (max-height: 620px) {
+  .pages {
+    --footer: max(49px, calc(43px + env(safe-area-inset-bottom)));
+  }
+  .chart {
+    margin-top: 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  }
+  .stop {
+    justify-content: center;
+    min-height: 43px;
+    padding: 0;
+  }
+  .stop span {
+    margin-top: 0;
+  }
+  .route,
+  .stop svg {
+    display: none;
+  }
+  .page h1 em {
+    display: inline;
+  }
+  .page h1 {
+    font-size: min(13.3vw, 8svh);
+  }
+}
+@media (max-height: 510px) {
+  .page h1 {
+    font-size: min(5.9vw, 10svh);
+  }
+  .index {
+    font-size: 9px;
+  }
+  .page :is(h1, h2) {
+    margin-block: 1.6svh;
+  }
+  .copy p {
+    font-size: clamp(12px, 1.74vw, 15px);
+  }
+  .action {
+    min-height: 36px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 390px) and (max-width: 630px) {
+  .index {
+    display: none;
+  }
+  .stop {
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pages {
     transition:
-      background-color 0.36s,
-      color 0.32s;
+      background-color 0.3s ease,
+      color 0.24s ease;
   }
-  .advance svg {
-    animation: cue 1.5s ease-in-out 3;
+  .pages[data-bound] .page[data-current="true"] .copy {
+    animation: reveal 0.3s ease-out;
   }
-  .advance:hover svg {
-    translate: 0 3px;
-  }
-  .pages[data-bound] .page {
-    --distance: clamp(-1, var(--ordinal) - var(--journey, var(--ordinal)), 1);
-    transition: opacity 0.19s ease;
-  }
-  .page[data-side="past"] {
-    --direction: -1;
-  }
-  .page[data-side="current"] {
-    --direction: 0;
-  }
-  .page[data-side="future"] {
-    --direction: 1;
-  }
-  .pages[data-bound] .page[data-current="true"] {
-    transition: opacity 0.38s 0.1s ease;
-  }
-  .pages[data-bound] .copy {
-    translate: 0 calc(var(--glide, 3svh) * var(--distance));
-    transform: translateY(calc(var(--direction) * 5.5svh));
-    transition: transform 0.62s cubic-bezier(0.18, 0.79, 0.24, 1);
-  }
-  .pages[data-bound] .page:focus-within,
-  .pages[data-bound] .page:focus-within .copy {
-    transition-duration: 0s;
-    transition-delay: 0s;
-  }
-  .pages[data-bound] .tides {
-    translate: 0 calc(15svh * var(--distance));
-  }
-  .pages[data-bound] .index i {
-    transform: scaleX(
-      calc(1 - min(1, max(var(--distance), -1 * var(--distance))) * 0.68)
-    );
-  }
-  .pages[data-bound] .page .glyph {
-    transform: translateY(calc(0.19em * var(--direction)))
-      rotate(calc(4deg * var(--direction)));
-    transition:
-      transform 0.48s cubic-bezier(0.2, 0.78, 0.22, 1),
-      font-variation-settings 0.38s;
-  }
-  .pages[data-bound] .page[data-current="true"] .glyph {
-    transition-delay: var(--delay);
-  }
-  .page[data-island="foundry"] .glyph {
-    font-variation-settings: "DOTT" 15;
-  }
-  .page[data-island="foundry"][data-current="true"] .glyph {
-    font-variation-settings: "DOTT" 100;
-  }
-  .pages[data-bound] .page[data-current="true"] .factory path {
-    stroke-dasharray: 1;
-    animation: sign 0.72s 0.18s ease backwards;
-  }
-  /* Launch only the first title with the iris. Reversing a scroll never
-     rewinds a timed opacity animation on letters already in view. */
-  .pages[data-cover="entering"] .page[data-island="home"] .glyph {
-    animation: rise 0.56s calc(0.73s + var(--delay))
-      cubic-bezier(0.19, 0.83, 0.24, 1) backwards;
-  }
-  .pages[data-cover="entering"]
-    .page[data-island="home"]
-    :is(p, .visit, .project) {
-    animation: settle 0.52s 0.94s cubic-bezier(0.18, 0.75, 0.2, 1) backwards;
-  }
-  .pages[data-cover="entering"] .page .postmark svg {
-    animation: press 0.44s 1s backwards;
-  }
-  .pages[data-cover="entering"] .underline path {
-    stroke-dasharray: 1;
-    animation: sign 0.47s 0.97s backwards;
-  }
-  .display a {
-    transition:
-      rotate 0.55s cubic-bezier(0.15, 0.75, 0.22, 1),
-      scale 0.38s;
-  }
-  .display a:is(:hover, :focus-visible) {
-    rotate: -6deg;
-    scale: 1.055;
-  }
-  .display .record:is(:hover, :focus-visible) {
-    rotate: 135deg;
-  }
-  .page[data-current="true"] .postmark svg {
-    animation: press 0.46s 0.51s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  }
-  .page[data-current="true"] .record svg {
-    animation: needle 1.45s cubic-bezier(0.25, 0.71, 0.13, 1) backwards;
-  }
-
-  .page[data-current="true"] .journal svg {
-    animation: print 0.57s 0.35s ease backwards;
-  }
-  .page[data-current="true"] .branch path {
-    animation: sign 0.61s 0.45s backwards;
-    stroke-dasharray: 1;
-  }
-  .stop[aria-current] svg path {
-    stroke-dasharray: 1;
-    animation: sign 0.64s ease-out backwards;
-  }
-  .mark :global(.signature-stroke) {
-    stroke-dasharray: 1;
-    animation: sign 0.86s cubic-bezier(0.55, 0.05, 0.32, 1) both;
-  }
-  .mark :global(.signature-i-dot) {
-    animation: dot 0.38s 0.53s both;
-  }
-  .mark :global(.signature-period) {
-    animation: period 0.58s 0.53s both;
-  }
-  .mark[data-loading="true"] :global(.signature-period) {
-    animation:
-      period 0.58s 0.53s both,
-      pulse 0.84s 1.15s alternate infinite;
-  }
-  .page[data-current="true"] .underline path {
-    stroke-dasharray: 1;
-    animation: sign 0.68s cubic-bezier(0.31, 0.17, 0.24, 1) backwards;
-  }
-  .page[data-current="true"] .underline path {
-    animation-delay: 0.52s;
-  }
-  .pages[data-cover="entering"] .index i {
-    animation: extend 0.53s 0.8s ease-out backwards;
-  }
-  .itinerary,
-  .stop,
-  .compass,
   .stop svg,
-  .contents svg,
-  .factory svg:last-child,
-  .project svg:last-child,
-  .compass svg {
-    transition:
-      translate 0.43s cubic-bezier(0.22, 1, 0.31, 1),
-      color 0.54s,
-      border-radius 0.57s,
-      background-color 0.35s;
+  .action svg {
+    transition: translate 0.2s ease;
   }
-  .contents :is(button, a):hover svg,
-  .factory:hover svg:last-child,
-  .project:hover svg:last-child {
+  .action:hover svg {
     translate: 2px -2px;
   }
-  .visit:hover svg {
-    translate: 2px 0;
+  .action[href^="#"]:hover svg {
+    translate: 0 2px;
   }
 }
-@keyframes press {
+@keyframes reveal {
   from {
-    opacity: 0;
-    transform: rotate(-23deg) scale(1.2);
-  }
-  74% {
-    transform: rotate(0) scale(0.96);
-  }
-}
-@keyframes needle {
-  from {
-    transform: rotate(-200deg);
-  }
-}
-@keyframes cue {
-  50% {
-    translate: 0 4px;
-  }
-}
-@keyframes settle {
-  from {
-    opacity: 0;
-    transform: translateY(11px);
-  }
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: perspective(5em) translateY(0.46em) rotateX(-54deg) skewX(-12deg);
-  }
-}
-@keyframes print {
-  from {
-    opacity: 0.3;
-    clip-path: inset(0 102% 0 0);
-    transform: skew(-11deg);
-  }
-  to {
-    clip-path: inset(-50%);
-  }
-}
-@keyframes extend {
-  to {
-    transform: scaleX(1);
-  }
-  from {
-    transform: scaleX(0.48);
-  }
-}
-@keyframes sign {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes dot {
-  from {
-    transform: translateY(-5px) scale(0.08);
-  }
-  70% {
-    transform: scale(1.12);
-  }
-}
-@keyframes period {
-  from {
-    transform: translate(-11px, -14px) scale(0.1);
-  }
-  70% {
-    transform: translateY(1px) scale(1.18, 0.89);
-  }
-}
-@keyframes pulse {
-  to {
-    transform: scale(0.68);
-    opacity: 0.55;
+    opacity: 0.28;
+    translate: 0 5px;
   }
 }

@@ -101,49 +101,57 @@ export default function Portfolio({
         {catalogOnly && (
           <div className={s.play}>
             <div>
-              <h2>What should an agent remember?</h2>
+              <h2>What carries over?</h2>
               <p>
-                In Aether, each branch gets the conversation up to the fork. I
-                can take a detour in one thread and keep its assumptions out of
-                the other. Today I make similar decisions about what context to
-                give a coding agent.
+                In Aether, two ideas can share a starting point. Pick a branch
+                to see how the same conversation can go in different directions.
               </p>
               <HarnessStoryLink />
             </div>
             <AetherSample demoHref={portfolioProject("aether").demo.url} />
           </div>
         )}
-        <section
-          className="portfolio-notes"
-          aria-labelledby="portfolio-notes-heading"
-        >
-          <h2 id="portfolio-notes-heading">Away from the workbench</h2>
-          <ul>
-            {notes.map(({ room, title, description, art }) => (
-              <li key={room} data-note={room}>
-                <a href={`/rooms/${room}`}>
-                  <div className="portfolio-note-preview">
-                    <Image
-                      src={`/portfolio/${art}.webp`}
-                      alt=""
-                      fill
-                      sizes="(max-width: 639px) 90vw, (max-width: 1099px) 45vw, 275px"
-                    />
-                  </div>
-                  <div className="portfolio-note-copy">
-                    <h3>{title}</h3>
-                    <p>{description}</p>
-                    <UiIcon className="portfolio-note-arrow" name="arrow" />
-                  </div>
-                </a>
-              </li>
+        {catalogOnly ? (
+          <nav aria-label="More about Sri" className={s.more}>
+            {notes.map(({ room, title }) => (
+              <a href={"/rooms/" + room} key={room}>
+                {title} <UiIcon size={16} />
+              </a>
             ))}
-          </ul>
-        </section>
+          </nav>
+        ) : (
+          <section
+            className="portfolio-notes"
+            aria-labelledby="portfolio-notes-heading"
+          >
+            <h2 id="portfolio-notes-heading">Away from the workbench</h2>
+            <ul>
+              {notes.map(({ room, title, description, art }) => (
+                <li key={room} data-note={room}>
+                  <a href={`/rooms/${room}`}>
+                    <div className="portfolio-note-preview">
+                      <Image
+                        src={`/portfolio/${art}.webp`}
+                        alt=""
+                        fill
+                        sizes="(max-width: 639px) 90vw, (max-width: 1099px) 45vw, 275px"
+                      />
+                    </div>
+                    <div className="portfolio-note-copy">
+                      <h3>{title}</h3>
+                      <p>{description}</p>
+                      <UiIcon className="portfolio-note-arrow" name="arrow" />
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </PortfolioCatalog>
       <footer className="portfolio-footer">
         <a href="/story">
-          Read the whole story <UiIcon name="arrow" />
+          My story <UiIcon name="arrow" />
         </a>
         {catalogOnly && (
           <a href="/explore">

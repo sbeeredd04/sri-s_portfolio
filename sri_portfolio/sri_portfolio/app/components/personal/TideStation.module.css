@@ -4,7 +4,7 @@
   --ink: #201811;
   --edge: clamp(24px, 3.45vw, 76px);
   --floor: max(3.6dvh, env(safe-area-inset-bottom));
-  --split: 35%;
+  --split: 39%;
   --header: clamp(64px, 12dvh, 106px);
   color: var(--ink);
   background: var(--paper);
@@ -316,7 +316,7 @@
     width: 76px;
   }
   .scroll {
-    --scene-height: min(46svh, max(205px, 100svh - 344px));
+    --scene-height: min(46svh, max(184px, 100svh - 345px));
   }
   .scroll .scene {
     inset: 0 0 auto;
@@ -404,9 +404,12 @@
   }
 }
 @media (max-height: 510px) and (max-width: 760px) {
+  .scroll {
+    --split: 47%;
+  }
   .scroll .scene {
     height: 100%;
-    inset: 0 0 0 47%;
+    inset: 0 0 0 var(--split);
   }
   .scroll .brand {
     color: var(--ink);
@@ -1433,44 +1436,13 @@
   }
 }
 
-/* The world renders its first view behind the print. Its interface arrives
-   after the flight, without exposing walking controls over the title. */
-.full .stage[data-arrival] > :not(.scene) {
+/* Reveal the complete interface with the frame beneath the print. */
+.full .stage[data-arrival="waiting"] > :not(.scene) {
   visibility: hidden;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stage[data-arrival] .scene > div:first-child,
-  .stage[data-entered="true"] .scene > div:first-child {
-    animation: none;
-  }
-  .scroll .stage[data-arrival="entering"] > :is(.bar, .tools) {
-    animation: meet 0.46s 0.83s cubic-bezier(0.18, 0.8, 0.24, 1) backwards;
-  }
-  .full
-    .stage[data-entered="true"]:not([data-arrival])
-    > :is(.bar, .tools, .tour, .dock) {
-    animation: meet 0.58s cubic-bezier(0.18, 0.8, 0.24, 1) var(--beat, 0s)
-      backwards;
-  }
-  .full .stage > .tools {
-    --beat: 0.08s;
-  }
-  .full .stage > .tour {
-    --beat: 0.14s;
-  }
-  .full .stage > .dock {
-    --beat: 0.2s;
-  }
-}
-@keyframes meet {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
+.stage[data-arrival] .scene > div:first-child,
+.stage[data-entered="true"] .scene > div:first-child {
+  animation: none;
 }
 @media (max-width: 480px) {
   .full[data-theme="foundry"] .actions:has(.trace) button {
@@ -1868,15 +1840,13 @@
 }
 .pendingScene > span {
   position: absolute;
-  left: 1rem;
-  bottom: 1rem;
-  padding: 0.65em 1.15em;
-  background: #142231d9;
-  border-radius: 2em;
-  font-size: 14px;
+  bottom: 9%;
+  font-size: 13px;
+  text-shadow: 0 1px 6px #101530;
 }
-
-/* The wordmark and social icons sit over the chapter paper on desktop. */
+.scroll .tools {
+  background: #10191b87;
+}
 .scroll {
   --masthead: #112d2f;
 }
@@ -1888,11 +1858,9 @@
     color: var(--masthead);
   }
 }
-@media (min-width: 761px) and (max-width: 1210px) {
-  .scroll .links [aria-label="Connect with Sri"] {
-    color: var(--masthead);
-  }
-  .scroll .links [aria-label="Connect with Sri"] a {
-    filter: none;
+@media (min-width: 900px) {
+  .scroll .switch {
+    left: calc(var(--split) + 0.78 * var(--edge));
+    transform: none;
   }
 }

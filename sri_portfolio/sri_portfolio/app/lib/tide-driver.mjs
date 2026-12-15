@@ -138,16 +138,6 @@ function hitsPage(ray, p) {
 const detailEye = deskPoint([-0.34, 1.36, -1.16]);
 const detailTarget = deskPoint([-0.95, 0.947, -2.98]);
 
-// Local to each public landing, looking over the water toward its entrance.
-// Fieldnotes has a narrow slot between the two oak crowns. The two western
-// landings approach from opposite sides to include the suspension bridge.
-const approaches = {
-  home: [15.5, 13.4, 35],
-  foundry: [12, 12.5, 31],
-  "after-hours": [-10.5, 11.4, 30],
-  fieldnotes: [2.1, 12, 34],
-};
-
 // The next turn limits pace before the walker reaches it. Keeping each
 // original vertex means the capsule never takes a shortcut across a planter.
 function routePace(p, [q, next], running) {
@@ -922,31 +912,15 @@ export function tideDriver({
             lerp(29, 39, small),
             framing,
           );
-      if (arriving && !props.still) {
-        // The iris and this shot share the same visible-time clock. Ease
-        // toward the actual boom so the first controlled frame is identical.
+      if (arriving && !props.still && !first) {
+        // Start just behind the walking camera. Keep its heading, lens and
+        // landmark in frame, without an aerial turn or a second zoom.
         const progress =
           props.arrival === "waiting" ? 0 : ctl.arrivalProgress || 0;
-        const t = smoothstep(progress, 0.04, 0.95);
-        if (t < 1) {
-          const [side, height, reach] = approaches[place.id];
-          const across = side * (1 - 0.38 * small);
-          const back = reach + 4 * small;
-          spanEye.set(
-            place.x + dz * across + dx * back,
-            height,
-            place.z - dx * across + dz * back,
-          );
-          spanAim.set(place.x + 5.2 * dx, 2.65, place.z + 5.2 * dz);
-          // Let the boom sail out over the channel as it turns, then
-          // descend along the last stretch of boardwalk.
-          const arc = 4 * t * (1 - t);
-          eye.lerp(spanEye, 1 - t);
-          eye.x += arc * (2.4 * dx - across * 0.14 * dz);
-          eye.z += arc * (2.4 * dz + across * 0.14 * dx);
-          target.lerp(spanAim, 1 - t);
-          fov = lerp(lerp(49, 80, small), fov, t);
-        }
+        const settle = 1 - smoothstep(progress, 0, 1);
+        eye.x += dx * 0.95 * settle;
+        eye.z += dz * 0.95 * settle;
+        eye.y += 0.52 * settle;
       }
       avatar.visible = shadow.visible = !first;
       avatar.position.set(p.x, 0, p.z);

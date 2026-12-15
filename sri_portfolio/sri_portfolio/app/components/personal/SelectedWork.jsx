@@ -10,7 +10,7 @@ const selection = [
     field: "Harness engineering",
     cover: "test-bench",
     summary:
-      "I built a verifier that runs an agent’s test twice. Can it catch the bug before the fix and pass after it?",
+      "My verifier checks that a new test catches the original bug. If the test passes on both versions, the fix still needs proof.",
     action: `Explore ${factorySkills.length} skills`,
     target: "/projects/software-factory#factory-skills",
   },
@@ -19,7 +19,7 @@ const selection = [
     field: "AI interfaces",
     cover: "aether-light",
     summary:
-      "I wanted to follow two ideas from the same message. In Aether I can split a chat and keep both threads in view.",
+      "I built a canvas where I can branch a conversation from any message and compare the answers side by side.",
     action: "Open Aether",
     target: new URL("/", projectSite("aether").href).href,
   },

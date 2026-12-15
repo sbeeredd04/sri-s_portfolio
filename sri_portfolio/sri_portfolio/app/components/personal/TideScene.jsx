@@ -564,8 +564,15 @@ function Harbor(props) {
     world.water.update(elapsed, camera, props.view, props.still);
     world.harbor.update(elapsed, 0, props.still);
     world.foil.update(elapsed);
-    if (!ctl.ready) ctl.done();
   });
+  // The composer draws at priority 1. Loaders, physics and the driver must
+  // all be mounted and the renderer must have submitted a frame this tick.
+  useFrame(({ invalidate }) => {
+    if (ctl.ready) return;
+    if (driver.current && composer.current && gl.info.render.calls > 0)
+      ctl.done();
+    else invalidate();
+  }, 2);
   const night = props.sky === "night";
   return (
     <>
@@ -599,9 +606,6 @@ export default function TideScene(props) {
   // Canvas reconfigures on parent renders. Preserve the measured scale when
   // toggling interface panels instead of resetting it to the initial cap.
   const resolution = useRef([1, 1.5]);
-  // Module-level loaders above fetch and decode during the score. Reserve
-  // scene assembly and first shader compilation for the finished signature.
-  if (props.deferCanvas) return null;
   return (
     <Canvas
       gl={{

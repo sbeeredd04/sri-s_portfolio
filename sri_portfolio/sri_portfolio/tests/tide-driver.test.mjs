@@ -1,3 +1,4 @@
+import { flightLength } from "../app/lib/tide-arrival.mjs";
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
@@ -1095,7 +1096,7 @@ test("The open reading card leaves the lens, shutter and film reachable", (t) =>
   }
 });
 
-test("The visible-time flight holds at the sound choice and lands exactly at each walking camera", async (t) => {
+test("The short approach holds at the sound choice and lands exactly at each walking camera", async (t) => {
   const lanes = [];
   for (const [w, h] of [
     [1440, 900],
@@ -1111,7 +1112,8 @@ test("The visible-time flight holds at the sound choice and lands exactly at eac
       const { body, elapsed } = step("waiting", false);
       const { x, z } = body;
       const opening = pose();
-      assert.ok(camera.position.y > 10);
+      const start = camera.position.clone();
+      assert.ok(start.y > 2.3 && start.y < 3, label);
       ctl.held.add("w");
       ctl.look(60, 30);
       ctl.zoom(360);
@@ -1124,11 +1126,12 @@ test("The visible-time flight holds at the sound choice and lands exactly at eac
       lanes.push({ label, bounds });
       const previous = camera.position.clone();
       const direction = camera.quaternion.clone();
-      for (let f = 0; f <= 141; f++) {
-        ctl.arrivalProgress = f / 141;
+      const frames = Math.ceil(flightLength * 60 / 1000);
+      for (let f = 0; f <= frames; f++) {
+        ctl.arrivalProgress = f / frames;
         step("entering");
         if (f === 0) assert.deepEqual(pose(), opening);
-        if (f === 64) {
+        if (f === Math.floor(frames / 2)) {
           const halfway = pose();
           step("entering", false);
           assert.deepEqual(pose(), halfway);
@@ -1148,7 +1151,7 @@ test("The visible-time flight holds at the sound choice and lands exactly at eac
           );
         }
         bounds.expandByPoint(camera.position);
-        assert.ok(camera.position.distanceTo(previous) < 0.28, label);
+        assert.ok(camera.position.distanceTo(previous) < 0.04, label);
         assert.ok(camera.quaternion.angleTo(direction) < 0.012, label);
         previous.copy(camera.position);
         direction.copy(camera.quaternion);
@@ -1156,6 +1159,7 @@ test("The visible-time flight holds at the sound choice and lands exactly at eac
       bounds.expandByScalar(0.18);
       ctl.held.clear();
       const landed = pose();
+      assert.ok(start.distanceTo(camera.position) < 1.1, label);
       assert.ok(camera.position.y < 2.3);
       step(null);
       assert.ok(

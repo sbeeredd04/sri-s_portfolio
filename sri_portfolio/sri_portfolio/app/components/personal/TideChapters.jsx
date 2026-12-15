@@ -2,63 +2,45 @@
 
 import { islands } from "../../lib/tide-survey.mjs";
 import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
-import { tideAddress } from "../../lib/tide-route.mjs";
 
 import PersonalSignature from "./PersonalSignature";
 import UiIcon from "./UiIcon";
 import s from "./TideChapters.module.css";
 
-const coreSkills = factorySkills.filter(
-  ({ plugin }) => plugin === "factory",
-).length;
-
 const sections = {
   home: {
     label: "Harness engineering",
     title: "Sri Ujjwal Reddy",
-    body: "I’m a Founding Engineer at Offseason. I build AI agents that pause for approval, resume with context and check their work.",
-    walk: "Take the guided tour",
+    body: "I’m a Founding Engineer at Offseason in San Francisco. I build tools for AI agents and test the code they write.",
+    action: "View selected work",
+    href: "#factory",
   },
   foundry: {
-    label: "Agent development",
+    label: "Software Factory",
     title: "Foundry",
-    walk: "Explore the Foundry",
-    links: [
-      ["Projects", "foundry", "projects"],
-      ["Skills", "foundry", "skills"],
-      ["GitHub", "foundry", "repos"],
-      ["All work", "#projects"],
-    ],
+    body: "How do I know an agent fixed a bug? I run its test twice. It should fail on the original code and pass on the patch.",
+    action: "Browse all " + factorySkills.length + " Factory skills",
+    href: "/projects/software-factory#factory-skills",
   },
   "after-hours": {
     label: "Music & film",
     title: "After hours",
-    body: "I wanted Spotify to know what I felt like hearing. That question took me from Song Rec to Amano. Now I use Spotify DJ every day.",
-    walk: "Explore the cinema and stage",
-    links: [
-      ["Listen", "after-hours"],
-      ["Comfort shows", "/rooms/music?collection=shows"],
-      ["Trail journal", "out-there"],
-      ["Amano", "/projects/amano"],
-    ],
+    body: "I made Song Rec and later Amano to pick songs from my listening history. These days I use Spotify DJ every day. Here’s a track of my own.",
+    action: "Listen to v4",
+    href: "/rooms/music",
   },
   fieldnotes: {
-    label: "Writing & research",
+    label: "Writing",
     title: "Fieldnotes",
-    body: "A passing test can hide a broken fix. In my first fieldnote, change a search query and see what the test missed.",
-    walk: "Explore the reading room",
-    links: [
-      ["Proof of a fix", "/fieldnotes/proof-of-a-fix"],
-      ["Writing", "/rooms/writing"],
-      ["Posts", "/rooms/socials"],
-      ["My story", "/story"],
-    ],
+    body: "An agent says it improved search ranking. The code just trims spaces. In my first fieldnote, you can try the change yourself.",
+    action: "Read “Proof of a fix”",
+    href: "/fieldnotes/proof-of-a-fix",
   },
 };
 
-export function Signature({ loading }) {
+export function Signature() {
   return (
-    <span className={s.mark} data-loading={loading} aria-hidden="true">
+    <span className={s.mark} aria-hidden="true">
       <PersonalSignature />
     </span>
   );
@@ -144,22 +126,12 @@ function followChapter(event) {
 
 function Itinerary({ place }) {
   const index = islands.findIndex(({ id }) => id === place);
-  const next = islands[index + 1];
   return (
     <nav
       className={s.itinerary}
       aria-label="Chapters"
       style={{ "--stop": index }}
     >
-      <a
-        className={s.advance}
-        href={next ? "#" + next.id : "#factory"}
-        aria-label={next ? "Scroll to " + next.label : "See selected work"}
-        onClick={next ? followChapter : undefined}
-      >
-        {next ? "Scroll" : "Selected work"}{" "}
-        <UiIcon name="arrowRight" size={14} />
-      </a>
       <div className={s.chart}>
         <svg
           className={s.route}
@@ -210,336 +182,54 @@ function Itinerary({ place }) {
   );
 }
 
-// Three small prints sit in the negative space of the display type. Each
-// one opens the project, recording or writing that inspired it.
-function ChapterPrint({ id }) {
-  if (id === "home")
-    return (
-      <a
-        className={s.postmark}
-        href="/story#harness-engineering"
-        aria-label="My story in San Francisco and how I got into harness engineering"
-        title="Read my story"
-        data-sound="open"
-      >
-        <svg
-          viewBox="0 0 100 100"
-          fill="none"
-          stroke="currentColor"
-          aria-hidden="true"
-        >
-          <circle cx="50" cy="50" r="48" strokeWidth="1.8" />
-          <circle cx="50" cy="50" r="33" />
-          <g fill="currentColor" stroke="none">
-            <path id="sf-edition" fill="none" d="M11 50a39 39 0 0 1 78 0" />
-            <path id="sf-origin" fill="none" d="M6 50a44 44 0 0 0 88 0" />
-            <text textAnchor="middle">
-              <textPath href="#sf-edition" startOffset="50%">
-                SAN FRANCISCO
-              </textPath>
-            </text>
-            <text textAnchor="middle">
-              <textPath href="#sf-origin" startOffset="50%">
-                MY STORY
-              </textPath>
-            </text>
-            <circle cx="10" cy="54" r="2.2" />
-            <circle cx="90" cy="54" r="2.2" />
-          </g>
-          <g strokeWidth="2">
-            <path d="M19 56h62M34 63V35h5v28m22 0V35h5v28M18 53q11-3 18-17 14 26 28 0 6 14 18 17M46 47v9m8-9v9" />
-            <path d="M28 65q5-3 11 0t11 0 11 0 11 0m-35 5q5-3 11 0t11 0" />
-          </g>
-          <circle cx="50" cy="33" r="5.6" fill="currentColor" />
-        </svg>
-      </a>
-    );
-  if (id === "after-hours")
-    return (
-      <a
-        className={s.record}
-        href="/rooms/music"
-        aria-label="Listen to my song"
-        title="Listen to my song"
-        data-sound="open"
-      >
-        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <circle cx="50" cy="50" r="48" fill="#321e27" />
-          <g stroke="#f6c8b6" strokeWidth=".6" opacity=".37">
-            {[25, 28, 30, 33, 36, 39, 41, 43, 45].map((r) => (
-              <circle key={r} cx="50" cy="50" r={r} />
-            ))}
-          </g>
-          <path
-            fill="#fcd9ba"
-            opacity=".21"
-            d="m50 50 2-46 18 5zm0 0-2 46-18-5z"
-          />
-          <circle cx="50" cy="50" r="20" fill="#d4513c" />
-          <path
-            stroke="#f7dcc7"
-            strokeWidth="2"
-            d="M38 42q11-14 24 0M43 61h14m-11 3h8"
-          />
-          <circle cx="50" cy="50" r="3" fill="var(--paper)" />
-        </svg>
-      </a>
-    );
-  if (id === "fieldnotes")
-    return (
-      <a
-        className={s.journal}
-        href="/rooms/writing"
-        aria-label="Open my writing room"
-        title="Open my writing room"
-        data-sound="open"
-      >
-        <svg
-          viewBox="0 0 100 100"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path fill="#9fb198" d="M18 16h52q7 0 7 7v66H21q-7 0-7-7V21Z" />
-          <path fill="#fff3df" d="M22 11h47q5 0 5 6v66H18V15Z" />
-          <path d="M27 14v68M35 28h30M35 38h19M35 56h27M35 66h25M12 23h9M12 36h9M12 49h9M12 62h9M12 75h9" />
-          <path fill="#d5a859" d="M86 23l7 3-18 47-7 7 1-10Z" />
-          <path d="M68 70l7 3M84 29l6 3" />
-        </svg>
-      </a>
-    );
-  return null;
-}
-
-function Title({ id, title }) {
-  const Heading = id === "home" ? "h1" : "h2";
-  const lines = id === "home" ? ["Sri Ujjwal", "Reddy"] : title.split(" ");
+export default function Chapters({ place }) {
   return (
-    <Heading aria-label={title}>
-      {lines.map((word, k) => (
-        <span key={word} className={s.word} aria-hidden="true">
-          {k > 0 && " "}
-          {Array.from(word, (glyph, j) => {
-            const order = j + k * 5;
-            return (
-              <span
-                key={j}
-                className={s.glyph}
-                style={{ "--delay": order * 22 + "ms" }}
-              >
-                {glyph === " " ? "\u00a0" : glyph}
-              </span>
-            );
-          })}
-        </span>
-      ))}
-      {id === "home" && (
-        <svg className={s.underline} viewBox="0 0 250 22" aria-hidden="true">
-          <path
-            d="M3 17C58 8 176 1 223 6 Q262 9 229 12 L164 15"
-            pathLength="1"
-          />
-        </svg>
-      )}
-    </Heading>
-  );
-}
-
-export default function Chapters({
-  open,
-  place,
-  viewHref = tideAddress,
-  arrival,
-}) {
-  const current = islands.findIndex(({ id }) => id === place);
-  return (
-    <div
-      className={s.pages}
-      data-chapters=""
-      data-cover={arrival || undefined}
-      data-place={place}
-    >
+    <div className={s.pages} data-chapters="" data-place={place}>
       <div className={s.track} aria-hidden="true">
         {islands.map(({ id }) => (
           <div key={id} id={id} />
         ))}
       </div>
-      <Itinerary place={place} />
       <div className={s.story}>
         {islands.map(({ id, label }, i) => {
-          const section = sections[id];
+          const { title, body, action, href } = sections[id];
+          const Heading = id === "home" ? "h1" : "h2";
           return (
             <section
               key={id}
-              data-side={
-                i < current ? "past" : i > current ? "future" : "current"
-              }
               className={s.page}
               data-island={id}
               data-current={id === place}
               aria-label={label}
-              style={{ "--ordinal": i }}
-              onFocus={(event) => {
-                if (event.target.matches(":focus-visible") && id !== place)
-                  document.getElementById(id)?.scrollIntoView({
-                    block: "start",
-                    behavior: "instant",
-                  });
-              }}
             >
-              {id === "home" && (
-                <svg
-                  className={s.tides}
-                  viewBox="0 0 360 210"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                >
-                  {Array.from({ length: 20 }, (_, n) => (
-                    <path
-                      key={n}
-                      d={`M${120 - n * 3} ${210 - n * 2} C200 ${167 - n * 5} 104 ${127 - n * 5} 264 ${138 - n * 5} S310 ${50 - n * 2} 384 ${74 - n * 4}`}
-                    />
-                  ))}
-                </svg>
-              )}
               <div className={s.copy}>
                 <div className={s.index}>
-                  <span>
-                    0{i + 1} / 0{islands.length}
-                  </span>
-                  <i aria-hidden="true" />
-                  {section.label}
+                  <span>0{i + 1}</span>
+                  {sections[id].label}
                 </div>
-                <div className={s.display}>
-                  <Title id={id} title={section.title} />
-                  <ChapterPrint id={id} />
-                </div>
-                <p>
-                  {id === "foundry" ? (
+                <Heading aria-label={title}>
+                  {id === "home" ? (
                     <>
-                      How do I check an agent’s work?{" "}
-                      <a
-                        className={s.review}
-                        href={viewHref({
-                          place: id,
-                          mode: "desk",
-                          stop: "workshop",
-                        })}
-                        data-sound="travel"
-                      >
-                        Try the review lab
-                        <UiIcon size={13} />
-                      </a>{" "}
-                      or browse my Factory skills.
+                      Sri Ujjwal <em>Reddy</em>
                     </>
                   ) : (
-                    section.body
+                    title
                   )}
-                </p>
-                {id === "foundry" && (
-                  <a
-                    href="/projects/software-factory#factory-skills"
-                    className={s.factory}
-                    data-sound="open"
-                  >
-                    <svg
-                      viewBox="0 0 46 30"
-                      aria-hidden="true"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.55"
-                    >
-                      <path
-                        pathLength="1"
-                        d="M8 15H38M10 15C23 15 19 4 31 4H39M10 15C23 15 19 26 31 26H39"
-                      />
-                      <circle cx="5" cy="15" r="3" />
-                      {[4, 15, 26].map((y) => (
-                        <circle key={y} cx="41" cy={y} r="2.75" />
-                      ))}
-                    </svg>
-                    <span>
-                      Software Factory
-                      <small>
-                        {coreSkills} core skills ·{" "}
-                        {factorySkills.length - coreSkills} optional
-                      </small>
-                    </span>
-                    <UiIcon />
-                  </a>
-                )}
-                {id === "home" && (
-                  <a
-                    className={s.project}
-                    href="/projects/software-factory"
-                    data-sound="open"
-                  >
-                    <svg
-                      className={s.branch}
-                      viewBox="0 0 36 26"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.55"
-                      aria-hidden="true"
-                    >
-                      <path
-                        pathLength="1"
-                        d="M7 13 C21 13 13 5 28 5 M7 13 C21 13 13 21 28 21"
-                      />
-                      <circle cx="4" cy="13" r="3" />
-                      <circle cx="31" cy="5" r="3" />
-                      <circle cx="31" cy="21" r="3" />
-                    </svg>
-                    <span>
-                      Software Factory <small>Case study</small>
-                    </span>
-                    <UiIcon />
-                  </a>
-                )}
-                <a
-                  className={s.visit}
-                  data-sound="travel"
-                  href={viewHref({
-                    place: id,
-                    mode: "walk",
-                    tour: id === "home",
-                  })}
-                >
-                  <span className={s.compass}>
-                    <UiIcon name="arrowRight" size={18} />
-                  </span>
-                  {section.walk}
+                </Heading>
+                <p>{body}</p>
+                <a href={href} className={s.action} data-sound="open">
+                  {action}
+                  <UiIcon
+                    name={href.startsWith("#") ? "arrowRight" : "arrow"}
+                    size={18}
+                  />
                 </a>
-                {section.links && (
-                  <nav className={s.contents} aria-label={label}>
-                    {section.links.map(([name, to, tab]) =>
-                      to.startsWith("/") || to.startsWith("#") ? (
-                        <a key={name} href={to}>
-                          {name}
-                          <UiIcon size={14} />
-                        </a>
-                      ) : (
-                        <button
-                          key={name}
-                          type="button"
-                          data-sound="open"
-                          onClick={() => open(to, tab)}
-                        >
-                          {name}
-                          <UiIcon size={14} />
-                        </button>
-                      ),
-                    )}
-                  </nav>
-                )}
               </div>
             </section>
           );
         })}
       </div>
+      <Itinerary place={place} />
     </div>
   );
 }

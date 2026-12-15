@@ -2,7 +2,7 @@
   overflow: hidden;
 }
 .cover {
-  --letter: clamp(66px, min(11vw, 15.2dvh), 202px);
+  --letter: min(10vw, 13dvh);
   --gutter: clamp(21px, 3.5vw, 72px);
   position: fixed;
   margin: 0;
@@ -27,16 +27,13 @@
 .cover::backdrop {
   background: transparent;
 }
-.plate,
 .print,
-.copy,
-.rim {
+.copy {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
 .print {
-  transform-origin: 50% 52%;
   background:
     radial-gradient(ellipse 48% 51% at 50% 62%, #fff09e8c, transparent 69%),
     linear-gradient(
@@ -116,8 +113,7 @@
   top: 40%;
   transform: translate(10%, -40%);
 }
-.copy,
-.plate {
+.copy {
   pointer-events: none;
 }
 .copy button,
@@ -137,113 +133,49 @@
   gap: 10px;
   min-height: 44px;
 }
+.cover:not([data-focus]) .copy button:focus {
+  outline: none;
+  box-shadow: none;
+}
 .cover[data-focus="keys"] .copy :is(button, a):focus,
-.copy :is(button, a):focus-visible {
+.copy a:focus-visible {
   outline: 2px solid #ffca79;
   outline-offset: 5px;
   border-radius: 48px;
 }
-.type,
-.period {
-  position: absolute;
-  left: 50%;
-  font-size: var(--letter);
-  pointer-events: none;
-}
-.type {
-  top: 23%;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  line-height: 1;
-  letter-spacing: -0.055em;
-}
-.type > * {
-  grid-area: 1/1;
-}
-.type b {
-  font:
-    400 1em/1 var(--font-instrument),
-    serif;
-  letter-spacing: inherit;
-  opacity: 0;
-  position: relative;
-  white-space: nowrap;
-}
-.type b svg {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.13em);
-  width: 0.34em;
-  translate: -50% 0;
-  color: #ffd298;
-}
-.type b[data-chapter="build"] {
-  font:
-    650 0.86em/1 var(--font-bricolage),
-    sans-serif;
-}
-.type b[data-chapter="play"] {
-  font:
-    italic 450 0.91em/1 var(--font-fraunces),
-    serif;
-}
-.type b[data-chapter="write"] {
-  font:
-    italic 425 0.96em/1 var(--font-newsreader),
-    serif;
-}
-.crossing {
-  display: none;
-  position: absolute;
-  width: 2.4em;
-  left: 50%;
-  top: calc(50% + 0.61em);
-  translate: -50% 0;
-  overflow: visible;
-  transform-origin: center;
-}
+
 .signature {
-  width: 2em;
-  position: relative;
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  width: calc(var(--letter) * 2);
+  translate: -50% -50%;
+  color: #fff5e4;
+  text-align: center;
 }
 .signature svg {
-  width: 100%;
-  height: auto;
-  color: inherit;
   display: block;
+  width: 100%;
+  margin: 0 auto;
+  translate: 4% 0;
   overflow: visible;
 }
-.signature circle {
-  transform-box: fill-box;
-  transform-origin: center;
-  fill: #ffce8a;
+.signature circle:last-child {
+  fill: #ffcc87;
 }
 .signature span {
   display: block;
-  position: absolute;
-  top: 108%;
+  margin-top: clamp(5px, 1.3dvh, 15px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  width: max-content;
+  position: relative;
   left: 50%;
   translate: -50% 0;
-  text-align: center;
-  white-space: nowrap;
-  letter-spacing: 0.21em;
-  text-transform: uppercase;
   font:
-    590 clamp(11px, min(1.12vw, 1.82dvh), 17px)/1.35 var(--font-sans),
+    570 clamp(12px, min(1.08vw, 1.9dvh), 17px)/1.35 var(--font-sans),
     sans-serif;
-}
-.period {
-  width: 0.182em;
-  height: 0.182em;
-  top: 52%;
-  border-radius: 50%;
-  background: #ffcf86;
-  opacity: 0;
-  box-shadow: 0 0 16px 1px #ffd58577;
-}
-.cover[data-entering="true"] .signature circle:last-child {
-  visibility: hidden;
 }
 .options,
 .loading {
@@ -278,12 +210,33 @@
 .options button:first-child:hover {
   background: #ffdca7;
 }
-.options button:active {
-  scale: 0.96;
-}
+
 .loading {
-  font-size: 0.95em;
-  color: #ffeac5;
+  color: #fff0d8;
+  font-size: clamp(13px, 1.08vw, 16px);
+  font-weight: 500;
+  letter-spacing: 0.012em;
+  gap: 10px;
+  text-shadow: 0 1px 6px #0c1029;
+}
+
+.loading {
+  flex-direction: column-reverse;
+  gap: 12px;
+}
+.loading i {
+  width: 100%;
+  height: 2px;
+  border-radius: 4px;
+  background: #ffeed639;
+  overflow: hidden;
+}
+.loading i::before {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #ffdfac, transparent);
 }
 .foot {
   position: absolute;
@@ -303,8 +256,82 @@
   text-decoration: underline;
   text-underline-offset: 0.31em;
 }
-.cover[data-entering="true"] .copy {
-  pointer-events: none;
+
+.foot nav {
+  position: relative;
+  display: flex;
+  gap: clamp(12px, 1.65vw, 32px);
+}
+.foot a {
+  gap: 5px;
+}
+/* Extend the skip button over the print without covering the reading links. */
+.skip::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover[data-sign="true"] .signature path {
+    stroke-dasharray: 1;
+    animation: ink calc(0.46 * var(--duration)) ease-out both;
+  }
+  .cover[data-sign="true"] .signature path:nth-child(2) {
+    animation-delay: calc(0.28 * var(--duration));
+    animation-duration: calc(0.23 * var(--duration));
+  }
+  .cover[data-sign="true"] .signature path:nth-child(3) {
+    animation-delay: calc(0.39 * var(--duration));
+    animation-duration: calc(0.21 * var(--duration));
+  }
+  .cover[data-sign="true"] .signature path:nth-child(4) {
+    animation-delay: calc(0.5 * var(--duration));
+    animation-duration: calc(0.22 * var(--duration));
+  }
+  .cover[data-sign="true"] .signature circle {
+    animation: inkDot var(--duration) ease both;
+  }
+  .cover[data-sign="true"] .signature circle:last-child {
+    animation-delay: calc(0.1 * var(--duration));
+  }
+  .loading i::before {
+    animation: preparing 1.85s ease-in-out infinite;
+  }
+  .options button {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+}
+@keyframes ink {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  8% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes inkDot {
+  0%,
+  58% {
+    opacity: 0;
+  }
+  86%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes preparing {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 225% 0;
+  }
 }
 @media (max-aspect-ratio: 1/1) {
   .cover {
@@ -387,287 +414,17 @@
     bottom: 5px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .cover[data-still="false"] .type b {
-    animation: turn var(--beat) cubic-bezier(0.35, 0.12, 0.25, 1)
-      calc(var(--step) * var(--beat)) both;
-  }
-  .cover[data-still="false"] .type b path {
-    stroke-dasharray: 1;
-    animation: draw calc(0.47 * var(--beat)) ease-out
-      calc(var(--step) * var(--beat)) both;
-  }
-  .cover[data-still="false"] .crossing {
-    display: block;
-    animation: gather 0.56s cubic-bezier(0.65, 0, 0.28, 1)
-      calc(4 * var(--beat) - 0.05s) both;
-  }
-  .thread,
-  .traveller {
-    stroke-dasharray: 1;
-    animation: draw calc(3 * var(--beat)) linear calc(0.24 * var(--beat)) both;
-  }
-  .traveller {
-    stroke-dasharray: 0.001 1;
-    animation-name: trace;
-  }
-  .flare {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: glint var(--beat) ease-out calc(var(--step) * var(--beat)) both;
-  }
-  .cover[data-still="false"] .signature {
-    animation: resolve 1.12s ease-out calc(4 * var(--beat)) both;
-  }
-  .cover[data-still="false"] .signature path {
-    stroke-dasharray: 1;
-    animation: draw 0.68s cubic-bezier(0.23, 0.79, 0.2, 1) calc(4 * var(--beat))
-      both;
-  }
-  .cover[data-still="false"] .signature circle {
-    animation: dot 0.4s ease-out calc(4 * var(--beat) + 0.32s) both;
-  }
-  .cover[data-still="false"] .signature circle:last-child {
-    animation-delay: calc(4 * var(--beat) + 0.51s);
-  }
-  .cover[data-still="false"] .signature span {
-    animation: caption 0.56s ease-out calc(4 * var(--beat) + 0.45s) both;
-  }
-  .cover[data-still="false"] .sun i {
-    animation: rise 4s cubic-bezier(0.19, 0.64, 0.22, 1) both;
-  }
-  .cover[data-still="false"] .clouds {
-    animation: drift var(--duration) ease-out both;
-  }
-  .cover[data-still="false"] .city {
-    animation: emerge 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) both;
-  }
-  .cover[data-still="false"] .span {
-    animation: emerge 1.65s cubic-bezier(0.19, 0.72, 0.24, 1) both;
-  }
-  .cover[data-still="false"] .cable {
-    stroke-dasharray: 1;
-    animation: draw 2.2s ease-out backwards;
-  }
-  .cover[data-still="false"] .ripples {
-    animation: shimmer 1.2s ease-in-out 3 alternate;
-  }
-  .cover[data-still="false"] .ferry {
-    animation: cross var(--duration) cubic-bezier(0.15, 0.5, 0.3, 1) both;
-  }
-  .cover[data-still="false"] .birds {
-    animation: flight var(--duration) ease-out both;
-  }
-  .cover[data-still="false"] .beacon {
-    animation: lights 4.2s ease-out both;
-  }
-  .options {
-    animation: choices 0.5s cubic-bezier(0.17, 0.88, 0.22, 1) both;
-  }
-  .options button {
-    transition:
-      background 0.22s,
-      color 0.22s,
-      scale 0.2s;
-  }
-  .cover[data-playing="false"] * {
-    animation-play-state: paused !important;
-  }
-}
-.cover[data-still="true"] .beacon {
-  display: none;
-}
-@keyframes turn {
-  0% {
-    opacity: 0;
-    transform: translateY(0.19em) scale(0.94) rotate(-4deg);
-    clip-path: inset(0 0 100% 0);
-  }
-  28%,
-  73% {
-    opacity: 1;
-    transform: none;
-    clip-path: inset(-63% -14% -15%);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-0.14em) scale(1.04) rotate(2deg);
-    clip-path: inset(100% 0 0);
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes trace {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -1;
-  }
-}
-@keyframes glint {
-  from {
-    opacity: 0;
-    transform: scale(0.15) rotate(-45deg);
-  }
-  24% {
-    opacity: 1;
-    transform: scale(1.24);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(0.79);
-  }
-  to {
-    opacity: 0.9;
-    transform: scale(0.49);
-  }
-}
-@keyframes gather {
-  from {
-    opacity: 1;
-  }
-  60% {
-    opacity: 0.85;
-  }
-  to {
-    /* The period of the 88 × 44 signature is at (74, 32). */
-    transform: translate(0.682em, -0.52em) scale(0.04);
-    opacity: 0;
-  }
-}
-@keyframes resolve {
-  from {
-    opacity: 0;
-    transform: translateY(0.12em);
-  }
-  28%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes dot {
-  from {
-    opacity: 0;
-    transform: translateY(-0.32em) scale(0.15);
-  }
-  65% {
-    transform: translateY(0.04em) scale(1.2);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes caption {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-    letter-spacing: 0.45em;
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    letter-spacing: 0.21em;
-  }
-}
-@keyframes rise {
-  from {
-    transform: translateY(17dvh) scale(0.89);
-  }
-}
-@keyframes emerge {
-  from {
-    transform: translateY(85px);
-    opacity: 0.1;
-  }
-}
-.clouds {
-  transform-origin: center;
-}
-@keyframes drift {
-  from {
-    transform: scaleX(1.1) translateX(-48px);
-    opacity: 0.36;
-  }
-}
-@keyframes cross {
-  from {
-    transform: translateX(-190%);
-  }
-}
-@keyframes lights {
-  from {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  17%,
-  83% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translateX(1390px);
-  }
-}
-@keyframes shimmer {
-  from {
-    transform: translateX(-7px);
-    opacity: 0.58;
-  }
-  to {
-    transform: translateX(5px);
-    opacity: 0.93;
-  }
-}
-@keyframes flight {
-  from {
-    transform: translate(110%, 80%);
-  }
-}
-@keyframes choices {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 
-.foot nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 2vw, 34px);
-}
-.foot nav a {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  min-height: 44px;
-}
 @media (max-width: 490px) {
   .foot {
     left: 12px;
     right: 12px;
   }
-  .foot nav a span,
+  .foot nav {
+    gap: 7px;
+  }
   .foot nav a svg {
     display: none;
-  }
-  .foot nav a::first-letter {
-    text-transform: uppercase;
-  }
-  .foot nav a {
-    text-transform: capitalize;
   }
 }
 @media (max-width: 360px) {
@@ -676,5 +433,14 @@
   }
   .foot button svg {
     display: none;
+  }
+  .options button {
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 530px) {
+  .options,
+  .loading {
+    top: min(78%, calc(100% - 82px));
   }
 }

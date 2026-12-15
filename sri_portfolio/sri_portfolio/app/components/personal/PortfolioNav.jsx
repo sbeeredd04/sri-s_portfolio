@@ -44,9 +44,9 @@ export default function PortfolioNav() {
   const active = (id) => (section === id ? "location" : undefined);
   return (
     <nav className={s.mast} aria-label="Portfolio">
-      <a href="#home" className={s.brand} aria-label="Back to the bay">
+      <a href="#home" className={s.brand} aria-label="Back to the introduction">
         <PersonalSignature />
-        <span>Back to bay</span>
+        <span>Back to top</span>
         <UiIcon name="chevronUp" />
       </a>
       <a className={s.wide} href="#factory" aria-current={active("factory")}>
@@ -55,16 +55,8 @@ export default function PortfolioNav() {
       <a href="#projects" aria-current={active("projects")}>
         Projects
       </a>
-      {pages.slice(1, 5).map(([label, href]) => (
-        <a key={href} className={s.wide} href={href}>
-          {label}
-        </a>
-      ))}
       <a href="/resume">
         Résumé <UiIcon size={14} />
-      </a>
-      <a className={s.contact} href="/rooms/contact">
-        Contact <UiIcon name="arrowRight" />
       </a>
       <ChapterMenu className={s.directory} label="Menu">
         {pages.map(([label, href]) => (
