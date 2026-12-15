@@ -393,8 +393,7 @@
   }
 }
 
-/* A wide rail rewards scrubbing. Once stops would be too small for an
-   accurate tap, keep both arrows and offer a native numbered selector. */
+/* Keep a scrub rail for short lists. Longer ones get a readable index. */
 .card .page .footer {
   container: guide-rail / inline-size;
   grid-template-columns: minmax(34px, 40px) minmax(0, 1fr) minmax(34px, 40px);
@@ -402,54 +401,142 @@
 .card .page .footer > button {
   min-height: 40px;
 }
-.card .compactPicker,
+.card .page .compactPicker,
 .card .page .more {
   display: none;
 }
-@container guide-rail (max-width: 223px) {
-  .card .page .rail:has(button:nth-child(5)) {
+.card .page .footer .compactPicker {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  color: var(--glint);
+  font:
+    640 12px/1 var(--font-manrope),
+    sans-serif;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.card .page .compactPicker b {
+  font:
+    500 11px/1 var(--font-jetbrains),
+    monospace;
+  letter-spacing: -0.045em;
+}
+.card .page .rail:has(button:nth-child(5)) {
+  display: none;
+}
+.card .page .rail:has(button:nth-child(5)) + .compactPicker {
+  display: flex;
+}
+@container guide-rail (max-width: 204px) {
+  .compactPicker span {
     display: none;
-  }
-  .card .rail:has(button:nth-child(5)) + .compactPicker {
-    display: flex;
-  }
-  .card .compactPicker {
-    position: relative;
-    min-height: 40px;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    border-radius: 8px;
-    color: var(--glint);
-    font: 560 12px/1 var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0;
-    white-space: nowrap;
-  }
-  .compactPicker:focus-within {
-    outline: 2px solid var(--glint);
-    outline-offset: -2px;
-  }
-  .compactPicker select {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    width: 100%;
-    opacity: 0;
-    font-size: 16px;
   }
 }
 @container guide-rail (max-width: 175px) {
   .card .page .rail {
     display: none;
   }
-  .card .compactPicker {
+  .card .page .compactPicker {
     display: flex;
   }
 }
 @container guide-rail (max-width: 132px) {
   .compactPicker svg {
     display: none;
+  }
+}
+.card .index {
+  position: fixed;
+  inset: auto;
+  width: min(322px, 100vw - 24px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--glint) 27%, transparent);
+  border-radius: min(19px, var(--corner));
+  color: #fcfcfa;
+  background: color-mix(in srgb, var(--card) 88%, #0b1012);
+  box-shadow: 0 15px 48px #02080c66;
+  backdrop-filter: blur(20px);
+  font:
+    540 14px/1.35 var(--font-manrope),
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.card .index::backdrop {
+  background: #080f1638;
+}
+.index section {
+  display: flex;
+  flex-direction: column;
+  padding: 0 7px 7px;
+  max-height: calc(100dvh - 28px);
+}
+.index header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0 5px 12px;
+  border-bottom: 1px solid #ffffff1f;
+  margin-bottom: 5px;
+}
+.index header strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+.index section > div {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 3px;
+}
+.card .page .index button {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: min(var(--corner), 9px);
+  -webkit-text-stroke: 0;
+}
+.card .page .index [data-row] {
+  display: grid;
+  width: 100%;
+  min-height: 43px;
+  grid-template-columns: 2ch 1fr 16px;
+  gap: 13px;
+  padding: 8px 12px;
+  text-align: left;
+  text-wrap: pretty;
+}
+.index small {
+  color: var(--glint);
+  font:
+    500 11px/1 var(--font-jetbrains),
+    monospace;
+  letter-spacing: 0;
+}
+.card .page .index [aria-current] {
+  background: var(--glint);
+  color: #111c20;
+  font-weight: 670;
+}
+.index [aria-current] small {
+  color: inherit;
+}
+.card .page .index button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card[data-motion="true"] .index[open] {
+    animation: revealIndex 165ms cubic-bezier(0.2, 0.72, 0.18, 1);
+  }
+  @keyframes revealIndex {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
 }
 .trySite small {

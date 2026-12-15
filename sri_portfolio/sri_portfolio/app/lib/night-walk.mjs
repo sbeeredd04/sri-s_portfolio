@@ -202,6 +202,7 @@ export function makeWalk(R, studio = false, plan) {
     },
   };
 }
+export const BOOM_PADDING = 0.12;
 // Camera boom against the very same exterior envelope. A wall immediately
 // behind the player puts the eye in first person instead of inside a facade.
 export function boom(x, z, dx, dz, max, tramZ, custom) {
@@ -210,10 +211,10 @@ export function boom(x, z, dx, dz, max, tramZ, custom) {
     ...outside.slice(4),
     [-4.02, -1.2, tramZ - 4.2, tramZ + 4.2],
   ]) {
-    const l = (a - 0.12 - x) / (dx || 1e-10),
-      r = (b + 0.12 - x) / (dx || 1e-10);
-    const u = (c - 0.12 - z) / (dz || 1e-10),
-      v = (d + 0.12 - z) / (dz || 1e-10);
+    const l = (a - BOOM_PADDING - x) / (dx || 1e-10),
+      r = (b + BOOM_PADDING - x) / (dx || 1e-10);
+    const u = (c - BOOM_PADDING - z) / (dz || 1e-10),
+      v = (d + BOOM_PADDING - z) / (dz || 1e-10);
     const entry = Math.max(0, Math.min(l, r), Math.min(u, v));
     if (entry <= Math.min(Math.max(l, r), Math.max(u, v)))
       len = Math.min(len, entry);

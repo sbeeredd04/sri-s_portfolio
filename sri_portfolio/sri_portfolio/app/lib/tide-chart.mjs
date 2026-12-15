@@ -1,6 +1,7 @@
 import {
   locationOf,
   tour,
+  highlights,
   handsOn,
   sideTrips,
   walkingRoute,
@@ -78,15 +79,30 @@ function marker({ place, id, ...rest }) {
 
 export const destinations = tour.map(marker);
 export const guides = [
+  { name: "Highlights", stops: highlights, markers: highlights.map(marker) },
   { name: "Waterfront", stops: tour, markers: destinations },
   { name: "Hands-on", stops: handsOn, markers: handsOn.map(marker) },
   { name: "Side trips", stops: sideTrips, markers: sideTrips.map(marker) },
 ];
 
-export function initialChoice(here, current, resume, markers = destinations) {
+export function initialChoice(
+  here,
+  current,
+  resume,
+  markers = destinations,
+  nearby,
+) {
   // A detour may itself be a listed stop. Resume the interrupted leg
   // until the tour has actually arrived at its intended destination.
   if (current < 0 && markers[resume]) return resume;
+  // A walking origin is a live position, not an exhibit key. Offer a
+  // local stop without snapping the map or its distance to that stop.
+  if (here < 0 && nearby) {
+    const local = markers.findIndex((d) => d.key === nearby);
+    if (local >= 0) return local;
+    const district = markers.findIndex((d) => d.place === nearby.split("/")[0]);
+    if (district >= 0) return district;
+  }
   return Math.min(here + 1, markers.length - 1);
 }
 

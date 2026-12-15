@@ -327,9 +327,157 @@ export function cycleItem(place, stop, n) {
   const count = exhibits[exhibitKey(place, stop)].length;
   return (n + count) % count;
 }
+// A modal keeps arrows and Escape local and escapes the scrolling guide card.
+// Measure only when opened or resized. The trigger keeps its place in the rail.
+function PageIndex({ pages, current, pick, name, setChoosing }) {
+  const id = useId();
+  const dialog = useRef(null);
+  const trigger = useRef(null);
+  const query = useRef({ text: "", at: 0 });
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const el = dialog.current;
+    const anchor = trigger.current;
+    const align = () => {
+      const box = anchor.getBoundingClientRect();
+      const left = box.left + (box.width - el.offsetWidth) / 2;
+      el.style.left =
+        Math.max(12, Math.min(innerWidth - el.offsetWidth - 12, left)) + "px";
+      el.style.top =
+        Math.max(
+          12,
+          Math.min(innerHeight - 12, box.top - 8) - el.offsetHeight,
+        ) + "px";
+    };
+    setChoosing(true);
+    el.showModal();
+    align();
+    const selected = el.querySelector('[aria-current="true"]');
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const observer = new ResizeObserver(align);
+    observer.observe(el);
+    window.addEventListener("resize", align);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", align);
+      el.close();
+      setChoosing(false);
+    };
+  }, [open, setChoosing]);
+
+  function move(e) {
+    if (e.metaKey || e.altKey || e.ctrlKey || e.isComposing) return;
+    const rows = [...e.currentTarget.querySelectorAll("[data-row]")];
+    const i = rows.indexOf(e.target);
+    let next = pageAtKey(e, i, rows.length);
+    if (e.key === "ArrowDown") next = (i + 1) % rows.length;
+    if (e.key === "ArrowUp") next = i <= 0 ? rows.length - 1 : i - 1;
+    if (/^[1-9]$/.test(e.key)) next = Number(e.key) - 1;
+    else if (e.key.length === 1 && e.key !== " ") {
+      const prefix =
+        e.timeStamp - query.current.at < 700 ? query.current.text : "";
+      query.current = { text: prefix + e.key.toLowerCase(), at: e.timeStamp };
+      next = pages.findIndex(({ title }) =>
+        title.toLowerCase().startsWith(query.current.text),
+      );
+    }
+    if (!rows[next]) return;
+    e.preventDefault();
+    rows[next].focus({ preventScroll: true });
+    rows[next].scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        ref={trigger}
+        className={n.compactPicker}
+        aria-label={name + ", " + (current + 1) + " of " + pages.length}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => {
+          query.current = { text: "", at: 0 };
+          setOpen(true);
+        }}
+      >
+        <span>{name}</span>
+        <b>
+          {current + 1}/{pages.length}
+        </b>
+        <UiIcon name="chevronUp" size={13} />
+      </button>
+      <dialog
+        ref={dialog}
+        className={n.index}
+        id={id}
+        aria-labelledby={id + "-name"}
+        onClose={() => setOpen(false)}
+        onKeyDown={move}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <section>
+          <header>
+            <strong id={id + "-name"}>{name}</strong>
+            <button
+              type="button"
+              aria-label="Close list"
+              onClick={() => dialog.current.close()}
+            >
+              <UiIcon name="close" size={18} />
+            </button>
+          </header>
+          <div>
+            {pages.map(({ title }, i) => (
+              <button
+                type="button"
+                data-row=""
+                key={title}
+                aria-current={i === current ? "true" : undefined}
+                onClick={() => {
+                  dialog.current.close();
+                  pick(i);
+                }}
+              >
+                <small aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </small>
+                <span>{title}</span>
+                {i === current && (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m3 8 3.2 3.1L13 4.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+      </dialog>
+    </>
+  );
+}
+
 // The headings and camera only commit on release. Sliding over stops should
 // never start a crossing, play audio or change an exhibit in the background.
-function PageRail({ pages, current, pick, close }) {
+function PageRail({ pages, current, pick, close, name, setChoosing }) {
   const [preview, show] = useState(null);
   const count = pages.length;
   const focusKey = (event, index) => {
@@ -392,23 +540,7 @@ function PageRail({ pages, current, pick, close }) {
           />
         ))}
       </div>
-      <label className={n.compactPicker}>
-        <span aria-hidden="true">
-          {current + 1} / {count}
-        </span>
-        <UiIcon name="chevronDown" size={12} />
-        <select
-          aria-label={close ? "Choose an exhibit" : "Choose a stop"}
-          value={current}
-          onChange={(event) => pick(Number(event.target.value))}
-        >
-          {pages.map(({ title }, index) => (
-            <option key={index} value={index}>
-              {index + 1}. {title}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PageIndex {...{ pages, current, pick, name, setChoosing }} />
       {hovered && (!close || preview !== current) && (
         <span className={n.preview} aria-hidden="true">
           <b>{String(preview + 1).padStart(2, "0")}</b>
@@ -424,6 +556,7 @@ export default function TideNotes({
   onGlyph,
   walkHere,
   setPostcardOpen,
+  setChoosing,
   screening,
   watch,
   route,
@@ -513,7 +646,7 @@ export default function TideNotes({
         aria-label={hidden ? "Show notes" : "Hide notes"}
       >
         <UiIcon name={hidden ? "page" : "close"} size={15} />
-        {hidden && stop.title}
+        {hidden && (travelling ? guide.target.title : stop.title)}
       </button>
       <div className={s.leaf + " " + n.page} hidden={hidden}>
         <div ref={content} className={n.content}>
@@ -691,6 +824,20 @@ export default function TideNotes({
               <UiIcon name="arrowLeft" />
             </button>
             <PageRail
+              setChoosing={setChoosing}
+              name={
+                !close
+                  ? "Stops"
+                  : entries.every((e) => e.project)
+                    ? "Projects"
+                    : id === "cinema"
+                      ? "Shows"
+                      : id === "fieldnotes"
+                        ? "Notes"
+                        : id === "workshop"
+                          ? "Steps"
+                          : "Items"
+              }
               pages={close ? entries : list}
               current={close ? item : index}
               pick={close ? select : (i) => inspect(list[i].id)}

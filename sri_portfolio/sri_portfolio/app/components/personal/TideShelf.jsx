@@ -14,11 +14,11 @@ const shelves = {
 };
 
 export function TideShelf({ place, open, mode, preferred, hidden }) {
-  // Keep the reading links in view when the portrait card and three
-  // previews cannot fit side by side. An explicit choice takes priority.
+  // On narrow phones the previews compete with the walker and reading card.
+  // An explicit choice takes priority across stops.
   const [compact, setCompact] = useState(false);
   const [choice, setUnfolded] = useState(null);
-  const unfolded = choice ?? !(mode === "desk" && compact);
+  const unfolded = choice ?? !compact;
   useLayoutEffect(() => {
     const query = matchMedia("(orientation:portrait) and (max-width:440px)");
     const resize = () => setCompact(query.matches);

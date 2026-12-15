@@ -1,5 +1,7 @@
 "use client";
 import {
+  memo,
+  useCallback,
   useState,
   useRef,
   useEffect,
@@ -30,6 +32,8 @@ import {
   tour as waterfront,
   handsOn,
   nextHighlight,
+  highlights,
+  prepareWalkingRoutes,
 } from "../../lib/tide-tour.mjs";
 import { stopAt } from "../../lib/tide-stops.mjs";
 import { sceneFor } from "../../lib/tide-sound.mjs";
@@ -49,7 +53,9 @@ import UiIcon from "./UiIcon";
 import { Joystick, GraphicsBoundary } from "./NightWalk";
 import controls from "./NightWalk.module.css";
 import s from "./TideStation.module.css";
-const Scene = dynamic(() => import("./TideScene"), { ssr: false });
+// Distance counters change every metre. The camera reads the live controller
+// on each frame, so updating a label need not reconfigure the WebGL canvas.
+const Scene = memo(dynamic(() => import("./TideScene"), { ssr: false }));
 const NightPanel = dynamic(() => import("./NightPanel"));
 const movements = [
   "w",
@@ -128,7 +134,20 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [atlas, setAtlas] = useState(false),
     [custom, setCustom] = useState(null);
   const [seen, setSeen] = useState(() => new Set());
-  const [tour, setTour] = useState(waterfront);
+  const [tour, setTour] = useState(highlights);
+  const transit = useRef(false);
+  useEffect(() => {
+    if (!explore) return;
+    // Build the shared walking grid while loading, before the first tap.
+    if (window.requestIdleCallback) {
+      const handle = window.requestIdleCallback(prepareWalkingRoutes, {
+        timeout: 1250,
+      });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const handle = setTimeout(prepareWalkingRoutes, 120);
+    return () => clearTimeout(handle);
+  }, [explore]);
   useEffect(() => {
     if (!explore) return;
     try {
@@ -199,6 +218,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       : lens;
   const [tracing, setTracing] = useState(false);
   const [screening, setScreening] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [postcardOpen, setPostcardOpen] = useState(false);
   const quiet =
     (explore && arrival === "waiting") ||
@@ -226,6 +246,16 @@ export default function TideStation({ explore = false, initial, clock }) {
     return url.pathname + url.search + (hash ? "#" + hash : "");
   };
   const sky = light === "live" ? skyTime(now.altitude) : light;
+  const driveAudio = audio.drive;
+  const drive = useCallback(
+    (frame) => {
+      // Settings freezes the canvas, but keeps the mixer audible.
+      frame.paused = quiet;
+      frame.night = sky === "night";
+      driveAudio(frame);
+    },
+    [driveAudio, quiet, sky],
+  );
   const [ctl] = useState(() => ({
     mode: initial.mode,
     stop: initial.stop,
@@ -270,7 +300,13 @@ export default function TideStation({ explore = false, initial, clock }) {
     },
   }));
   const obscured =
-    !visible || !!panel || !!menu || itinerary || atlas || postcardOpen;
+    !visible ||
+    !!panel ||
+    !!menu ||
+    itinerary ||
+    atlas ||
+    postcardOpen ||
+    choosing;
   const blocked = obscured || !!arrival;
   function enter(withSound, skip) {
     if (entered.current || (status !== "ready" && (explore || !skip))) return;
@@ -349,7 +385,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     }
   };
   function detour() {
-    setCustom(null);
+    transit.current = false;
     ctl.guide = null;
     setFollowing(false);
   }
@@ -357,6 +393,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     setTracing(false);
     setScreening(false);
     setDetail(false);
+    setCustom(null);
     detour();
     reset();
     if (view === "desk") {
@@ -374,7 +411,7 @@ export default function TideStation({ explore = false, initial, clock }) {
       sequence: ctl.sequence + 1,
     });
   }
-  function go(id, view = "walk", spawn = true, stop, choice) {
+  function go(id, view = "walk", spawn = true, stop, choice, replace = false) {
     const next = {
       ...route,
       mode: view,
@@ -389,7 +426,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     }
     command(id, view, spawn, stop);
     setPaused(false);
-    update(next, !!panel);
+    update(next, replace || !!panel);
     stage.current.focus({ preventScroll: true });
   }
   function visit(id) {
@@ -404,11 +441,13 @@ export default function TideStation({ explore = false, initial, clock }) {
       false,
       dest.id === "desk" ? undefined : dest.id,
       dest.choice,
+      transit.current,
     );
     setHidden(false);
   }
   function endTour() {
     showItinerary(false);
+    setCustom(null);
     detour();
     setGuided(-1);
   }
@@ -418,13 +457,30 @@ export default function TideStation({ explore = false, initial, clock }) {
       finishLeg(dest);
       return;
     }
-    if (mode !== "walk") go(place, "walk", false);
+    // "Follow path" and building pins enter the same route as the map.
+    // A specific item link or detour keeps its own destination.
+    if (guided < 0 && dest.choice == null) {
+      const index = highlights.findIndex(
+        (d) => d.place === dest.place && d.id === dest.id,
+      );
+      if (index >= 0) return guideTo(index, highlights);
+    }
+    startWalk(dest);
+  }
+  function startWalk(dest, index) {
+    // Automatic travel is one history step. A manual interruption keeps
+    // the walking entry, while arrival replaces the temporary travel view.
+    if (mode !== "walk") {
+      go(place, "walk", false);
+      transit.current = true;
+    }
     reset();
     setHint(false);
     setPaused(false);
     setWalkDistance(null);
     setHidden(false);
-    setCustom(dest);
+    setCustom(index === undefined ? dest : null);
+    if (index !== undefined) setGuided(index);
     ctl.guide = dest;
     setFollowing(true);
     stage.current.focus({ preventScroll: true });
@@ -459,15 +515,13 @@ export default function TideStation({ explore = false, initial, clock }) {
       if (routeStops === waterfront) select(1);
       return;
     }
-    if (mode !== "walk") go(place, "walk", false);
-    reset();
-    setHint(false);
-    setPaused(false);
-    setWalkDistance(null);
-    setHidden(false);
-    setGuided(index);
-    ctl.guide = routeStops[index];
-    setFollowing(true);
+    setTour(routeStops);
+    startWalk(routeStops[index], index);
+  }
+  function continueJourney() {
+    // Preserve a longer tour if someone visits a different exhibit.
+    if (guided >= 0 && tour !== highlights) return findPlace(next, true);
+    guideTo(highlights.indexOf(next), highlights);
   }
   const select = (n = item + 1, playback = false) => {
     if (!playback || n >= decision) setTracing(false);
@@ -569,6 +623,12 @@ export default function TideStation({ explore = false, initial, clock }) {
         ctl.stop !== next.stop)
     )
       command(next.place, next.mode, ctl.place !== next.place, next.stop);
+    if (guided >= 0 && next.mode === "desk" && !next.panel && !route.panel) {
+      const step = tour.findIndex(
+        (d) => d.place === next.place && d.id === (next.stop || "desk"),
+      );
+      if (step >= 0) setGuided(step);
+    }
     setRoute(next);
     if (shouldRestoreStage(route, next)) restore();
   });
@@ -681,7 +741,6 @@ export default function TideStation({ explore = false, initial, clock }) {
           url.searchParams.get("tour") === "hands-on" ? handsOn : waterfront;
         url.searchParams.delete("tour");
         history.replaceState(history.state, "", url);
-        setTour(routeStops);
         guideTo(0, routeStops);
       }
     }
@@ -984,12 +1043,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 }}
                 view={mode}
                 solar={light === "live" ? now.direction : null}
-                drive={(frame) => {
-                  // Settings freezes the canvas, but keeps the mixer audible.
-                  frame.paused = quiet;
-                  frame.night = sky === "night";
-                  audio.drive(frame);
-                }}
+                drive={drive}
                 active={!obscured && arrival !== "waiting"}
                 still={paused || audio.reducedMotion}
               />
@@ -1051,6 +1105,7 @@ export default function TideStation({ explore = false, initial, clock }) {
             <TideWebsite
               shelf={
                 mode === "world" ||
+                following ||
                 paused ||
                 (mode === "desk" && stop.id === "cinema") ||
                 cameraDetail
@@ -1173,6 +1228,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 }
                 ctl={ctl}
                 setPostcardOpen={setPostcardOpen}
+                setChoosing={setChoosing}
                 screening={screening}
                 watch={() => {
                   ctl.center?.();
@@ -1234,6 +1290,14 @@ export default function TideStation({ explore = false, initial, clock }) {
                     <UiIcon name="pause" />
                     Stop walking
                   </button>
+                ) : custom ? (
+                  <button
+                    onClick={() => startWalk(custom)}
+                    title={"Continue to " + custom.title}
+                  >
+                    <UiIcon name="arrowRight" />
+                    Resume walk
+                  </button>
                 ) : arrived ? (
                   <button
                     aria-haspopup="dialog"
@@ -1263,6 +1327,14 @@ export default function TideStation({ explore = false, initial, clock }) {
                     )}
                   </button>
                 )}
+                {custom && !following && (
+                  <button
+                    onClick={() => setCustom(null)}
+                    aria-label="Dismiss walk"
+                  >
+                    <UiIcon name="close" />
+                  </button>
+                )}
                 {destination && !custom && (
                   <button onClick={endTour} aria-label="End tour">
                     <UiIcon name="close" />
@@ -1272,7 +1344,8 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {itinerary && (
               <TideItinerary
-                tour={tour}
+                tour={guided >= 0 ? tour : highlights}
+                nearby={place + "/" + stop.id}
                 current={arrived ? guided : -1}
                 resume={guided}
                 origin={mode === "desk" ? place + "/" + stop.id : ctl.walker}
@@ -1284,9 +1357,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 }}
                 close={() => showItinerary(false)}
                 walk={(index, routeStops) => {
-                  setTour(routeStops);
                   guideTo(index, routeStops);
-                  stage.current.focus({ preventScroll: true });
                 }}
               />
             )}
@@ -1313,7 +1384,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                     </button>
                     {cameraButton}
                     {place === "foundry" &&
-                      !arrived &&
+                      (!arrived || tour === highlights) &&
                       (stop.id === "desk" || lab) && (
                         <button
                           className={s.trace}
@@ -1328,8 +1399,11 @@ export default function TideStation({ explore = false, initial, clock }) {
                           {traceLabel}
                         </button>
                       )}
-                    {cameraDetail ? null : arrived ? (
-                      <button onClick={() => guideTo(guided + 1)}>
+                    {cameraDetail ? null : arrived && tour !== highlights ? (
+                      <button
+                        className={s.onward}
+                        onClick={() => guideTo(guided + 1)}
+                      >
                         {tour[guided + 1]
                           ? "Next · " + tour[guided + 1].title
                           : "Finish tour"}
@@ -1338,7 +1412,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                     ) : (
                       <button
                         className={s.onward}
-                        onClick={() => findPlace(next, true)}
+                        onClick={continueJourney}
                         title={
                           "Walk to " +
                           next.title +
@@ -1386,6 +1460,8 @@ export default function TideStation({ explore = false, initial, clock }) {
                 <button
                   key={i.id}
                   aria-label={i.label}
+                  data-destination={following && destination?.place === i.id}
+                  title={"Go to " + i.label}
                   aria-current={
                     place === i.id && mode !== "world" ? "location" : undefined
                   }

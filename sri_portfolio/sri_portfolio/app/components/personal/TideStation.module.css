@@ -878,6 +878,7 @@
   --card: #102428e8;
   --glint: #9ce3d8;
   --face: "Foundry Signal", var(--font-jetbrains), monospace;
+  --reading: var(--font-manrope), sans-serif;
   --corner: 13px;
 }
 .full[data-theme="after-hours"],
@@ -1106,7 +1107,7 @@
   background-color: transparent;
   color: var(--accent);
 }
-.full .actions[data-guided="true"] button:nth-child(2) {
+.full .actions[data-guided="true"] .onward {
   color: white;
   background-color: var(--accent);
   border-radius: calc(var(--corner) * 0.78);
@@ -1555,26 +1556,42 @@
   font-variation-settings: "DOTT" 32;
   -webkit-text-stroke: 0.12px currentColor;
 }
-@media (max-width: 760px) {
-  [data-theme="foundry"]
-    .stage
-    :is(
-      .dock button,
-      .tour button,
-      .actions button,
-      [data-quick-links] > button:first-child
-    ) {
-    font-variation-settings: "DOTT" 40;
-    -webkit-text-stroke: 0.14px currentColor;
-  }
+/* Small wayfinding labels need solid strokes while the camera is moving. */
+[data-theme="foundry"]
+  .stage
+  :is(
+    .dock button,
+    .tour button,
+    .actions button,
+    [data-quick-links] > button:first-child,
+    .tools button
+  ) {
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  -webkit-text-stroke: 0;
 }
+/* Reserve the dot matrix for the exhibit title. At reading sizes, keep
+   the text and actions sharp on a quiet surface. */
 [data-theme="foundry"] .stage .notes .leaf {
-  background-image: radial-gradient(circle, #92fcf016 0.8px, transparent 1px);
-  background-size: 9px 9px;
+  background: linear-gradient(135deg, #162d30f5, #0b1b20ed);
 }
 [data-theme="foundry"] .stage .notes :global(.narrative-copy) {
-  font-variation-settings: "DOTT" 27;
-  line-height: 1.48;
+  font-family: var(--font-manrope), sans-serif;
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+}
+[data-theme="foundry"] .stage .notes :global(.eyebrow) {
+  font-family: var(--font-jetbrains), monospace;
+  letter-spacing: 0.055em;
+}
+[data-theme="foundry"] .stage .notes :is(button, a, :global(.eyebrow)) {
+  -webkit-text-stroke: 0;
+}
+@media (min-width: 1024px) {
+  .full[data-theme="foundry"] .stage .notes[data-project="true"] {
+    width: clamp(264px, 23vw, 324px);
+  }
 }
 [data-theme="after-hours"]
   .stage
@@ -2111,4 +2128,18 @@
     font-size: 13px;
     line-height: 1.42;
   }
+}
+
+.dock button[data-destination="true"]:not([aria-current]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.dock button[data-destination="true"]::before {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  bottom: 3px;
+  left: calc(50% - 2.5px);
+  background: currentColor;
 }

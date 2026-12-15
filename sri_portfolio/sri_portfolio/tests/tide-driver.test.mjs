@@ -250,7 +250,48 @@ for (const [width, height] of [
   });
 }
 
-import { tour } from "../app/lib/tide-tour.mjs";
+import { nextHighlight, tour } from "../app/lib/tide-tour.mjs";
+for (const [width, height, fps] of [
+  [1280, 800, 60],
+  [390, 844, 20],
+]) {
+  test(`Guided crossings at ${fps} fps keep the walker in view through doorways and bends`, (t) => {
+    const { ctl, frame, setView, camera, avatar } = rig(t, width, height);
+    let arrived;
+    ctl.arrived = (stop) => {
+      arrived = stop;
+      ctl.guide = null;
+    };
+    const previous = new Vector3();
+    let stop = tour[0];
+    for (let leg = 0; leg < islands.length; leg++) {
+      setView(stop.place, "desk", stop.id);
+      frame();
+      setView(stop.place, "walk");
+      stop = nextHighlight(stop.place, stop.id);
+      ctl.guide = stop;
+      if (width === 390) ctl.held.add("shift");
+      let fov;
+      for (let i = 0; i < 40 * fps && arrived !== stop; i++) {
+        frame(true, false, false, 1 / fps);
+        assert.ok(
+          avatar.visible,
+          `walker lost approaching ${stop.place}/${stop.id}`,
+        );
+        if (i) {
+          // A jamb used to throw the eye nearly five metres and widen the
+          // lens 15 degrees in a single frame, then reverse on the next.
+          assert.ok(camera.position.distanceTo(previous) < 34 / fps);
+          assert.ok(Math.abs(camera.fov - fov) < 190 / fps);
+        }
+        previous.copy(camera.position);
+        fov = camera.fov;
+      }
+      assert.equal(arrived, stop);
+    }
+  });
+}
+
 test("Automatic walk reaches each stop, halts when paused and yields to manual input", (t) => {
   const { ctl, frame, setView } = rig(t, 1280, 800);
   let at, detour;

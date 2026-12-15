@@ -190,6 +190,7 @@ export default function TideItinerary({
   current = -1,
   resume = -1,
   origin,
+  nearby,
   seen = new Set(),
   close,
   walk,
@@ -204,7 +205,7 @@ export default function TideItinerary({
   const from = origin ?? active.markers[current]?.key;
   const here = destinations.findIndex((d) => d.key === from);
   const [choice, choose] = useState(() =>
-    initialChoice(here, current, resume, destinations),
+    initialChoice(here, current, resume, destinations, nearby),
   );
 
   // Switching the map only previews a route. The current tour survives
@@ -218,6 +219,7 @@ export default function TideItinerary({
             current,
             resume,
             next.markers,
+            nearby,
           )
         : Math.max(
             0,

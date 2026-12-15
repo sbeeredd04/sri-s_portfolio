@@ -14,11 +14,11 @@ function leg([place, stop, body, item]) {
 
 // The default walk gives a single, optional next stop in each district.
 // It shares the actual walking destinations and the skippable tour camera.
-const highlights = {
+const featured = {
   home: leg([
     "home",
     "desk",
-    "Back to the studio for projects, skills and source code.",
+    "Start with my work at the studio desk. Pick a screen for projects, skills or source code.",
   ]),
   foundry: leg([
     "foundry",
@@ -41,10 +41,13 @@ const finish = leg([
   "lookout",
   "Frame the Golden Gate and take a postcard home.",
 ]);
+export const highlights = [...islands.map(({ id }) => featured[id]), finish];
 export function nextHighlight(place, stop) {
-  const index = islands.findIndex((i) => i.id === place);
-  if (index === islands.length - 1 && stop !== "lookout") return finish;
-  return highlights[islands[(index + 1) % islands.length].id];
+  const index =
+    stop === "lookout" && place === finish.place
+      ? highlights.length - 1
+      : islands.findIndex((i) => i.id === place);
+  return highlights[(index + 1) % highlights.length];
 }
 
 // A first visit foregrounds the engineering work. The remaining places are
@@ -285,8 +288,12 @@ function build() {
     visited: 0,
   };
 }
+export function prepareWalkingRoutes() {
+  cached ??= build();
+}
 export function walkingRoute(start, end) {
-  const grid = (cached ??= build());
+  prepareWalkingRoutes();
+  const grid = cached;
   const { floor, index, point, w, queue, via } = grid;
   function nearest(p) {
     const k = index(p);

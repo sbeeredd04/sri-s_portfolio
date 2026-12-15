@@ -40,7 +40,7 @@ import { createMarkers } from "./tide-waypoints.mjs";
 import { passers } from "./tide-passers.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
 import { move, walkingInput } from "./line-driver.mjs";
-import { makeWalk, boom, clamp } from "./night-walk.mjs";
+import { makeWalk, boom, BOOM_PADDING, clamp } from "./night-walk.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
 const studioTargets = plans.home.screens.map((p) => vec(survey.home, p));
@@ -74,6 +74,51 @@ const cameraWalls = walls.map(([l, r, b, f]) => [
   b - 0.13,
   f + 0.13,
 ]);
+
+// Start retracting before a corner crosses the line of sight. Project each
+// nearby corner onto the boom and allow another 2.5 m of extension for each
+// metre of lateral clearance. Corners behind the visitor fall away faster.
+function cornerLimit(x, z, dx, dz) {
+  const along = x * dx + z * dz;
+  return Math.max(along, -3 * along) + 2.5 * Math.abs(x * dz - z * dx);
+}
+
+function cameraClearance(p, dx, dz, reach, nearby) {
+  // Soft framing never overrides the actual wall hit. Keep two metres for
+  // the walker wherever possible, even in the middle of a narrow passage.
+  let safe = boom(p.x, p.z, dx, dz, reach, 0, nearby);
+  for (const wall of nearby) {
+    if (safe <= 2) break;
+    const left = wall[0] - BOOM_PADDING - p.x,
+      right = wall[1] + BOOM_PADDING - p.x,
+      back = wall[2] - BOOM_PADDING - p.z,
+      front = wall[3] + BOOM_PADDING - p.z;
+    const limit = Math.min(
+      cornerLimit(left, back, dx, dz),
+      cornerLimit(left, front, dx, dz),
+      cornerLimit(right, back, dx, dz),
+      cornerLimit(right, front, dx, dz),
+    );
+    safe = Math.min(safe, Math.max(2, limit));
+  }
+  return safe;
+}
+
+// Reuse these same nearby colliders for shoulder framing and boom checks.
+// Bring the lens toward the centre line as the visitor passes a doorpost.
+function shoulderSpace(p, nearby, radius) {
+  nearby.length = 0;
+  let room = 3.25;
+  for (const wall of cameraWalls) {
+    const x = Math.max(0, wall[0] - p.x, p.x - wall[1]);
+    const z = Math.max(0, wall[2] - p.z, p.z - wall[3]);
+    if (x > radius || z > radius) continue;
+    nearby.push(wall);
+    if (x < room && z < room) room = Math.min(room, Math.hypot(x, z));
+  }
+  return smoothstep(room, 0.85, 3.25);
+}
+
 const ground = new Plane(new Vector3(0, 1, 0), 0);
 
 // Granite rises above the forward rail on the right of each bridge mouth.
@@ -235,7 +280,9 @@ export function tideDriver({
     elapsed = 0,
     sequence = -1,
     progress = ctl.progress;
-  let arriving = false,
+  const nearbyWalls = [];
+  let freeRange = p.range,
+    arriving = false,
     mapAngle = 0,
     inspectX = 0,
     inspectY = 0,
@@ -324,6 +371,7 @@ export function tideDriver({
     lastNear = lastRange = undefined;
     stop = stopAt(id, command.stop);
     if (reset || place.id !== id) p = arrival(survey[id]);
+    freeRange = p.range;
     place = survey[id];
     mode = view;
     if (mode === "desk") {
@@ -927,31 +975,38 @@ export function tideDriver({
           cinematic * (place.id === "foundry" ? 1.62 : 0.54) +
           transition * 1.2 * cinematic) *
         zoom;
-      // Sweep the actual shoulder offset through the jamb, including the
-      // lateral part of the opening shot. Retract immediately, ease back out.
-      const range = arriving ? desired : damp(p.range, desired, 9, dt);
-      const radius = range * Math.cos(p.pitch);
-      const extension = clamp((range - 1.32) * 0.43, 0, 1) * (1 - framing);
+      // Always cast along the unobstructed shoulder direction. Recomputing
+      // it from the clipped arm made alternate frames hit and miss a jamb.
+      freeRange = arriving ? desired : damp(freeRange, desired, 9, dt);
+      const radius = freeRange * Math.cos(p.pitch);
+      const extension = clamp((freeRange - 1.32) * 0.43, 0, 1) * (1 - framing);
       const shoulder = extension * cinematic * (1 - small * 0.75);
+      // Include the full opening shoulder shift and the boom safety margin.
+      const space = shoulderSpace(p, nearbyWalls, radius + 4);
       const walkingSide =
-        extension * (1 - cinematic) * guidedLens * lerp(1.37, 1.14, small);
+        extension *
+        (1 - cinematic) *
+        guidedLens *
+        lerp(1.37, 1.14, small) *
+        space;
       const side = (2.74 + transition * 0.68) * shoulder + walkingSide;
       const ex = dx * radius + dz * side;
       const ez = dz * radius - dx * side;
       const reach = Math.hypot(ex, ez);
-      const safe = boom(
-        p.x,
-        p.z,
+      const clearance = cameraClearance(
+        p,
         ex / reach,
         ez / reach,
         reach,
-        0,
-        cameraWalls,
+        nearbyWalls,
       );
-      const fraction = safe / reach;
-      p.range = Math.max(0.05, range * fraction);
-      // Separate enter/exit distances avoid flickering beside wall corners.
-      tucked = safe < (tucked ? 1.64 : 1.32);
+      // Retract directly but ease back to full length as the corner clears.
+      const range = arriving ? desired : damp(p.range, desired, 9, dt);
+      const fraction = Math.min(range / freeRange, clearance / reach);
+      const safe = reach * fraction;
+      p.range = Math.max(0.05, freeRange * fraction);
+      // Reserve first person for a genuinely blocked view, with hysteresis.
+      tucked = safe < (tucked ? 1.22 : 0.75);
       const first =
         ctl.firstPerson || tucked || p.pitch < -0.22 || p.pitch > 0.86;
       const offset = first ? 0 : shoulder * fraction;

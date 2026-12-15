@@ -9,7 +9,12 @@ import {
   decks,
   shores,
 } from "../app/lib/tide-chart.mjs";
-import { tour, walkingRoute, locationOf } from "../app/lib/tide-tour.mjs";
+import {
+  tour,
+  nextHighlight,
+  walkingRoute,
+  locationOf,
+} from "../app/lib/tide-tour.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 import { itemIds } from "../app/lib/tide-items.mjs";
 import { arrival, onDeck, paving } from "../app/lib/tide-plan.mjs";
@@ -63,11 +68,11 @@ function verifyLeg(
   origin,
   start,
   j,
-  { markers: destinations, stops: tour } = guides[0],
+  { markers: destinations, stops: legs } = guides.find((g) => g.stops === tour),
 ) {
   const stop = destinations[j];
   const route = chartRoute(origin, stop.key);
-  const path = [start, ...walkingRoute(start, locationOf(stop.place, tour[j]))];
+  const path = [start, ...walkingRoute(start, locationOf(stop.place, legs[j]))];
   const vertices = pairs(route.points);
   assert.deepEqual(route.origin, vertices[0]);
   assert.deepEqual(vertices.at(-1), stop.point);
@@ -102,13 +107,13 @@ test("Route previews include every bend taken by the walker and give its distanc
   }
 });
 
-test("The three routes cover the whole waterfront and open each hands-on activity directly", () => {
+test("The four routes cover the whole waterfront and open each hands-on activity directly", () => {
   const known = new Set(
     Object.entries(stops).flatMap(([place, list]) =>
       list.map((s) => place + "/" + s.id),
     ),
   );
-  const [main, short, detours] = guides;
+  const [, main, short, detours] = guides;
   assert.equal(main.stops, tour);
   assert.equal(known.size, 18);
   const all = [...main.markers, ...detours.markers];
@@ -186,4 +191,27 @@ test("The first walking counter agrees with arrival previews, even near the dest
   assert.equal(chartRoute(arrival(islands[1]), "home/desk").length, 91);
   assert.equal(chartRoute("home/desk", "home/desk").length, 0);
   assert.equal(chartRoute({ x: 5000, z: 5000 }, "home/desk"), null);
+});
+
+test("Map highlights match the Next buttons all the way back home", () => {
+  const { markers, stops } = guides[0];
+  assert.deepEqual(
+    markers.map((d) => d.key),
+    [
+      "home/desk",
+      "foundry/desk",
+      "after-hours/cinema",
+      "fieldnotes/desk",
+      "fieldnotes/lookout",
+    ],
+  );
+  for (const [i, stop] of stops.entries()) {
+    assert.equal(
+      nextHighlight(stop.place, stop.id),
+      stops[(i + 1) % stops.length],
+    );
+    assert.equal(initialChoice(-1, -1, -1, markers, markers[i].key), i);
+  }
+  assert.equal(initialChoice(-1, -1, -1, markers, "after-hours/stage"), 2);
+  assert.equal(initialChoice(-1, -1, 3, markers, "after-hours/stage"), 3);
 });
