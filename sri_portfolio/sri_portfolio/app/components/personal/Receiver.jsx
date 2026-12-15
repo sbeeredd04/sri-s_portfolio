@@ -105,6 +105,7 @@ function Notes() {
 }
 function Dial({ index }) {
   const drag = useRef(null);
+  const turned = useRef(false);
   function turn(next, instant = false) {
     const id = channels[next].id;
     document
@@ -117,8 +118,11 @@ function Dial({ index }) {
     if (!drag.current || drag.current.pointer !== e.pointerId) return;
     const { x, y, start, unit } = drag.current;
     const travel = e.clientX - x - (e.clientY - y);
-    if (Math.abs(travel) > 5) drag.current.moved = true;
-    if (!drag.current.moved) return;
+    if (!turned.current) {
+      if (Math.abs(travel) <= 5) return;
+      turned.current = true;
+      e.currentTarget.dataset.turning = "";
+    }
     const target = channelIndex(start + travel / unit);
     if (target !== drag.current.last) {
       drag.current.last = target;
@@ -127,10 +131,17 @@ function Dial({ index }) {
         ?.scrollIntoView({ behavior: "instant" });
     }
   }
+  function end(e) {
+    if (drag.current?.pointer !== e.pointerId) return;
+    if (e.type === "pointerup" && turned.current) turn(drag.current.last, true);
+    delete e.currentTarget.dataset.turning;
+    drag.current = null;
+  }
   return (
     <button
       type="button"
       className={s.rotary}
+      data-dial=""
       data-quiet=""
       aria-label={
         "Turn dial, next chapter. Current chapter: " + channels[index].name
@@ -138,6 +149,7 @@ function Dial({ index }) {
       title="Drag or tap to change chapter"
       onPointerDown={(e) => {
         if (e.button !== 0 || !e.isPrimary) return;
+        turned.current = false;
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = {
           x: e.clientX,
@@ -149,12 +161,14 @@ function Dial({ index }) {
         };
       }}
       onPointerMove={movement}
-      onPointerCancel={() => (drag.current = null)}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
       onClick={(e) => {
-        if (e.detail && drag.current?.moved) {
-          turn(drag.current.last, true);
-        } else turn((index + 1) % channels.length, !e.detail);
-        drag.current = null;
+        // Capture ends before click. A drag already tuned to its final preset.
+        if (!e.detail || !turned.current)
+          turn((index + 1) % channels.length, !e.detail);
+        turned.current = false;
       }}
       onKeyDown={(e) => {
         const dir = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[

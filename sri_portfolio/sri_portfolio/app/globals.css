@@ -14,6 +14,7 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
     --engaged: url("/brand/point-active.svg") 2 2, default;
     --pressed: url("/brand/point-press.svg") 2 2, default;
     --orbit: url("/brand/point-drag.svg") 14 14, move;
+    --turn: url("/brand/point-turn.svg") 14 14, move;
     cursor: var(--point);
   }
   body, dialog, dialog::backdrop, label, [data-waterfront-view] {
@@ -23,10 +24,12 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
   /* Keep the tip anchored when a child icon, link or captured canvas wins the hit. */
   html body :is(
     a[href], button, summary, [role="button"], select, label[for],
+    label:has(> :is(input[type=radio], input[type=checkbox], select)),
     input:is([type=checkbox], [type=radio], [type=range], [type=submit], [type=button], [type=reset])
   ):not([data-resize]) {
     cursor: var(--engaged) !important;
     &:active { cursor: var(--pressed) !important; }
+    &[data-turning] { cursor: var(--turn) !important; }
     &:is(:disabled, [aria-disabled="true"]) { cursor: var(--point) !important; }
   }
   html body [data-waterfront-view][data-pointer="target"]:active,
@@ -40,6 +43,7 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
     cursor: var(--orbit);
   }
   html body :is(a[href], button, summary, [role="button"]) *,
+  html body label :is(svg, img, span, i, b, small),
   html body [data-waterfront-view] :is(div, canvas) {
     cursor: inherit;
   }
@@ -50,8 +54,8 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
     cursor: text;
   }
   /* Suppress the browser's link/image drag proxy while holding the UI. */
-  :is(a[href], button, summary, [role="button"], [data-waterfront-view]),
-  :is(a[href], button, summary, [role="button"], [data-waterfront-view]) :is(img, svg) {
+  :is(a[href], button, summary, [role="button"], [data-waterfront-view], label),
+  :is(a[href], button, summary, [role="button"], [data-waterfront-view], label) :is(img, svg) {
     -webkit-user-drag: none;
   }
 }
@@ -60,16 +64,21 @@ html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; wi
   position: fixed;
   z-index: 2147483647;
   pointer-events: none;
-  width: 18px;
-  height: 18px;
-  margin: -9px;
-  border: 1.5px solid #ffcf89;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px #17121455;
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  color: #ff6020;
 }
-.tide-pointer-echo[data-tone="foundry"] { border-radius: 4px; border-color: #85f9e5 }
-.tide-pointer-echo[data-tone="after-hours"] { border-color: #ffac93 }
-.tide-pointer-echo[data-tone="fieldnotes"] { border-color: #e2f4b5 }
+.tide-pointer-echo::before, .tide-pointer-echo::after {
+  content: "";
+  position: absolute;
+  inset: 11px 0;
+  border-inline: 4px solid;
+}
+.tide-pointer-echo::after { transform: rotate(90deg); }
+.tide-pointer-echo[data-tone="foundry"] { color: #16c6b2 }
+.tide-pointer-echo[data-tone="after-hours"] { color: #fc7769 }
+.tide-pointer-echo[data-tone="fieldnotes"] { color: #99bc42 }
 
 /* All navigation symbols use the same stroke artwork, including on iOS. */
 .ui-icon {
