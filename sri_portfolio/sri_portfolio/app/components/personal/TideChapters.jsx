@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment, useState } from "react";
+import ChapterTrack from "./ChapterTrack";
 import { islands } from "../../lib/tide-survey.mjs";
 import { factorySkills } from "../../projects/[slug]/factory-skills.mjs";
 
@@ -9,34 +11,60 @@ import s from "./TideChapters.module.css";
 
 const sections = {
   home: {
-    label: "Harness engineering",
-    title: "Sri Ujjwal Reddy",
-    body: "I’m a Founding Engineer at Offseason in San Francisco. I build tools for AI agents and test the code they write.",
+    body: "I’m a Founding Engineer at Offseason in San Francisco. I build harnesses for AI agents and test the code they write.",
     action: "View selected work",
     href: "#factory",
   },
   foundry: {
     label: "Software Factory",
     title: "Foundry",
-    body: "How do I know an agent fixed a bug? I run its test twice. It should fail on the original code and pass on the patch.",
+    body: "I wrote /unslop to find code I can safely delete. When I changed this site’s loading screen, I left an animation behind.",
     action: "Browse all " + factorySkills.length + " Factory skills",
     href: "/projects/software-factory#factory-skills",
   },
   "after-hours": {
-    label: "Music & film",
+    label: "On the turntable",
     title: "After hours",
-    body: "I made Song Rec and later Amano to pick songs from my listening history. These days I use Spotify DJ every day. Here’s a track of my own.",
-    action: "Listen to v4",
+    body: "I built Song Rec and then Amano to pick music from my listening history. Now I use Spotify DJ every day. Here’s a track I made.",
+    action: "Visit the music room",
     href: "/rooms/music",
   },
   fieldnotes: {
-    label: "Writing",
+    label: "From my notebook",
     title: "Fieldnotes",
-    body: "An agent says it improved search ranking. The code just trims spaces. In my first fieldnote, you can try the change yourself.",
+    body: "How do I know an agent’s test would have caught the bug before the fix?",
     action: "Read “Proof of a fix”",
     href: "/fieldnotes/proof-of-a-fix",
   },
 };
+
+function Cleanup() {
+  const [clean, setClean] = useState(false);
+  return (
+    <div className={s.diff} data-clean={clean}>
+      <button
+        type="button"
+        onClick={() => setClean(!clean)}
+        aria-expanded={clean}
+        aria-controls="cleanup-result"
+      >
+        <span>unslop</span>
+        {clean ? "Show original" : "See the edit"}
+        <UiIcon size={16} name={clean ? "replay" : "arrowRight"} />
+      </button>
+      <code>
+        <span>.spanArt {"{"}</span>
+        <span> animation: trace 1.45s ease-in-out</span>
+        <span> alternate infinite;</span>
+        <span>{"}"}</span>
+      </code>
+      <p id="cleanup-result" aria-live="polite">
+        {clean &&
+          "No element used .spanArt. I removed the rule and its keyframes. The test suite still passed."}
+      </p>
+    </div>
+  );
+}
 
 export function Signature() {
   return (
@@ -70,10 +98,6 @@ const elevations = {
     "M40 21 Q46 8 55 4 Q54 12 47 15 M38 20 Q38 8 31 4 Q30 12 34 14",
   ],
 };
-
-// Exactly three equal-length legs. The same scroll coordinate drives the
-// camera and the round nib, including during a jump across several chapters.
-const route = "M45 72 C85 72 95 54 135 54 S185 72 225 72 S275 54 315 54";
 
 // A resize preserves manual scroll progress, which can interrupt a smooth
 // anchor jump halfway there. Keep its destination until arrival or new input.
@@ -125,38 +149,22 @@ function followChapter(event) {
 }
 
 function Itinerary({ place }) {
-  const index = islands.findIndex(({ id }) => id === place);
   return (
-    <nav
-      className={s.itinerary}
-      aria-label="Chapters"
-      style={{ "--stop": index }}
-    >
-      <div className={s.chart}>
-        <svg
-          className={s.route}
-          viewBox="0 0 360 90"
-          preserveAspectRatio="none"
-          fill="none"
-          stroke="currentColor"
-          aria-hidden="true"
-        >
-          <path d={route} strokeDasharray="1 4" />
-          <path className={s.trace} d={route} pathLength="3" />
-          {islands.map(({ id }, i) => (
-            <circle
-              key={id}
-              cx={45 + i * 90}
-              cy={i % 2 ? 54 : 72}
-              r="3.45"
-              fill="var(--paper)"
-            />
-          ))}
-          <path className={s.nib} d={route} pathLength="3" />
-        </svg>
-        {islands.map(({ id, label }) => (
+    <nav className={s.itinerary} aria-label="Chapters">
+      {islands.map(({ id, label }, index) => (
+        <Fragment key={id}>
+          {index > 0 && (
+            <span
+              aria-hidden="true"
+              className={s.leg}
+              style={{ "--start": index - 1 }}
+            >
+              <svg viewBox="0 0 32 22">
+                <path d="M1 13H31L25 19H7Z M6 12V7H23L26 13M10 7L12 3H19L21 7M16 3V0M11 9V11M15 9V11M19 9V11M2 21H29" />
+              </svg>
+            </span>
+          )}
           <a
-            key={id}
             className={s.stop}
             data-island={id}
             href={"#" + id}
@@ -171,18 +179,18 @@ function Itinerary({ place }) {
               stroke="currentColor"
             >
               {elevations[id].map((d, j) => (
-                <path key={j} d={d} pathLength="1" />
+                <path key={j} d={d} />
               ))}
             </svg>
             <span>{label}</span>
           </a>
-        ))}
-      </div>
+        </Fragment>
+      ))}
     </nav>
   );
 }
 
-export default function Chapters({ place }) {
+export default function Chapters({ place, active }) {
   return (
     <div className={s.pages} data-chapters="" data-place={place}>
       <div className={s.track} aria-hidden="true">
@@ -192,8 +200,7 @@ export default function Chapters({ place }) {
       </div>
       <div className={s.story}>
         {islands.map(({ id, label }, i) => {
-          const { title, body, action, href } = sections[id];
-          const Heading = id === "home" ? "h1" : "h2";
+          const section = sections[id];
           return (
             <section
               key={id}
@@ -201,27 +208,58 @@ export default function Chapters({ place }) {
               data-island={id}
               data-current={id === place}
               aria-label={label}
+              onFocusCapture={(event) => {
+                // Tab may reach the story in the middle of a panoramic crossing.
+                if (Number(getComputedStyle(event.currentTarget).opacity) < 1)
+                  document
+                    .getElementById(id)
+                    ?.scrollIntoView({ behavior: "instant" });
+              }}
             >
+              {id === "home" ? (
+                <h1>
+                  Sri Ujjwal{" "}
+                  <em>
+                    Reddy
+                    <svg
+                      viewBox="0 0 300 30"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M3 24 Q88 3 249 6 Q333 9 268 12 Q150 12 76 26 Q151 9 275 7"
+                        fill="none"
+                        pathLength="1"
+                      />
+                    </svg>
+                  </em>
+                </h1>
+              ) : (
+                <>
+                  <div className={s.index}>
+                    0{i + 1} <span />
+                    {section.label}
+                  </div>
+                  <h2>{section.title}</h2>
+                </>
+              )}
               <div className={s.copy}>
-                <div className={s.index}>
-                  <span>0{i + 1}</span>
-                  {sections[id].label}
-                </div>
-                <Heading aria-label={title}>
-                  {id === "home" ? (
-                    <>
-                      Sri Ujjwal <em>Reddy</em>
-                    </>
-                  ) : (
-                    title
-                  )}
-                </Heading>
-                <p>{body}</p>
-                <a href={href} className={s.action} data-sound="open">
-                  {action}
+                {id === "fieldnotes" && (
+                  <div className={s.edit}>
+                    <del>Improved search ranking</del>
+                    <ins>Trimmed extra spaces</ins>
+                  </div>
+                )}
+                <p>{section.body}</p>
+                {id === "foundry" && <Cleanup />}
+                {id === "after-hours" && (
+                  <ChapterTrack active={active && place === id} />
+                )}
+                <a href={section.href} className={s.action} data-sound="open">
+                  {section.action}
                   <UiIcon
-                    name={href.startsWith("#") ? "arrowRight" : "arrow"}
-                    size={18}
+                    size={19}
+                    name={section.href.startsWith("#") ? "arrowRight" : "arrow"}
                   />
                 </a>
               </div>

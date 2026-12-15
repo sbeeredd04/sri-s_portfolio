@@ -7,3 +7,11 @@ export function chapterMotion(position, count) {
   const index = Math.round(journey);
   return { progress, journey, index };
 }
+
+// Shore shots reach open water at .34 and return at .66. Open the frame
+// symmetrically so reversing the scroll retraces the same composition.
+export function chapterFrame(journey) {
+  const distance = Math.abs(journey - Math.round(journey));
+  const t = Math.max(0, Math.min(1, (distance - 0.065) / 0.275));
+  return 1 - t * t * (3 - 2 * t);
+}

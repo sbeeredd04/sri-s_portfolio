@@ -4,7 +4,6 @@
   --ink: #201811;
   --edge: clamp(24px, 3.45vw, 76px);
   --floor: max(3.6dvh, env(safe-area-inset-bottom));
-  --split: 39%;
   --header: clamp(64px, 12dvh, 106px);
   color: var(--ink);
   background: var(--paper);
@@ -16,8 +15,6 @@
 .scroll {
   display: grid;
   grid-template-columns: 100%;
-  background:
-    radial-gradient(ellipse at 0 15%, #fff9ef66, transparent 46%), #f4eadf;
 }
 .stage {
   position: sticky;
@@ -38,7 +35,6 @@
 }
 .scene {
   position: absolute;
-  inset: 0 0 0 var(--split);
   overflow: hidden;
   background: linear-gradient(145deg, #c9a585, #65473d 50%, #142231);
   isolation: isolate;
@@ -315,22 +311,6 @@
   .switch a {
     width: 76px;
   }
-  .scroll {
-    --scene-height: min(46svh, max(184px, 100svh - 345px));
-  }
-  .scroll .scene {
-    inset: 0 0 auto;
-    height: var(--scene-height);
-    z-index: 2;
-  }
-  .scroll .tools {
-    bottom: calc(100% - var(--scene-height) + 12px);
-    right: auto;
-    left: 13px;
-  }
-  .scroll .tools span {
-    display: none;
-  }
   .tools button {
     min-height: 36px;
   }
@@ -396,29 +376,6 @@
   }
   .dock button {
     min-height: 32px;
-  }
-}
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 600px) {
-  .scroll {
-    --header: 56px;
-  }
-}
-@media (max-height: 510px) and (max-width: 760px) {
-  .scroll {
-    --split: 47%;
-  }
-  .scroll .scene {
-    height: 100%;
-    inset: 0 0 0 var(--split);
-  }
-  .scroll .brand {
-    color: var(--ink);
-    text-shadow: none;
-  }
-  .scroll .tools {
-    left: auto;
-    right: 13px;
-    bottom: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -689,26 +646,6 @@
 .stage .bar .pages {
   pointer-events: auto;
 }
-.stage .scene .spanArt {
-  width: min(54%, 240px);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  opacity: 0.8;
-}
-.scene:not([data-ready="true"]) .spanArt {
-  animation: trace 1.45s ease-in-out alternate infinite;
-}
-@keyframes trace {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes tideReveal {
   from {
     clip-path: inset(8% 6% round 50px);
@@ -737,11 +674,6 @@
   .dock button:active,
   .switch a:active {
     scale: 0.91;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene:not([data-ready="true"]) .spanArt {
-    animation: none;
   }
 }
 @media (max-width: 760px), (max-height: 560px) {
@@ -1844,23 +1776,260 @@
   font-size: 13px;
   text-shadow: 0 1px 6px #101530;
 }
-.scroll .tools {
-  background: #10191b87;
-}
+
+/* A single render target travels between the four spreads. Cropping and
+   translation never resize the WebGL buffer or distort its pointer ray. */
 .scroll {
-  --masthead: #112d2f;
+  --header: clamp(61px, 9.2svh, 106px);
+  --rail: clamp(74px, 11.5svh, 122px);
+  --headline: clamp(163px, 23.5svh, 284px);
+  overflow-anchor: none;
+  --window: calc(100svh - var(--header) - var(--rail));
+  --paper: #fbf7ee;
+  --ink: #182b2b;
+  --highlight: #aa361e;
+  --fine: color-mix(in srgb, currentColor 21%, transparent);
+  background: var(--paper);
+  color: var(--ink);
 }
-.scroll:is([data-theme="foundry"], [data-theme="after-hours"]) {
-  --masthead: #fff6e9;
+.scroll[data-theme="foundry"] {
+  --paper: #101918;
+  --ink: #eef7f0;
+  --highlight: #a3f6ce;
 }
-@media (min-width: 761px), (max-height: 510px) {
-  .scroll .bar .brand {
-    color: var(--masthead);
+.scroll[data-theme="after-hours"] {
+  --paper: #35141d;
+  --ink: #fff3dd;
+  --highlight: #ffb490;
+}
+.scroll[data-theme="fieldnotes"] {
+  --paper: #edf0df;
+  --ink: #172e24;
+  --highlight: #386146;
+}
+.scroll .stage {
+  height: 100svh;
+}
+.scroll .scene {
+  --closed: var(--framing, 1);
+  --column: 0.56;
+  --panorama: 1;
+  --side: calc(50% - var(--column) * 50%);
+  --x: 0%;
+  --y: 0px;
+  --radius: 0px;
+  top: var(--header);
+  left: var(--edge);
+  width: calc(100% - var(--edge) * 2);
+  height: var(--window);
+  translate: calc(var(--closed) * var(--x)) calc(var(--closed) * var(--y));
+  clip-path: inset(
+    calc(var(--closed) * var(--y))
+      calc(var(--closed) * max(var(--x), -1 * var(--x))) round var(--radius)
+  );
+}
+.scroll .scene::after {
+  display: none;
+}
+.scroll[data-theme="home"] .scene {
+  --y: calc(var(--headline) / 2);
+}
+.scroll:is([data-theme="foundry"], [data-theme="fieldnotes"]) .scene {
+  --x: calc(-1 * var(--side));
+}
+.scroll[data-theme="after-hours"] .scene {
+  --x: var(--side);
+  --radius: calc(var(--closed) * min(22vw, 34svh));
+}
+.scroll .bar {
+  border-bottom: 1px solid var(--fine);
+  height: calc(var(--header) - 10px);
+}
+.scroll
+  .bar
+  :is(.brand, .links, .switch, .switch a, .links > a, .web > button) {
+  text-shadow: none;
+  color: inherit;
+}
+.scroll .bar .switch {
+  border: 0;
+  background: none;
+  padding: 0;
+  backdrop-filter: none;
+  box-shadow: none;
+  gap: clamp(10px, 2vw, 35px);
+}
+.scroll .bar .switch a {
+  background: none;
+  width: auto;
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 0;
+}
+.scroll .bar .switch a[aria-current]::before {
+  content: "";
+  width: 0.48em;
+  height: 0.48em;
+  background: var(--highlight);
+  border-radius: 50%;
+  margin-right: 0.46em;
+}
+.scroll .bar .switch a[aria-current] {
+  color: var(--highlight);
+}
+.scroll .stage .tools {
+  bottom: 0;
+  left: auto;
+  right: var(--edge);
+  height: var(--rail);
+  color: inherit;
+  text-shadow: none;
+  font-weight: 590;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+}
+.scroll .stage .tools button {
+  min-height: 44px;
+}
+.scroll .stage .tools button[aria-pressed="true"] {
+  color: var(--highlight);
+}
+@media (max-width: 960px) {
+  .scroll .tools span {
+    display: none;
+  }
+  .scroll .links {
+    gap: 1.8vw;
   }
 }
-@media (min-width: 900px) {
-  .scroll .switch {
-    left: calc(var(--split) + 0.78 * var(--edge));
-    transform: none;
+@media (max-width: 760px) and (min-height: 511px) {
+  .scroll {
+    --edge: 5vw;
+    --header: clamp(53px, 7.8svh, 77px);
+    --rail: clamp(64px, 9.4svh, 92px);
+    --window: min(
+      52svh,
+      100svh - var(--header) - var(--rail) - clamp(241px, 34svh, 310px)
+    );
+  }
+  .scroll[data-theme] .scene {
+    --column: 0.9;
+    --panorama: 0;
+    --x: 0%;
+    --y: 0px;
+    --radius: 0px;
+    top: auto;
+    bottom: var(--rail);
+    left: 0;
+    width: 100%;
+    clip-path: inset(
+      0 calc(var(--closed) * var(--edge)) round var(--radius) var(--radius) 0 0
+    );
+  }
+  .scroll .stage .tools {
+    bottom: calc(var(--rail) + 9px);
+    right: calc(var(--edge) + 9px);
+    background: #12181dcf;
+    color: white;
+    border-radius: 4px;
+    padding: 0 3px;
+    height: auto;
+  }
+  .scroll .stage .tools button {
+    min-height: 37px;
+  }
+  .scroll .stage .tools button[aria-pressed="true"] {
+    color: #fce7a2;
+  }
+  .scroll .bar {
+    height: var(--header);
+  }
+  .scroll[data-theme="after-hours"] .scene {
+    --radius: calc(var(--closed) * 22vw);
+  }
+}
+@media (max-height: 510px) {
+  .scroll {
+    --header: 50px;
+    --rail: 51px;
+    --edge: 2.6vw;
+  }
+  .scroll[data-theme] .scene {
+    --column: 0.54;
+    --panorama: 0;
+    --x: var(--side);
+    --y: 0px;
+    --radius: 0px;
+  }
+  .scroll .bar {
+    height: 46px;
+  }
+  .scroll .stage .tools span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .scroll .bar .switch {
+    left: 47%;
+    font-size: 13px;
+  }
+  .scroll .bar .switch a {
+    padding-inline: 1px;
+  }
+  .scroll .bar .brand {
+    width: 45px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll .scene {
+    --closed: 1;
+  }
+}
+
+.scroll .stage .tools[hidden] {
+  display: none;
+}
+.scroll .scene .pendingScene > span {
+  bottom: calc(var(--y) + 9%);
+}
+.scroll .scene .loading {
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 0 var(--side);
+}
+.scroll .bar .links > a {
+  text-shadow: none;
+}
+.scroll .bar .switch a {
+  font-size: max(14px, 1.05em);
+}
+.scroll[data-theme="fieldnotes"] .bar .switch a {
+  font-size: max(17px, 1.28em);
+}
+.scroll .stage .tools .lensButton {
+  padding-inline: 7px;
+}
+@media (max-width: 1250px) {
+  .scroll .stage .tools .lensButton span {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .scroll .bar .switch a {
+    font-size: 12px;
+  }
+  .scroll[data-theme="fieldnotes"] .bar .switch a {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scroll {
+    transition:
+      background-color 0.25s,
+      color 0.2s;
   }
 }

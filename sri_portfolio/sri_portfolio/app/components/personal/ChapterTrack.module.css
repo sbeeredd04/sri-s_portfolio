@@ -1,0 +1,76 @@
+.track {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.15vw, 17px);
+  height: 52px;
+  width: 100%;
+  max-width: 520px;
+  pointer-events: auto;
+  color: #fff1e0;
+  font:
+    500 13px/1.25 var(--font-mono),
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.track strong {
+  font-size: 17px;
+  letter-spacing: -0.045em;
+}
+.track a {
+  color: var(--highlight);
+  text-decoration: underline;
+}
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: #35141d;
+  cursor: var(--engaged, pointer);
+}
+.play:hover {
+  background: #fff1e0;
+}
+.wave {
+  flex: 1;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  color: var(--highlight);
+}
+.wave svg {
+  width: 100%;
+  height: 30px;
+}
+.wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.wave input:enabled {
+  cursor: var(--engaged, pointer);
+}
+.wave:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play {
+    transition:
+      scale 160ms ease-out,
+      background-color 160ms;
+  }
+  .play:active {
+    scale: 0.92;
+  }
+}

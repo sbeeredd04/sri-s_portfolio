@@ -14,7 +14,7 @@ import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
 import TideEntrance from "./TideEntrance";
 import TidePrint from "./TidePrint";
-import { chapterMotion } from "../../lib/chapter-motion.mjs";
+import { chapterMotion, chapterFrame } from "../../lib/chapter-motion.mjs";
 import { firstArrival } from "../../lib/tide-arrival.mjs";
 import { SocialLinks } from "./TideShelf";
 import TideWebsite from "./TideWebsite";
@@ -547,7 +547,8 @@ export default function TideStation({ explore = false, initial, clock }) {
     time();
     const timer = setInterval(time, 15000);
     const pages = wrap.current?.querySelector("[data-chapters]");
-    let previousHeight = 0;
+    let previousHeight = 0,
+      previousWidth = 0;
     let lastJourney, wasVisible, leftBay;
     let position = 0;
     const sync = () => {
@@ -568,6 +569,17 @@ export default function TideStation({ explore = false, initial, clock }) {
             behavior: "instant",
           });
           b = wrap.current.getBoundingClientRect();
+        }
+        // Match the lens to the visible paper opening. The canvas stays
+        // the same size for the whole trip, even as its clip opens up.
+        if (
+          viewport.current &&
+          (previousHeight !== b.height || previousWidth !== b.width)
+        ) {
+          const css = getComputedStyle(viewport.current);
+          ctl.column = Number(css.getPropertyValue("--column"));
+          ctl.wideHome = css.getPropertyValue("--panorama").trim() === "1";
+          previousWidth = b.width;
         }
         previousHeight = b.height;
         position = -b.top / (b.height / islands.length);
@@ -598,8 +610,10 @@ export default function TideStation({ explore = false, initial, clock }) {
         if (pages && lastJourney !== journey) {
           if (lastJourney === undefined) pages.dataset.bound = "true";
           lastJourney = journey;
-          // Keep scroll styling out of the WebGL and website preview subtrees.
+          const frame = chapterFrame(journey);
           pages.style.setProperty("--journey", String(journey));
+          pages.style.setProperty("--framing", String(frame));
+          viewport.current?.style.setProperty("--framing", String(frame));
         }
       }
     };
@@ -1271,9 +1285,7 @@ export default function TideStation({ explore = false, initial, clock }) {
                 ) : (
                   <>
                     {hint && (
-                      <span>
-                        WASD to walk · A/D to steer · Shift to run
-                      </span>
+                      <span>WASD to walk · A/D to steer · Shift to run</span>
                     )}
                     <button onClick={() => inspect()}>
                       <kbd aria-hidden="true">E</kbd>{" "}
@@ -1351,7 +1363,9 @@ export default function TideStation({ explore = false, initial, clock }) {
           />
         )}
       </div>
-      {!explore && <Chapters place={place} />}
+      {!explore && (
+        <Chapters place={place} active={!arrival && !obscured && !paused} />
+      )}
     </section>
   );
 }

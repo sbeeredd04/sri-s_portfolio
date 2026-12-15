@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapterMotion } from "../app/lib/chapter-motion.mjs";
+import { chapterMotion, chapterFrame } from "../app/lib/chapter-motion.mjs";
 import { islands } from "../app/lib/tide-survey.mjs";
 
 const count = islands.length;
@@ -31,4 +31,21 @@ test("overscroll and the transition into work do not overrun the chapter map", (
     journey: last,
     progress: last + 0.24,
   });
+});
+
+test("the editorial frame opens on the crossing and closes identically in reverse", () => {
+  for (let i = 0; i < last; i++) {
+    assert.equal(chapterFrame(i), 1);
+    let previous = 1;
+    for (let n = 0; n <= 50; n++) {
+      const leg = n / 100;
+      const value = chapterFrame(i + leg);
+      assert.ok(value >= 0 && value <= previous);
+      assert.ok(Math.abs(value - chapterFrame(i + 1 - leg)) < 1e-10);
+      if (leg <= 0.06) assert.equal(value, 1);
+      if (leg >= 0.34) assert.ok(value < 1e-10);
+      previous = value;
+    }
+  }
+  assert.equal(chapterFrame(last), 1);
 });

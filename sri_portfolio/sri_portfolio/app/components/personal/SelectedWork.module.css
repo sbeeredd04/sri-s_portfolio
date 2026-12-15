@@ -456,3 +456,62 @@ main.archive {
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
+
+.saturday h2 {
+  font:
+    400 clamp(2.2rem, 4.65vw, 4.6rem)/1.03 var(--font-instrument),
+    serif;
+  letter-spacing: -0.04em;
+}
+.saturday h2 em {
+  color: var(--accent);
+}
+.archive .saturday p {
+  margin-block: 1rem 0;
+  max-width: 44ch;
+  line-height: 1.5;
+}
+.saturday svg {
+  width: min(95%, 28rem);
+  margin-top: 1rem;
+}
+.play .trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.play:has(button:first-child[aria-pressed="true"]) .pier,
+.play:has(button:last-child[aria-pressed="true"]) .museum {
+  color: var(--accent);
+}
+.play:has(button:first-child[aria-pressed="true"]) .museum,
+.play:has(button:last-child[aria-pressed="true"]) .pier {
+  opacity: 0.25;
+}
+.play:has(button:first-child[aria-pressed="true"]) .pier .trace,
+.play:has(button:last-child[aria-pressed="true"]) .museum .trace {
+  stroke-dashoffset: 0;
+}
+.archive .play :global(.portfolio-aether-sample) {
+  width: min(100%, 32rem);
+  align-self: center;
+}
+@media (max-width: 790px) {
+  .saturday svg {
+    margin-top: 0;
+    width: min(93%, 20rem);
+  }
+  .archive .play {
+    gap: 0.25rem;
+    padding-block: 1.7rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play .trace {
+    transition: stroke-dashoffset 0.46s ease;
+  }
+  .saturday g {
+    transition:
+      color 0.25s,
+      opacity 0.35s;
+  }
+}

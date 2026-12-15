@@ -19,7 +19,12 @@ import { MeshoptDecoder } from "meshoptimizer";
 import { wayfinding } from "../app/lib/tide-trail.mjs";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import { coastalLeaves, sedgeClearance } from "../app/lib/tide-lighting.mjs";
-import { islands, globalPoint, localPoint } from "../app/lib/tide-survey.mjs";
+import {
+  bridges,
+  islands,
+  globalPoint,
+  localPoint,
+} from "../app/lib/tide-survey.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
 import { plans, walls } from "../app/lib/tide-plan.mjs";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
@@ -1126,7 +1131,7 @@ test("The short approach holds at the sound choice and lands exactly at each wal
       lanes.push({ label, bounds });
       const previous = camera.position.clone();
       const direction = camera.quaternion.clone();
-      const frames = Math.ceil(flightLength * 60 / 1000);
+      const frames = Math.ceil((flightLength * 60) / 1000);
       for (let f = 0; f <= frames; f++) {
         ctl.arrivalProgress = f / frames;
         step("entering");
@@ -1502,5 +1507,104 @@ test("Studio pointer follows the shipped display glass without selecting anythin
     ctl.tap(...above);
     coords.forEach((pt) => ctl.tap(...pt));
     assert.deepEqual(events, [0, 1, 2]);
+  }
+});
+
+test("Scroll keeps the Fieldnotes camera in the visible crop and retraces the approach", (t) => {
+  const site = islands.find((island) => island.id === "fieldnotes");
+  const lens = [-0.779, 0.992, -2.701];
+  for (const [width, height, column, wideHome] of [
+    [1192, 635, 0.56, true],
+    [1508, 1204, 0.56, true],
+    [728, 650, 0.56, true],
+    [708, 815, 0.56, true],
+    [845, 1212, 0.56, true],
+    [390, 439, 0.9, false],
+    [801, 289, 0.54, false],
+  ]) {
+    const { ctl, frame, setView, camera, thresholds } = rig(t, width, height);
+    Object.assign(ctl, { column, wideHome });
+    setView("home", "scroll");
+    for (let i = 0; i <= 720; i++) {
+      ctl.progress = i / 240;
+      frame(false);
+    }
+    const settle = () => {
+      for (let i = 0; i < 100; i++) frame(false);
+    };
+    settle();
+    assert.deepEqual(thresholds, new Set(islands.map((island) => island.id)));
+    function project(point) {
+      const p = new Vector3(...globalPoint(site, point)).project(camera);
+      assert.ok(
+        Math.abs(p.x) < column && Math.abs(p.y) < 1 && Math.abs(p.z) < 1,
+        width + "px " + point + " projected " + p.toArray(),
+      );
+      return p;
+    }
+    const before = project(lens);
+    ctl.cameraDetail = true;
+    settle();
+    project(lens);
+    project([-1.57, 1.1, -3.36]); // vase
+    project([-0.532, 0.837, -2.493]); // contact sheet
+    ctl.cameraDetail = false;
+    settle();
+    assert.ok(before.distanceTo(project(lens)) < 1e-4);
+  }
+});
+
+test("Scroll crossings retain the walkway and horizon and smoothly retrace the route", (t) => {
+  for (const [width, height] of [
+    [1192, 635],
+    [390, 412],
+    [728, 815],
+    [801, 289],
+  ]) {
+    const { ctl, camera, frame } = rig(t, width, height);
+    for (const [j, site] of islands.slice(0, -1).entries()) {
+      const { path } = bridges.find((b) => b.from === site.id);
+      const samples = [];
+      const direction = new Vector3();
+      for (const reverse of [false, true]) {
+        for (let k = 0; k <= 120; k++) {
+          const n = reverse ? 120 - k : k;
+          ctl.progress = j + 0.25 + n / 240;
+          // Compare the same scroll position after the camera damping settles.
+          for (let i = 0; i < 8; i++) frame(false, false, false, 0.095);
+          if (k > 0)
+            assert.ok(
+              direction.angleTo(camera.getWorldDirection(new Vector3())) < 0.12,
+              site.id + " changed heading abruptly",
+            );
+          camera.getWorldDirection(direction);
+          if (!reverse) samples.push(direction.clone());
+          else
+            assert.ok(
+              direction.distanceTo(samples[n]) < 1e-4,
+              site.id + " return",
+            );
+          if (n === 60) {
+            const [x, z] = path[path.length / 2 - 1],
+              [u, v] = path[path.length / 2];
+            const deck = new Vector3((x + u) / 2, 0, (z + v) / 2).project(
+              camera,
+            );
+            assert.ok(
+              Math.abs(deck.x) < 0.14 && Math.abs(deck.y) < 0.56,
+              site.id + " deck " + deck.toArray(),
+            );
+            const horizon = camera.position
+              .clone()
+              .addScaledVector(direction.clone().setY(0), 500)
+              .project(camera);
+            assert.ok(
+              horizon.y > 0 && horizon.y < 0.92,
+              site.id + " horizon " + horizon.toArray(),
+            );
+          }
+        }
+      }
+    }
   }
 });

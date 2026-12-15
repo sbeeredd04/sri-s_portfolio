@@ -8,7 +8,13 @@ import {
   Raycaster,
   Plane,
 } from "three";
-import { islands, survey, globalPoint, localPoint } from "./tide-survey.mjs";
+import {
+  bridges,
+  islands,
+  survey,
+  globalPoint,
+  localPoint,
+} from "./tide-survey.mjs";
 import {
   arrival,
   plans,
@@ -504,10 +510,18 @@ export function tideDriver({
       main ? 104 : 112,
     );
   }
-  // Each take follows the centre of the actual entrance, then lifts over the
-  // handrail. Blend the two elevated shots over open water for a continuous cut.
+  // At mid-crossing, look across the centre span toward the skyline.
+  // Use the same surveyed joints as the walkway, including the doglegs.
+  const crossings = islands.slice(0, -1).map(({ id }) => {
+    const { path } = bridges.find(({ from }) => from === id);
+    const middle = path.length / 2;
+    const [x, z] = path[middle - 1];
+    const [u, v] = path[middle];
+    return new Vector3((x + u) / 2, 5.4, (z + v) / 2);
+  });
   const spanEye = new Vector3(),
-    spanAim = new Vector3();
+    spanAim = new Vector3(),
+    bow = new Vector3();
   function shore(i, t) {
     const f = closeUp(i, 0.44 * smoothstep(t, 0, 0.28));
     const door = smoothstep(t, 0.09, 0.57);
@@ -535,9 +549,21 @@ export function tideDriver({
     spanAim.copy(target);
     const f = shore(next, 1),
       blend = smoothstep(t, 0.34, 0.66);
-    eye.lerp(spanEye, 1 - blend);
-    eye.y += 8 * Math.sin(blend * Math.PI);
-    target.lerp(spanAim, 1 - blend);
+    // Bow out over the water along the bisector of the two façades.
+    // A fixed chord offset keeps our velocity through the halfway point.
+    const arc = 4 * blend * (1 - blend);
+    const crossing = crossings[j];
+    bow.subVectors(spanEye, spanAim).add(eye).sub(target);
+    bow.y = 0;
+    bow.setLength(47 + 18 * Math.max(0, 1.25 - camera.aspect)).add(crossing);
+    bow.y = eye.y + 3;
+    bow.addScaledVector(eye, -0.5).addScaledVector(spanEye, -0.5);
+    eye.lerp(spanEye, 1 - blend).addScaledVector(bow, arc);
+    bow
+      .copy(crossing)
+      .addScaledVector(spanAim, -0.5)
+      .addScaledVector(target, -0.5);
+    target.lerp(spanAim, 1 - blend).addScaledVector(bow, arc);
     return f;
   }
   function frame(delta, props) {
@@ -560,6 +586,28 @@ export function tideDriver({
         ? Math.round(ctl.progress)
         : damp(progress, ctl.progress, 17, dt);
       fov = scrollShot(progress);
+      // The editorial crop only changes the lens. The physical eye still
+      // follows the surveyed centre of each doorway.
+      if (ctl.column < 1) {
+        const distance = Math.abs(progress - Math.round(progress));
+        const near = 1 - smoothstep(distance, 0.01, 0.19);
+        const panorama = ctl.wideHome && place.id === "home";
+        const fit = panorama
+          ? 1.33
+          : Math.max(
+              1,
+              (place.id === "fieldnotes" ? 1 : deskSpan[place.id]) / ctl.column,
+            );
+        const tangent = Math.tan(MathUtils.degToRad(fov / 2));
+        const framed = panorama
+          ? Math.max(0.635, fit / camera.aspect)
+          : Math.max(tangent * fit, 0.51);
+        fov = lerp(
+          fov,
+          Math.min(108, MathUtils.radToDeg(2 * Math.atan(framed))),
+          near,
+        );
+      }
     } else if (mode === "world") {
       const portrait = clamp((1.3 - camera.aspect) * 1.6, 0, 1);
       const fit = Math.max(1, 0.96 / camera.aspect);
@@ -1018,7 +1066,8 @@ export function tideDriver({
       }
       // Fit the vase and camera horizontally on phones and keep the
       // contact sheet above the controls on wider displays.
-      const tangent = Math.max(0.297 / camera.aspect, 0.264);
+      const ratio = props.explore ? 1 : ctl.column || 1;
+      const tangent = Math.max(0.297 / (camera.aspect * ratio), 0.264);
       fov = lerp(fov, MathUtils.radToDeg(2 * Math.atan(tangent)), pull);
     }
     // Apply a prior drag as a rotation after moving the lens. Interpolating
@@ -1075,9 +1124,11 @@ export function tideDriver({
       }
     }
     const lift =
-      !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1
-        ? (offset * 0.122) / camera.aspect
-        : 0;
+      !props.explore && ctl.wideHome && progress < 0.19
+        ? (0.062 / camera.aspect) * (1 - smoothstep(progress, 0.01, 0.19))
+        : !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1
+          ? (offset * 0.122) / camera.aspect
+          : 0;
     if (
       (inset || lift) &&
       (camera.view?.offsetX !== -inset ||
