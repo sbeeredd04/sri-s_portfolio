@@ -37,9 +37,10 @@ import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { selectedObject } from "./tide-gallery.mjs";
 import { createMarkers } from "./tide-waypoints.mjs";
+import { bootPlant, stancePhase } from "./tide-grounding.mjs";
 import { passers } from "./tide-passers.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
-import { move, walkingInput } from "./line-driver.mjs";
+import { maxTurnRate, move, walkingInput } from "./line-driver.mjs";
 import { makeWalk, boom, BOOM_PADDING, clamp } from "./night-walk.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
@@ -136,31 +137,6 @@ function bankHeight(site, eye) {
   );
 }
 
-// The boots are rigidly weighted to their foot bones. Cache their actual
-// vertices in joint space once, including the GLB's quantized bind scale.
-// During gait blends only the Y row needs evaluating, with no GPU readback.
-function bootClearance(avatar, side) {
-  const boot = avatar.getObjectByName("Human_Shoe_" + side);
-  if (!boot?.isSkinnedMesh) return () => 0;
-  const foot = avatar.getObjectByName("Foot_" + side);
-  const { bones, boneInverses } = boot.skeleton;
-  const bind = boneInverses[bones.indexOf(foot)]
-    .clone()
-    .multiply(boot.bindMatrix);
-  const vertices = boot.geometry.attributes.position;
-  const local = Array.from({ length: vertices.count }, (_, i) =>
-    new Vector3().fromBufferAttribute(vertices, i).applyMatrix4(bind),
-  );
-  return () => {
-    foot.updateWorldMatrix(true, false);
-    const m = foot.matrixWorld.elements;
-    let lowest = 0;
-    for (const p of local)
-      lowest = Math.min(lowest, m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]);
-    return -lowest;
-  };
-}
-
 // Reading desk, in the local coordinates of the Fieldnotes model. Use
 // separate body and barrel bounds so the film is still a distinct target.
 const deskPoint = (a) => vec(survey.fieldnotes, a);
@@ -242,8 +218,8 @@ export function tideDriver({
   const neck = avatar.getObjectByName("Neck");
   const spinePose = spine?.quaternion.clone();
   const neckPose = neck?.quaternion.clone();
-  const leftBoot = bootClearance(avatar, "L");
-  const rightBoot = bootClearance(avatar, "R");
+  const leftBoot = bootPlant(avatar, "L");
+  const rightBoot = bootPlant(avatar, "R");
   let nextBlink = 2.7;
   const idle = mixer
     .clipAction(AnimationClip.findByName(assets.animations, "Idle"))
@@ -862,8 +838,9 @@ export function tideDriver({
             1 - Math.exp(-18 * dt),
           );
         // A reversal needs a planted pivot, not a one-frame half-turn.
+        const maxTurn = maxTurnRate * dt;
         p.angle =
-          previousAngle + clamp(p.angle - previousAngle, -13 * dt, 13 * dt);
+          previousAngle + clamp(p.angle - previousAngle, -maxTurn, maxTurn);
       }
       if (arriving) transition = 0;
       else if (dt) transition = props.still ? 0 : damp(transition, 0, 4.75, dt);
@@ -1049,6 +1026,27 @@ export function tideDriver({
             lerp(29, 39, small),
             framing,
           );
+      // The short boom inside the studio used to put the heels behind
+      // the dock. Allow space below them without pushing the lens through
+      // the bookcase. Ease the correction out for deliberate zoom or tilt.
+      if (!first && safe < 4.6) {
+        const fit =
+          (1 - small) *
+          (1 - cinematic) *
+          (1 - guidedLens) *
+          (1 - smoothstep(Math.abs(p.pitch - 0.12), 0.04, 0.22)) *
+          smoothstep(zoom, 0.74, 0.98) *
+          (1 - smoothstep(safe, 2.45, 4.6));
+        fov += 8 * fit;
+        const slope =
+          Math.atan2(eye.y, safe) -
+          Math.atan(0.54 * Math.tan(MathUtils.degToRad(fov * 0.5)));
+        const length = Math.hypot(target.x - eye.x, target.z - eye.z);
+        const pitch = Math.atan2(eye.y - target.y, length);
+        target.y =
+          eye.y -
+          length * Math.tan(pitch + fit * clamp(slope - pitch, 0, 0.16));
+      }
       if (arriving && !props.still && !first) {
         // Start just behind the walking camera. Keep its heading, lens and
         // landmark in frame, without an aerial turn or a second zoom.
@@ -1080,6 +1078,8 @@ export function tideDriver({
         run.setEffectiveWeight(blend * r).time = phase * run.getClip().duration;
       // Save the sampled pose separately. The mixer skips identical writes
       // while paused, so additive turns must never build up on the last pose.
+      leftBoot?.restore();
+      rightBoot?.restore();
       if (spine) spine.quaternion.copy(spinePose);
       if (neck) neck.quaternion.copy(neckPose);
       if (!props.still || p.speed > 0 || blend > 0.001) mixer.update(dt);
@@ -1091,10 +1091,9 @@ export function tideDriver({
         neckPose.copy(neck.quaternion);
         neck.rotateY(glance).rotateZ(bank * 1.7);
       }
-      // Mixing the knee and ankle quaternions can put a sole through
-      // the deck during starts, stops and turns. Only correct penetration,
-      // preserving the airborne part of a jog or sprint.
-      if (blend > 0.001) avatar.position.y = Math.max(leftBoot(), rightBoot());
+      const stance = stancePhase(walking, jogging, running, j, r, stride);
+      leftBoot?.fit(phase, stance, blend, sequence, dt);
+      rightBoot?.fit((phase + 0.5) % 1, stance, blend, sequence, dt);
       if (blink !== undefined) {
         const age = elapsed - nextBlink;
         if (age >= 0.224)

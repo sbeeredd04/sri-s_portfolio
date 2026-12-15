@@ -23,10 +23,13 @@ import { waterfrontEvents } from "../../lib/tide-events.mjs";
 import { neighborhood } from "../../lib/tide-neighborhood.mjs";
 import {
   aimShadow,
+  marineLayer,
   filterSurface,
   coastalLeaves,
   wingDistance,
 } from "../../lib/tide-lighting.mjs";
+import { groundFloor, isFloor } from "../../lib/tide-floor.mjs";
+import { soleShadows } from "../../lib/tide-contact.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
 import { displays, printReviewAtlas } from "../../lib/tide-displays.mjs";
@@ -67,6 +70,7 @@ const models = [
 const textures = ["color", "normal", "arm"].map(
   (k) => "/station-materials/wood-floor/" + k + ".webp",
 );
+textures.push("/tide/interiors.webp");
 const decode = (loader) => loader.setMeshoptDecoder(MeshoptDecoder);
 const directionFor = (sky, sun) => {
   if (sky === "night") return new T.Vector3(-0.83, 0.28, -0.58).normalize();
@@ -79,7 +83,7 @@ useLoader.preload(T.TextureLoader, textures);
 useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 
 function build(loaded, maps, small, anisotropy, camera) {
-  const deck = paths(maps, small);
+  const deck = paths(maps.slice(0, 3), small);
   const water = bay(small, loaded[1].scene, true);
   // The wet timber's virtual camera clips everything below deck level.
   // Omit the submerged wave grid before vertex shading on that pass.
@@ -97,7 +101,9 @@ function build(loaded, maps, small, anisotropy, camera) {
     tree.traverse((o) => {
       if (!o.isMesh) return;
       if (!architecture) coastalLeaves(o.material, water.u);
+      if (index === 1) marineLayer(o.material, water.u);
       if (architecture) {
+        if (isFloor(o.material.name)) groundFloor(o, index - 2, maps[3]);
         filterSurface(o.material, small, anisotropy);
         if (
           index >= 2 + islands.length &&
@@ -159,10 +165,11 @@ function build(loaded, maps, small, anisotropy, camera) {
       map: haloMap(),
       color: 0x070611,
       transparent: true,
-      opacity: 0.98,
+      opacity: 0.73,
       depthWrite: false,
     }),
   );
+  const contact = soleShadows(avatar);
   shadow.renderOrder = 3;
   const sun = new T.DirectionalLight();
   sun.castShadow = true;
@@ -192,6 +199,7 @@ function build(loaded, maps, small, anisotropy, camera) {
     water.effects,
     deck.group,
     shadow,
+    contact.mesh,
     hemi,
     sun,
     sun.target,
@@ -213,6 +221,7 @@ function build(loaded, maps, small, anisotropy, camera) {
     coast,
     root,
     shadow,
+    contact,
     sun,
     deck,
     water,
@@ -310,8 +319,19 @@ function build(loaded, maps, small, anisotropy, camera) {
       dir.copy(directionFor(sky, solar));
       water.set(sky, dir, weather);
       hemi.color.setHex(l.hemi);
-      hemi.groundColor.setHex(sky === "night" ? 0x655873 : 0xc79470);
-      hemi.intensity = l.fill * (sky === "dusk" ? 0.56 : 0.85);
+      // Keep cool skylight in the shade. On overcast days it supplies
+      // more of the fill as the direct key fades behind the cloud layer.
+      const diffuseSky = water.u.cover.value;
+      hemi.groundColor.setHex(
+        sky === "night" ? 0x655873 : sky === "dusk" ? 0xbf886c : 0xa09891,
+      );
+      hemi.intensity =
+        l.fill *
+        (sky === "day"
+          ? 0.64 + 0.16 * diffuseSky
+          : sky === "dusk"
+            ? 0.49
+            : 0.82);
       if (sky === "dusk") {
         water.u.cover.value = Math.max(0.29, water.u.cover.value);
         water.u.upper.value.setHex(0x615f89);
@@ -322,12 +342,20 @@ function build(loaded, maps, small, anisotropy, camera) {
       sun.intensity = l.power * (sky === "dusk" ? 0.82 : 1);
       for (const [m, power] of mats)
         m.emissiveIntensity = power * (0.55 + 0.45 * l.lamp);
-      scene.environmentIntensity = l.ibl * (sky === "dusk" ? 0.95 : 1.38);
+      scene.environmentIntensity =
+        l.ibl * (sky === "day" ? 1.02 : sky === "dusk" ? 0.88 : 1.32);
       scene.fog = new T.FogExp2(
         l.fog,
         view === "world"
           ? 0.00058
           : l.fogDensity * 0.74 - 0.00065 * (1 - (weather.fog ?? 0)),
+      );
+      // Keep the trail visible into low sun. A dry plank scatters the
+      // highlight, while a rain film narrows it and reflects the lamps.
+      deck.timber.roughness = T.MathUtils.lerp(
+        sky === "day" ? 0.89 : 0.75,
+        0.64,
+        water.u.rain.value,
       );
       deck.pool.opacity = l.lamp * 0.68;
       deck.film.material.uniforms.amount.value =
@@ -344,6 +372,7 @@ function build(loaded, maps, small, anisotropy, camera) {
       entrance.dispose();
       sun.shadow.dispose();
       deck.dispose();
+      contact.dispose();
       shadow.material.map.dispose();
       shadow.material.dispose();
       shadow.geometry.dispose();
@@ -552,6 +581,7 @@ function Harbor(props) {
     const { elapsed, place, body } = driver.current.frame(delta, props);
     world.events.update(elapsed, props.sky, props.still, Date.now(), camera);
     world.entrance.update(body, props.view, props.still);
+    world.contact.update();
     ctl.walker.x = body.x;
     ctl.walker.z = body.z;
     world.trail.update(

@@ -4,6 +4,7 @@ import { DirectionalLight, Texture, Vector3 } from "three";
 import {
   wingDistance,
   coastalLeaves,
+  marineLayer,
   aimShadow,
   filterSurface,
   nextDpr,
@@ -128,5 +129,26 @@ test("Engravings and prints get finer oblique sampling than surrounding timber",
     assert.equal(map.anisotropy, 8);
     filterSurface({ name, map }, true, 4);
     assert.equal(map.anisotropy, 4);
+  }
+});
+
+test("Distant silhouettes track fog, the sun and the map camera without touching the near surfaces", () => {
+  const water = {
+    dir: { value: new Vector3() },
+    mist: { value: 0 },
+    aerial: { value: 0 },
+  };
+  const backdrop = { name: "Far ridges" };
+  marineLayer(backdrop, water);
+  const shader = { uniforms: {}, vertexShader: "#include <fog_vertex>" };
+  backdrop.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.bayMist, water.mist);
+  assert.equal(shader.uniforms.bayAerial, water.aerial);
+  assert.equal(shader.uniforms.baySun, water.dir);
+  assert.match(shader.vertexShader, /vFogDepth = mix/);
+  for (const name of ["Optical glass", "Gale shaped sprays", "Waxed timber"]) {
+    const m = { name };
+    marineLayer(m, water);
+    assert.equal(m.onBeforeCompile, undefined);
   }
 });

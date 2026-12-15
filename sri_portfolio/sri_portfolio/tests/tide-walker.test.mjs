@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import R from "@dimforge/rapier3d-compat";
 import sharp from "sharp";
+import { soleShadows } from "../app/lib/tide-contact.mjs";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import {
   Group,
@@ -381,7 +382,7 @@ test("the compressed stubble map stays on the jaw and off the neck and eyes", as
   }
 });
 
-test("The live mixer uses measured travel and keeps sound on the planted foot as Shift changes the gait", async (t) => {
+async function walkingRig(t) {
   await R.init();
   const assets = await model();
   const avatar = assets.scene;
@@ -411,16 +412,130 @@ test("The live mixer uses measured travel and keeps sound on the planted foot as
   });
   t.after(() => driver.dispose());
   const strides = avatar.getObjectByName("NightWalker").userData;
-  let sample;
+  const sample = {};
   const options = {
     active: true,
     paused: false,
     explore: true,
     still: false,
-    drive: (e) => {
-      sample = e;
-    },
+    drive: (e) => Object.assign(sample, e),
   };
+  return { avatar, ctl, stick, driver, strides, options, sample };
+}
+
+test("One instanced contact pass follows the animated heel and toe and hides in first person", async (t) => {
+  const { avatar, ctl, driver, options } = await walkingRig(t);
+  const contact = soleShadows(avatar);
+  t.after(() => contact.dispose());
+  const { mesh } = contact;
+  assert.ok(mesh.isInstancedMesh);
+  assert.equal(mesh.count, 2);
+  assert.equal(mesh.geometry.index.count * mesh.count, 12, "four triangles");
+  const { heels, toes } = mesh.material.uniforms;
+
+  // Find the two tread extremes on the skinned mesh independently of
+  // the shader's foot-space calculation, then track those same vertices.
+  avatar.updateMatrixWorld(true);
+  const points = ["L", "R"].flatMap((side, i) => {
+    const boot = avatar.getObjectByName("Human_Shoe_" + side);
+    const point = (j) =>
+      boot.getVertexPosition(j, new Vector3()).applyMatrix4(boot.matrixWorld);
+    const floor = new Box3().setFromObject(boot, true).min.y;
+    const sole = Array.from(
+      { length: boot.geometry.attributes.position.count },
+      (_, j) => ({ j, p: point(j) }),
+    )
+      .filter(({ p }) => p.y <= floor + 0.001)
+      .sort((a, b) => a.p.z - b.p.z);
+    return [
+      { read: () => point(sole[0].j), value: heels.value[i] },
+      { read: () => point(sole.at(-1).j), value: toes.value[i] },
+    ];
+  });
+  ctl.held.add("w");
+  ctl.held.add("shift");
+  for (let frame = 0; frame < 72; frame++) {
+    driver.frame(1 / 60, options);
+    contact.update();
+    assert.ok(mesh.visible);
+    avatar.updateMatrixWorld(true);
+    for (const p of points) {
+      assert.ok(
+        p.value.distanceTo(p.read()) < 0.001,
+        "matches the rendered tread",
+      );
+      p.start ??= p.value.clone();
+      p.max = Math.max(p.max ?? 0, p.value.y);
+      p.min = Math.min(p.min ?? Infinity, p.value.y);
+    }
+  }
+  for (const { start, value, min, max } of points) {
+    assert.ok(start.distanceTo(value) > 3, "travels with the walker");
+    assert.ok(min < 0.001 && max > 0.15, "lifts and lands");
+  }
+  for (const first of [true, false]) {
+    ctl.firstPerson = first;
+    driver.frame(1 / 60, options);
+    contact.update();
+    assert.equal(mesh.visible, !first);
+  }
+});
+
+test("The guided gait plants each boot independently at high and low frame rates", async (t) => {
+  for (const fps of [20, 60]) {
+    const { avatar, ctl, stick, driver, options, sample } = await walkingRig(t);
+    // Reproduce the tour's straight-line speed on clear paving. It mixes
+    // Jog and Run, whose different stance times make raw poses slide.
+    ctl.held.add("shift");
+    stick.current.d = 3.62 / 4.85;
+    const feet = ["L", "R"].map((side) => ({
+      ankle: avatar.getObjectByName("Foot_" + side),
+      shoe: avatar.getObjectByName("Human_Shoe_" + side),
+      contacts: 0,
+    }));
+    let flight = 0;
+    for (let frame = 0; frame < 3 * fps; frame++) {
+      const { body } = driver.frame(1 / fps, options);
+      if (frame < fps) continue;
+      avatar.updateMatrixWorld(true);
+      assert.equal(avatar.position.y, 0, "no whole-body ground correction");
+      let clearance = Infinity;
+      for (const [i, foot] of feet.entries()) {
+        const y = new Box3().setFromObject(foot.shoe, true).min.y;
+        assert.ok(y > -0.001, "sole above deck");
+        clearance = Math.min(clearance, y);
+        const ankle = foot.ankle.getWorldPosition(new Vector3());
+        const knee = foot.ankle.parent.getWorldPosition(new Vector3());
+        const hip = foot.ankle.parent.parent.getWorldPosition(new Vector3());
+        const bend = knee.sub(hip.lerp(ankle, 0.5));
+        assert.ok(
+          bend.x * Math.sin(body.angle) + bend.z * Math.cos(body.angle) > 0,
+          "knee flexes forward",
+        );
+        if ((sample.phase + 0.5 * i) % 1 >= 0.27) {
+          foot.anchor = null;
+          continue;
+        }
+        assert.ok(y < 0.001, "bearing weight");
+        if (!foot.anchor) {
+          foot.anchor = ankle;
+          foot.contacts++;
+        }
+        assert.ok(
+          Math.hypot(ankle.x - foot.anchor.x, ankle.z - foot.anchor.z) < 0.001,
+          "planted ankle stays put",
+        );
+      }
+      flight = Math.max(flight, clearance);
+    }
+    assert.ok(feet.every((f) => f.contacts >= 3));
+    assert.ok(flight > 0.025, "both soles leave the deck between strikes");
+  }
+});
+
+test("The live mixer uses measured travel and keeps sound on the planted foot as Shift changes the gait", async (t) => {
+  const { avatar, ctl, stick, driver, strides, options, sample } =
+    await walkingRig(t);
   for (const gait of ["walk", "jog", "run"]) {
     if (gait !== "walk") ctl.held.add("w");
     if (gait === "run") ctl.held.add("shift");
@@ -468,6 +583,7 @@ test("The live mixer uses measured travel and keeps sound on the planted foot as
     avatar.getObjectByName("Human_Shoe_" + side),
   );
   const neck = avatar.getObjectByName("Neck");
+  const vertex = new Vector3();
   let previous,
     turn = 0;
   for (let j = 0; j < 100; j++) {
@@ -485,6 +601,13 @@ test("The live mixer uses measured travel and keeps sound on the planted foot as
         new Box3().setFromObject(shoe, true).min.y > -0.001,
         "sole above deck",
       );
+      for (let i = 0; i < shoe.geometry.attributes.position.count; i++) {
+        shoe.getVertexPosition(i, vertex).applyMatrix4(shoe.matrixWorld);
+        assert.ok(
+          Math.hypot(vertex.x - body.x, vertex.z - body.z) <= BODY_RADIUS,
+          "turn keeps the boot inside the physical capsule",
+        );
+      }
     }
     turn = Math.max(turn, Math.abs(neck.rotation.y));
     if (j === 40) {

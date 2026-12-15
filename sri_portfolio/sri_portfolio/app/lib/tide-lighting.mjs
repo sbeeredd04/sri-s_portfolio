@@ -130,3 +130,40 @@ uniform float branchTime;
       );
   };
 }
+
+// The waterline holds more haze than the ridge crests. Resolve the column
+// between the eye and each vertex, so panning the camera no longer changes
+// the density at the edge of the screen. The live fog and map view retain
+// their own visibility ranges. Keep the effect on the backdrop alone.
+export function marineLayer(material, water) {
+  if (
+    !/^(Far ridges|Wooded ridgelines|Hillside windows|Downtown glass|Office lights|Amber windows|Crown lights|Bridge foundations|Vermilion span|Beacon red|Studio lights|Embarcadero stone)$/.test(
+      material.name,
+    )
+  )
+    return;
+  material.customProgramCacheKey = () => "bay-marine-layer-v1";
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.bayMist = water.mist;
+    shader.uniforms.bayAerial = water.aerial;
+    shader.uniforms.baySun = water.dir;
+    shader.vertexShader =
+      `
+      uniform float bayMist, bayAerial;
+      uniform vec3 baySun;
+    ` +
+      shader.vertexShader.replace(
+        "#include <fog_vertex>",
+        `#include <fog_vertex>
+       #if defined(USE_FOG) && defined(FOG_EXP2)
+         vec3 bayRay = (modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;
+         float bayDistance = max(.001,length(bayRay));
+         float height = cameraPosition.y + bayRay.y*.55;
+         float clearance = smoothstep(1.,29.,height);
+         float facing = max(0.,dot(bayRay/bayDistance,baySun));
+         float density = .90 - .32*clearance + .14*facing*facing;
+         vFogDepth = mix(bayDistance*density,vFogDepth,max(bayAerial,smoothstep(.08,.65,bayMist)));
+       #endif`,
+      );
+  };
+}

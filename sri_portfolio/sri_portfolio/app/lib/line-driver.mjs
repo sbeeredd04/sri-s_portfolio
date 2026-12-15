@@ -55,6 +55,42 @@ export function walkingInput(ctl, stick) {
     stick.d;
   return { x, f };
 }
+// Integrate the same exponential response for displacement and end velocity.
+// Using the end speed for the entire step makes low frame rates start too
+// fast and brake too early. The capsule still sweeps each section in Rapier.
+function integrate(p, motor, vx, vz, dt, response) {
+  const blend = -Math.expm1(-response * dt);
+  const dvx = (vx - p.vx) * blend;
+  const dvz = (vz - p.vz) * blend;
+  p.vx += dvx;
+  p.vz += dvz;
+  const dx = vx * dt - dvx / response;
+  const dz = vz * dt - dvz / response;
+  if (Math.abs(dx) + Math.abs(dz) <= 0.001 * dt) return 0;
+  const x = p.x,
+    z = p.z;
+  const distance = motor.move(p, dx, dz);
+  // Keep the component along a wall, discarding pressure into a blocked
+  // direction so reversing at a railing doesn't fight stored momentum.
+  const nx = dx - (p.x - x);
+  const nz = dz - (p.z - z);
+  const sq = nx * nx + nz * nz;
+  if (sq > 1e-10) {
+    const inward = Math.max(0, (p.vx * nx + p.vz * nz) / sq);
+    p.vx -= nx * inward;
+    p.vz -= nz * inward;
+    // A stationary capsule can alternate sub-millimetre corrections at
+    // a seam. Don't feed that jitter to the chase camera or footfalls.
+    if (distance < 0.0005) {
+      p.x = x;
+      p.z = z;
+      return 0;
+    }
+  }
+  return distance;
+}
+export const maxTurnRate = 13; // radians per second
+const pushOffAngle = (2 * Math.PI) / 3;
 export function move(
   p,
   ctl,
@@ -64,10 +100,27 @@ export function move(
   routeSpeed,
   axes = walkingInput(ctl, stick),
 ) {
-  const { x, f } = axes;
-  for (const [k, t] of ctl.taps)
-    if (t <= dt) ctl.taps.delete(k);
-    else ctl.taps.set(k, t - dt);
+  let remaining = dt,
+    distance = 0;
+  // A buffered key tap may expire partway through a long frame. Cover
+  // only its actual duration before continuing with the remaining input.
+  while (remaining > 0) {
+    let step = remaining;
+    for (const [key, t] of ctl.taps)
+      if (t > 0 && key !== "shift" && !ctl.held.has(key))
+        step = Math.min(step, t);
+    distance += advance(p, ctl, axes, step, motor, routeSpeed);
+    for (const [key, t] of ctl.taps)
+      if (t <= step) ctl.taps.delete(key);
+      else ctl.taps.set(key, t - step);
+    remaining -= step;
+    if (remaining > 0) axes = walkingInput(ctl, stick);
+  }
+  p.speed = dt > 0 ? distance / dt : 0;
+  if (dt > 0 && p.speed < 0.025) p.target = null;
+}
+
+function advance(p, ctl, { x, f }, dt, motor, routeSpeed) {
   if (x || f) p.target = null;
   if (p.seated && (x || f || p.target)) {
     // Stand behind the chair before moving into the aisle.
@@ -88,21 +141,41 @@ export function move(
   }
   const rate =
     routeSpeed ?? (ctl.held.has("shift") ? 4.85 : ctl.trail ? 3.62 : 2.32);
-  p.vx = damp(p.vx, dx * rate, 14, dt);
-  p.vz = damp(p.vz, dz * rate, 14, dt);
-  p.speed = 0;
-  if (Math.abs(p.vx) + Math.abs(p.vz) > 0.001 && dt > 0) {
-    const x0 = p.x,
-      z0 = p.z;
-    p.speed = motor.move(p, p.vx * dt, p.vz * dt) / dt;
-    if (p.speed < 0.025) p.target = null;
-    if (p.speed > 0.06) {
-      // Face the actual slide along a wall or rail, including diagonal input.
-      const turn = Math.atan2(p.x - x0, p.z - z0) - p.angle;
-      p.angle +=
-        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 18));
+  let time = dt,
+    travel = 0;
+  if ((x || f) && !ctl.firstPerson) {
+    // Brake through the first 60° of an about-face. Split at the instant
+    // the hips can push off again so a slow frame doesn't skip the pivot.
+    const delta = Math.atan2(dx, dz) - p.angle;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+    if (Math.abs(turn) > pushOffAngle) {
+      const pivot = Math.min(
+        time,
+        (Math.abs(turn) - pushOffAngle) / maxTurnRate,
+      );
+      p.angle += Math.sign(turn) * pivot * maxTurnRate;
+      travel += integrate(p, motor, 0, 0, pivot, 24);
+      time -= pivot;
     }
   }
+  if (time > 0) {
+    const x0 = p.x,
+      z0 = p.z;
+    const step = integrate(p, motor, dx * rate, dz * rate, time, 14);
+    travel += step;
+    if (step > 0.06 * time) {
+      // Stay committed to the pivot while the last bit of momentum carries
+      // the visitor forward. Otherwise face the actual slide along a rail.
+      const sx = p.x - x0,
+        sz = p.z - z0;
+      const heading =
+        sx * dx + sz * dz < 0 ? Math.atan2(dx, dz) : Math.atan2(sx, sz);
+      const turn = heading - p.angle;
+      p.angle +=
+        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-time * 18));
+    }
+  }
+  return travel;
 }
 export function makeDriver({
   R,

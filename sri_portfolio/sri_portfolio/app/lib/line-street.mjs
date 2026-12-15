@@ -23,9 +23,9 @@ export function paving(rect) {
   geo.computeVertexNormals();
   return geo;
 }
-// One shallow rain film for the whole level part of the road. Break up the
-// reflected view with the same normal map and mortar joints as the dry stone.
-export function rainFilm(normal, small, surface) {
+// One cached reflection target per scene. The street uses a stone finish,
+// while the waterfront supplies its own grain and joint response.
+export function rainFilm(normal, small, surface, finish) {
   const [l, r, a, b] = [road.cliff, road.front, road.brow, road.max];
   const ref = new Reflector(surface || new T.PlaneGeometry(r - l, b - a), {
     multisample: 0,
@@ -35,10 +35,13 @@ export function rainFilm(normal, small, surface) {
     shader: {
       uniforms: {
         ...Reflector.ReflectorShader.uniforms,
-        stone: { value: null },
+        grooves: { value: null },
         amount: { value: 0.45 },
+        ...finish?.uniforms,
       },
-      vertexShader: `
+      vertexShader:
+        finish?.vertexShader ??
+        `
       uniform mat4 textureMatrix;
       varying vec4 tex; varying vec3 wp;
       void main(){
@@ -46,14 +49,16 @@ export function rainFilm(normal, small, surface) {
         wp=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
-      fragmentShader: `
-      uniform sampler2D tDiffuse,stone;
+      fragmentShader:
+        finish?.fragmentShader ??
+        `
+      uniform sampler2D tDiffuse,grooves;
       uniform float amount;
       varying vec4 tex; varying vec3 wp;
       void main(){
         vec2 uv=wp.xz*vec2(1.,-1.)/3.35;
-        vec3 n=texture2D(stone,uv).xyz*2.-1.;
-        float ripple=texture2D(stone,uv*vec2(2.3,4.)).x-.5;
+        vec3 n=texture2D(grooves,uv).xyz*2.-1.;
+        float ripple=texture2D(grooves,uv*vec2(2.3,4.)).x-.5;
         vec2 p=tex.xy/tex.w+vec2(n.x*.018,(n.y+ripple)*.095);
         vec3 glow=.4*texture2D(tDiffuse,p).rgb;
         for(int i=1;i<=3;i++){
@@ -62,7 +67,7 @@ export function rainFilm(normal, small, surface) {
         }
         float f=1.-abs(normalize(cameraPosition-wp).y);
         float puddle=smoothstep(-.2,.26, sin(wp.x*1.7+wp.z*.61)*.24 + sin(wp.z*2.5-wp.x)*.11 + ripple);
-        float edge=${surface?"1.":"smoothstep(-16.,-12.,wp.z)"};
+        float edge=${surface ? "1." : "smoothstep(-16.,-12.,wp.z)"};
         gl_FragColor=vec4(glow, edge*amount*(.43+.57*puddle)*(.25+f)*max(.2,n.z));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -78,11 +83,12 @@ export function rainFilm(normal, small, surface) {
     this.userData.dirty = false;
     refresh.call(this, renderer, scene, camera, ...rest);
   };
-  ref.material.uniforms.stone.value = normal;
+  ref.material.uniforms.grooves.value = normal;
   ref.material.transparent = true;
   ref.material.depthWrite = false;
   ref.rotation.x = -Math.PI / 2;
-  if (surface) ref.position.y=.003; else ref.position.set((r + l) / 2, 0.003, (a + b) / 2);
+  if (surface) ref.position.y = 0.003;
+  else ref.position.set((r + l) / 2, 0.003, (a + b) / 2);
   return ref;
 }
 export function haloMap() {

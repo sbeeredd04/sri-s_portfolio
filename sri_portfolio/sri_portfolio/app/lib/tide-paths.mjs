@@ -3,6 +3,72 @@ import { paving, rails } from "./tide-plan.mjs";
 import { rainFilm, haloMap } from "./line-street.mjs";
 const length = ([a, b], [c, d]) => Math.hypot(c - a, d - b);
 const along = ([a, b], [c, d], f) => [a + (c - a) * f, b + (d - b) * f];
+
+// Both finishes follow the same board edges. Fade out subpixel seams as
+// the planks recede to avoid shimmering stripes while the camera moves.
+const boardPitch = 0.052;
+const boardJoint = `
+  float boardJoint(float v) {
+    float row = v / ${boardPitch};
+    float footprint = max(.005, fwidth(row));
+    float edge = abs(fract(row) - .5);
+    return (1. - smoothstep(.16, .45, footprint)) *
+      smoothstep(.482 - footprint * .5, .489 + footprint * .5, edge);
+  }
+`;
+
+const timberFilm = {
+  uniforms: { grainFinish: { value: null } },
+  vertexShader: `
+    uniform mat4 textureMatrix;
+    #ifndef USE_TANGENT
+      attribute vec4 tangent;
+    #endif
+    varying vec4 tex;
+    varying vec3 wp;
+    varying vec2 boardUv, grain;
+    void main() {
+      tex = textureMatrix * vec4(position, 1.);
+      wp = (modelMatrix * vec4(position, 1.)).xyz;
+      boardUv = uv;
+      // Resolve the board's grain in the mirror camera's horizontal axis.
+      // The reflector geometry is in local XY before it is laid flat.
+      vec2 across = normalize(vec2(textureMatrix[0].x, textureMatrix[1].x)
+        - .5 * vec2(textureMatrix[0].w, textureMatrix[1].w));
+      grain = vec2(dot(tangent.xy, across), dot(vec2(-tangent.y, tangent.x), across));
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse, grooves, grainFinish;
+    uniform float amount;
+    varying vec4 tex;
+    varying vec3 wp;
+    varying vec2 boardUv, grain;
+    ${boardJoint}
+    void main() {
+      vec2 slope = texture2D(grooves, boardUv).xy * 2. - 1.;
+      vec2 finish = texture2D(grainFinish, boardUv).rg;
+      float polish = 1. - smoothstep(.54, .70, finish.g);
+      vec2 bend = vec2(dot(grain, slope), dot(vec2(-grain.y, grain.x), slope));
+      vec2 p = tex.xy / tex.w + bend * vec2(.018, .086);
+
+      // A rough board spreads a lamp into a longer, softer reflection.
+      // Five taps in the existing reflection buffer, shared on all spans.
+      vec2 delta = vec2(.0008, .005) * mix(1.6, .84, polish);
+      vec3 glow = .32 * texture2D(tDiffuse, p).rgb;
+      glow += .225 * (texture2D(tDiffuse, p + delta).rgb + texture2D(tDiffuse, p - delta).rgb);
+      glow += .115 * (texture2D(tDiffuse, p + 2. * delta).rgb + texture2D(tDiffuse, p - 2. * delta).rgb);
+
+      float grazing = 1. - abs(normalize(cameraPosition - wp).y);
+      float sheen = .15 + grazing * grazing * (.54 + .46 * grazing * grazing * grazing);
+      float coat = amount * finish.r * mix(.58, 1.04, polish);
+      float alpha = coat * sheen * (1. - .94 * boardJoint(boardUv.y));
+      gl_FragColor = vec4(glow, clamp(alpha, 0., .72));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
+
 export function floorMesh() {
   const xyz = [],
     uv = [],
@@ -25,7 +91,7 @@ export function floorMesh() {
       const j = i / n,
         k = (i + 1) / n;
       const u = i * 0.7548,
-        v = i * 0.052;
+        v = i * boardPitch;
       const end = u + w / 3.6;
       quad(
         along(a, d, j),
@@ -34,7 +100,7 @@ export function floorMesh() {
         along(a, d, k),
         0,
         [u, v, end, v],
-        [end, v + 0.052, u, v + 0.052],
+        [end, v + boardPitch, u, v + boardPitch],
         0.8 + 0.19 * Math.cos(i * 45.1),
       );
     }
@@ -70,21 +136,20 @@ export function paths(maps, small) {
     color: 0xe5b893,
   });
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <color_fragment>",
-      `#include <color_fragment>
-    float edge=abs(fract(vMapUv.y/.052)-.5);
-    float filterWidth=max(.005,fwidth(vMapUv.y/.052));
-    diffuseColor.rgb*=1.-.7*(1.-smoothstep(.16,.45,filterWidth))*smoothstep(.482-filterWidth*.5,.489+filterWidth*.5,edge);`,
-    );
+    shader.fragmentShader =
+      boardJoint +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+    diffuseColor.rgb *= 1. - .7 * boardJoint(vMapUv.y);`,
+      );
   };
   const floor = new T.Mesh(floorMesh(), material);
   floor.receiveShadow = true;
-  const film = rainFilm(
-    normalMap,
-    small,
-    floor.geometry.clone().rotateX(Math.PI / 2),
-  );
+  const surface = floor.geometry.clone().rotateX(Math.PI / 2);
+  surface.computeTangents();
+  const film = rainFilm(normalMap, small, surface, timberFilm);
+  film.material.uniforms.grainFinish.value = armMap;
   group.add(floor, film);
   const batches = {};
   const metal = new T.MeshStandardMaterial({
@@ -177,6 +242,7 @@ export function paths(maps, small) {
   return {
     group,
     film,
+    timber: material,
     pool,
     dispose() {
       group.traverse((o) => {

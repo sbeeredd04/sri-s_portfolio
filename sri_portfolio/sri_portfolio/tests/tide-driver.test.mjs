@@ -898,6 +898,87 @@ test("Quick lateral taps, first person, reduced motion and free look never steer
   }
 });
 
+test("Sprint, braking and a buffered tap cover the same distance through a frame hitch", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  // Each schedule covers one second. The last alternates between a fast
+  // frame, an 83 ms hitch, and a fast frame.
+  const schedules = [12, 30, 60, 120].map((fps) => Array(fps).fill(1 / fps));
+  schedules.push(
+    Array.from({ length: 10 }, () => [1 / 120, 1 / 12, 1 / 120]).flat(),
+  );
+  let baseline;
+  for (const steps of schedules) {
+    setView("home", "walk", undefined, true);
+    const body = frame().body;
+    ctl.center();
+    function distance() {
+      const z = body.z;
+      for (const dt of steps) frame(true, false, false, dt);
+      return z - body.z;
+    }
+    ctl.held.add("shift");
+    ctl.held.add("w");
+    const sprint = distance();
+    ctl.held.clear();
+    const brake = distance();
+    ctl.taps.set("w", 0.12);
+    const tap = distance();
+    assert.ok(sprint > 4.4 && brake > 0.25);
+    assert.ok(Math.abs(sprint + brake - 4.85) < 0.001);
+    assert.ok(Math.abs(tap - 2.32 * 0.12) < 0.001);
+    baseline ??= { sprint, brake };
+    assert.ok(Math.abs(sprint - baseline.sprint) < 0.001);
+    assert.ok(Math.abs(brake - baseline.brake) < 0.001);
+  }
+});
+
+test("A running about-face brakes before the walker pushes off in the opposite direction", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  for (const fps of [12, 30, 60, 120]) {
+    setView("home", "walk", undefined, true);
+    const body = frame().body;
+    ctl.center();
+    const step = () => frame(true, false, false, 1 / fps);
+    ctl.held.add("shift");
+    ctl.held.add("w");
+    for (let i = 0; i < fps; i++) step();
+    ctl.held.delete("w");
+    ctl.held.add("s");
+    const start = body.z;
+    let slide = 0;
+    for (let i = 0; i < fps; i++) {
+      const z = body.z;
+      step();
+      if (Math.cos(body.angle) < 0) slide += Math.max(0, body.z - z);
+    }
+    assert.ok(slide < 0.06, `${fps} fps reversed ${slide} m before turning`);
+    assert.ok(body.z - start > 3.7 && Math.cos(body.angle) > 0.99);
+  }
+});
+
+test("Rail contact removes inward speed and preserves travel along the bridge", (t) => {
+  const { ctl, frame, setView } = rig(t, 1280, 800);
+  for (const fps of [12, 60, 120]) {
+    setView("home", "walk", undefined, true);
+    const body = frame().body;
+    ctl.center();
+    const step = () => frame(true, false, false, 1 / fps);
+    ctl.held.add("shift");
+    ctl.held.add("arrowleft");
+    for (let i = 0; i < 2 * fps; i++) step();
+    const { x, z } = body;
+    assert.ok(x < -1 && Math.abs(body.vx) < 0.01);
+    for (let i = 0; i < fps / 2; i++) {
+      step();
+      assert.equal(body.speed, 0);
+    }
+    ctl.held.add("w");
+    for (let i = 0; i < fps / 2; i++) step();
+    assert.ok(Math.abs(body.x - x) < 0.01 && z - body.z > 1.4);
+    assert.ok(Math.abs(body.vx) < 0.05 && body.vz < -3);
+  }
+});
+
 test("Reversing on a bridge turns the chase lens but leaves first person under manual control", (t) => {
   for (const first of [false, true]) {
     const { camera, ctl, frame } = rig(t, 1100, 720);
@@ -1791,6 +1872,27 @@ test("Scroll crossings retain the walkway and horizon and smoothly retrace the r
           }
         }
       }
+    }
+  }
+});
+
+test("Leaving a desk keeps both boots above the route controls when the boom retracts", (t) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ]) {
+    const { setView, avatar, camera, frame } = rig(t, width, height);
+    for (const site of islands) {
+      setView(site.id, "desk", "desk", true);
+      frame();
+      setView(site.id, "walk");
+      for (let i = 0; i < 65; i++) frame();
+      const screen = (h) =>
+        (1 - avatar.position.clone().setY(h).project(camera).y) * 0.5;
+      const clearance = width > 760 ? 0.8 : 0.84;
+      assert.ok(screen(0) < clearance, site.id + " obscures the boots");
+      assert.ok(screen(1.8) > 0.19, site.id + " clips the head");
+      assert.ok(avatar.visible);
     }
   }
 });
