@@ -202,6 +202,7 @@ function build(loaded, maps, small, anisotropy, camera) {
   const dir = new T.Vector3();
   return {
     avatar,
+    studioDisplay: buildings[0].getObjectByName("Night_console"),
     exhibits,
     events,
     trail,

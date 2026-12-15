@@ -21,7 +21,11 @@ import TideWebsite from "./TideWebsite";
 import { exploreRoomHref, pageByStop } from "../../lib/website-pages.mjs";
 import TideExhibit from "./TideExhibit";
 import TideNotes, { cycleItem } from "./TideNotes";
-import { sceneGesture, stationShortcut } from "../../lib/tide-gesture.mjs";
+import {
+  sceneCursor,
+  sceneGesture,
+  stationShortcut,
+} from "../../lib/tide-gesture.mjs";
 import { tour } from "../../lib/tide-tour.mjs";
 import { stops, stopAt } from "../../lib/tide-stops.mjs";
 import { sceneFor } from "../../lib/tide-sound.mjs";
@@ -158,6 +162,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     stick = useRef({ x: 0, d: 0 }),
     focus = useRef(null);
   const [gesture] = useState(sceneGesture);
+  const [cursor] = useState(sceneCursor);
   const live = useWeather({ readQuery: false }),
     weather = preview || live || fallbackWeather;
   const lens = sceneFor(
@@ -285,6 +290,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     ctl.taps.clear();
     stick.current.x = stick.current.d = 0;
     gesture.reset();
+    cursor.clear(viewport.current);
   };
   const update = (newRoute, replace = false) => {
     const href = viewHref(newRoute);
@@ -716,18 +722,44 @@ export default function TideStation({ explore = false, initial, clock }) {
       window.removeEventListener("keyup", key, true);
     };
   });
+  const ready = status === "ready";
+  const interactive = ready && !paused && !blocked && !screening;
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    return () => cursor.clear(node);
+  }, [cursor, interactive, place, mode, stop.id, cameraDetail]);
+
+  function movePointer(e) {
+    if (!interactive) return;
+    if (explore && gesture.move(e, ctl)) {
+      if (e.pointerType === "mouse" && !cameraDetail)
+        cursor.show(e.currentTarget, "drag");
+      setHint(false);
+    } else if (e.pointerType === "mouse" && !e.buttons) {
+      cursor.hover(e, ctl);
+    }
+  }
   const pointer = {
     onPointerDown(e) {
-      if (!ready || e.button !== 0 || paused || blocked || !gesture.start(e))
-        return;
+      if (!interactive || e.button !== 0 || !gesture.start(e)) return;
       e.currentTarget.setPointerCapture(e.pointerId);
+      if (e.pointerType === "mouse") cursor.show(e.currentTarget, "press");
       stage.current.focus({ preventScroll: true });
-    },
-    onPointerMove(e) {
-      if (gesture.move(e, ctl)) setHint(false);
     },
     onPointerUp(e) {
       gesture.end(e, ctl);
+      if (e.pointerType === "mouse") {
+        cursor.clear(e.currentTarget);
+        if (interactive) cursor.hover(e, ctl);
+      }
+    },
+    onLostPointerCapture(e) {
+      gesture.cancel(e);
+      if (
+        e.currentTarget.dataset.pointer === "drag" ||
+        e.currentTarget.dataset.pointer === "press"
+      )
+        cursor.clear(e.currentTarget);
     },
     onPointerCancel: reset,
     onWheel(e) {
@@ -754,7 +786,6 @@ export default function TideStation({ explore = false, initial, clock }) {
       )}
     </button>
   );
-  const ready = status === "ready";
   const cameraLabel = cameraDetail ? "Back to desk" : "Inspect camera";
   const cameraButton = ready && canInspectCamera && (
     <button
@@ -867,8 +898,13 @@ export default function TideStation({ explore = false, initial, clock }) {
           data-waterfront-view=""
           ref={viewport}
           data-ready={ready}
+          onPointerLeave={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId))
+              cursor.clear(e.currentTarget);
+          }}
+          onPointerMove={explore || canInspectCamera ? movePointer : undefined}
           onClick={
-            !explore && ready && canInspectCamera && !blocked
+            !explore && interactive && canInspectCamera
               ? (e) => ctl.tap?.(e.clientX, e.clientY)
               : undefined
           }

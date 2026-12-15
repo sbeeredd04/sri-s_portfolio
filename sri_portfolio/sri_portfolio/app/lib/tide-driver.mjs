@@ -32,6 +32,12 @@ import { move, walkingInput } from "./line-driver.mjs";
 import { makeWalk, boom, clamp } from "./night-walk.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
+const studioTargets = plans.home.screens.map((p) => vec(survey.home, p));
+const stopTargets = new Map(
+  islands.flatMap((place) =>
+    stops[place.id].map((stop) => [stop, vec(place, stop.target)]),
+  ),
+);
 const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 // Horizontal span of each object relative to the uncropped close-up.
 // Offset the dual displays toward the portrait monitor in the home studio.
@@ -167,6 +173,7 @@ function routePace(p, [q, next], running) {
 
 export function tideDriver({
   root,
+  studioDisplay,
   R,
   assets,
   avatar,
@@ -372,11 +379,10 @@ export function tideDriver({
       1.36,
     );
   };
-  ctl.tap = (x, y) => {
+  // Hover and activation share one projection. Hover never detaches a
+  // guided walk, turns a page or starts pathfinding on the ground.
+  function targetAt(x, y) {
     if (arriving || mode === "world") return;
-    // A second ground tap replaces the destination without briefly hiding
-    // the stop control. A guided tour must detach before a manual route.
-    if (guide || ctl.guide) takeControl();
     const box = gl.domElement.getBoundingClientRect();
     pointer.set(
       (2 * (x - box.left)) / box.width - 1,
@@ -388,26 +394,56 @@ export function tideDriver({
       ctl.toggleCameraDetail &&
       (ray.ray.intersectsBox(cameraBody) || ray.ray.intersectsBox(cameraLens))
     )
-      return ctl.toggleCameraDetail();
+      return { kind: "camera" };
     if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
       if (stop.id === "bindery" && hitsPage(ray.ray, point))
-        return ctl.readProof?.();
+        return { kind: "proof" };
       if (place.id === "home" && stop.id === "desk") {
-        const k = plans.home.screens.findIndex(
-          (a) => ray.ray.distanceToPoint(point.set(...a)) < 0.389,
-        );
-        if (k >= 0) ctl.select(k);
-      } else ctl.select(selectedObject(ray.ray, stop.id));
+        // The curved ultrawide and portrait glass share one 74-triangle mesh.
+        // Pick only its visible area, then the closest of the three panels.
+        if (!studioDisplay) return;
+        const hit = ray.intersectObject(studioDisplay, false)[0];
+        if (!hit) return;
+        let index = 0;
+        for (let i = 1; i < studioTargets.length; i++) {
+          if (
+            hit.point.distanceToSquared(studioTargets[i]) <
+            hit.point.distanceToSquared(studioTargets[index])
+          )
+            index = i;
+        }
+        return { kind: "item", index };
+      }
+      const index = selectedObject(ray.ray, stop.id);
+      if (index !== undefined) return { kind: "item", index };
       return;
     }
-    const hit = stops[place.id].find((s) => {
-      const focus = vec(place, s.target);
-      return (
+    for (const stop of stops[place.id]) {
+      const focus = stopTargets.get(stop);
+      if (
         focus.distanceTo(camera.position) < 17 &&
-        ray.ray.distanceToPoint(focus) < (s.id === "desk" ? 1.2 : 0.94)
-      );
-    });
+        ray.ray.distanceToPoint(focus) < (stop.id === "desk" ? 1.2 : 0.94)
+      )
+        return { kind: "stop", id: stop.id };
+    }
+  }
+  ctl.hasTarget = (x, y) => !!targetAt(x, y);
+  ctl.tap = (x, y) => {
+    if (arriving || mode === "world") return;
+    // A second ground tap replaces the destination without briefly hiding
+    // the stop control. A guided tour must detach before a manual route.
+    if (guide || ctl.guide) takeControl();
+    const hit = targetAt(x, y);
+    if (hit?.kind === "camera") return ctl.toggleCameraDetail();
+    if (hit?.kind === "proof") return ctl.readProof?.();
+    if (hit?.kind === "item") return ctl.select(hit.index);
+    if (mode === "scroll" || ctl.cameraDetail) return;
+    if (mode === "desk") {
+      // Retain the background shortcut for paging through an exhibit.
+      if (place.id !== "home" || stop.id !== "desk") ctl.select();
+      return;
+    }
     if (hit) {
       takeControl();
       return ctl.focusDesk(hit.id);
@@ -1163,6 +1199,7 @@ export function tideDriver({
   return {
     frame,
     dispose() {
+      ctl.hasTarget = null;
       ctl.cancelWalk = ctl.look = ctl.tap = ctl.zoom = ctl.center = null;
       resetGuide();
       traffic?.dispose();

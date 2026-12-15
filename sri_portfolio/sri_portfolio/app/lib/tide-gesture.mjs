@@ -41,6 +41,9 @@ export function sceneGesture() {
     end({ pointerId, clientX, clientY }, ctl) {
       if (fingers.delete(pointerId) && travel <= 4) ctl.tap?.(clientX, clientY);
     },
+    cancel({ pointerId }) {
+      fingers.delete(pointerId);
+    },
     reset() {
       fingers.clear();
     },
@@ -67,4 +70,28 @@ export function stationShortcut(event, held) {
   )
     return "";
   return key;
+}
+
+// Sample only on mouse movement, at most once per paint. Never put cursor
+// coordinates into React state or ask the renderer to draw another frame.
+export function sceneCursor() {
+  let frame = null;
+  function show(node, state) {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    if (!node || (node.dataset.pointer || "") === state) return;
+    if (state) node.dataset.pointer = state;
+    else delete node.dataset.pointer;
+  }
+  return {
+    show,
+    clear: (node) => show(node, ""),
+    hover({ currentTarget, clientX, clientY }, ctl) {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        show(currentTarget, ctl.hasTarget?.(clientX, clientY) ? "target" : "");
+      });
+    },
+  };
 }

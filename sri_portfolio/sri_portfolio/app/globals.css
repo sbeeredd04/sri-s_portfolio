@@ -9,37 +9,67 @@ html, html * { scrollbar-width: none !important; }
 html::-webkit-scrollbar, html *::-webkit-scrollbar { display:none !important; width:0; height:0; }
 
 @media (any-pointer: fine) and (forced-colors: none) {
-  html body {
-    --point: url("/brand/point.svg") 3 3, default;
-    --engaged: url("/brand/point-active.svg") 3 3, default;
+  html {
+    --point: url("/brand/point.svg") 2 2, default;
+    --engaged: url("/brand/point-active.svg") 2 2, default;
+    --pressed: url("/brand/point-press.svg") 2 2, default;
+    --orbit: url("/brand/point-drag.svg") 14 14, move;
     cursor: var(--point);
   }
-  html body dialog,
-  html body [data-waterfront-view] {
+  body, dialog, dialog::backdrop, label, [data-waterfront-view] {
     cursor: var(--point);
   }
-  /* The canvas wins hit testing, but its parent takes pointer capture.
-     Use the same hotspot on both sides of that handoff and on release. */
+
+  /* Keep the tip anchored when a child icon, link or captured canvas wins the hit. */
+  html body :is(
+    a[href], button, summary, [role="button"], select, label[for],
+    input:is([type=checkbox], [type=radio], [type=range], [type=submit], [type=button], [type=reset])
+  ):not([data-resize]) {
+    cursor: var(--engaged) !important;
+    &:active { cursor: var(--pressed) !important; }
+    &:is(:disabled, [aria-disabled="true"]) { cursor: var(--point) !important; }
+  }
+  html body [data-waterfront-view][data-pointer="target"]:active,
+  html body [data-waterfront-view][data-pointer="press"] {
+    cursor: var(--pressed) !important;
+  }
+  html body [data-waterfront-view][data-pointer="target"]:hover {
+    cursor: var(--engaged);
+  }
+  html body [data-waterfront-view][data-pointer="drag"] {
+    cursor: var(--orbit);
+  }
+  html body :is(a[href], button, summary, [role="button"]) *,
   html body [data-waterfront-view] :is(div, canvas) {
     cursor: inherit;
   }
-  html body [data-waterfront-view]:active,
-  html body :is(a[href], button:not(:disabled), summary, [role="button"], select, input[type="range"]):not([data-resize]) {
-    cursor: var(--engaged) !important;
+  html body :is(
+    input:not([type]), textarea, [contenteditable=true],
+    input:is([type=text], [type=email], [type=search], [type=tel], [type=password], [type=url], [type=number])
+  ) {
+    cursor: text;
   }
-  html body :is(a[href], button:not(:disabled), summary, [role="button"]):not([data-resize]) :is(img, span, svg, path) {
-    cursor: inherit;
+  /* Suppress the browser's link/image drag proxy while holding the UI. */
+  :is(a[href], button, summary, [role="button"], [data-waterfront-view]),
+  :is(a[href], button, summary, [role="button"], [data-waterfront-view]) :is(img, svg) {
+    -webkit-user-drag: none;
   }
-  html body :is(input:not([type=range]),textarea,[contenteditable=true]) { cursor:text }
 }
+
 .tide-pointer-echo {
-  position:fixed; z-index:2147483647;pointer-events:none;opacity:0;
-  width:30px;height:30px;margin:-15px;border:1.5px solid #ffe1a7;border-radius:50%;
-  box-shadow:0 0 0 1px #17121444, 0 0 10px #fff6da49;
+  position: fixed;
+  z-index: 2147483647;
+  pointer-events: none;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border: 1.5px solid #ffcf89;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #17121455;
 }
-.tide-pointer-echo[data-tone="foundry"] { border-radius:6px;border-color:#85f9e5 }
-.tide-pointer-echo[data-tone="after-hours"] { border-color:#ffac93 }
-.tide-pointer-echo[data-tone="fieldnotes"] { border-color:#e2f4b5 }
+.tide-pointer-echo[data-tone="foundry"] { border-radius: 4px; border-color: #85f9e5 }
+.tide-pointer-echo[data-tone="after-hours"] { border-color: #ffac93 }
+.tide-pointer-echo[data-tone="fieldnotes"] { border-color: #e2f4b5 }
 
 /* All navigation symbols use the same stroke artwork, including on iOS. */
 .ui-icon {

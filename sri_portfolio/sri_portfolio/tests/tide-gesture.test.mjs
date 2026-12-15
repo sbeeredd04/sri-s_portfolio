@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sceneGesture, stationShortcut } from "../app/lib/tide-gesture.mjs";
+import {
+  sceneCursor,
+  sceneGesture,
+  stationShortcut,
+} from "../app/lib/tide-gesture.mjs";
 
 test("Lifting either finger after a pinch never activates an exhibit or sends the walker away", () => {
   for (const first of [1, 2]) {
@@ -70,4 +74,50 @@ test("Steering releases survive modifiers, composition, prevented events and foc
       assert.equal(held.size, 0);
     }
   }
+});
+
+test("A lost capture cancels only that pointer and never produces a click", () => {
+  const g = sceneGesture();
+  const e = { pointerId: 4, clientX: 1, clientY: 3 };
+  g.start(e);
+  g.cancel(e);
+  g.end(e, { tap: () => assert.fail("lost pointer activated an exhibit") });
+  g.start(e);
+  assert.equal(g.move({ ...e, clientX: 5 }, {}), false);
+  assert.equal(g.move({ ...e, clientX: 6 }, {}), true);
+  g.end(e, { tap: () => assert.fail("drag activated an exhibit") });
+});
+
+test("Scene hover uses the latest coordinates and cannot repaint after capture or exit", (t) => {
+  const frames = new Map();
+  let id = 0;
+  globalThis.requestAnimationFrame = (fn) => (frames.set(++id, fn), id);
+  globalThis.cancelAnimationFrame = (key) => frames.delete(key);
+  t.after(() => {
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+  });
+  const node = { dataset: {} };
+  const pointer = sceneCursor();
+  const hover = (x) =>
+    pointer.hover(
+      { currentTarget: node, clientX: x, clientY: 1 },
+      { hasTarget: (x, y) => x === 11 && y === 1 },
+    );
+  hover(2);
+  hover(11);
+  assert.equal(frames.size, 1);
+  frames.get(id)();
+  frames.clear();
+  assert.equal(node.dataset.pointer, "target");
+  hover(11);
+  pointer.show(node, "press");
+  assert.equal(frames.size, 0);
+  pointer.show(node, "drag");
+  assert.equal(node.dataset.pointer, "drag");
+  pointer.clear(node);
+  hover(11);
+  pointer.clear(node);
+  assert.equal(frames.size, 0);
+  assert.equal(node.dataset.pointer, undefined);
 });

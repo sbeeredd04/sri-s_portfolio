@@ -26,7 +26,7 @@ import { displayPoint, quarterScreens } from "../app/lib/tide-quarters.mjs";
 
 before(async () => R.init());
 
-function rig(t, width, height) {
+function rig(t, width, height, studioDisplay) {
   const camera = new PerspectiveCamera(58, width / height, 0.045, 720);
   const stick = { current: { x: 0, d: 0 } };
   const avatar = new Group();
@@ -56,6 +56,7 @@ function rig(t, width, height) {
     },
   };
   const driver = tideDriver({
+    studioDisplay,
     R,
     camera,
     avatar,
@@ -959,13 +960,17 @@ test("Fieldnotes inspection fits the lens, body, vase and film and retraces the 
       step(200);
       const project = (local) =>
         new Vector3(...globalPoint(site, local)).project(camera);
-      const tap = (local) => {
+      const tap = (local, actionable = true) => {
         const p = project(local);
         assert.ok(
           Math.max(Math.abs(p.x), Math.abs(p.y)) < 1,
           w + "px tap " + p.toArray(),
         );
-        ctl.tap(((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2);
+        const coords = [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2];
+        const before = ctl.cameraDetail;
+        assert.equal(ctl.hasTarget(...coords), actionable);
+        assert.equal(ctl.cameraDetail, before);
+        ctl.tap(...coords);
       };
       const lens = [-0.779, 0.992, -2.701];
       const pose = () => [
@@ -1009,7 +1014,7 @@ test("Fieldnotes inspection fits the lens, body, vase and film and retraces the 
       if (explore) {
         ctl.look(85, 20);
         ctl.zoom(200);
-        tap([-1.57, 1.1, -3.36]);
+        tap([-1.57, 1.1, -3.36], false); // Vase beside the lens
         step(1);
         assert.deepEqual(pose(), focused);
       }
@@ -1351,7 +1356,12 @@ test("Tapping the Bindery page opens the reader, tapping the wall turns the guid
         Math.max(Math.abs(p.x), Math.abs(p.y)) < 1,
         [w, h, u, v, p.x, p.y].join(","),
       );
-      ctl.tap(((p.x + 1) * w) / 2, ((1 - p.y) * h) / 2);
+      const coords = [((p.x + 1) * w) / 2, ((1 - p.y) * h) / 2];
+      assert.equal(
+        ctl.hasTarget(...coords),
+        Math.max(Math.abs(u), Math.abs(v)) < 0.5,
+      );
+      ctl.tap(...coords);
     };
     tap(0, 0);
     tap(-0.48, 0.48);
@@ -1441,5 +1451,52 @@ test("The monitors, prints, reading desk and stereo fit between the panels", (t)
         }
       }
     }
+  }
+});
+
+test("Studio pointer follows the shipped display glass without selecting anything or interrupting a tour", async (t) => {
+  const bytes = await readFile(
+    new URL("../public/tide/home.glb", import.meta.url),
+  );
+  const { scene } = await geometryLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+    "",
+  );
+  scene.updateMatrixWorld(true);
+  const screen = scene.getObjectByName("Night_console");
+  assert.ok(screen?.isMesh);
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const { ctl, setView, frame, camera } = rig(t, w, h, screen);
+    setView("home", "desk", "desk");
+    for (let i = 0; i < 180; i++) frame();
+    const events = [];
+    ctl.select = (index) => events.push(index);
+    ctl.detour = () => events.push("detour");
+    ctl.guide = {};
+    const project = (coords) => {
+      const p = new Vector3(...coords).project(camera);
+      return [((p.x + 1) * w) / 2, ((1 - p.y) * h) / 2];
+    };
+    const coords = plans.home.screens.map(project);
+    for (const pt of coords) assert.ok(ctl.hasTarget(...pt));
+    const [x, y, z] = plans.home.screens[0];
+    // Inside an upper outside corner, then just above the actual bezel.
+    const edge = z + 0.304;
+    assert.ok(
+      ctl.hasTarget(
+        ...project([x + 0.211 * (edge ** 2 - z ** 2), y + 0.26, edge]),
+      ),
+    );
+    const above = project([x, y + 0.32, z]);
+    assert.equal(ctl.hasTarget(...above), false);
+    assert.equal(ctl.hasTarget(12, 12), false);
+    assert.deepEqual(events, []);
+    ctl.guide = null;
+    ctl.tap(...above);
+    coords.forEach((pt) => ctl.tap(...pt));
+    assert.deepEqual(events, [0, 1, 2]);
   }
 });
