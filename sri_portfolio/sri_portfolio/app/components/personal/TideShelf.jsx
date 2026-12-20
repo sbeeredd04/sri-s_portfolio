@@ -18,7 +18,9 @@ export function TideShelf({ place, open, mode, preferred, hidden }) {
   // An explicit choice takes priority across stops.
   const [compact, setCompact] = useState(false);
   const [choice, setUnfolded] = useState(null);
-  const unfolded = choice ?? !compact;
+  // Keep the first sightline to the monitors clear. An explicit toggle
+  // still wins, and the other districts keep their full desktop previews.
+  const unfolded = choice ?? (!compact && place !== "home");
   useLayoutEffect(() => {
     const query = matchMedia("(orientation:portrait) and (max-width:440px)");
     const resize = () => setCompact(query.matches);

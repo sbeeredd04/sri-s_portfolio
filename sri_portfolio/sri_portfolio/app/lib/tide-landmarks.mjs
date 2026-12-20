@@ -33,7 +33,7 @@ export const fronts = {
   },
 };
 const descriptions = {
-  home: "Projects, skills and GitHub repositories",
+  home: "Try Software Factory, browse projects, skills and GitHub repositories",
   coffee: "Coffee, hobbies and contact",
   experience: "AI engineering, research and experience",
   college: "Arizona State and the SoDA community",
@@ -52,6 +52,32 @@ const descriptions = {
   lookout: "The Golden Gate and the inner bay",
   "reading-grove": "Short posts about software and AI",
 };
+
+// One short reason to open each stop, including when its pin is off screen.
+const cues = {
+  home: "Test an AI fix",
+  coffee: "Life off screen",
+  experience: "My work history",
+  college: "My time at ASU",
+  photos: "Student projects",
+  vista: "City postcard",
+  foundry: "Explore projects",
+  systems: "Compare tools",
+  workshop: "Check an AI draft",
+  "agent-garden": "Trace an agent",
+  "after-hours": "Play a record",
+  stage: "Hear my track",
+  cinema: "Choose a show",
+  "listening-grove": "Listen outdoors",
+  fieldnotes: "Tech essays",
+  bindery: "Edit a draft",
+  lookout: "Take a postcard",
+  "reading-grove": "Short posts",
+};
+
+export function stopCue(place, stop) {
+  return cues[stop === "desk" ? place : stop];
+}
 
 export const places = islands.flatMap((site) =>
   stops[site.id].map((stop) => {

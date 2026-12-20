@@ -65,7 +65,53 @@ export function detailScale(width, height, native, economy) {
   return Math.min(scale, Math.sqrt(pixels / Math.max(1, width * height)));
 }
 
+// Rolling frame intervals for up to a minute of actual motion. Never measure
+// sleeping frames, time behind a panel, or the first interval after waking.
+// The ring and millisecond histogram avoid per-frame objects and sorting.
+function motionWindow() {
+  const ring = new Float32Array(60 * 240);
+  const counts = new Uint16Array(1002);
+  const bucket = (ms) => Math.min(counts.length - 1, Math.round(ms));
+  let first = 0,
+    total = 0,
+    length = 0;
+  return {
+    reset() {
+      first = total = length = 0;
+      counts.fill(0);
+    },
+    add(delta) {
+      const ms = Math.fround(delta * 1000);
+      while (length && (total + ms > 60000 || length === ring.length)) {
+        const prev = ring[first];
+        total -= prev;
+        counts[bucket(prev)]--;
+        first = (first + 1) % ring.length;
+        length--;
+      }
+      ring[(first + length) % ring.length] = ms;
+      length++;
+      total += ms;
+      counts[bucket(ms)]++;
+    },
+    read() {
+      if (total < 2000) return;
+      let rank = Math.ceil(0.95 * length),
+        p95 = 0;
+      while (rank > counts[p95]) rank -= counts[p95++];
+      return {
+        seconds: Math.round(total / 1000),
+        fps: Math.round((1000 * length) / total),
+        p95,
+      };
+    },
+  };
+}
+
 export function renderMeter() {
+  const motion = motionWindow();
+  let previousMoving = false,
+    lastStudio;
   let elapsed = 0,
     frames = 0,
     draws = 0,
@@ -85,6 +131,7 @@ export function renderMeter() {
     active,
     idleFps,
     moving = !idleFps,
+    studio = false,
     view,
     economy,
     dpr,
@@ -98,7 +145,17 @@ export function renderMeter() {
     const resized =
       lastWidth !== width || lastHeight !== height || lastNative !== native;
     const switched = lastEconomy !== economy;
-    const changed = resized || switched || lastView !== view;
+    const changed =
+      resized || switched || lastView !== view || lastStudio !== studio;
+    if (resized || switched || lastStudio !== studio) {
+      motion.reset();
+      sample.current = null;
+    }
+    lastStudio = studio;
+    const inMotion = active && moving && !idleFps;
+    if (inMotion && previousMoving && !changed && delta > 0 && delta < 60)
+      motion.add(delta);
+    previousMoving = inMotion;
     let next = dpr;
     // Keep motion and reading resolution independent. Opening a menu does
     // not discard the high-resolution frame or allocate new GPU targets.
@@ -175,6 +232,8 @@ export function renderMeter() {
           draws: Math.round(draws / frames),
           triangles: Math.round(triangles / frames),
         };
+        const timing = motion.read();
+        if (timing) sample.current.motion = timing;
         if (!idleFps)
           next = nextDpr(quality, fps, dpr, width, height, desktop, native);
         reset();

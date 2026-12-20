@@ -41,6 +41,31 @@ export function filterSurface(material, small, limit) {
   }
 }
 
+// The shadow map covers the whole head when the sun is behind it. Reuse
+// the sky and ground irradiance so facial planes and the swept hair remain
+// legible in shade without a camera light or another shadow pass.
+export function travellerLight(material) {
+  const hair = material.name === "Hair" || material.name === "Espresso waves";
+  if (!hair && material.name !== "Skin") return;
+  material.customProgramCacheKey = () =>
+    hair ? "traveller-hair-1" : "traveller-skin-1";
+  material.onBeforeCompile = (shader) => {
+    const response = hair
+      ? `float grazing = 1. - saturate(dot(geometryNormal, geometryViewDir));
+         reflectedLight.indirectSpecular += irradiance * vec3(.025,.021,.020)
+           * (.14 + grazing * grazing);`
+      : `float shade = 1. - smoothstep(.02,.27,reflectedLight.directDiffuse.r);
+         reflectedLight.indirectDiffuse *= 1. + shade * vec3(.51,.50,.48);`;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+       #ifdef RE_IndirectDiffuse
+         ${response}
+       #endif`,
+    );
+  };
+}
+
 export function aimShadow(sun, dir, place, view, body, reset) {
   const target = sun.target.position;
   if (view === "walk" || view === "desk") {

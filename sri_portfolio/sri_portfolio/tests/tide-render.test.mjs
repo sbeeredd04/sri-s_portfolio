@@ -261,3 +261,22 @@ test("A menu wake keeps detail until the camera or character moves", () => {
   );
   assert.equal(frames(1, { moving: true }), 1.5);
 });
+
+test("Motion timing keeps slow frames, excludes rests and expires old samples", () => {
+  const { data, frames } = meter();
+  frames(110, { delta: 1 / 50, moving: true });
+  frames(20, { delta: 0.08 });
+  frames(110, { delta: 1 / 50 });
+  frames(100, { idleFps: 30, moving: false, delta: 1 / 30 });
+  assert.equal(data.sample.current.motion.p95, 80);
+  assert.equal(data.sample.current.motion.seconds, 6);
+  frames(2, { delta: 5, active: false });
+  frames(3850, { delta: 1 / 60, active: true, moving: true, idleFps: null });
+  assert.deepEqual(data.sample.current.motion, {
+    seconds: 60,
+    fps: 60,
+    p95: 17,
+  });
+  frames(90, { studio: true, moving: false, idleFps: 30, delta: 1 / 30 });
+  assert.equal(data.sample.current.motion, undefined);
+});

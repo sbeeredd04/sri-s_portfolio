@@ -26,6 +26,7 @@ import {
   marineLayer,
   filterSurface,
   coastalLeaves,
+  travellerLight,
   wingDistance,
 } from "../../lib/tide-lighting.mjs";
 import { groundFloor, isFloor } from "../../lib/tide-floor.mjs";
@@ -39,6 +40,7 @@ import {
   displays,
   printReviewAtlas,
   readerPrinter,
+  studioPrinter,
 } from "../../lib/tide-displays.mjs";
 import {
   renderClock,
@@ -116,6 +118,7 @@ function build(loaded, maps, small, anisotropy, camera, gull, city) {
       if (!o.isMesh) return;
       if (!architecture) coastalLeaves(o.material, water.u);
       if (index === 0) {
+        travellerLight(o.material);
         filterSurface(o.material, small, anisotropy);
         // The eyebrow and lash cards are flat, feathered cutouts. A second
         // transparent pass would double the cost of these two surfaces.
@@ -173,7 +176,12 @@ function build(loaded, maps, small, anisotropy, camera, gull, city) {
   const gardens = buildings.pop();
   deck.gardenFloor = gardens.getObjectByName("Decomposed_granite");
   root.add(gardens);
-  const exhibits = displays(selectBench, selectNote),
+  const studioDisplay = buildings[0].getObjectByName("Night_console");
+  const exhibits = displays(
+      selectBench,
+      selectNote,
+      studioPrinter(studioDisplay?.material.map),
+    ),
     events = waterfrontEvents(small, deck.grade),
     trail = wayfinding(deck.grade);
   root.add(trail.group, events.group);
@@ -269,7 +277,7 @@ function build(loaded, maps, small, anisotropy, camera, gull, city) {
       study?.update();
     },
     avatar,
-    studioDisplay: buildings[0].getObjectByName("Night_console"),
+    studioDisplay,
     exhibits,
     events,
     trail,
@@ -630,6 +638,7 @@ function Harbor(props) {
       dpr,
       idleFps: idle.current,
       moving: travelling.current,
+      studio: props.studio,
       view: props.view,
       economy: Boolean(props.economy),
       width: size.width,

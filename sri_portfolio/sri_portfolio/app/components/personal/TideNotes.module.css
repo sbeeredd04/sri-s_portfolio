@@ -651,3 +651,40 @@
     display: none;
   }
 }
+
+.card .page .demoLinks {
+  display: flex;
+  gap: 0 4px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.card .page .demoLinks button:last-of-type {
+  font-size: 12px;
+  gap: 4px;
+  color: #fffaf0;
+}
+.card[data-demo="true"] .page :global(.biome-title) {
+  font-size: clamp(20px, 1.8vw, 27px);
+  letter-spacing: -0.032em;
+}
+@media (max-height: 560px) {
+  .card[data-demo="true"] .page .demoLinks button {
+    margin-top: 3px;
+  }
+}
+
+/* Reserve the width of the longest test action so changing the query
+   never bumps the project link onto a new row. */
+.card .page .demoLinks button:first-child {
+  min-width: 119px;
+}
+@container (max-width: 250px) {
+  .card .page .demoLinks button:first-child {
+    padding-inline: 8px;
+    margin-inline-end: 4px;
+    min-width: 108px;
+  }
+  .card .page .demoLinks button:last-of-type svg {
+    display: none;
+  }
+}

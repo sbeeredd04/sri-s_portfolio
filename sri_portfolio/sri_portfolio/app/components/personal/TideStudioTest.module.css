@@ -1,0 +1,23 @@
+[data-mode="desk"][data-place="home"] button.run {
+  margin: 9px 10px 0 0;
+  border-radius: 9px;
+  padding: 0 13px;
+  min-height: 40px;
+  color: #10262b;
+  background: #afead7;
+  gap: 6px;
+  transition: background-color 160ms ease;
+}
+[data-mode="desk"][data-place="home"] button.run:is(:hover, :focus-visible) {
+  background: #d8fff0;
+}
+[data-mode="desk"][data-place="home"] button.run:active {
+  background: #81d2bb;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  [data-mode="desk"][data-place="home"] button.run {
+    margin: 6px 8px 0 0;
+    padding-inline: 9px;
+    min-height: 38px;
+  }
+}

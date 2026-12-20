@@ -1,3 +1,4 @@
+import { studioTest } from "./tide-studio-test.mjs";
 import { stagedDiff, draft, revision } from "./tide-review.mjs";
 import {
   CanvasTexture,
@@ -207,6 +208,160 @@ export function readerPrinter(map) {
   };
   reprinted.set(map, choose);
   return choose;
+}
+
+// The two screens are separate UV rectangles on Night_console in tide_home.py.
+// Repaint the shared color and emission texture only when a visitor runs a
+// test. There is no extra plane to drift off the curved glass when orbiting.
+export function studioPrinter(map) {
+  if (!map) return;
+  if (reprinted.has(map)) return reprinted.get(map);
+  const source = map.image;
+  if (source?.width !== 1428 || source.height !== 520) return;
+  let canvas, last;
+  const update = (step) => {
+    if (last === step) return;
+    if (step === undefined) {
+      map.image = source;
+      canvas = undefined;
+    } else {
+      if (!canvas) {
+        canvas = document.createElement("canvas");
+        canvas.width = source.width;
+        canvas.height = source.height;
+      }
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+      drawStudioTest(ctx, studioTest(step));
+      map.image = canvas;
+    }
+    last = step;
+    map.needsUpdate = true;
+  };
+  reprinted.set(map, update);
+  return update;
+}
+
+function drawStudioTest(ctx, trial) {
+  const ink = "#08181f",
+    mint = "#98edd6",
+    white = "#fff8ea",
+    amber = "#ffb578";
+  const sub = "#a4b9bd",
+    rule = "#375058";
+  const label = (text, x, y, size, width, color, font = sans) =>
+    type(ctx, text, x, y, size, color, font, width, "left", 600);
+  const value = (text, x, y, color) => {
+    // Two visible markers show why the original string fails the exact match.
+    const spaces = text !== text.trim();
+    type(ctx, text.trim(), x, y, 66, color, mono, 140, "center", 600);
+    if (spaces) {
+      for (const side of [-1, 1]) {
+        const l = x + side * 91;
+        line(
+          ctx,
+          [
+            [l - 14, y + 9],
+            [l - 14, y + 22],
+            [l + 14, y + 22],
+            [l + 14, y + 9],
+          ],
+          amber,
+          6,
+        );
+      }
+    }
+  };
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, 1428, 520);
+  label(
+    trial.ready ? "NOTE SEARCH" : "SOFTWARE FACTORY",
+    46,
+    55,
+    36,
+    635,
+    sub,
+    mono,
+  );
+  label(trial.title, 42, 135, 78, 681, white);
+  ctx.fillStyle = mint;
+  ctx.fillRect(742, 67, 308, 96);
+  type(ctx, trial.action, 896, 117, 48, ink, sans, 271, "center", 700);
+  for (const [i, [name, output]] of [
+    ["Original", trial.before],
+    ["Patch", trial.after],
+  ].entries()) {
+    const y = 259 + i * 111;
+    const fail = i === 0 && trial.caught;
+    const tint = trial.ready ? sub : fail ? amber : mint;
+    line(
+      ctx,
+      [
+        [44, y - 57],
+        [1052, y - 57],
+      ],
+      rule,
+      4,
+    );
+    label(name, 44, y, 56, 326, white);
+    if (trial.ready) {
+      label(i === 0 ? "Lowercase" : "Trim + lowercase", 422, y, 51, 610, sub);
+      continue;
+    }
+    value(output, 550, y, tint);
+    if (fail) {
+      line(
+        ctx,
+        [
+          [796, y - 18],
+          [832, y + 18],
+        ],
+        tint,
+        9,
+      );
+      line(
+        ctx,
+        [
+          [796, y + 18],
+          [832, y - 18],
+        ],
+        tint,
+        9,
+      );
+    } else {
+      line(
+        ctx,
+        [
+          [791, y],
+          [809, y + 16],
+          [837, y - 17],
+        ],
+        tint,
+        9,
+      );
+    }
+    label(fail ? "Fail" : "Pass", 859, y, 58, 191, tint);
+  }
+  // The portrait readout remains visible even when the guide is folded.
+  ctx.fillStyle = "#102b33";
+  ctx.fillRect(1111, 0, 317, 520);
+  for (const [i, [name, output]] of [
+    ["INPUT", trial.query],
+    ["EXPECTED", "bay"],
+  ].entries()) {
+    const y = 106 + i * 226;
+    type(ctx, name, 1272, y, 39, sub, mono, 255, "center", 600);
+    value(output, 1272, y + 80, i === 1 ? mint : white);
+  }
+  line(
+    ctx,
+    [
+      [1152, 258],
+      [1392, 258],
+    ],
+    rule,
+    4,
+  );
 }
 
 function line(ctx, points, color, width = 3) {
@@ -742,7 +897,7 @@ function placePanel(mesh, island, face) {
   mesh.rotation.y = island.yaw;
 }
 
-export function displays(selectBench, selectNote) {
+export function displays(selectBench, selectNote, selectStudio) {
   const group = new Group();
   group.name = "Exhibit displays";
   const panels = new Map();
@@ -834,7 +989,13 @@ export function displays(selectBench, selectNote) {
       texture.needsUpdate = true;
     }
   }
-  function sync(view, placeId, { stop, item, nearestExhibit }) {
+  function sync(view, placeId, { stop, item, nearestExhibit, studioStep }) {
+    if (disposed) return;
+    selectStudio?.(
+      view === "desk" && placeId === "home" && (!stop || stop === "desk")
+        ? studioStep
+        : undefined,
+    );
     if (view === "desk") {
       if (placeId === "foundry" && (!stop || stop === "desk"))
         selectBench?.(item ?? 0);
@@ -853,6 +1014,7 @@ export function displays(selectBench, selectNote) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    selectStudio?.(undefined);
     for (const list of panels.values())
       for (const display of list) {
         if (!display) continue;

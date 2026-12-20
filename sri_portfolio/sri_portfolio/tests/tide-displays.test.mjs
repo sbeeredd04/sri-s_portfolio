@@ -7,6 +7,7 @@ import {
   displays,
   printReviewAtlas,
   readerPrinter,
+  studioPrinter,
 } from "../app/lib/tide-displays.mjs";
 import { gallery, selectedObject } from "../app/lib/tide-gallery.mjs";
 import { Ray, SRGBColorSpace, Texture, Vector3 } from "three";
@@ -67,6 +68,74 @@ function canvas() {
   };
   return { drawn, writes, labels, getContext: () => context };
 }
+
+test("Home reuses the two glass UV regions and only uploads the test when its input changes", async (t) => {
+  const previous = globalThis.document;
+  globalThis.document = { createElement: canvas };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  });
+  const bytes = await readFile(
+    new URL("../public/tide/home.glb", import.meta.url),
+  );
+  const end = 20 + bytes.readUInt32LE(12);
+  const model = JSON.parse(bytes.subarray(20, end).toString());
+  const material = model.materials.find((m) => m.name === "Night console");
+  const index = material.pbrMetallicRoughness.baseColorTexture.index;
+  assert.equal(index, material.emissiveTexture.index);
+  const image = model.textures[index].extensions.EXT_texture_webp.source;
+  const view = model.bufferViews[model.images[image].bufferView];
+  const start = end + 8 + view.byteOffset;
+  const bitmap = await sharp(
+    bytes.subarray(start, start + view.byteLength),
+  ).metadata();
+  const map = new Texture(bitmap);
+  const update = studioPrinter(map);
+  assert.equal(typeof update, "function");
+  const { group, sync, dispose } = displays(undefined, undefined, update);
+  sync("walk", "home", {});
+  assert.equal(map.image, bitmap);
+  assert.equal(map.version, 0);
+  let sheet;
+  for (const [i, labels] of [
+    ["Software Factory", "Run test", "Original", "Patch"],
+    ["Both pass", "Add spaces", "Pass", "Pass"],
+    ["Bug caught", "Start over", "Fail", "Pass"],
+    ["Software Factory", "Run test", "Original", "Patch"],
+  ].entries()) {
+    const params = { studioStep: i % 3, stop: i % 2 ? "desk" : undefined };
+    sync("desk", "home", params);
+    sheet ??= map.image;
+    assert.equal(sheet, map.image);
+    const wide = [],
+      portrait = [];
+    for (const [text, x, y] of sheet.labels) {
+      assert.ok(
+        x >= 0 &&
+          x < 1428 &&
+          y >= 0 &&
+          (x < 1098 ? y < 441 : x > 1116 && y < 520),
+      );
+      (x < 1098 ? wide : portrait).push(text);
+    }
+    for (const label of labels) assert.ok(wide.includes(label), label);
+    if (i === 1) assert.equal(wide.filter((s) => s === "Pass").length, 2);
+    assert.deepEqual(portrait, ["INPUT", "Bay", "EXPECTED", "bay"]);
+    sheet.labels.length = 0;
+    sync("desk", "home", params);
+    assert.equal(map.version, i + 1);
+    assert.equal(sheet.labels.length, 0);
+    assert.equal(group.children.length, 0);
+  }
+  sync("desk", "foundry", { item: 0 });
+  assert.equal(map.image, bitmap);
+  assert.equal(map.version, 5);
+  sync("desk", "home", { studioStep: 1 });
+  dispose();
+  assert.equal(map.image, bitmap);
+  assert.equal(map.version, 7);
+});
 
 test("the Foundry signs and bench share the shipped textures without overwriting the book or chassis", async (t) => {
   const previous = globalThis.document;

@@ -18,7 +18,7 @@ const featured = {
   home: leg([
     "home",
     "desk",
-    "Start with my work at the studio desk. Pick a screen for projects, skills or source code.",
+    "Try a search fix on my studio monitors. Then cross to Foundry for the full project.",
   ]),
   foundry: leg([
     "foundry",
@@ -70,7 +70,7 @@ export const tour = [
   [
     "home",
     "desk",
-    "Start at the desk overlooking the bay. Choose a screen to see projects, skills or repositories.",
+    "Tap a studio monitor to test a search fix. You can browse all my projects from the desk.",
   ],
   [
     "foundry",

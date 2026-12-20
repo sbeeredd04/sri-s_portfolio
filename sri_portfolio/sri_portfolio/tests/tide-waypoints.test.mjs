@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import R from "@dimforge/rapier3d-compat";
 import { AnimationClip, Group, PerspectiveCamera, Vector3 } from "three";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
-import { places as landmarks } from "../app/lib/tide-landmarks.mjs";
+import { places as landmarks, stopCue } from "../app/lib/tide-landmarks.mjs";
 import { places, createMarkers } from "../app/lib/tide-waypoints.mjs";
 import {
   islands,
@@ -29,6 +29,19 @@ function elements() {
 }
 
 before(async () => R.init());
+
+test("The compact prompt identifies a distinct activity at every stop", () => {
+  for (const { id: place } of islands) {
+    const prompts = new Set();
+    for (const stop of stops[place]) {
+      const cue = stopCue(place, stop.id);
+      assert.ok(cue?.trim(), place + "/" + stop.id);
+      assert.notEqual(cue, stop.title);
+      prompts.add(cue);
+    }
+    assert.equal(prompts.size, stops[place].length, place);
+  }
+});
 
 function walkRig(t, width, height) {
   const avatar = new Group();

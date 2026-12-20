@@ -450,7 +450,7 @@
   background: #34281f;
   color: white;
 }
-.actions[data-mode="desk"] button:not(:first-child):hover {
+.actions[data-mode="desk"] button:not(:first-child, .onward):hover {
   background: #ddc8af;
 }
 .actions[data-mode="desk"] button:only-child {
@@ -1112,25 +1112,25 @@
     max-height: calc(100dvh - var(--header) - 150px);
   }
 }
-/* A single forward action carries the visitor through the guided route. */
-.full .actions[data-guided="true"] button:first-child {
+/* Direct entry and guided arrival share the same forward action. */
+.full .stage .actions[data-onward="true"] button:first-child {
   background-color: transparent;
   color: var(--accent);
 }
-.full .actions[data-guided="true"] .onward {
+.full .stage .actions[data-onward="true"] .onward {
   color: white;
   background-color: var(--accent);
   border-radius: calc(var(--corner) * 0.78);
 }
-.full .actions[data-guided="true"] button:hover {
+.full .actions[data-onward="true"] button:hover {
   filter: brightness(1.18);
 }
 @media (max-width: 370px) {
-  .full .actions[data-guided="true"] button {
+  .full .actions[data-onward="true"] button {
     padding-inline: 7px;
     gap: 4px;
   }
-  .full .actions[data-guided="true"] button:first-child svg {
+  .full .actions[data-onward="true"] button:first-child svg {
     display: none;
   }
 }
@@ -1648,7 +1648,7 @@
 [data-theme="fieldnotes"]
   .stage
   .actions[data-mode="desk"]
-  button:not(:first-child):hover {
+  button:not(:first-child, .onward):hover {
   background: #c9d6fb;
 }
 [data-theme="fieldnotes"] .stage .notes .leaf {
@@ -2207,5 +2207,119 @@
 @media (max-width: 360px) {
   .full .world button small {
     font-size: 10.5px;
+  }
+}
+
+/* The nearest stop is one button. Its fold-out holds the wider walking
+   guide so the route, character and building are visible on arrival. */
+.prompt {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  color: white;
+  background: var(--card);
+  border: 1px solid #fff3;
+  box-shadow: 0 5px 20px #10213135;
+  border-radius: min(23px, var(--corner));
+  backdrop-filter: blur(14px);
+}
+.full .stage .prompt button {
+  padding: 0 13px;
+  height: 48px;
+  gap: 11px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: min(19px, var(--corner));
+  backdrop-filter: none;
+  box-shadow: none;
+  text-align: left;
+}
+.full .stage .prompt button:last-child {
+  padding: 0 12px;
+  height: 42px;
+  color: var(--glint);
+}
+.prompt::after {
+  content: "";
+  width: 1px;
+  height: 24px;
+  order: 1;
+  background-color: #fffae838;
+}
+.prompt button:last-child {
+  order: 2;
+}
+.full .stage .prompt button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background-color: #ffffff17;
+}
+.prompt strong {
+  font-size: 15px;
+  font-weight: 640;
+  line-height: 1.2;
+}
+.prompt small {
+  display: block;
+  margin-top: 2px;
+  color: var(--glint);
+  font:
+    550 12px/1.15 var(--font-manrope),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+}
+.prompt kbd {
+  width: 24px;
+  height: 25px;
+  color: var(--surface);
+  border-color: #ffffff4d;
+  background: #ffffff0d;
+}
+.actions .walkHint {
+  position: absolute;
+  right: calc(100% + 12px);
+  font-size: 12px;
+  padding: 10px 14px;
+  background: #11212ee0;
+  pointer-events: none;
+}
+@media (max-width: 945px), (max-height: 560px) {
+  .actions .walkHint {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .full .stage .prompt button {
+    height: 43px;
+    padding-inline: 9px;
+    gap: 7px;
+  }
+  .prompt strong {
+    font-size: 14px;
+  }
+  .prompt small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 375px) and (orientation: portrait) {
+  /* Keep the prompt below the walker's boots, 9px above the compact dock. */
+  .actions[data-mode="walk"]:has(.prompt) {
+    bottom: calc(var(--floor) + 63px);
+  }
+}
+@media (max-width: 370px) {
+  .full .stage .prompt button:first-child svg {
+    display: none;
+  }
+  .full .stage .prompt button:last-child {
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prompt strong {
+    animation: lift 0.24s ease-out;
+  }
+  .prompt button {
+    transition: background-color 0.18s;
   }
 }

@@ -335,6 +335,16 @@ function Settings({
             {sample.triangles.toLocaleString("en-US")} triangles across all
             passes
           </p>
+          {sample.motion && (
+            <p>
+              Last {sample.motion.seconds} s in motion · {sample.motion.fps} fps
+              <br />
+              95th percentile frame time ·{" "}
+              {sample.motion.p95 > 1000
+                ? "over 1 s"
+                : sample.motion.p95 + " ms"}
+            </p>
+          )}
         </details>
       )}
       {tide ? (

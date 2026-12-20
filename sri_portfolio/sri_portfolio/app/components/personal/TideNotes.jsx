@@ -27,7 +27,7 @@ const notes = {
     "Take the last path past the piano for an outdoor listening session.",
   "reading-grove":
     "A few things I’ve learned from using coding agents, one short post at a time.",
-  home: "See my projects, then head to Foundry.",
+  home: "Try Software Factory on my monitors. The full project is across the bridge in Foundry.",
   coffee: "Look inside the café or head past the houses to the gallery.",
   experience:
     "From software for researchers in Arizona to building AI agents in San Francisco.",
@@ -76,8 +76,8 @@ const track = {
 const exhibits = {
   home: [
     {
-      title: "Projects",
-      body: "Browse my projects here or walk to Foundry to see how I test AI fixes, compare tools and trace code.",
+      title: "Software Factory",
+      body: "Test a search fix on my studio monitors.",
       tab: "projects",
       action: "Browse projects",
     },
@@ -525,6 +525,7 @@ function PageRail({ pages, current, pick, close, name, setChoosing }) {
 
 export default function TideNotes({
   ctl,
+  studioTest,
   onGlyph,
   walkHere,
   setPostcardOpen,
@@ -558,6 +559,7 @@ export default function TideNotes({
   const site =
     close && entry.project && liveSites.find((app) => app.id === entry.project);
   const travelling = guide?.following;
+  const demo = close && id === "home" && item === 0 ? studioTest : null;
   const content = useRef(null);
   const [expanded, setExpanded] = useState(false);
   useLayoutEffect(() => {
@@ -599,6 +601,9 @@ export default function TideNotes({
   return (
     <aside
       className={s.notes + " " + n.card}
+      id="nearby-notes"
+      hidden={hidden && !close && !travelling}
+      data-demo={!!demo}
       data-motion={motion}
       data-start={!close && !travelling && id === "home"}
       data-decision={close && id === "workshop" && item >= 3}
@@ -622,36 +627,46 @@ export default function TideNotes({
       </button>
       <div className={s.leaf + " " + n.page} hidden={hidden}>
         <div ref={content} className={n.content}>
-          <MorphHeading
-            onGlyph={onGlyph}
-            biome={section.biome}
-            stop={
-              travelling
-                ? "tour-" + guide.target.place + "-" + guide.target.id
-                : id + "-" + (close ? item : "walk")
-            }
-            motion={motion && !hidden && !suspended}
-            turnPages
-            eyebrow={
-              travelling
-                ? guide.custom
-                  ? `Walking to / ${guide.target.label}`
-                  : `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
-                : (close
-                    ? `${String(1 + item).padStart(2, "0")} of ${String(entries.length).padStart(2, "0")}`
-                    : distance <= 2
-                      ? "Nearby"
-                      : distance + " m") +
-                  " / " +
-                  label
-            }
-            title={
-              travelling ? guide.target.title : close ? entry.title : stop.title
-            }
-            description={
-              travelling ? guide.target.body : close ? entry.body : notes[id]
-            }
-          />
+          {!hidden && (
+            <MorphHeading
+              onGlyph={onGlyph}
+              biome={section.biome}
+              stop={
+                travelling
+                  ? "tour-" + guide.target.place + "-" + guide.target.id
+                  : id + "-" + (close ? item : "walk")
+              }
+              motion={motion && !suspended}
+              turnPages
+              eyebrow={
+                travelling
+                  ? guide.custom
+                    ? `Walking to / ${guide.target.label}`
+                    : `Tour ${1 + guide.index}/${guide.count} / ${guide.target.label}`
+                  : (close
+                      ? `${String(1 + item).padStart(2, "0")} of ${String(entries.length).padStart(2, "0")}`
+                      : distance <= 2
+                        ? "Nearby"
+                        : distance + " m") +
+                    " / " +
+                    label
+              }
+              title={
+                travelling
+                  ? guide.target.title
+                  : close
+                    ? entry.title
+                    : stop.title
+              }
+              description={
+                travelling
+                  ? guide.target.body
+                  : close
+                    ? (demo?.body ?? entry.body)
+                    : notes[id]
+              }
+            />
+          )}
           {!close && !travelling && distance > 4 && (
             <button
               className={n.follow}
@@ -696,12 +711,15 @@ export default function TideNotes({
             ) : entry.audio ? (
               <Player suspended={suspended || hidden} />
             ) : entry.tab ? (
-              <button
-                className={s.details}
-                onClick={() => open("foundry", entry.tab)}
-              >
-                {entry.action} <UiIcon />
-              </button>
+              <div className={demo ? n.demoLinks : undefined}>
+                {demo?.button}
+                <button
+                  className={s.details}
+                  onClick={() => open("foundry", entry.tab)}
+                >
+                  {entry.action} <UiIcon />
+                </button>
+              </div>
             ) : entry.project ? (
               <div className={n.project}>
                 <button

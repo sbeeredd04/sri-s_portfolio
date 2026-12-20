@@ -1811,7 +1811,7 @@ test("The monitors, prints, reading desk and stereo fit between the panels", (t)
   }
 });
 
-test("Studio pointer follows the shipped display glass without selecting anything or interrupting a tour", async (t) => {
+test("Only taps on the shipped studio glass run the test, without paging or interrupting a tour on hover", async (t) => {
   const bytes = await readFile(
     new URL("../public/tide/home.glb", import.meta.url),
   );
@@ -1822,11 +1822,16 @@ test("Studio pointer follows the shipped display glass without selecting anythin
   scene.updateMatrixWorld(true);
   const screen = scene.getObjectByName("Night_console");
   assert.ok(screen?.isMesh);
-  for (const [w, h] of [
-    [1440, 900],
-    [390, 844],
+  for (const [w, h, left, right, bottom] of [
+    [1440, 900, 0.24, 0.22, 0],
+    [1050, 710, 0.27, 0.33, 0],
+    [390, 844, 0, 0, 0.45],
+    [320, 688, 0, 0, 0.49],
   ]) {
     const { ctl, setView, frame, camera } = rig(t, w, h, screen);
+    ctl.deskMargins = { left, right, bottom };
+    const runs = [];
+    ctl.runStudioTest = () => runs.push("test");
     setView("home", "desk", "desk");
     for (let i = 0; i < 180; i++) frame();
     const events = [];
@@ -1837,6 +1842,20 @@ test("Studio pointer follows the shipped display glass without selecting anythin
       const p = new Vector3(...coords).project(camera);
       return [((p.x + 1) * w) / 2, ((1 - p.y) * h) / 2];
     };
+    const pos = screen.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vertex = new Vector3()
+        .fromBufferAttribute(pos, i)
+        .applyMatrix4(screen.matrixWorld);
+      const [u, v] = project(vertex.toArray());
+      assert.ok(
+        u > w * left &&
+          u < w * (1 - right) &&
+          v > h * 0.15 &&
+          v < h * (1 - bottom),
+        [w, u, v].join(" "),
+      );
+    }
     const coords = plans.home.screens.map(project);
     for (const pt of coords) assert.ok(ctl.hasTarget(...pt));
     const [x, y, z] = plans.home.screens[0];
@@ -1854,7 +1873,8 @@ test("Studio pointer follows the shipped display glass without selecting anythin
     ctl.guide = null;
     ctl.tap(...above);
     coords.forEach((pt) => ctl.tap(...pt));
-    assert.deepEqual(events, [0, 1, 2]);
+    assert.deepEqual(events, []);
+    assert.deepEqual(runs, ["test", "test", "test"]);
   }
 });
 

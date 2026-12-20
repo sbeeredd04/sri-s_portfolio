@@ -11,7 +11,8 @@ import {
 import dynamic from "next/dynamic";
 import Chapters, { Signature } from "./TideChapters";
 import { Atlas, Marks } from "./TideAtlas";
-import { places } from "../../lib/tide-landmarks.mjs";
+import { places, stopCue } from "../../lib/tide-landmarks.mjs";
+import { useStudioTest } from "./TideStudioTest";
 import TideItinerary from "./TideItinerary";
 import { traceDelay, decision } from "../../lib/tide-review.mjs";
 import TideEntrance from "./TideEntrance";
@@ -136,6 +137,7 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [preview, setPreview] = useState(null),
     [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("loading");
+  const [rendererKey, remountRenderer] = useState(0);
   const [entry, setEntry] = useState(() => firstArrival(initial));
   const arrival = arrivalCover({ panel, status, entry, explore });
   const entered = useRef(false);
@@ -206,12 +208,13 @@ export default function TideStation({ explore = false, initial, clock }) {
   const [distance, setDistance] = useState(null);
   const [menu, setMenu] = useState(false),
     [detail, setDetail] = useState(false),
-    [hidden, setHidden] = useState(false),
+    [hidden, setHidden] = useState(initial.mode === "walk"),
     [near, setNear] = useState("desk"),
     [hint, setHint] = useState(true);
   const item = mode === "desk" ? itemIndex(route) : 0;
   const wrap = useRef(null),
     stage = useRef(null),
+    guideButton = useRef(null),
     viewport = useRef(null),
     sample = useRef(null),
     stick = useRef({ x: 0, d: 0, sprint: 0 }),
@@ -297,7 +300,20 @@ export default function TideStation({ explore = false, initial, clock }) {
     held: new Set(),
     taps: new Map(),
     ready: false,
+    // A context can be lost after a working frame, including when a laptop
+    // wakes up. Recreate only the graphics subtree once and keep the route,
+    // sound choice and reading state. A second failure exposes the fallback.
     fail() {
+      if (ctl.ready && !ctl.retried) {
+        ctl.retried = true;
+        ctl.ready = false;
+        ctl.held.clear();
+        ctl.taps.clear();
+        releaseStick(stick);
+        setStatus("loading");
+        remountRenderer(1);
+        return;
+      }
       setStatus("error");
     },
     done() {
@@ -343,6 +359,32 @@ export default function TideStation({ explore = false, initial, clock }) {
     place === "fieldnotes" &&
     (!explore || (mode === "desk" && stop.id === "desk"));
   const cameraDetail = canInspectCamera && detail;
+  const studioTest = useStudioTest(
+    ctl,
+    explore && mode === "desk" && place === "home" && stop.id === "desk",
+    !paused && !blocked && status === "ready",
+    audio,
+  );
+  const freeWalk = mode === "walk" && !following;
+  function foldGuide(fold) {
+    if (freeWalk) {
+      setHint(false);
+      if (fold) guideButton.current?.focus({ preventScroll: true });
+      else {
+        // The guide precedes the disclosure in DOM order. Move focus
+        // into it so Tab reaches the route, and Escape returns here.
+        const trigger = guideButton.current;
+        requestAnimationFrame(() => {
+          if (trigger && trigger === document.activeElement) {
+            stage.current
+              ?.querySelector("." + s.notes + " ." + s.fold)
+              ?.focus({ preventScroll: true });
+          }
+        });
+      }
+    }
+    setHidden(fold);
+  }
   function toggleCameraDetail() {
     if (!canInspectCamera || paused || blocked) return;
     // A keyboard focus jump, or a scroll past the last chapter, can leave
@@ -406,6 +448,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     transit.current = false;
     ctl.guide = null;
     setFollowing(false);
+    if (following) setHidden(true);
   }
   function command(id, view, spawn, stop) {
     setTracing(false);
@@ -414,8 +457,8 @@ export default function TideStation({ explore = false, initial, clock }) {
     setCustom(null);
     detour();
     reset();
+    setHidden(view === "walk");
     if (view === "desk") {
-      setHidden(false);
       audio.cue("exhibit", { texture: sceneFor(id, view, stop).texture });
       setNear(stop || "desk");
     } else if (spawn) setNear("desk");
@@ -809,6 +852,7 @@ export default function TideStation({ explore = false, initial, clock }) {
         else if (paused) pause();
         else if (following) detour();
         else if (tapWalking) ctl.cancelWalk?.();
+        else if (mode === "walk" && !hidden) foldGuide(true);
         else if (mode !== "walk") exit();
         else location.assign(viewHref({ place, mode: "scroll" }));
         return;
@@ -833,6 +877,8 @@ export default function TideStation({ explore = false, initial, clock }) {
           return;
         }
         if (mode === "walk") inspect();
+        else if (mode === "desk" && !item && ctl.runStudioTest)
+          ctl.runStudioTest();
         else if (mode === "desk") select();
         else exit();
         return;
@@ -1064,7 +1110,7 @@ export default function TideStation({ explore = false, initial, clock }) {
           {...(explore && !screening ? pointer : {})}
         >
           {worldStarted && status !== "error" && (
-            <GraphicsBoundary fail={ctl.fail}>
+            <GraphicsBoundary key={rendererKey} fail={ctl.fail}>
               <Scene
                 {...{
                   ctl,
@@ -1319,6 +1365,8 @@ export default function TideStation({ explore = false, initial, clock }) {
             )}
             {ready && mode !== "world" && !paused && !cameraDetail && (
               <TideNotes
+                studioTest={studioTest}
+                setHidden={foldGuide}
                 onGlyph={audio.glyph}
                 walkHere={() =>
                   findPlace(
@@ -1346,7 +1394,6 @@ export default function TideStation({ explore = false, initial, clock }) {
                   inspect,
                   open,
                   hidden,
-                  setHidden,
                 }}
                 guide={
                   destination
@@ -1465,7 +1512,7 @@ export default function TideStation({ explore = false, initial, clock }) {
               <div
                 className={s.actions}
                 data-mode={mode}
-                data-guided={!!arrived}
+                data-onward={mode === "desk" && !cameraDetail}
               >
                 {paused ? (
                   <span role="status">Paused</span>
@@ -1531,13 +1578,42 @@ export default function TideStation({ explore = false, initial, clock }) {
                   </>
                 ) : (
                   <>
-                    {hint && (
-                      <span>WASD to walk · Drag to look · Shift to run</span>
+                    {hint && !tapWalking && (
+                      <span className={s.walkHint}>
+                        WASD to walk · Drag to look · Shift to run
+                      </span>
                     )}
-                    <button onClick={() => inspect()}>
-                      <kbd aria-hidden="true">E</kbd> {"Open " + stop.title}
-                      <UiIcon />
-                    </button>
+                    <div className={s.prompt}>
+                      <button
+                        onClick={() => inspect()}
+                        aria-label={"Open " + stop.title}
+                        aria-description={stopCue(place, stop.id)}
+                        aria-keyshortcuts="E"
+                      >
+                        <kbd aria-hidden="true">E</kbd>
+                        <strong key={place + "/" + stop.id}>
+                          {stop.title}
+                          <small>
+                            {stopCue(place, stop.id)}
+                            {distance > 4 && " · " + distance + " m"}
+                          </small>
+                        </strong>
+                        <UiIcon />
+                      </button>
+                      <button
+                        ref={guideButton}
+                        onClick={() => foldGuide(!hidden)}
+                        aria-label="Nearby stops"
+                        title="Nearby stops and walking directions"
+                        aria-controls="nearby-notes"
+                        aria-expanded={!hidden}
+                      >
+                        <UiIcon
+                          name={hidden ? "chevronUp" : "chevronDown"}
+                          size={18}
+                        />
+                      </button>
+                    </div>
                   </>
                 )}
               </div>

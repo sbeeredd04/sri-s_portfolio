@@ -1,7 +1,8 @@
+import { quayReturns } from "../asset-src/authored/bay-city/waterfront.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { stat } from "node:fs/promises";
-import { Mesh, ShaderLib, Vector3 } from "three";
+import { Mesh, Raycaster, ShaderLib, Vector3 } from "three";
 import { createCity } from "../app/lib/bay-city.mjs";
 import { islands } from "../app/lib/tide-survey.mjs";
 import { floorMesh } from "../app/lib/tide-paths.mjs";
@@ -150,4 +151,95 @@ test("One opaque draw, shared dusk clock, whole conifers masked only in Studio",
     assert.equal(wood.attributes.occupiedLot, undefined);
     assert.equal(district.material, original);
   }
+});
+
+test("Both quay ends continue from the surveyed stone into buried returns", () => {
+  const ray = new Raycaster();
+  const ground = bay.getObjectByName("Mainland_waterfront");
+  function level(x, z) {
+    ray.set(new Vector3(x, 50, z), new Vector3(0, -1, 0));
+    return ray.intersectObject(ground)[0]?.point.y;
+  }
+  const quay = points(bay, "Embarcadero_stone");
+  const wings = points(city, district.name);
+  const near = (p, q) => p.distanceTo(q) < 0.006;
+  for (const path of quayReturns(bay)) {
+    // Test every exported cross-section at each abutment, not merely
+    // a point on the centreline. The original meets the new stonework
+    // across its submerged toe, coping, recess, paving and back wall.
+    const x = path[0](0)[0];
+    const joint = quay.filter((p) => Math.abs(p.x - x) < 0.005);
+    assert.ok(joint.length >= 12);
+    for (const p of joint)
+      assert.ok(
+        wings.some((q) => near(p, q)),
+        p.toArray().join(),
+      );
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1],
+        b = path[i];
+      // The narrow western return must not fold back over itself at
+      // the inside corner. Check all four turns across the full width.
+      const corners = [a(0.76), b(0.76), b(-1.56), a(-1.56)].map(
+        (p) => new Vector3(...p),
+      );
+      const turn = corners.map(
+        (p, k) =>
+          corners[(k + 1) % 4]
+            .clone()
+            .sub(p)
+            .cross(corners[(k + 3) % 4].clone().sub(p)).y,
+      );
+      assert.ok(
+        turn.every((n) => n * turn[0] > 0),
+        "inverted paving " + turn,
+      );
+      for (const d of [-1.56, 0.76]) {
+        const p = new Vector3(...a(d)),
+          q = new Vector3(...b(d));
+        let joined = false;
+        eachTriangle(district, (u, v, w) => {
+          const tri = [u, v, w];
+          if (tri.some((t) => near(p, t)) && tri.some((t) => near(q, t)))
+            joined = true;
+        });
+        assert.ok(joined, "open promenade at " + q.toArray().join());
+      }
+    }
+    const end = path.at(-1);
+    for (let i = 0; i <= 32; i++) {
+      const [x, h, z] = end(-1.56 + (i * 2.41) / 32);
+      assert.ok(level(x, z) > h + 0.12, "exposed abutment at " + x + "," + z);
+    }
+    const [u, h, v] = end(0.43);
+    assert.ok(level(u, v) > h + 1.04, "exposed guardrail");
+  }
+});
+
+test("The quay carries the same mortar beds and stone map through both turns", () => {
+  const wall = bay.getObjectByName("Embarcadero_stone");
+  const base = points(bay, wall.name);
+  const wing = points(city, district.name);
+  const uv = district.geometry.attributes.uv;
+  const source = wall.geometry.attributes.uv;
+  for (const path of quayReturns(bay)) {
+    const edge = new Vector3(...path[0](0.75, path[0](0)[1] - 0.57));
+    const i = base.findIndex((p) => p.distanceTo(edge) < 0.005);
+    const j = wing.findIndex((p) => p.distanceTo(edge) < 0.005);
+    assert.ok(i >= 0 && j >= 0);
+    assert.ok(Math.abs(uv.getX(j) - source.getX(i)) < 0.0001);
+    assert.ok(Math.abs(uv.getY(j) - source.getY(i)) < 0.0001);
+    for (const section of path.slice(1)) {
+      const top = new Vector3(...section(0.75, section(0)[1] - 0.57));
+      const k = wing.findIndex((p) => p.distanceTo(top) < 0.005);
+      assert.ok(k >= 0);
+      assert.ok(uv.getX(k) > 0 && uv.getX(k) < 1);
+      assert.ok(Math.abs((1 - uv.getY(k)) * 16 - 8.3 - top.y) < 0.003);
+    }
+  }
+  const districtView = createCity({ u: {} }, false, city, bay);
+  const material = districtView.group.getObjectByName(district.name).material;
+  assert.ok(wall.material.map);
+  assert.equal(material.map, wall.material.map);
+  districtView.dispose();
 });

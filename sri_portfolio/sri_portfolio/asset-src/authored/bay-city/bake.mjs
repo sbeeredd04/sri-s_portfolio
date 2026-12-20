@@ -1,6 +1,7 @@
 // From the app directory: node asset-src/authored/bay-city/bake.mjs
 // Condense the peninsula to the same scale as the existing downtown grid.
 // Keep the skyline, the four islands and every walkable metre of the bay.
+import { masonry, quayReturns } from "./waterfront.mjs";
 import { writeFile } from "node:fs/promises";
 import { Color, Vector3 } from "three";
 import { MeshoptEncoder } from "meshoptimizer";
@@ -13,6 +14,7 @@ const bay = await readScene("bay.glb");
 const { level, lots } = sample(bay);
 const position = [],
   normal = [],
+  uv = [],
   color = [],
   indices = [];
 let seed = 3414;
@@ -25,14 +27,17 @@ const tint = new Color();
 const v = new Vector3(),
   a = new Vector3(),
   b = new Vector3();
-function face(poly, paint, lit = 0) {
+function face(poly, paint, lit = 0, stoneUV) {
   const base = position.length / 3;
   const [p, q, r] = poly;
   v.fromArray(p);
   a.fromArray(q).sub(v).cross(b.fromArray(r).sub(v)).normalize();
   tint.setHex(paint);
+  let pointIndex = 0;
   for (const point of poly) {
     position.push(...point);
+    if (stoneUV) uv.push(...stoneUV[pointIndex++]);
+    else uv.push(0, 0);
     normal.push(a.x, a.y, a.z);
     color.push(
       ...[tint.r, tint.g, tint.b, lit].map((n) => Math.round(n * 255)),
@@ -69,7 +74,8 @@ function grade(x, z) {
   // The avenue rises in two pitches toward the hilltop and descends to
   // a lower saddle beyond it. Keep the two downtown landmarks at sea level.
   const hill =
-    11.8 * bump(x - 92, z - 12, 14, 24) + 4 * bump(x - 90, z - 42, 16, 13);
+    12.4 * bump(x - 91.5 - 3 * Math.sin(z / 13), z - 11, 15, 22) +
+    4.6 * bump(x - 87, z - 44, 14, 13);
   return Math.max(
     5.88 + 0.058 * Math.max(-z - 68, 0) + 1.9 * bump(x - 22, z + 79, 14, 18),
     5.55 + 3.28 * Math.min(1, Math.max(0, (z + 24) / 34)) + hill,
@@ -121,7 +127,7 @@ const residential = [
 const roofs = [
   0x7c8b98, 0xa8aeab, 0xc4bfb7, 0x968679, 0xa1b2b2, 0xbdb8ac, 0x687888,
 ];
-function house(x, z, heading, base, floors, flat, span) {
+function house(x, z, heading, base, floors, flat, span, end) {
   const c = Math.cos(heading),
     s = Math.sin(heading);
   const world = (u, w) => [x + u * c * span + w * s, z + w * c - u * s * span];
@@ -162,6 +168,23 @@ function house(x, z, heading, base, floors, flat, span) {
     };
     window(-0.4, 0.01, 1.729, 0.69, 0.55);
     window(0.4, 0.78, 1.473, 0.45, f === 0 ? 0.75 : 0.54);
+    // End houses overlook a cross street. Place the stairwell glazing on
+    // that face only, never on a party wall.
+    if (end) {
+      const left = 0.11 + end * 0.38;
+      const right = 0.11 - end * 0.38;
+      const side = (offset, v) => xyz(end * 0.994, y + v, offset);
+      face(
+        [
+          side(left, 0.1),
+          side(right, 0.1),
+          side(right, 0.58),
+          side(left, 0.58),
+        ],
+        f % 2 ? 0x425966 : 0x536672,
+        Math.cos(x + 5 * f - z) > 0.5 ? 0.44 : 0,
+      );
+    }
   }
   raise(
     rect(0, 0.1, 1, 1.62),
@@ -185,32 +208,37 @@ function house(x, z, heading, base, floors, flat, span) {
       q = xyz(-1, y, 1.72),
       r = xyz(1, y, 1.72),
       u = xyz(1, y, -1.52),
-      v = xyz(0, t, 1.72),
-      w = xyz(0, t, -1.52);
+      hip = Math.sin(x - z) > 0.15,
+      v = xyz(0, t, hip ? 0.91 : 1.72),
+      w = xyz(0, t, hip ? -0.91 : -1.52);
     face([p, q, v, w], slate);
     face([w, v, r, u], slate);
-    face([q, r, v], facade);
-    face([p, w, u], facade);
+    face([q, r, v], hip ? slate : facade);
+    face([p, w, u], hip ? slate : facade);
   }
 }
-// Low, wind-flattened crowns and upright coastal evergreens. Twist the
-// branch tiers independently and keep a shared, tapered trunk under them.
+// Oblique Monterey cypresses at the shore, layered firs above the roads.
+// Use a separate seed per tree so editing one crown cannot shuffle a block.
 function grove(x, z, base, h, upright) {
-  const radius = h * (upright ? 0.21 : 0.43);
-  const tipX = x + h * (0.04 + roll() * 0.09);
+  const saved = seed;
+  seed = (Math.round(x * 11913) ^ Math.round(z * 763997)) >>> 0;
   const shades = choose([
-    [0x365955, 0x557666, 0x698971],
-    [0x38534e, 0x5e795e, 0x83906b],
-    [0x294542, 0x48665e, 0x628075],
+    [0x2c4a45, 0x4d7163, 0x74917a],
+    [0x344840, 0x597353, 0x849063],
+    [0x293e3e, 0x426159, 0x577863],
   ]);
-  const ring = (s, y, w) =>
-    Array.from({ length: 7 }, (_, k) => {
-      const t = (-k * Math.PI * 2) / 7 + w;
-      const r = radius * s * (0.78 + 0.42 * roll());
+  const twist = roll() * Math.PI;
+  const drift = upright ? 0.015 + 0.06 * roll() : 0.12 + 0.16 * roll();
+  const flare = upright ? 0.125 + 0.09 * roll() : 0.36 + 0.11 * roll();
+  const ring = (count, y, scale, angle, shift = 0, sag = 0) =>
+    Array.from({ length: count }, (_, k) => {
+      const t = (-k * Math.PI * 2) / count + twist + angle;
+      const r = h * flare * scale * (0.8 + 0.36 * roll());
+      const offset = shift * h;
       return [
-        x + (tipX - x) * y + r * Math.cos(t),
-        base + h * (y + 0.05 * roll()),
-        z + r * 0.82 * Math.sin(t),
+        x + drift * h * y * y + offset + r * Math.cos(t),
+        base + h * (y - sag * roll()),
+        z + shift * h * 0.55 + r * 0.84 * Math.sin(t),
       ];
     });
   const band = (a, b, c) =>
@@ -218,16 +246,50 @@ function grove(x, z, base, h, upright) {
       const n = (i + 1) % a.length;
       face([p, a[n], b[n], b[i]], c);
     });
-  const foot = ring(0.095, -0.07, 0);
-  const trunk = ring(0.06, 0.47, 0);
-  const skirt = ring(0.93, upright ? 0.26 : 0.57, 0.31);
-  const middle = ring(upright ? 0.63 : 1, upright ? 0.55 : 0.79, 0.18);
-  const top = ring(upright ? 0.12 : 0.48, 0.96, 0.3);
-  band(foot, trunk, 0x625a4d);
-  band(trunk, skirt, shades[0]);
-  band(skirt, middle, shades[1]);
-  band(middle, top, shades[2]);
-  face(top, shades[2]);
+  // Three-sided tapered stems disappear inside the lowest canopy.
+  const fork = upright ? 0.46 : 0.72;
+  band(
+    ring(3, -0.1, 0.027 / flare, 0),
+    ring(3, fork, 0.014 / flare, 0),
+    0x625a4d,
+  );
+  if (upright) {
+    // Overlapping sweeps break up a single cone silhouette. Wind lifts
+    // the outer branches on one side of each tier.
+    for (let i = 0; i < 3; i++) {
+      const skirt = ring(6, 0.32 + 0.19 * i, 1 - 0.19 * i, i * 0.54, 0, 0.12);
+      const tip = [
+        x + drift * h * (0.48 + i * 0.26),
+        base + h * (0.66 + 0.17 * i),
+        z,
+      ];
+      for (let j = 0; j < 6; j++) {
+        const a = skirt[j],
+          b = skirt[(j + 1) % 6];
+        face([a, b, tip], shades[i]);
+        face(
+          [b, a, [x + h * drift * 0.3, base + h * (0.345 + 0.19 * i), z]],
+          shades[0],
+        );
+      }
+    }
+  } else {
+    // The crown forks towards the leeward side with a low, windswept
+    // shelf and a taller, skewed top. Leave sky between the outer tips.
+    for (const [y, off, span] of [
+      [0.64, -0.13, 0.65],
+      [0.8, 0.085, 0.81],
+    ]) {
+      const skirt = ring(6, y, span, 0.1, off, 0.087);
+      const top = ring(6, y + 0.15, span * 0.64, 0.36, off, 0.035);
+      band(skirt, top, shades[1]);
+      face(top, shades[2]);
+      face(skirt.reverse(), shades[0]);
+    }
+  }
+  seed = saved;
+  // Retain the block survey's original draw order.
+  for (let i = 0; i < 72; i++) roll();
 }
 function lookout(x, z, base) {
   // Fluted concrete shaft above a stepped circular belvedere. A ring of
@@ -347,14 +409,12 @@ for (const { x, z, i, j, occupied } of blocks) {
     }
     const [u, v] = sidewalk[k];
     if (!landmark(u, v)) {
-      const h = ground(u, v),
-        X = x * 0.028 + u * 0.972,
-        Z = z * 0.028 + v * 0.972;
-      raise(
-        frame(X, Z, 0.093, 0.093),
-        h - 0.085,
-        h + 0.14,
-        0xac8051,
+      // Flush pavement reflectors follow the crossfall, even on the
+      // steepest block. Keep them outside the side street's wheel tracks.
+      const X = x * 0.042 + u * 0.958,
+        Z = z * 0.042 + v * 0.958;
+      face(
+        frame(X, Z, 0.127, 0.127).map(([a, b]) => at(a, b, 0.121)),
         0xffdb9b,
         0.92,
       );
@@ -404,6 +464,7 @@ for (const { x, z, i, j, occupied } of blocks) {
         floors,
         roll() < (j >= 0 ? 0.72 : 0.54),
         paired ? 1.48 : 1,
+        j <= 0 ? Math.sign(n) * side * (horizontal ? 1 : -1) : 0,
       );
     }
   }
@@ -419,17 +480,29 @@ function bank(x, z) {
     const v = Math.min(Math.max(b, d), Math.max(Math.min(b, d), z));
     const distance = Math.hypot(x - u, z - v);
     if (distance > 8) continue;
+    const shoulder = street(u, v) - 0.47;
+    const contour = distance * (0.75 + 0.14 * Math.cos(x * 0.66 + z * 0.37));
+    const toe = Math.max(
+      0,
+      Math.min(
+        1,
+        (8 - distance) / 3,
+        (x - (px(6) - dx / 5)) / dx,
+        (land - 0.5) / 2.4,
+      ),
+    );
+    const cut = shoulder - contour;
+    // Tie every exposed shoulder into the underlying terrain. The
+    // surveying grid extends a full block beyond the last east street.
     h = Math.max(
       h,
-      street(u, v) -
-        0.56 -
-        distance * (1.08 + 0.09 * Math.cos(x * 0.56 + z * 0.42)),
+      land - 0.23 + (cut - land + 0.23) * toe * toe * (3 - 2 * toe),
     );
   }
-  return Math.min(h, land + Math.max(0, (land - 1) * 2.2));
+  return h;
 }
 for (let i = 6; i <= 11; i++)
-  for (let j = -1; j >= -10; j--) {
+  for (let j = -1; j >= -11; j--) {
     if (exists(i, j)) continue;
     const N = 5;
     const terrain = (u, v) => {
@@ -452,9 +525,9 @@ for (let i = 6; i <= 11; i++)
           Math.min(...polygon.map((p) => p[1]));
         face(
           polygon,
-          fall > 2.5
-            ? choose([0x7c8077, 0x7f7c72])
-            : choose([0x7c8c69, 0x758567, 0x829169]),
+          fall > 2.1
+            ? choose([0x696f64, 0x6c6d60])
+            : choose([0x62795f, 0x62775f, 0x61725a]),
         );
       }
     for (const offset of [1.25, 3.75]) {
@@ -466,6 +539,55 @@ for (let i = 6; i <= 11; i++)
         grove(x, z, y - 0.46, 3.3 + roll() * 3, roll() < 0.58);
     }
   }
+// A stepped slope between the first downtown blocks and the curved quay.
+// Use actual paving, wall and promenade extents. Keep an unbroken walking
+// strip behind the railing and leave the two tower silhouettes legible.
+const wall = points(bay, "Embarcadero_stone");
+const boundary = px(1) - dx;
+const foot = pz(2) + dz;
+const width = 6 * dx * 2;
+const back = (x) => {
+  const d = Math.min(...wall.map((p) => Math.abs(p.x - x)));
+  return Math.min(
+    ...wall.filter((p) => Math.abs(p.x - x) < d + 0.02).map((p) => p.z),
+  );
+};
+const rows = [];
+for (let k = 0; k <= 36; k++) {
+  const x = boundary + (width * k) / 36;
+  const z = back(x) - 0.21;
+  const st = Math.min(1, k / 4, (36 - k) / 4);
+  const y = level(x, foot) - 0.26;
+  const top = y + st * (grade(x, foot) - 0.44 - y);
+  const line = [0, 0.32, 0.64, 1].map((t) => {
+    const a = foot + (z - foot) * t;
+    const g = level(x, a) - 0.28;
+    return [x, g + (1 - t) * Math.max(0, top - g), a];
+  });
+  if (k > 0) {
+    const last = rows.at(-1);
+    for (let n = 0; n < 3; n++) {
+      face(
+        [last[n], last[n + 1], line[n + 1], line[n]],
+        n === 0 ? 0x717260 : n === 1 ? 0x657b58 : 0x627451,
+      );
+    }
+  }
+  rows.push(line);
+}
+for (const k of [3, 4, 6, 9, 10, 14, 15, 16, 23, 25, 26, 31, 32, 34]) {
+  const [x, h, z] = rows[k][1];
+  grove(x, z, h - 0.09, 2.28 + roll() * 1.7, k % 4 === 2);
+}
+for (const [x, z, h] of [
+  [65.7, -42, 4.3],
+  [66.9, -40, 3.4],
+  [66.7, -37.7, 2.1],
+  [66.64, -35, 2.7],
+  [63.3, -29.6, 2.9],
+]) {
+  grove(x, z, level(x, z) - 0.18, h, x > 66);
+}
 // The existing coastal trees each use two four-vertex cards. Keep entire
 // cards together, even where a single branch spans a lot boundary. Their
 // original indices survive the base renderer’s frustum repacking.
@@ -487,19 +609,41 @@ for (let i = 0; i < trees.length; i++) {
   if (!cards.has(key)) cards.set(key, []);
   cards.get(key).push(i);
 }
+// Keep whole tree pairs where the banks meet the existing forest. Prune
+// roots inside the two new returns, including the edge of the back wall.
+const returns = quayReturns(bay).flatMap((path) =>
+  path.slice(1).map((q, i) => {
+    const p = path[i];
+    return [p(0.82), q(0.82), q(-1.65), p(-1.65)];
+  }),
+);
+function onReturn(x, z) {
+  return returns.some((path) => {
+    let inside = false;
+    for (let i = 0; i < 4; i++) {
+      const [a, , b] = path[i],
+        [c, , d] = path[(i + 1) % 4];
+      if (b > z !== d > z && x < a + ((c - a) * (z - b)) / (d - b))
+        inside = !inside;
+    }
+    return inside;
+  });
+}
 const vacate = [];
 for (const card of cards.values()) {
   const x = card.reduce((sum, i) => sum + trees[i].x, 0) / card.length;
   const z = card.reduce((sum, i) => sum + trees[i].z, 0) / card.length;
   const roof = Math.max(...card.map((i) => trees[i].y));
   if (
-    roof > 5.4 &&
-    blocks.some(
-      (t) => Math.abs(t.x - x) < dx + 0.1 && Math.abs(t.z - z) < dz + 0.1,
-    )
+    onReturn(x, z) ||
+    (roof > 5.4 &&
+      blocks.some(
+        (t) => Math.abs(t.x - x) < dx + 0.1 && Math.abs(t.z - z) < dz + 0.1,
+      ))
   )
     vacate.push(...card);
 }
+masonry(bay, face);
 const doc = new Document(),
   buffer = doc.createBuffer();
 const attribute = (type, data) =>
@@ -511,6 +655,7 @@ const primitive = doc
   )
   .setIndices(attribute("SCALAR", new Uint32Array(indices)))
   .setAttribute("POSITION", attribute("VEC3", new Float32Array(position)))
+  .setAttribute("TEXCOORD_0", attribute("VEC2", new Float32Array(uv)))
   .setAttribute("NORMAL", attribute("VEC3", new Float32Array(normal)))
   .setAttribute(
     "COLOR_0",

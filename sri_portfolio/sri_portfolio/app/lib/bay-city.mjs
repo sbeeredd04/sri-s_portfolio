@@ -11,14 +11,25 @@ export function createCity(water, small, cityScene, coast) {
   const group = cityScene.clone();
   const fabric = new MeshLambertMaterial({
     name: "Embarcadero stone",
+    map: coast?.getObjectByName("Embarcadero_stone")?.material.map ?? null,
     vertexColors: true,
   });
   marineLayer(fabric, water.u);
   const fog = fabric.onBeforeCompile;
-  fabric.customProgramCacheKey = () => "bay-district-v1";
+  fabric.customProgramCacheKey = () => "bay-district-v2";
   fabric.onBeforeCompile = (shader) => {
     fog(shader);
     shader.uniforms.bayDark = water.u.dark;
+    // Only the two quay returns have nonzero UVs. Reuse the coast texture
+    // without tinting the skyline or submitting another draw.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#ifdef USE_MAP
+        if (vMapUv.y > .01) {
+          #include <map_fragment>
+        }
+       #endif`,
+    );
     shader.fragmentShader =
       "uniform float bayDark;\n" +
       shader.fragmentShader.replace(

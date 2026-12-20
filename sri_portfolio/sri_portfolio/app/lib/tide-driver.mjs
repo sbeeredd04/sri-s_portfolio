@@ -18,7 +18,6 @@ import {
 } from "./tide-survey.mjs";
 import {
   arrival,
-  plans,
   districts,
   walls,
   rails,
@@ -41,7 +40,7 @@ import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { selectedObject } from "./tide-gallery.mjs";
 import { createMarkers } from "./tide-waypoints.mjs";
-import { travellerMotion } from "./tide-clothing.mjs";
+import { idleAttention, travellerMotion } from "./tide-clothing.mjs";
 import { bootPlant, stancePhase } from "./tide-grounding.mjs";
 import { passers } from "./tide-passers.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
@@ -50,7 +49,6 @@ import { makeWalk, clamp } from "./night-walk.mjs";
 import { cameraClearance, chaseSpring, shoulderSpace } from "./tide-chase.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
-const studioTargets = plans.home.screens.map((p) => vec(survey.home, p));
 const stopTargets = new Map(
   islands.flatMap((place) =>
     stops[place.id].map((stop) => [stop, vec(place, stop.target)]),
@@ -167,6 +165,11 @@ export function tideDriver({
     up = normal.clone();
   const walkNear = camera.near,
     walkFar = camera.far;
+  // Fit both sheets of glass, including the angled portrait monitor.
+  // The model is static, so measure it once in world space.
+  const glass = studioDisplay && new Box3().setFromObject(studioDisplay);
+  const displayCenter = glass?.getCenter(new Vector3());
+  const displaySpan = glass?.getSize(new Vector3());
   const projectMarks = createMarkers(avatar);
   const motor = makeWalk(R, false, { walls, rails });
   const mixer = new AnimationMixer(avatar);
@@ -179,6 +182,7 @@ export function tideDriver({
   const neck = avatar.getObjectByName("Neck");
   const spinePose = spine?.quaternion.clone();
   const neckPose = neck?.quaternion.clone();
+  const lookAtExhibit = idleAttention();
   const leftBoot = bootPlant(avatar, "L", deck?.grade);
   const rightBoot = bootPlant(avatar, "R", deck?.grade);
   const hands = avatar.getObjectByName("Human_Hands");
@@ -427,20 +431,14 @@ export function tideDriver({
       if (stop.id === "cinema" && ctl.watchClip && hitsScreen(ray.ray, point))
         return { kind: "clip" };
       if (place.id === "home" && stop.id === "desk") {
-        // The curved ultrawide and portrait glass share one 74-triangle mesh.
-        // Pick only its visible area, then the closest of the three panels.
-        if (!studioDisplay) return;
-        const hit = ray.intersectObject(studioDisplay, false)[0];
-        if (!hit) return;
-        let index = 0;
-        for (let i = 1; i < studioTargets.length; i++) {
-          if (
-            hit.point.distanceToSquared(studioTargets[i]) <
-            hit.point.distanceToSquared(studioTargets[index])
-          )
-            index = i;
-        }
-        return { kind: "item", index };
+        // The curved ultrawide and portrait glass share the same test.
+        if (
+          studioDisplay &&
+          ctl.runStudioTest &&
+          ray.intersectObject(studioDisplay, false).length
+        )
+          return { kind: "studio" };
+        return;
       }
       const index = selectedObject(ray.ray, stop.id);
       if (index !== undefined) return { kind: "item", index };
@@ -465,6 +463,7 @@ export function tideDriver({
     if (hit?.kind === "camera") return ctl.toggleCameraDetail();
     if (hit?.kind === "proof") return ctl.readProof?.();
     if (hit?.kind === "clip") return ctl.watchClip();
+    if (hit?.kind === "studio") return ctl.runStudioTest();
     if (hit?.kind === "item") return ctl.select(hit.index);
     if (mode === "scroll" || ctl.cameraDetail) return;
     if (mode === "desk") {
@@ -618,7 +617,13 @@ export function tideDriver({
       mode === "walk" &&
       (props.arrival === "waiting" || props.arrival === "entering");
     let fov = 58,
-      cinemaLift = null;
+      exhibitLift = null;
+    const studioDesk =
+      props.explore &&
+      mode === "desk" &&
+      place.id === "home" &&
+      stop.id === "desk" &&
+      displayCenter;
     avatar.visible = shadow.visible = false;
     let zone = "landing",
       nearestStop;
@@ -687,8 +692,28 @@ export function tideDriver({
           Math.max(1, free) * (playing ? 0.98 : 0.9),
         );
         const middle = top + size / 2 + (free - size) * (playing ? 0.5 : 0.32);
-        cinemaLift = (height / 2 - middle) / width;
+        exhibitLift = (height / 2 - middle) / width;
         const tangent = (cinema.height * height) / (2 * distance * size);
+        fov = MathUtils.radToDeg(2 * Math.atan(tangent * zoom));
+      } else if (studioDesk) {
+        closeUp(place, transition * 0.34, stop);
+        target.copy(displayCenter);
+        const width = gl.domElement.clientWidth;
+        const height = width / camera.aspect;
+        const { left = 0, right = 0, bottom = 0 } = ctl.deskMargins || {};
+        const span = Math.max(0.18, 1 - left - right);
+        // Keep the skyline above the desk. On phones, center the glass in
+        // the space between the toolbar and the actual guide card instead.
+        const top = Math.min(160, height * 0.23);
+        const free = Math.max(height * 0.18, height * (1 - bottom) - top);
+        if (bottom) exhibitLift = (height / 2 - top - free / 2) / width;
+        else target.y += 0.17;
+        const fit = Math.min(
+          (width * span * 0.83) / displaySpan.z,
+          (bottom ? free * 0.72 : height * 0.41) / displaySpan.y,
+        );
+        const distance = eye.distanceTo(displayCenter);
+        const tangent = height / (2 * distance * fit);
         fov = MathUtils.radToDeg(2 * Math.atan(tangent * zoom));
       } else fov = closeUp(place, transition * 0.34, stop);
       const street = Boolean(stop.promenade && ctl.item === 0);
@@ -1144,6 +1169,17 @@ export function tideDriver({
       const stance = stancePhase(walking, jogging, running, j, r, stride);
       leftBoot?.fit(phase, stance, blend, sequence, dt);
       rightBoot?.fit((phase + 0.5) % 1, stance, blend, sequence, dt);
+      const interest = lookAtExhibit(
+        dt,
+        nearestStop,
+        p.angle - place.yaw,
+        p.speed,
+        changedView ||
+          arriving ||
+          props.still ||
+          ctl.firstPerson ||
+          Math.cos(yaw - p.angle) > 0.35,
+      );
       const pitch = cloth(
         sequence,
         dt,
@@ -1151,7 +1187,7 @@ export function tideDriver({
         phase,
         bank,
         props.still,
-        glance,
+        glance + interest.eye,
         elapsed,
         Math.cos(yaw - p.angle),
       );
@@ -1162,9 +1198,9 @@ export function tideDriver({
       if (neck) {
         neckPose.copy(neck.quaternion);
         neck
-          .rotateY(glance)
+          .rotateY(glance + interest.yaw)
           .rotateZ(bank * 1.7)
-          .rotateX(-pitch * 0.58);
+          .rotateX(interest.pitch - pitch * 0.58);
       }
       const opening = blend * (0.012 + j * 0.059 + r * 0.034);
       for (const { arm, sign, pose } of shoulders) {
@@ -1279,7 +1315,7 @@ export function tideDriver({
           : gl.domElement.clientWidth > 760
             ? offset * Math.min(0.16, 153 / gl.domElement.clientWidth)
             : 0;
-    if (margins?.right && pull < 1) {
+    if (margins?.right && pull < 1 && !studioDesk) {
       const fraction = Math.max(0.18, 1 - margins.left - margins.right);
       const main = stop.id === "desk";
       if (main && place.id === "after-hours") {
@@ -1298,7 +1334,7 @@ export function tideDriver({
       }
     }
     const lift =
-      cinemaLift ??
+      exhibitLift ??
       (!props.explore && ctl.wideHome && progress < 0.19
         ? (-0.115 / camera.aspect) * (1 - smoothstep(progress, 0.01, 0.19))
         : !sideCard && gl.domElement.clientWidth <= 760 && camera.aspect < 1

@@ -114,3 +114,46 @@ export function travellerMotion(avatar) {
     return pitch;
   };
 }
+
+// Hold a glance briefly after arrival. Both anchors are in the stop's local
+// space, so a rotated island or relocated exhibit needs no additional tuning.
+export function idleAttention() {
+  const pose = { yaw: 0, pitch: 0, eye: 0 };
+  let age = 0,
+    last;
+  return (dt, nearby, bearing, speed, reset) => {
+    if (reset) {
+      age = pose.yaw = pose.pitch = pose.eye = 0;
+      last = null;
+      return pose;
+    }
+    if (!dt) return pose;
+    const { stop, distance, x, z } = nearby;
+    if (speed > 0.08 || stop !== last || distance > 7) age = 0;
+    else age += dt;
+    last = stop;
+    let aim = 0,
+      nod = 0;
+    if (age > 0.65 && age < 3.1) {
+      const [tx, ty, tz] = stop.target;
+      const dx = tx - x,
+        dz = tz - z;
+      const a = Math.atan2(dx, dz) - bearing;
+      const forward = MathUtils.smoothstep(Math.cos(a), 0.18, 0.76);
+      const weight =
+        forward *
+        MathUtils.smoothstep(age, 0.65, 0.97) *
+        (1 - MathUtils.smoothstep(age, 2.23, 3.1));
+      aim = clamp(Math.sin(a) * 0.62, -0.31, 0.31) * weight;
+      nod =
+        clamp(Math.atan2(1.61 - ty, Math.hypot(dx, dz)), -0.14, 0.19) * weight;
+    }
+    // The eyes find the screen before the chin follows. Release as soon
+    // as movement begins so the next turning input always wins.
+    const rate = speed > 0.08 ? 16 : 6;
+    pose.eye = damp(pose.eye, aim, 22, dt);
+    pose.yaw = damp(pose.yaw, aim, rate, dt);
+    pose.pitch = damp(pose.pitch, nod, rate, dt);
+    return pose;
+  };
+}
