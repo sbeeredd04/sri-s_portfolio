@@ -1278,6 +1278,9 @@ export default function TideStation({ explore = false, initial, clock }) {
                 role="group"
                 aria-label="Compare environments"
                 data-studio={studio}
+                data-route={
+                  !!(destination || custom || following || tapWalking)
+                }
               >
                 <button
                   type="button"
@@ -1583,7 +1586,12 @@ export default function TideStation({ explore = false, initial, clock }) {
                         WASD to walk · Drag to look · Shift to run
                       </span>
                     )}
-                    <div className={s.prompt}>
+                    <div
+                      className={s.prompt}
+                      ref={(el) => {
+                        ctl.marks.prompt = el ? place + "/" + stop.id : null;
+                      }}
+                    >
                       <button
                         onClick={() => inspect()}
                         aria-label={"Open " + stop.title}

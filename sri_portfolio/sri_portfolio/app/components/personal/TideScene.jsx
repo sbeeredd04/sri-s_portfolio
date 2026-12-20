@@ -66,6 +66,7 @@ import {
   HueSaturation,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
+import { sunshafts } from "../../lib/bay-sunshafts.mjs";
 const physics = R.init();
 
 const models = [
@@ -726,6 +727,18 @@ function Harbor(props) {
     else invalidate();
   }, 2);
   const night = props.sky === "night";
+  const lightThroughWindows =
+    props.studio &&
+    !small &&
+    !props.economy &&
+    !night &&
+    props.view !== "world";
+  const shafts = useMemo(
+    () =>
+      lightThroughWindows ? sunshafts(camera, world.sun, world.water.u) : null,
+    [camera, world, lightThroughWindows],
+  );
+  useEffect(() => () => shafts?.dispose(), [shafts]);
   const bloom = useRef(null);
   useLayoutEffect(() => {
     if (props.studio && bloom.current) return limitBloom(bloom.current);
@@ -751,6 +764,7 @@ function Harbor(props) {
           intensity={night ? 0.56 : 0.32}
           radius={0.69}
         />
+        {shafts && <primitive object={shafts} dispose={null} />}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         <BrightnessContrast contrast={0.056} />
         <HueSaturation saturation={0.014} />

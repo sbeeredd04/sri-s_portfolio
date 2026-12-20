@@ -52,7 +52,7 @@
 .compact {
   display: none;
 }
-@media (max-width: 501px) {
+@media (max-width: 670px) {
   .control {
     left: calc(50% - 18px);
     padding: 0;
@@ -97,5 +97,35 @@
   .control::before,
   .control button {
     transition: none;
+  }
+}
+
+/* Keep the view down the middle of the bridge clear. The camera toolbar
+   changes width in reading, walking and map views. */
+@media (min-width: 980px) {
+  @supports (right: anchor(--bay-tools left)) {
+    .control {
+      top: anchor(--bay-tools top);
+      right: calc(anchor(--bay-tools left) + 9px);
+      left: auto;
+      transform: none;
+    }
+  }
+}
+
+/* On a tour the left control also contains progress and an exit. Give
+   comparison its own row opposite Quick links on smaller phones. */
+@media (max-width: 670px) {
+  .control[data-route="true"] {
+    top: calc(var(--header) + 45px);
+    left: var(--edge);
+    transform: none;
+  }
+}
+@media (max-width: 375px) {
+  .control {
+    top: calc(var(--header) + 45px);
+    left: var(--edge);
+    transform: none;
   }
 }

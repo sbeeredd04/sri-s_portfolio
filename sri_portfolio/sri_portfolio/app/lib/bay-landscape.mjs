@@ -64,8 +64,13 @@ function bendPlant(kind) {
 const leafColour = `
   float upperTip = smoothstep(-2.25,.4,coastPoint.y - (cover.b*18.-1.));
   float shelter = cover.g*(1.-upperTip);
-  diffuseColor.rgb *= mix(vec3(1.25,1.21,.93),vec3(.67,.82,.84),shelter);
-  diffuseColor.rgb *= 1. + upperTip*.18 + .097*coastFlutter;
+  // Slate-green blades in the understory and lighter dry tips on the coast.
+  float straw = smoothstep(.015,.18,diffuseColor.r-diffuseColor.b);
+  float value = dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+  vec3 sage = mix(vec3(.63,.95,.73),vec3(1.19,1.02,.74),upperTip);
+  diffuseColor.rgb=mix(diffuseColor.rgb,value*sage,.58*straw);
+  diffuseColor.rgb *= mix(vec3(1.01,1.02,.97),vec3(.57,.78,.74),shelter);
+  diffuseColor.rgb *= 1. + upperTip*.08 + .097*coastFlutter;
   wet *= (1.-.65*shelter) * (.74+.26*upperTip);
 `;
 const transmission = `
@@ -77,19 +82,23 @@ const transmission = `
   totalEmissiveRadiance += vec3(1.22,1.06,.62)*diffuseColor.rgb*scatter;
 `;
 const stoneColour = `
-  // Storm spray climbs above the slowly changing datum. A pale mineral
-  // line marks the drying edge and the tide darkens the material below.
-  float bank = coastPoint.y+5.-coastTide + .55*(sampledDiffuseColor.r-.35) - .39*coastRough;
   wet *= .51 + .49*max(0.,coastSlope);
-  float wetStone = 1.-smoothstep(.17,.92,bank);
-  float splash = 1.-smoothstep(.04,.32,abs(bank-.96));
   float upward = max(0.,coastSlope);
   float lichen = smoothstep(.26,.84,upward) * smoothstep(.2,.8,cover.g+.28*cover.r);
   diffuseColor.rgb *= mix(vec3(1.38,1.32,1.22),vec3(.86,1.17,.65),lichen);
   diffuseColor.rgb *= 1.-.31*cover.r-.22*cover.g;
-  diffuseColor.rgb *= mix(vec3(1.),vec3(.55,.68,.80),wetStone);
-  diffuseColor.rgb += vec3(.033,.029,.022)*splash;
-  wet = max(wet,wetStone*.91);
+`;
+const tideBand = `
+  // Let the high-water stain climb irregularly along the light granite
+  // veins. The damp zone and the rim of dry salts move with the live tide.
+  float datum = coastPoint.y+5.-coastTide-.46*coastRough;
+  float pore = sampledDiffuseColor.g-.39;
+  float bank = datum+.94*pore+.27*rockRelief.y;
+  float wetStone = 1.-smoothstep(.52,1.55,bank);
+  float splash = 1.-smoothstep(.04,.40,abs(bank-1.61));
+  diffuseColor.rgb *= mix(vec3(1.),vec3(.34,.49,.59),wetStone);
+  diffuseColor.rgb += vec3(.067,.069,.059)*splash*(1.+pore);
+  wet = max(wet,wetStone*.9);
 `;
 const ridgeColour = `
   // Baked relief follows each watershed's unwrap. Exposed cliff faces lose
@@ -106,14 +115,50 @@ const ridgeColour = `
   float luminance = dot(diffuseColor.rgb,vec3(.21,.72,.07));
   vec3 outcrop = luminance*vec3(1.03,1.10,1.21);
   diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.90,1.28,1.16),outcrop,.15+.69*cliff);
-  wet = max(wet,.74*(1.-smoothstep(-4.9,-4.02,coastPoint.y-coastTide)));
+  diffuseColor.rgb *= mix(1.,.64+.72*sampledDiffuseColor.g,cliff);
+
 `;
 const groundColour = `
   wet *= (1.-.51*cover.g) * (.64+.36*max(0.,coastSlope));
   diffuseColor.rgb *= (1.-.41*cover.r)*mix(vec3(1.),vec3(.60,.69,.76),cover.g);
 `;
 
-function finishShader(shader, kind, canopy, u, detailed) {
+// The mainland UVs combine height with both horizontal coordinates. On
+// steep cuts these can cancel out, stretching one texel over an entire
+// cliff. Project the two most face-on planes in metres instead. Explicit
+// derivatives keep filtering continuous when neighbouring faces change axis.
+const granitePlanes = `
+  vec3 cliffAxis(vec3 slope) {
+    if (slope.x >= max(slope.z,slope.y)) return vec3(1.,0.,0.);
+    if (slope.y >= slope.z) return vec3(0.,1.,0.);
+    return vec3(0.,0.,1.);
+  }
+  void cliffLayer(vec3 axis, vec3 p, vec3 dx, vec3 dy, out vec4 paint, out vec3 relief) {
+    mat2x3 basis = mat2x3(axis.y+axis.z,0.,axis.x, 0.,-axis.x-axis.z,axis.y);
+    vec2 uvRock=p*basis, u=dx*basis, v=dy*basis;
+    paint=textureGrad(map,uvRock,u,v);
+    vec2 fold=textureGrad(normalMap,uvRock,u,v).xy*2.-1.;
+    relief=basis*(fold*normalScale);
+  }
+`;
+const graniteSample = `
+  vec3 rockNormal=inverseTransformDirection(normalize(vNormal),viewMatrix);
+  vec3 slope=abs(rockNormal);
+  vec3 firstPlane=cliffAxis(slope);
+  vec3 secondPlane=cliffAxis(slope*(1.-firstPlane));
+  float ratio=dot(secondPlane,slope)/dot(firstPlane,slope);
+  float blend=.5*smoothstep(.42,1.,ratio);
+  vec3 pRock=coastPoint*.13, dxRock=dFdx(pRock), dyRock=dFdy(pRock);
+  vec4 rockA, rockB;
+  vec3 chipA, chipB;
+  cliffLayer(firstPlane,pRock,dxRock,dyRock,rockA,chipA);
+  cliffLayer(secondPlane,pRock,dxRock,dyRock,rockB,chipB);
+  vec4 sampledDiffuseColor=mix(rockA,rockB,blend);
+  vec3 rockRelief=mix(chipA,chipB,blend);
+  rockRelief-=dot(rockRelief,rockNormal)*rockNormal;
+  diffuseColor*=sampledDiffuseColor;
+`;
+function finishShader(shader, kind, canopy, u, detailed, granite) {
   const leaves = kind === "leaf" || kind === "sedge";
   const plant = leaves || kind === "bark";
   // Base positions and companion branch tips use identical wind parameters.
@@ -150,6 +195,18 @@ function finishShader(shader, kind, canopy, u, detailed) {
     coastTide: u.tide,
     coastAtlas: { value: canopy },
   });
+  if (granite) {
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <normalmap_pars_fragment>",
+        "#include <normalmap_pars_fragment>\n" + granitePlanes,
+      )
+      .replace("#include <map_fragment>", graniteSample)
+      .replace(
+        "#include <normal_fragment_maps>",
+        "normal=normalize(normal+mat3(viewMatrix)*rockRelief);",
+      );
+  }
   // The cutout and the light-catching folds share one fetch. map and
   // normalMap share the same atlas, transform and mip chain. Three supplies
   // the per-triangle tangent frame including the back side of the spray.
@@ -188,6 +245,7 @@ function finishShader(shader, kind, canopy, u, detailed) {
       float wet = coastRain * ${leaves ? ".51" : ".73"};
       ${kind === "ridge" ? "" : "vec3 cover = texture2D(coastAtlas,(coastPoint.xz+vec2(112.,104.))/224.).rgb;"}
       ${leaves ? leafColour : kind === "ridge" ? ridgeColour : kind === "shore" ? stoneColour : groundColour}
+      ${granite ? tideBand : ""}
       diffuseColor.rgb *= 1.-.23*wet;
       roughnessFactor = mix(roughnessFactor,.28,wet);
     `,
@@ -257,9 +315,16 @@ export function finishLandscape(
     const original = mesh.material;
     const material = original.clone();
     const detailed = kind === "leaf" && !small;
+    const mainland = mesh.name === "Mainland_waterfront";
+    const granite = mainland || kind === "shore";
     if (kind === "ridge") {
-      material.map = ridge;
-      material.normalMap = ridges;
+      // The 1:4 ridge map suits the far horizon. At the waterline that
+      // stretches one outcrop over a city block. Share the shore's granite
+      // pair instead, projected in world metres.
+      material.map = mainland ? (stone ?? original.map) : ridge;
+      material.normalMap = mainland
+        ? (striation ?? original.normalMap)
+        : ridges;
       material.normalScale.set(0.79, -0.79);
     } else if (kind === "shore") {
       material.map = stone ?? original.map;
@@ -282,14 +347,15 @@ export function finishLandscape(
     }
     material.customProgramCacheKey = () =>
       original.customProgramCacheKey() +
-      "|coast-pass-v2-" +
+      "|coast-pass-v3-" +
       kind +
+      (granite ? "-granite" : "") +
       (detailed ? "-folds" : "");
     material.onBeforeCompile = (shader, renderer) => {
       // The original leaf hook applies a second, independent wind offset.
       // Keep the original sedge clearance and marine haze hooks instead.
       if (kind !== "leaf") original.onBeforeCompile(shader, renderer);
-      finishShader(shader, kind, canopy, water.u, detailed);
+      finishShader(shader, kind, canopy, water.u, detailed, granite);
     };
     mesh.material = material;
     owned.push(material);

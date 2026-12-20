@@ -261,7 +261,7 @@ def sprig(x, z):
             t.sheet(t.leaf, rows, ["reef", "olive", "bracken", "moss"][j % 4], True)
 
 
-def fluted_leg(x, z):
+def fluted_leg(x, z, size=1):
     # Wrap a continuous milled profile around both straight sections and
     # semicircular ends. Separate overlapping dowels shimmer in a moving camera.
     rim = []
@@ -273,8 +273,8 @@ def fluted_leg(x, z):
         for k in range(13):
             for u, r in [(0, 0.319), (0.17, 0.331), (0.74, 0.331)]:
                 rim.append((-sign * r, sign * (0.284 - 0.568 * (k + u) / 13)))
-    low = [(x + a, 0.062, z + b) for a, b in rim]
-    high = [(x + a, 0.7, z + b) for a, b in rim]
+    low = [(x + a * size, 0.062, z + b * size) for a, b in rim]
+    high = [(x + a * size, 0.7, z + b * size) for a, b in rim]
     for k in range(len(low)):
         t.P(t.wood, [low[k - 1], high[k - 1], high[k], low[k]], "walnut" if k % 3 != 2 else "tea")
     t.P(t.wood, low, "walnut")

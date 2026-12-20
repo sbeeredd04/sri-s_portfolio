@@ -10,6 +10,8 @@ import {
   walls,
   footprint,
   entrance,
+  writingPoint,
+  writingDesk,
   deskReader,
 } from "../app/lib/tide-places.mjs";
 import { matrixText } from "../app/lib/matrix-text.mjs";
@@ -115,11 +117,11 @@ for (const [
         ["Shellac", 0.036, 1.021, -3.412],
       ],
       fieldnotes: [
-        ["Letterpress", 0.19, 0.89, -2.918],
-        ["Letterpress", 1.028, 1.272, -3.438],
+        ["Letterpress", ...writingPoint("journal", 0.19, 0.89, -2.918)],
+        ["Letterpress", ...writingPoint("reader", 1.028, 1.272, -3.438)],
         // The last line used to disappear behind the books and cup.
-        ["Letterpress", 1.357, 1.165, -3.408],
-        ["Letterpress", -0.772, 0.837, -2.593],
+        ["Letterpress", ...writingPoint("reader", 1.357, 1.165, -3.408)],
+        ["Letterpress", ...writingPoint("camera", -0.772, 0.837, -2.593)],
       ],
     };
     for (const [material, ...xyz] of displays[slug]) {
@@ -289,6 +291,89 @@ for (const [
     );
   });
   if (slug === "fieldnotes") {
+    // Measure the decoded batches, including the global mesh transforms
+    // and quantization applied after Blender. Never infer size from a pivot.
+    function surfaceBounds(material, within) {
+      const box = new Box3();
+      const point = new Vector3();
+      for (const mesh of meshes) {
+        if (mesh.material.name !== material) continue;
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+          mesh.localToWorld(mesh.getVertexPosition(i, point));
+          if (within(point)) box.expandByPoint(point);
+        }
+      }
+      assert.ok(!box.isEmpty(), material);
+      return box;
+    }
+
+    test("The camera, writing pad and cup fit a person's reach and the desk top", () => {
+      const [l, r, back, front] = blockers[walls.length];
+      const onDesk = (p) =>
+        p.x >= l && p.x <= r && p.z >= back && p.z <= front && p.y < 1.6;
+      const top = surfaceBounds(
+        "Glulam",
+        (p) => onDesk(p) && p.z > front - 0.1,
+      );
+      assert.ok(Math.abs(top.max.y - writingDesk.height) < 0.001);
+      const split = writingDesk.camera.to[0] + 0.12;
+      const grip = surfaceBounds(
+        "Milled grip",
+        (p) => onDesk(p) && p.x < split,
+      );
+      const pad = surfaceBounds(
+        "Milled grip",
+        (p) => onDesk(p) && p.x >= split,
+      );
+      const mug = surfaceBounds(
+        "Black oxide",
+        (p) =>
+          onDesk(p) &&
+          p.x > pad.max.x &&
+          p.z > back + 0.43 &&
+          p.y >= top.max.y - 0.001,
+      );
+      for (const [object, dimensions] of [
+        [grip, [0.14, 0.071, 0.078]],
+        [pad, [0.407, 0.002, 0.267]],
+        [mug, [0.148, 0.093, 0.101]],
+      ]) {
+        const size = object.getSize(new Vector3());
+        assert.ok(
+          size.distanceTo(new Vector3(...dimensions)) < 0.003,
+          size.toArray(),
+        );
+        assert.ok(Math.abs(object.min.y - writingDesk.height) < 0.003);
+      }
+      assert.ok(grip.max.x < pad.min.x - 0.04);
+      assert.ok(pad.max.x < mug.min.x - 0.04);
+    });
+    test("Both reading stools face their notebooks with legroom below the tabletop", () => {
+      for (const [l, r, back, front] of blockers.slice(walls.length + 5)) {
+        const here = (p) =>
+          p.x > l - 0.002 &&
+          p.x < r + 0.002 &&
+          p.z > back - 0.002 &&
+          p.z < front + 0.002;
+        const cushion = surfaceBounds(
+          "Milled grip",
+          (p) => here(p) && p.y < 0.6,
+        );
+        const notebook = surfaceBounds("Letterpress", here);
+        const seat = cushion.getCenter(new Vector3());
+        assert.ok(cushion.max.y > 0.44 && cushion.max.y < 0.48);
+        assert.ok(Math.abs(cushion.max.z - front) < 0.002);
+        assert.ok(
+          Math.abs(seat.x - notebook.getCenter(new Vector3()).x) < 0.005,
+        );
+        assert.ok(cushion.min.z > notebook.max.z);
+        const [under] = new Raycaster(
+          new Vector3(seat.x, cushion.max.y, notebook.max.z),
+          up,
+        ).intersectObjects(meshes);
+        assert.ok(under.distance > 0.24 && under.distance < 0.29);
+      }
+    });
     test("The full touch surface of the reader matches its printed page", () => {
       const eye = new Vector3(...deskEye);
       for (const x of [-0.48, 0, 0.48])
@@ -312,10 +397,10 @@ for (const [
       const axis = new Vector3(0, 0, -1);
       const cast = (y) =>
         new Raycaster(
-          new Vector3(-0.777, y, -2.45),
+          new Vector3(...writingPoint("camera", -0.777, y, -2.45)),
           axis,
           0,
-          0.37,
+          0.37 * writingDesk.camera.scale,
         ).intersectObjects(meshes);
       const [glass, iris] = cast(0.995);
       const [scale] = cast(1.103);
@@ -324,21 +409,21 @@ for (const [
       assert.equal(iris.object.material.name, "Letterpress");
       assert.equal(iris.object.material.map, scale.object.material.map);
       assert.ok(glass.point.z > scale.point.z);
-      assert.ok(scale.point.z - iris.point.z > 0.01);
+      assert.ok(scale.point.z - iris.point.z > 0.01 * writingDesk.camera.scale);
       // Both regions share the upper-right part of the journal texture.
       for (const hit of [iris, scale]) {
         assert.ok(hit.uv.x > 2 / 3 && hit.uv.y < 0.5);
       }
     });
     test("The camera base, strap, vase and print rest on the desk", () => {
-      for (const [material, x, z] of [
-        ["Spun brass", -0.89, -3.085],
-        ["Black oxide", -1.726, -2.769],
-        ["Celadon", -1.579, -3.36],
-        ["Soft goods", -0.772, -2.59],
+      for (const [material, part, x, z] of [
+        ["Spun brass", "camera", -0.89, -3.085],
+        ["Black oxide", "camera", -1.726, -2.769],
+        ["Celadon", "vase", -1.579, -3.36],
+        ["Soft goods", "camera", -0.772, -2.59],
       ]) {
         const hits = new Raycaster(
-          new Vector3(x, 0.815, z),
+          new Vector3(...writingPoint(part, x, 0.815, z)),
           up,
           0,
           0.04,

@@ -233,9 +233,9 @@ function pier(deck, cedar, visibility, water, clouds) {
       float filterWidth=max(.001,fwidth(row));
       float nearFade=1.-smoothstep(.019,.085,filterWidth);
       float bevel=(1.-smoothstep(.0,.061,edge))*nearFade;
-      vec3 oak=mix(vec3(.202,.083,.037),vec3(.325,.157,.068),seed);
+      vec3 oak=mix(vec3(.235,.089,.032),vec3(.349,.152,.052),seed);
       oak*=.88+2.64*(grain.b-.48);
-      oak=mix(oak,vec3(.37,.28,.209),.115);
+      oak=mix(oak,vec3(.37,.28,.209),.065);
       float x=pierPoint.z;
       // Stagger the butt joints only on the wide landings. Bridge boards
       // are full span. Two inset fixings at the edge of each joist.
@@ -341,8 +341,8 @@ export function lightRig(scene, sky, hemi, sun, water, deck) {
   scene.fog.density *= rig.haze;
   deck.film.material.uniforms.amount.value *= 0.82 + 0.18 * water.u.rain.value;
   if (sky === "day") {
-    water.u.upper.value.lerp(new T.Color(0x528caa), 0.64 * weather);
-    water.u.zenith.value.lerp(new T.Color(0x16558a), 0.56 * weather);
+    water.u.upper.value.lerp(new T.Color(0x4c7ea5), 0.64 * weather);
+    water.u.zenith.value.lerp(new T.Color(0x194e85), 0.56 * weather);
   } else if (sky === "dusk") {
     water.u.upper.value.lerp(new T.Color(0x435381), 0.63 * weather);
   }

@@ -4,6 +4,8 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/blender/tide_places
 Append -- foundry, -- fieldnotes or -- after-hours for one pavilion.
 Export uses the app's Node dependencies and python3 with Pillow and macOS
 supplemental fonts. The resulting GLBs include their typeset textures.
+Run node scripts/bake-tide-floors.mjs after moving furniture to reproject
+the separate floor contact atlas.
 
 All coordinates, including exported pivot locations, are in Three's Y-up frame.
 Each finish is joined into one batch. Each named appliance has its own local pivot.
@@ -471,9 +473,9 @@ survey = json.loads(
             "node",
             "--input-type=module",
             "-e",
-            "import {places,footprint,walls,entrance,deskReader} from './app/lib/tide-places.mjs';"
+            "import {places,footprint,walls,entrance,writingDesk,deskReader} from './app/lib/tide-places.mjs';"
             "import {matrixText} from './app/lib/matrix-text.mjs';"
-            "console.log(JSON.stringify({places,footprint,walls,entrance,deskReader,foundrySign:matrixText('FOUNDRY')}))",
+            "console.log(JSON.stringify({places,footprint,walls,entrance,writingDesk,deskReader,foundrySign:matrixText('FOUNDRY')}))",
         ],
         cwd=APP,
     )
@@ -875,29 +877,29 @@ def notebook(x, y, z, k):
     )
 
 
-def bench(top, h, c, top_grid=None):
+def bench(top, h, c, top_grid):
     start = len(top.faces)
-    slab(top, items[0], h - 0.053, 0.106, c, 0.033)
-    if top_grid:
-        # Replace only the planar face, preserving its clipped corners. The
-        # additional vertices receive baked contact shading under the objects.
-        idx = next(
-            i
-            for i in range(start, len(top.faces))
-            if all(abs(top.vertices[v][2] - h) < 1e-6 for v in top.faces[i])
-        )
-        outline = [top.vertices[i] for i in top.faces.pop(idx)]
-        top.colors.pop(idx)
-        left, inner_left, inner_right, right = sorted({p[0] for p in outline})
-        rear, inner_rear, inner_front, frontz = sorted({-p[1] for p in outline})
-        xs, zs = top_grid
-        rows = []
-        for z in [rear, inner_rear, *zs, inner_front, frontz]:
-            x0, x1 = (inner_left, inner_right) if z in (rear, frontz) else (left, right)
-            rows.append([(x, h, z) for x in [x0, *xs, x1]])
-        sheet(top, rows, c)
+    thickness = 0.057
+    slab(top, items[0], h - thickness / 2, thickness, c, thickness / 4)
+    # Replace only the planar face, preserving its clipped corners. The
+    # additional vertices receive baked contact shading under the objects.
+    idx = next(
+        i
+        for i in range(start, len(top.faces))
+        if all(abs(top.vertices[v][2] - h) < 1e-6 for v in top.faces[i])
+    )
+    outline = [top.vertices[i] for i in top.faces.pop(idx)]
+    top.colors.pop(idx)
+    left, inner_left, inner_right, right = sorted({p[0] for p in outline})
+    rear, inner_rear, inner_front, frontz = sorted({-p[1] for p in outline})
+    xs, zs = top_grid
+    rows = []
+    for z in [rear, inner_rear, *zs, inner_front, frontz]:
+        x0, x1 = (inner_left, inner_right) if z in (rear, frontz) else (left, right)
+        rows.append([(x, h, z) for x in [x0, *xs, x1]])
+    sheet(top, rows, c)
     from tide_library import desk_supports
-    desk_supports(items[0], h - 0.106)
+    desk_supports(items[0], h - thickness)
 
 
 def foundry():
@@ -1395,7 +1397,7 @@ def export(slug):
                 slug == "fieldnotes"
                 and m is wood
                 and n.z > 0.999
-                and abs(face.center.z - 0.83) < 1e-5
+                and abs(face.center.z - survey["writingDesk"]["height"]) < 1e-5
             ):
                 rays = desk_rays
             else:
@@ -2084,69 +2086,55 @@ def fieldnotes():
             )
         notebook(x, y + 0.006, z, k)
 
+    def starts():
+        return [(m, len(m.vertices)) for m, *_ in finishes]
+
+    def fit(meshes, src, dst, scale):
+        # Blender's Y points along the room's -Z. Preserve every UV, metal
+        # trim and contact patch by fitting complete assemblies together.
+        x0, h0, z0 = src
+        x1, h1, z1 = dst
+        for m, first in meshes:
+            m.vertices[first:] = [
+                (x1 + (x - x0) * scale, -z1 + (y + z0) * scale, h1 + (h - h0) * scale)
+                for x, y, h in m.vertices[first:]
+            ]
+
     for rect in items[5:]:
-        a, b, u, v = rect
-        x = (a + b) / 2
-        library.table(rect)
-        writing_pad(x, 0.839, (u + v) * 0.5, 1.329)
-        pen_holder(x + 1.01, 0.839, u + 0.568, 1.22 if x > 0 else 0.895)
-        disk(metal, x - 0.983, 0.839, v - 0.58, 0.131, 0.049, "brass")
-        orb(x - 0.983, 1.066, v - 0.58, 0.186)
-    # Sample where the vase, strap, lens and paper meet the wood. The same
-    # material and UVs run unbroken across the full desk, including its edges.
+        x = (rect[0] + rect[1]) / 2
+        y, z = library.table(rect)
+        pad = starts()
+        writing_pad(x, y, z, 1.329)
+        fit(pad, (x, y, z), (x, y, z + 0.148), 0.379)
+        pen_holder(x + 0.342, y, z, 0.463 if x > 0 else 0.384)
+        disk(metal, x - 0.397, y, z - 0.069, 0.07, 0.024, "brass")
+        orb(x - 0.397, y + 0.111, z - 0.069, 0.096)
+
+    desk = survey["writingDesk"]
     bench(
         wood,
-        0.83,
+        desk["height"],
         "birch",
         (
-            [
-                -1.9,
-                -1.74,
-                -1.68,
-                -1.58,
-                -1.47,
-                -1.39,
-                -1.26,
-                -1.16,
-                -1.09,
-                -1.01,
-                -0.91,
-                -0.779,
-                -0.67,
-                -0.56,
-                -0.49,
-                -0.36,
-                0,
-                0.33,
-                0.55,
-                0.73,
-                0.9,
-                1.35,
-                1.68,
-                1.92,
-            ],
-            [
-                -3.61,
-                -3.49,
-                -3.36,
-                -3.25,
-                -3.16,
-                -3.06,
-                -2.99,
-                -2.94,
-                -2.89,
-                -2.84,
-                -2.775,
-                -2.719,
-                -2.688,
-                -2.59,
-                -2.494,
-            ],
+            [(i - 20) * 0.045 for i in range(41)],
+            [-3.29 + i * 0.04 for i in range(20)],
         ),
     )
-    writing_pad(0.008, 0.83, -2.918, 1.302)
-    pen_holder(-1.579, 0.83, -3.361, 1.289, segments=48)
 
+    def mount(meshes, part):
+        spec = desk[part]
+        x0, z0 = spec["from"]
+        x1, z1 = spec["to"]
+        fit(meshes, (x0, 0.83, z0), (x1, desk["height"], z1), spec["scale"])
+
+    meshes = starts()
+    writing_pad(0.008, 0.83, -2.918, 1.302)
+    mount(meshes, "journal")
+    meshes = starts()
+    pen_holder(-1.579, 0.83, -3.361, 1.289, segments=48)
+    mount(meshes, "vase")
+
+    meshes = starts()
     # Continuous folded edges with a short chamfer across the top and bottom
     # of each plate. Unlike a box bevel, the plan radius is independent of
     # sheet thickness so the aluminium wraps around the leather.
@@ -2401,6 +2389,9 @@ def fieldnotes():
         (561, 654, 970, 366),
     )
 
+    mount(meshes, "camera")
+
+    meshes = starts()
     # Tilted page reader and desk lamp.
     def reader(x, y, depth):
         return (x, 0.969 + 0.962 * y, -3.365 - 0.273 * y + depth)
@@ -2425,6 +2416,7 @@ def fieldnotes():
             ],
             c,
         )
+    mount(meshes, "reader")
     display = survey["deskReader"]
     cx, cy, cz = display["center"]
     rx, ry = display["width"] / 2, display["height"] / 2
@@ -2437,6 +2429,8 @@ def fieldnotes():
         ],
         (3, 654, 549, 365),
     )
+
+    meshes = starts()
     # Thrown stoneware with a rolled lip, foot ring and a continuous C handle.
     lathe(
         ink,
@@ -2510,15 +2504,21 @@ def fieldnotes():
         )
         handle.append((v.x, v.y, -2.908))
     path(ink, handle, 0.016, "glaze", 12)
-    disk(metal, 1.85, 0.832, -3.44, 0.185, 0.032, "brass")
+    mount(meshes, "cup")
+
+    meshes = starts()
+    disk(metal, 1.85, 0.83, -3.44, 0.185, 0.032, "brass")
     path(
         metal,
-        [(1.85, 0.867, -3.44), (1.85, 1.921, -3.44), (1.028, 1.921, -3.44), (1.028, 1.862, -3.44)],
+        [(1.85, 0.862, -3.44), (1.85, 1.921, -3.44), (1.028, 1.921, -3.44), (1.028, 1.862, -3.44)],
         0.017,
         "brass",
         8,
     )
     library.task_light()
+    mount(meshes, "lamp")
+
+    meshes = starts()
     colors = ["midnight", "fold", "silver", "reef"]
     for i in range(4):
         y = 0.83 + 0.076 * i
@@ -2530,6 +2530,7 @@ def fieldnotes():
         bevel(linen, x, y + 0.038, -2.729, w, 0.068, 0.022, 0.009, colors[i])
         for sign in (-1, 1):
             box(metal, x + sign * (w / 2 - 0.054), y + 0.038, -2.717, 0.017, 0.066, 0.003, "brass")
+    mount(meshes, "books")
 
 
 if __name__ == "__main__":

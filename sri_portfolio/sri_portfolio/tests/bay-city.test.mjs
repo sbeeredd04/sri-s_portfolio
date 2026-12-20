@@ -106,6 +106,14 @@ test("Streets follow the survey, clear the earth, and climb toward the belvedere
       );
     }
   assert.ok(roads.length >= 200);
+  // The near street used to overhang the inlet on an exposed shelf.
+  // Keep a full planted block between the houses and the original cliff.
+  const hill = roads.flat().filter((p) => p.z > -30);
+  assert.ok(Math.min(...hill.map((p) => p.x)) > 76);
+  const shoulder = hill.filter((p) => p.x < 77);
+  assert.ok(shoulder.length);
+  assert.ok(Math.max(...shoulder.map((p) => p.y)) < 11);
+  assert.ok(Math.max(...hill.map((p) => p.y)) > 20);
   const grades = roads.flat().map((p) => p.y);
   assert.ok(Math.max(...grades) - Math.min(...grades) > 12);
   assert.ok(
@@ -136,6 +144,11 @@ test("One opaque draw, shared dusk clock, whole conifers masked only in Studio",
     const shader = { ...ShaderLib.lambert, uniforms: {} };
     material.onBeforeCompile(shader);
     assert.equal(shader.uniforms.bayDark, water.u.dark);
+    assert.equal(shader.uniforms.cypress.value, base.map);
+    assert.equal(
+      shader.uniforms.peninsula.value,
+      bay.getObjectByName("Mainland_waterfront").material.map,
+    );
     assert.match(shader.fragmentShader, /totalEmissiveRadiance\+=vColor\.a/);
     const wood = wooded.geometry;
     const mask = wood.attributes.occupiedLot.array;
@@ -150,6 +163,107 @@ test("One opaque draw, shared dusk clock, whole conifers masked only in Studio",
     assert.equal(wooded.material, base);
     assert.equal(wood.attributes.occupiedLot, undefined);
     assert.equal(district.material, original);
+  }
+});
+
+test("Every planted city tree is seated on the actual terrain or paving", () => {
+  const vertices = points(city, district.name);
+  const {
+    index,
+    attributes: { uv },
+  } = district.geometry;
+  const roots = [];
+  // Each of two crossed cards has two windings in the opaque batch.
+  // Inspect the centre of every lower edge in the shared cypress atlas.
+  for (let i = 0; i < index.count; i += 3) {
+    const ids = [0, 1, 2].map((j) => index.getX(i + j));
+    const u = uv.getX(ids[0]);
+    if (u <= 0.24 || u >= 0.51) continue;
+    const pair = ids.filter((k) => uv.getY(k) > 0.95);
+    if (pair.length !== 2) continue;
+    const root = vertices[pair[0]].clone().lerp(vertices[pair[1]], 0.5);
+    const tree = roots.find((r) => r.root.distanceTo(root) < 0.02);
+    if (tree) tree.faces++;
+    else roots.push({ root, faces: 1 });
+  }
+  assert.ok(roots.length > 100);
+  const ray = new Raycaster(),
+    down = new Vector3(0, -1, 0);
+  const ground = [district, bay.getObjectByName("Mainland_waterfront")];
+  for (const { root, faces } of roots) {
+    assert.equal(
+      faces,
+      4,
+      "duplicate or incomplete cards at " + root.toArray(),
+    );
+    ray.set(root.clone().addScaledVector(down, -1), down);
+    const hit = ray.intersectObjects(ground, false)[0];
+    assert.ok(
+      hit && hit.point.y >= root.y - 0.02,
+      "exposed trunk at " + root.toArray(),
+    );
+  }
+});
+
+test("Studio retains low foundations and the quay, with every lit pane on its original wall", () => {
+  const meshes = ["Hillside_houses", "Hillside_windows"].map((name) =>
+    bay.getObjectByName(name),
+  );
+  const bases = meshes.map((mesh) => mesh.material);
+  const cityView = createCity({ u: {} }, false, city, bay);
+  for (const mesh of meshes) {
+    const shader = { ...ShaderLib.standard, uniforms: {} };
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.vertexShader, /attribute float occupiedLot/);
+    const {
+      index,
+      attributes: { occupiedLot },
+    } = mesh.geometry;
+    const mask = occupiedLot.array;
+    assert.ok(mask.some((v) => v) && mask.some((v) => !v));
+    for (let i = 0; i < index.count; i += 3) {
+      assert.equal(mask[index.getX(i)], mask[index.getX(i + 1)]);
+      assert.equal(mask[index.getX(i)], mask[index.getX(i + 2)]);
+    }
+  }
+  const [walls, lights] = meshes.map((mesh) => points(bay, mesh.name));
+  const [removed, unlit] = meshes.map(
+    (mesh) => mesh.geometry.attributes.occupiedLot.array,
+  );
+  // Check the original six-centimetre trim and the actual vertical drop
+  // at every retained wall corner, separately from the export metadata.
+  const columns = new Map();
+  for (const [i, p] of walls.entries()) {
+    if (p.x > 92 && Math.abs(p.z) < 48) assert.equal(removed[i], 1);
+    if (Math.hypot(p.x + 35, p.z - 10) < 125) assert.equal(removed[i], 0);
+    if (removed[i]) continue;
+    const key = [p.x, p.z].join();
+    if (!columns.has(key)) columns.set(key, new Set());
+    columns.get(key).add(p.y);
+  }
+  let corners = 0;
+  for (const stack of columns.values()) {
+    const [base, sill, trim] = [...stack].sort((a, b) => a - b);
+    if (stack.size !== 4 || Math.abs(trim - sill - 0.06) > 0.014) continue;
+    assert.ok(sill - base <= 2.25);
+    corners++;
+  }
+  assert.ok(corners >= 100);
+  // The glazing sits 18mm proud of its dark backplate. Check both the
+  // lit and hidden sets against the full geometry, including every corner.
+  for (const [i, p] of lights.entries()) {
+    assert.ok(
+      walls.some(
+        (q, k) =>
+          removed[k] === unlit[i] && q.distanceToSquared(p) < 0.126 ** 2,
+      ),
+      "unpaired light at " + p.toArray(),
+    );
+  }
+  cityView.dispose();
+  for (const [i, mesh] of meshes.entries()) {
+    assert.equal(mesh.material, bases[i]);
+    assert.equal(mesh.geometry.attributes.occupiedLot, undefined);
   }
 });
 

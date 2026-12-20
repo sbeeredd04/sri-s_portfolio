@@ -6,6 +6,7 @@ import UiIcon from "./UiIcon";
 import a from "./TideAtlas.module.css";
 import shelfStyle from "./TideShelf.module.css";
 import hud from "./TideStation.module.css";
+import comparison from "./TideComparison.module.css";
 
 const simplify = (value) =>
   value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -26,6 +27,7 @@ export function Marks({ ctl, choose, place }) {
         hud.bar,
         shelfStyle.shelf,
         hud.tools,
+        comparison.control,
         hud.tour,
         hud.notes,
         hud.dock,

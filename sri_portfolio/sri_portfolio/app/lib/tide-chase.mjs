@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { walls } from "./tide-plan.mjs";
+import { rails, walls } from "./tide-plan.mjs";
 import { boom, BOOM_PADDING } from "./night-walk.mjs";
 
 const { smoothstep } = MathUtils;
@@ -79,4 +79,33 @@ export function chaseSpring() {
       return value;
     },
   };
+}
+
+// The top rail is 1.034 m above its deck socket. Intersect the horizontal
+// eye-to-heel segment with the same surveyed rails used to build the bridge.
+// Reserve the outside shoe and a small margin above the brass cap.
+export function railLift(body, eye, grade) {
+  const dx = eye.x - body.x;
+  const dz = eye.z - body.z;
+  const length = Math.hypot(dx, dz);
+  let lift = 0;
+  for (const [a, b, span] of rails) {
+    if (!span) continue;
+    const ax = a[0] - body.x,
+      az = a[1] - body.z;
+    const rx = b[0] - a[0],
+      rz = b[1] - a[1];
+    const cross = dx * rz - dz * rx;
+    if (Math.abs(cross) < 1e-5) continue;
+    const t = (ax * rz - az * rx) / cross;
+    const u = (ax * dz - az * dx) / cross;
+    if (t <= 0 || t >= 1 || u < 0 || u > 1) continue;
+    const rise = grade
+      ? grade(body.x + dx * t, body.z + dz * t) - grade(body.x, body.z)
+      : 0;
+    const heel = Math.max(0.1, t * length - 0.17);
+    const height = ((1.09 + rise) * (length - 0.17)) / heel;
+    lift = Math.max(lift, Math.min(2.94, height) - eye.y);
+  }
+  return lift;
 }

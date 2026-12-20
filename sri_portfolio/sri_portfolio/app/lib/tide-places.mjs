@@ -6,11 +6,34 @@ export const entrance = {
   signDrop: 0.864,
   signDepth: 7.929,
 };
+// The detailed meshes have individual modelling scales. Fit them about
+// their contact points on the desk, sharing that survey with picking and
+// the inspection lens. Coordinates are in metres, X/Z in the desk plane.
+export const writingDesk = {
+  height: 0.83,
+  camera: { from: [-0.827, -3.127], to: [-0.36, -2.82], scale: 0.253 },
+  vase: { from: [-1.579, -3.361], to: [-0.56, -2.915], scale: 0.35 },
+  journal: { from: [0.008, -2.918], to: [-0.009, -2.723], scale: 0.379 },
+  cup: { from: [0.694, -2.908], to: [0.325, -2.737], scale: 0.46 },
+  reader: { from: [1.028, -3.44], to: [0.319, -3.074], scale: 0.515 },
+  lamp: { from: [1.85, -3.44], to: [0.805, -3.074], scale: 0.59 },
+  books: { from: [1.571, -2.9], to: [0.752, -2.717], scale: 0.51 },
+};
+
+export function writingPoint(part, x, y, z) {
+  const { from, to, scale } = writingDesk[part];
+  return [
+    to[0] + (x - from[0]) * scale,
+    writingDesk.height + (y - 0.83) * scale,
+    to[1] + (z - from[1]) * scale,
+  ];
+}
+
 // The e-paper glass on the reading desk. Used for the physical UV face and picking.
 export const deskReader = {
-  center: [1.028, 1.27203, -3.437995],
-  width: 0.816,
-  height: 0.524,
+  center: writingPoint("reader", 1.028, 1.27203, -3.437995),
+  width: 0.816 * writingDesk.reader.scale,
+  height: 0.524 * writingDesk.reader.scale,
   tilt: Math.atan2(0.273, 0.962),
 };
 export const footprint = [-12, 12, -8, 8];
@@ -52,16 +75,16 @@ export const places = {
   ),
   fieldnotes: place(
     [
-      [-2.39, 2.39, -3.87, -2.45], // Journal and view camera
+      [-1.018, 1.018, -3.34, -2.45], // Journal and view camera
       [-11.25, -10.34, -7.38, 6.91],
       [10.34, 11.25, -7.38, 6.91],
       [-10.33, -5.5, -7.38, -6.54],
       [5.5, 10.33, -7.38, -6.54],
-      [-8.65, -5.3, 0.73, 2.61],
-      [5.3, 8.65, 0.73, 2.61],
+      [-7.86, -6.08, 1.06, 2.39],
+      [6.08, 7.86, 1.06, 2.39],
     ],
-    [0.04, 1.413, -1.54],
-    [0, 0.967, -3.125],
+    [0.018, 1.3, -2.05],
+    [0, 0.87, -2.86],
     [0, -1.7],
   ),
 };

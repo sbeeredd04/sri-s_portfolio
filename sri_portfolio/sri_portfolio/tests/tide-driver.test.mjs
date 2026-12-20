@@ -27,8 +27,9 @@ import {
   globalPoint,
   localPoint,
 } from "../app/lib/tide-survey.mjs";
+import { deskReader, writingPoint } from "../app/lib/tide-places.mjs";
 import { stops } from "../app/lib/tide-stops.mjs";
-import { plans, walls } from "../app/lib/tide-plan.mjs";
+import { plans, rails, walls } from "../app/lib/tide-plan.mjs";
 import { BODY_RADIUS } from "../app/lib/night-walk.mjs";
 import {
   displayPoint,
@@ -1217,7 +1218,7 @@ test("Fieldnotes inspection fits the lens, body, vase and film and retraces the 
         assert.equal(ctl.cameraDetail, before);
         ctl.tap(...coords);
       };
-      const lens = [-0.779, 0.992, -2.701];
+      const lens = writingPoint("camera", -0.779, 0.992, -2.701);
       const pose = () => [
         ...camera.matrixWorld.elements,
         ...camera.projectionMatrix.elements,
@@ -1239,12 +1240,12 @@ test("Fieldnotes inspection fits the lens, body, vase and film and retraces the 
       assert.ok(!camera.view?.enabled);
       for (const point of [
         lens,
-        [-1.105, 1.2, -3.25],
-        [-0.55, 1.2, -3.25],
-        [-1.57, 1.1, -3.36],
-        [-1.21, 0.98, -3.04],
-        [-1.012, 0.837, -2.493],
-        [-0.532, 0.837, -2.493],
+        writingPoint("camera", -1.105, 1.2, -3.25),
+        writingPoint("camera", -0.55, 1.2, -3.25),
+        writingPoint("vase", -1.57, 1.1, -3.36),
+        writingPoint("camera", -1.21, 0.98, -3.04),
+        writingPoint("camera", -1.012, 0.837, -2.493),
+        writingPoint("camera", -0.532, 0.837, -2.493),
       ]) {
         const p = project(point);
         assert.ok(
@@ -1253,17 +1254,18 @@ test("Fieldnotes inspection fits the lens, body, vase and film and retraces the 
         );
       }
       const width =
-        project([-0.638, 0.992, -2.701]).x - project([-0.92, 0.992, -2.701]).x;
+        project(writingPoint("camera", -0.638, 0.992, -2.701)).x -
+        project(writingPoint("camera", -0.92, 0.992, -2.701)).x;
       assert.ok(width * Math.max(1, camera.aspect) > 0.51);
       const focused = pose();
       if (explore) {
         ctl.look(85, 20);
         ctl.zoom(200);
-        tap([-1.57, 1.1, -3.36], false); // Vase beside the lens
+        tap(writingPoint("vase", -1.57, 1.1, -3.36), false); // Vase beside the lens
         step(1);
         assert.deepEqual(pose(), focused);
       }
-      tap([-0.6, 1.06, -2.97]);
+      tap(writingPoint("camera", -0.6, 1.06, -2.97));
       assert.equal(ctl.cameraDetail, false);
       step(15);
       assert.ok(camera.fov < initial);
@@ -1273,6 +1275,46 @@ test("Fieldnotes inspection fits the lens, body, vase and film and retraces the 
       frame(explore, false, true);
       assert.ok(focused.every((v, i) => Math.abs(v - pose()[i]) < 1e-4));
     }
+  }
+});
+
+test("The reading desk turns the page from the visible e-paper corners on desktop and phone", (t) => {
+  const site = islands.find((i) => i.id === "fieldnotes");
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+    [844, 390],
+    [568, 320],
+  ]) {
+    const { ctl, frame, setView, camera } = rig(t, w, h);
+    setView(site.id, "desk", "desk");
+    if (h < 400) ctl.readingInset = w < 760 ? 212 / w : 315 / w;
+    frame(true, false, true);
+    const selections = [];
+    ctl.select = (index) => selections.push(index);
+    for (const x of [-0.46, 0.46]) {
+      for (const y of [-0.46, 0.46]) {
+        const corner = displayPoint(
+          deskReader,
+          deskReader.width * x,
+          deskReader.height * y,
+        );
+        const p = new Vector3(...globalPoint(site, corner)).project(camera);
+        assert.ok(
+          Math.max(Math.abs(p.x), Math.abs(p.y)) < 1,
+          w + "px " + p.toArray(),
+        );
+        const px = ((1 + p.x) * w) / 2;
+        const py = ((1 - p.y) * h) / 2;
+        if (h < 400) {
+          assert.ok(py > 94, `toolbar at ${w}×${h}: ${py}`);
+          assert.ok(px < w - 62, `shortcut at ${w}×${h}: ${px}`);
+        }
+        assert.ok(ctl.hasTarget(px, py));
+        ctl.tap(px, py);
+      }
+    }
+    assert.deepEqual(selections, [1, 1, 1, 1]);
   }
 });
 
@@ -1324,19 +1366,20 @@ test("The open reading card leaves the lens, shutter and film reachable", (t) =>
       ((new Vector3(...globalPoint(site, point)).project(camera).x + 1) * w) /
       2;
     for (const point of [
-      [-0.92, 0.992, -2.701],
-      [-1.058, 1.158, -3.004],
-      [-1.012, 0.837, -2.493],
+      writingPoint("camera", -0.92, 0.992, -2.701),
+      writingPoint("camera", -1.058, 1.158, -3.004),
+      writingPoint("camera", -1.012, 0.837, -2.493),
     ]) {
       const x = left(point);
       assert.ok(x > right + 8, w + "px left edge " + x + " card " + right);
     }
-    const before = left([-0.779, 0.992, -2.701]);
+    const lens = writingPoint("camera", -0.779, 0.992, -2.701);
+    const before = left(lens);
     ctl.cameraDetail = ctl.hidden = true;
     frame(true, false, true);
     ctl.cameraDetail = ctl.hidden = false;
     frame(true, false, true);
-    assert.ok(Math.abs(left([-0.779, 0.992, -2.701]) - before) < 0.01);
+    assert.ok(Math.abs(left(lens) - before) < 0.01);
   }
 });
 
@@ -1754,10 +1797,10 @@ test("The monitors, prints, reading desk and stereo fit between the panels", (t)
         "fieldnotes",
         "desk",
         [
-          [-1.084, 1.1, -2.91],
-          [-1.084, 0.84, -2.91],
-          [1.49, 1.493, -3.438],
-          [1.49, 1.075, -3.438],
+          writingPoint("camera", -1.084, 1.1, -2.91),
+          writingPoint("camera", -1.084, 0.84, -2.91),
+          writingPoint("reader", 1.49, 1.493, -3.438),
+          writingPoint("reader", 1.49, 1.075, -3.438),
         ],
       ],
       [
@@ -1914,7 +1957,7 @@ test("Scroll frames the studio displays below the introduction and returns to th
 
 test("Scroll keeps the Fieldnotes camera in the visible crop and retraces the approach", (t) => {
   const site = islands.find((island) => island.id === "fieldnotes");
-  const lens = [-0.779, 0.992, -2.701];
+  const lens = writingPoint("camera", -0.779, 0.992, -2.701);
   for (const [width, height, column, wideHome] of [
     [1192, 635, 0.52, true],
     [1508, 1204, 0.52, true],
@@ -1948,8 +1991,8 @@ test("Scroll keeps the Fieldnotes camera in the visible crop and retraces the ap
     ctl.cameraDetail = true;
     settle();
     project(lens);
-    project([-1.57, 1.1, -3.36]); // vase
-    project([-0.532, 0.837, -2.493]); // contact sheet
+    project(writingPoint("vase", -1.57, 1.1, -3.36)); // vase
+    project(writingPoint("camera", -0.532, 0.837, -2.493)); // contact sheet
     ctl.cameraDetail = false;
     settle();
     assert.ok(before.distanceTo(project(lens)) < 1e-4);
@@ -2069,3 +2112,44 @@ for (const [width, height] of [
     assert.equal(camera.far, far);
   });
 }
+
+test("Bridge orbit keeps the nearest brass cap below the boots on either side", (t) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ]) {
+    const { ctl, camera, frame, setView, avatar } = rig(t, width, height);
+    setView("home", "walk", undefined, true);
+    for (let i = 0; i < 80; i++) frame();
+    for (const sign of [-1, 1]) {
+      ctl.center();
+      ctl.look((sign * Math.PI) / 0.008, 0);
+      for (let i = 0; i < 90; i++) frame();
+      // Intersect the actual sight line, independent of the spring solver.
+      const { x, z } = avatar.position;
+      const dx = camera.position.x - x,
+        dz = camera.position.z - z;
+      let seen = false;
+      for (const [[ax, az], [bx, bz], span] of rails) {
+        if (!span) continue;
+        const rx = bx - ax,
+          rz = bz - az;
+        const cross = dx * rz - dz * rx;
+        const k = ((ax - x) * rz - (az - z) * rx) / cross;
+        const u = ((ax - x) * dz - (az - z) * dx) / cross;
+        if (!(k > 0 && k < 1 && u >= 0 && u <= 1)) continue;
+        seen = true;
+        const cap = new Vector3(ax + u * rx, 1.034, az + u * rz).project(
+          camera,
+        );
+        const feet = avatar.position.clone().project(camera);
+        assert.ok(
+          cap.y < feet.y - 0.018,
+          width + " rail " + cap.y + " feet " + feet.y,
+        );
+        assert.ok(feet.y > -0.66);
+      }
+      assert.ok(seen && avatar.visible);
+    }
+  }
+});

@@ -45,14 +45,36 @@ export function filterSurface(material, small, limit) {
 // the sky and ground irradiance so facial planes and the swept hair remain
 // legible in shade without a camera light or another shadow pass.
 export function travellerLight(material) {
+  if (material.name === "Lashes") {
+    // The feathered cards sit over the lid. Preserve a soft lash line
+    // even when the sun lights the pale skin beneath it.
+    material.opacity = 0.56;
+    return;
+  }
+  if (material.name === "Eyes") {
+    material.customProgramCacheKey = () => "traveller-iris-1";
+    material.onBeforeCompile = (shader) => {
+      // The source iris has a strong red bias. Keep the brush detail
+      // in the red channel while balancing it toward umber in linear
+      // space. The pupil, sclera and separate window glint stay intact.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+         float irisPigment = max(0., diffuseColor.r - diffuseColor.g)
+           * (1. - smoothstep(.08, .23, diffuseColor.g));
+         diffuseColor.rgb += irisPigment * vec3(-.29, .26, .142);`,
+      );
+    };
+    return;
+  }
   const hair = material.name === "Hair" || material.name === "Espresso waves";
   if (!hair && material.name !== "Skin") return;
   material.customProgramCacheKey = () =>
-    hair ? "traveller-hair-1" : "traveller-skin-1";
+    hair ? "traveller-hair-2" : "traveller-skin-1";
   material.onBeforeCompile = (shader) => {
     const response = hair
       ? `float grazing = 1. - saturate(dot(geometryNormal, geometryViewDir));
-         reflectedLight.indirectSpecular += irradiance * vec3(.025,.021,.020)
+         reflectedLight.indirectSpecular += irradiance * vec3(.017,.015,.014)
            * (.14 + grazing * grazing);`
       : `float shade = 1. - smoothstep(.02,.27,reflectedLight.directDiffuse.r);
          reflectedLight.indirectDiffuse *= 1. + shade * vec3(.51,.50,.48);`;

@@ -1,3 +1,4 @@
+import { sunshafts } from "../app/lib/bay-sunshafts.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -336,4 +337,58 @@ test("Power Saver at entry, data saver and rotated phones start in the compact t
     }),
     false,
   );
+});
+
+test("Sunbeams use the current lens and shadow map and follow the weather", () => {
+  const camera = new T.PerspectiveCamera(55, 1.6, 0.045, 550);
+  const sun = new T.DirectionalLight();
+  const sky = {
+    dir: { value: new T.Vector3(1, 0.25, 0).normalize() },
+    dark: { value: 0 },
+    rain: { value: 0 },
+    mist: { value: 0 },
+    cover: { value: 0 },
+  };
+  const beams = sunshafts(camera, sun, sky);
+  const value = (key) => beams.uniforms.get(key).value;
+  beams.update();
+  assert.equal(value("scatter"), 0);
+  sun.castShadow = true;
+  sun.shadow.map = new T.WebGLRenderTarget(8, 8);
+  camera.position.set(-1, 2, 5);
+  camera.lookAt(2, 1, -4);
+  camera.updateMatrixWorld();
+  sun.target.position.set(1, 0, -4);
+  sun.position.copy(sun.target.position).addScaledVector(sky.dir.value, 49);
+  sun.target.updateMatrixWorld();
+  sun.updateMatrixWorld();
+  sun.shadow.updateMatrices(sun);
+  beams.update();
+  assert.equal(value("solarAtlas"), sun.shadow.map.texture);
+  const point = new T.Vector3(0.55, 0.75, -1.4);
+  const expected = point.clone().applyMatrix4(sun.shadow.matrix);
+  for (const lens of [27, 55, 75]) {
+    camera.fov = lens;
+    camera.updateProjectionMatrix();
+    beams.update();
+    const actual = point
+      .clone()
+      .project(camera)
+      .applyMatrix4(value("solarProjection"))
+      .applyMatrix4(value("eyeToLight"));
+    assert.ok(expected.distanceTo(actual) < 1e-5);
+  }
+  const clear = value("scatter");
+  assert.ok(clear > 0);
+  sky.cover.value = 0.7;
+  beams.update();
+  assert.ok(value("scatter") < clear);
+  for (const key of ["rain", "dark"]) {
+    sky[key].value = 1;
+    beams.update();
+    assert.equal(value("scatter"), 0);
+    sky[key].value = 0;
+  }
+  beams.dispose();
+  sun.shadow.dispose();
 });

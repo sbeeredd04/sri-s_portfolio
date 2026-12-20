@@ -22,7 +22,9 @@ export function TideShelf({ place, open, mode, preferred, hidden }) {
   // still wins, and the other districts keep their full desktop previews.
   const unfolded = choice ?? (!compact && place !== "home");
   useLayoutEffect(() => {
-    const query = matchMedia("(orientation:portrait) and (max-width:440px)");
+    const query = matchMedia(
+      "(orientation:portrait) and (max-width:500px), (max-height:500px)",
+    );
     const resize = () => setCompact(query.matches);
     resize();
     query.addEventListener("change", resize);

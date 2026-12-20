@@ -295,3 +295,32 @@ for (const [width, height, guide] of [
     }
   });
 }
+
+test("An active reading prompt replaces only its own marker at the stand", () => {
+  const dest = places.find((p) => p.key === "fieldnotes/desk");
+  const camera = new PerspectiveCamera(58, 1.6, 0.045, 720);
+  const site = survey[dest.place];
+  camera.position.fromArray(
+    globalPoint(site, [dest.stand[0], 1.65, dest.stand[1]]),
+  );
+  camera.lookAt(dest.anchor.clone().add(new Vector3(0, 0.34, 0)));
+  camera.updateMatrixWorld();
+  const marks = elements(),
+    project = createMarkers();
+  const mark = marks[dest.key];
+  const frame = () =>
+    project(marks, camera, camera.position, site, ...dest.stand, 1280, 800);
+  marks.prompt = "fieldnotes/bindery";
+  frame();
+  assert.equal(mark.hidden, false);
+  marks.prompt = dest.key;
+  mark.ownerDocument = { activeElement: mark };
+  frame();
+  assert.equal(mark.hidden, false);
+  mark.ownerDocument.activeElement = null;
+  frame();
+  assert.equal(mark.hidden, true);
+  marks.prompt = null;
+  frame();
+  assert.equal(mark.hidden, false);
+});

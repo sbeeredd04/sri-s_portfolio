@@ -123,6 +123,14 @@ export function createMarkers(avatar) {
         s.standWorld.x - body.x,
         s.standWorld.z - body.z,
       );
+      // Hand off to the actual on-screen action at arm’s reach. Retain
+      // focused markers until the visitor moves focus off the button.
+      if (
+        elements.prompt === s.key &&
+        distance < 1.8 &&
+        el.ownerDocument?.activeElement !== el
+      )
+        show = false;
       const facade = s.outside && outside;
       if (show) {
         const garden = Math.abs(s.stand[0]) > 37;

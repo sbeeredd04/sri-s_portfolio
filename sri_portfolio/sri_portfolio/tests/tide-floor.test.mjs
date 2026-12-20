@@ -93,6 +93,33 @@ test("All eight room floors register the contact bake under actual furniture and
           ];
         (under ? covered : clear).push(sample);
       }
+    if (name === "fieldnotes") {
+      // The old plinths were 3.62 m apart. A stale atlas still passes
+      // the room-wide average but leaves two dark marks on bare tile.
+      for (const side of [-1, 1]) {
+        for (const [x, z, supported] of [
+          [1.81, -3.16, false],
+          [0.72, -2.895, true],
+          [6.97, 2.17, true],
+        ]) {
+          ray.ray.origin.set(side * x, 0.9, z);
+          const [hit] = ray.intersectObject(floor, false);
+          const feet = ray
+            .intersectObjects(objects, false)
+            .some((h) => h.point.y >= 0 && h.point.y <= 0.08);
+          assert.equal(feet, supported);
+          const light =
+            data[
+              Math.floor(hit.uv1.x * info.width) +
+                Math.floor(hit.uv1.y * info.height) * info.width
+            ];
+          assert.ok(
+            supported ? light < 90 : light > 235,
+            `unexpected contact shading ${light} at ${side * x}, ${z}`,
+          );
+        }
+      }
+    }
     const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     assert.ok(clear.length > 400 && covered.length > 5, name);
     assert.ok(

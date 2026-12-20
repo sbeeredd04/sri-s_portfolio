@@ -32,7 +32,7 @@ import {
   quarterScreens,
   printDepth,
 } from "./tide-quarters.mjs";
-import { deskReader } from "./tide-places.mjs";
+import { deskReader, writingPoint } from "./tide-places.mjs";
 import { readingList } from "./tide-items.mjs";
 import { stops, stopAt } from "./tide-stops.mjs";
 import { listenerGust } from "./bay-gust.mjs";
@@ -46,7 +46,12 @@ import { passers } from "./tide-passers.mjs";
 import { walkingRoute, locationOf } from "./tide-tour.mjs";
 import { maxTurnRate, move, walkingInput } from "./line-driver.mjs";
 import { makeWalk, clamp } from "./night-walk.mjs";
-import { cameraClearance, chaseSpring, shoulderSpace } from "./tide-chase.mjs";
+import {
+  cameraClearance,
+  chaseSpring,
+  railLift,
+  shoulderSpace,
+} from "./tide-chase.mjs";
 const { damp, lerp, smoothstep } = MathUtils;
 const vec = (i, a) => new Vector3(...globalPoint(i, a));
 const stopTargets = new Map(
@@ -90,7 +95,7 @@ function bankHeight(site, eye) {
 
 // Reading desk, in the local coordinates of the Fieldnotes model. Use
 // separate body and barrel bounds so the film is still a distinct target.
-const deskPoint = (a) => vec(survey.fieldnotes, a);
+const deskPoint = (a) => vec(survey.fieldnotes, writingPoint("camera", ...a));
 const cameraBody = new Box3().setFromPoints([
   deskPoint([-1.105, 0.83, -3.253]),
   deskPoint([-0.549, 1.198, -2.945]),
@@ -247,6 +252,7 @@ export function tideDriver({
   const paceLens = chaseSpring();
   const obstructionLens = chaseSpring();
   const tiltLens = chaseSpring();
+  const railLens = chaseSpring();
   let freeRange = p.range,
     arriving = false,
     mapAngle = 0,
@@ -362,6 +368,7 @@ export function tideDriver({
     paceLens.reset();
     obstructionLens.reset();
     tiltLens.reset();
+    railLens.reset();
     sprint = bank = glance = bankLift = 0;
     tucked = looking = false;
     gazeDelay = 0;
@@ -999,7 +1006,8 @@ export function tideDriver({
           portrait * (1.5 + 0.28 * cinematic) +
           cinematic * (place.id === "foundry" ? 1.62 : 0.54) +
           transition * 1.2 * cinematic) *
-        zoom;
+          zoom +
+        framing * 0.37;
       // Always cast along the unobstructed shoulder direction. Recomputing
       // it from the clipped arm made alternate frames hit and miss a jamb.
       freeRange = arriving ? desired : damp(freeRange, desired, 9, dt);
@@ -1047,7 +1055,7 @@ export function tideDriver({
       const outside = manualFirst ? 0 : smoothstep(safe, 0.06, 1.14);
       const arm = fraction * outside;
       const offset = shoulder * arm;
-      const pivot = 1.48 + 0.143 * framing + 0.18 * headroom;
+      const pivot = 1.48 + 0.078 * framing + 0.18 * headroom;
       // Keep the third-person eye above the rails and below the transoms.
       const height =
         pivot +
@@ -1077,13 +1085,32 @@ export function tideDriver({
         eye.y += lift;
         target.y -= (lift * 5) / safe;
       } else bankLift = 0;
+      // Lift the camera on broadside views. Counter-tilt around the
+      // traveller so their head and boots keep their place in the frame.
+      // Guided and first-person views have their own sight lines.
+      const lateral =
+        first || arriving
+          ? 0
+          : (1 - cinematic) *
+            (1 - guidedLens) *
+            (1 - framing) *
+            extension *
+            (1 - smoothstep(Math.abs(p.pitch - 0.12), 0.14, 0.34));
+      const rise = lateral ? lateral * railLift(p, eye, deck?.grade) : 0;
+      if (!lateral || props.still) railLens.reset(rise);
+      const adjustment = Math.min(2.94 - eye.y, railLens.step(rise, 16, dt));
+      if (adjustment > 0 && safe > 0) {
+        eye.y += adjustment;
+        // Let a little more skyline into the top of a broadside shot.
+        target.y -= ((adjustment * 5) / safe) * 0.63;
+      }
       // Ease the optics independently. Position has to yield instantly to
       // a wall, but the lens need not pulse when brushing against a post.
       const naturalFov = lerp(
         lerp(55 + cinematic * 3, 77, small) -
           portrait * (18 + 2 * cinematic) +
           3.4 * sprint,
-        lerp(29, 39, small),
+        lerp(31, 42, small),
         framing,
       );
       const firstFov = clamp(lerp(70, 87, small) * zoom, 42, 104);
@@ -1093,7 +1120,7 @@ export function tideDriver({
         (1 - smoothstep(Math.abs(p.pitch - 0.12), 0.04, 0.22)) *
         smoothstep(zoom, 0.74, 0.98) *
         smoothstep(safe, 0.65, 1.62) *
-        (1 - smoothstep(safe, 2.45, 4.6));
+        (1 - smoothstep(safe, lerp(3.6, 2.45, small), 4.6));
       const pressure = lerp(
         firstFov - naturalFov,
         10 * (1 - smoothstep(safe, 1.32, 3)) * (1 - framing) + 8 * fit,
@@ -1101,7 +1128,10 @@ export function tideDriver({
       );
       const instant = manualFirst || arriving || (props.still && dt);
       if (instant) obstructionLens.reset(pressure);
-      fov = naturalFov + obstructionLens.step(pressure, 21, dt);
+      fov =
+        naturalFov +
+        obstructionLens.step(pressure, 21, dt) +
+        adjustment * lerp(8.5, 5, small);
       // Keep the heels above the dock on a short boom inside the studio.
       // The horizon mustn't jump as the lens passes a post and returns.
       const length = Math.hypot(target.x - eye.x, target.z - eye.z);
@@ -1332,6 +1362,14 @@ export function tideDriver({
         if (main && place.id === "fieldnotes")
           inset -= (0.021 * (1 - pull)) / factor;
       }
+    }
+    // Clear the top-right controls in short landscape windows. Release
+    // the shift as the reader moves to the separate camera detail lens.
+    if (props.explore && canInspect && camera.aspect > 1 && offset) {
+      const width = gl.domElement.clientWidth;
+      const height = width / camera.aspect;
+      const shift = clamp(102 - 0.16 * height, 0, 39);
+      exhibitLift = (-shift * offset * (1 - smoothstep(height, 440, 520))) / width;
     }
     const lift =
       exhibitLift ??

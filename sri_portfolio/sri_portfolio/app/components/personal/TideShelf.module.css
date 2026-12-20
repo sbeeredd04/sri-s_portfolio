@@ -422,7 +422,8 @@
 }
 
 /* Keep the shortcut reachable without covering a project monitor. */
-@media (max-width: 440px) and (orientation: portrait) {
+@media (max-width: 440px) and (orientation: portrait),
+  (orientation: landscape) and (max-height: 520px) {
   .shelf[data-mode="desk"][data-quick-links="closed"] {
     width: auto;
     min-width: 0;
@@ -433,7 +434,8 @@
     padding-inline: 9px;
   }
 }
-@media (max-width: 440px) and (max-height: 700px) and (orientation: portrait) {
+@media (max-width: 440px) and (max-height: 700px) and (orientation: portrait),
+  (orientation: landscape) and (max-height: 520px) {
   .shelf[data-mode="desk"][data-quick-links="closed"] .toggle svg:first-child {
     display: block;
   }
@@ -443,5 +445,17 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .shelf[data-mode="desk"][data-quick-links="closed"] {
+    width: 42px;
+  }
+  .shelf[data-mode="desk"][data-quick-links="closed"] .toggle svg:last-child {
+    display: none;
+  }
+  .shelf[data-mode="desk"][data-quick-links="closed"] .toggle {
+    min-width: 40px;
+    justify-content: center;
   }
 }

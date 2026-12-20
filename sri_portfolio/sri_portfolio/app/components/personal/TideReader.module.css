@@ -2,7 +2,10 @@
   overflow: hidden;
 }
 .window {
-  --wash: var(--door-paper);
+  --surface: #faf7f0;
+  --accent: #28251f;
+  transform-origin: top left;
+  container-type: inline-size;
   position: fixed;
   margin: auto;
   inset: 0;
@@ -17,7 +20,7 @@
   box-shadow: 0 25px 90px #0005;
   background: var(--surface);
   border: 1px solid #ffffff88;
-  border-radius: min(var(--corner), 24px);
+  border-radius: min(var(--corner, 22px), 24px);
   overflow: hidden;
   pointer-events: auto;
   text-shadow: none;
@@ -41,9 +44,21 @@
   font: 600 15px var(--font-sans);
 }
 .title strong {
-  font: 650 17px var(--face);
+  min-width: 0;
+  font: 650 16px/1.25 var(--font-sans);
   letter-spacing: -0.025em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
+.title small {
+  color: #685b4b;
+  font: 500 12px var(--font-mono);
+}
+.title > :not(strong) {
+  flex-shrink: 0;
+}
+
 .window .title :is(a, button) {
   display: flex;
   align-items: center;
@@ -53,6 +68,20 @@
   padding: 0 8px;
   color: inherit;
   font: 630 13px var(--font-sans);
+  text-decoration: none;
+  border: none;
+  white-space: nowrap;
+  min-height: 36px;
+}
+.window .title .preview {
+  width: auto;
+  padding-inline: 10px 13px;
+  border-radius: 18px;
+  margin-right: 6px;
+}
+.window .title :is(a, button):focus-visible {
+  outline: 2px solid #a54b1f;
+  outline-offset: 1px;
 }
 .title a {
   margin-left: auto;
@@ -72,13 +101,7 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: var(--door-paper);
-}
-.document > div {
-  height: 100%;
-  margin: 0;
-  border-radius: 0;
-  animation: none;
+  background: var(--door-paper, #fbf6ec);
 }
 .window.window .grip {
   position: absolute;
@@ -97,12 +120,22 @@
 .window[data-sizing] iframe {
   pointer-events: none;
 }
+@container (max-width: 570px) {
+  .title small {
+    display: none;
+  }
+}
 @media (max-width: 600px) {
   .window {
     width: 96vw;
     height: 95dvh;
     border-radius: 18px;
   }
+  .window.window .grip {
+    display: none;
+  }
+}
+@container (max-width: 480px) {
   .title {
     padding: 4px 8px 4px 12px;
     gap: 5px;
@@ -110,17 +143,36 @@
   .title strong {
     font-size: 14px;
   }
+  .window .title .preview {
+    width: 36px;
+    padding: 0;
+    margin-right: 0;
+  }
+  .preview span {
+    display: none;
+  }
   .window .title a {
     font-size: 11px;
     padding: 0 3px;
-  }
-  .window.window .grip {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .window::backdrop {
     animation: shade 0.32s both;
+  }
+  .window[open] .title,
+  .window[open] .grip {
+    animation: reveal 0.22s 0.11s backwards;
+  }
+  .window[data-closing] .title,
+  .window[data-closing] .grip {
+    animation: clear 0.15s both;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
   }
   .window[data-closing]::backdrop {
     animation: clear 0.24s both;

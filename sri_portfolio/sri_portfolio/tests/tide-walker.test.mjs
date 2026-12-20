@@ -735,6 +735,42 @@ for (const [asset, budget] of [
         }
       });
 
+      test("the fringe meets the temple in the front portrait, even at full wind", async () => {
+        const { scene, animations } = await model();
+        const mixer = new AnimationMixer(scene);
+        mixer
+          .clipAction(animations.find((clip) => clip.name === "Idle"))
+          .play();
+        mixer.update(0);
+        scene.updateMatrixWorld(true);
+        const fringe = scene.getObjectByName("HairStrands");
+        const head = scene.getObjectByName("Human_HeadAndNeck");
+        const undercut = scene.getObjectByName("Tide_Curls");
+        const eye = new Vector3(0, 1.62, 0.77);
+        const ray = new Raycaster();
+        // Sample across the gap where the background showed through the
+        // alpha-cut underlayer between the side lock and the right temple.
+        for (const gust of [0, 1]) {
+          for (const layer of [fringe, undercut])
+            layer.morphTargetInfluences[layer.morphTargetDictionary.Wind] =
+              gust;
+          for (const x of [0.094, 0.096, 0.098]) {
+            for (const y of [1.615, 1.617, 1.619]) {
+              ray.set(eye, new Vector3(x, y, 0.09).sub(eye).normalize());
+              const [hit] = ray.intersectObjects(
+                [head, fringe, undercut],
+                false,
+              );
+              assert.equal(
+                hit?.object.name,
+                fringe.name,
+                [x, y, gust].join(","),
+              );
+            }
+          }
+        }
+      });
+
       test("the lids cover each cornea at full blink, including while looking to either side", async () => {
         const { scene } = await model();
         const skin = scene.getObjectByName("Human_HeadAndNeck");

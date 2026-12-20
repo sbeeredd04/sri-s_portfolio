@@ -158,18 +158,33 @@ def stacks():
 def desk_supports(rect, height):
     left, r, u, v = rect
     z = (u + v) / 2
-    for x in [left + 0.58, r - 0.58]:
-        island(t.ink, x, 0, z, 0.605, 0.062, 1.16, 0.30, "bottle")
-        fluted_leg(x, z)
-        island(t.metal, x, 0.7, z, 0.636, height - 0.7, 1.191, 0.315, "champagne")
+    k = 0.51  # Fluted base from the shared bindery table at writing-desk width.
+    for x in [left + 0.58 * k, r - 0.58 * k]:
+        island(t.ink, x, 0, z, 0.605 * k, 0.062, 1.16 * k, 0.30 * k, "bottle")
+        fluted_leg(x, z, k)
+        island(t.metal, x, 0.7, z, 0.636 * k, height - 0.7, 1.191 * k, 0.315 * k, "champagne")
 
 
 def table(rect):
+    # The surveyed depth includes the upholstered swivel stool. Leave a
+    # clear approach from the centre aisle and knee room below the top.
     left, r, u, v = rect
-    x, z = (left + r) / 2, (u + v) / 2
-    desk_supports(rect, 0.742)
-    island(t.ink, x, 0.742, z, r - left - 0.142, 0.027, v - u - 0.142, 0.32, "bottle")
-    island(t.stone, x, 0.769, z, r - left, 0.07, v - u, 0.4, "chalk", 0.017)
+    x, z = (left + r) / 2, u + 0.41
+    desk_supports((left, r, u, u + 0.82), 0.719)
+    island(t.ink, x, 0.719, z, r - left - 0.08, 0.017, 0.74, 0.14, "bottle")
+    island(t.stone, x, 0.736, z, r - left, 0.044, 0.82, 0.18, "chalk", 0.01)
+    seat = v - 0.22
+    t.lathe(t.ink, x, 0, seat, [
+        (0, 0.196), (0.009, 0.201), (0.016, 0.196), (0.028, 0.083),
+        (0.048, 0.043), (0.071, 0.031), (0.33, 0.031), (0.37, 0.08),
+        (0.38, 0.20), (0.399, 0.206),
+    ], "bottle", 32)
+    t.disk(t.metal, x, 0.399, seat, 0.206, 0.005, "champagne", 32)
+    t.lathe(t.hide, x, 0.404, seat, [
+        (0, 0.205), (0.006, 0.216), (0.026, 0.22), (0.045, 0.216),
+        (0.058, 0.198), (0.063, 0.165), (0.062, 0.083), (0.06, 0.002),
+    ], "reef", 32)
+    return 0.78, z
 
 
 def task_light():
@@ -205,26 +220,26 @@ def pendant():
 
     def contour(y, r):
         return [
-            (cos(pi * i / 48) * (2.22 + r), y, z + sin(pi * i / 48) * (0.59 + r))
+            (cos(pi * i / 48) * (0.851 + r), y, z + sin(pi * i / 48) * (0.31 + r))
             for i in range(97)
         ]
 
-    last = contour(3.213, 0)
+    last = contour(2.763, 0)
     for y, r, m, color in [
-        (3.213, 0.048, t.opal, "ivory"),
-        (3.213, 0.07, t.metal, "champagne"),
-        (3.23, 0.087, t.wood, "timberLight"),
-        (3.394, 0.087, t.wood, "timber"),
-        (3.394, 0, t.ink, "bottle"),
-        (3.213, 0, t.ink, "bottle"),
+        (2.763, 0.048, t.opal, "ivory"),
+        (2.763, 0.07, t.metal, "champagne"),
+        (2.779, 0.087, t.wood, "timberLight"),
+        (2.874, 0.087, t.wood, "timber"),
+        (2.874, 0, t.ink, "bottle"),
+        (2.763, 0, t.ink, "bottle"),
     ]:
         current = contour(y, r)
         t.sheet(m, [last, current], color)
         last = current
     for i in [13, 35, 61, 83]:
-        x2 = cos(pi * i / 48) * (2.22 + 0.039)
-        d2 = z + sin(pi * i / 48) * 0.629
-        t.R(t.ink, (x2, 3.394, d2), (x2, 5.45, d2), 0.008, "bottle", 6)
+        x2 = cos(pi * i / 48) * (0.851 + 0.039)
+        d2 = z + sin(pi * i / 48) * 0.349
+        t.R(t.ink, (x2, 2.874, d2), (x2, 5.45, d2), 0.008, "bottle", 6)
 
 
 def lookout(rect, side):

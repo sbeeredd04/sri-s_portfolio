@@ -6,8 +6,9 @@ export default function WindowGrip({ frame, corner = false, className }) {
   const drag = useRef(null);
   const label = corner ? "Resize reading window" : "Resize previews";
   const measure = () => {
-    const box = frame.current.getBoundingClientRect();
-    return { width: box.width, height: box.height };
+    // An opening frame can still be scaled by its entrance animation.
+    const node = frame.current;
+    return { width: node.offsetWidth, height: node.offsetHeight };
   };
   function resize(box, dx, dy) {
     const node = frame.current;

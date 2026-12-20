@@ -45,6 +45,9 @@
     0 2px 8px #21170f14;
   pointer-events: auto;
 }
+.root .menu[hidden] {
+  display: none;
+}
 .root .contents {
   padding: 0 14px 6px;
 }
@@ -221,29 +224,34 @@
   width: 100%;
 }
 .reader {
-  height: min(72dvh, calc(var(--limit) - 76px));
-  min-height: 160px;
+  height: 100%;
   position: relative;
-  margin: 8px -7px 0;
-  border-radius: 12px;
   overflow: hidden;
+  color: var(--door-ink, #29241f);
+  background: var(--door-paper, #fbf6ec);
 }
 .reader iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
-  background: var(--door-paper);
-  transition: opacity 0.25s;
 }
 .reader[aria-busy="true"] iframe {
-  opacity: 0;
+  visibility: hidden;
 }
 .reader span {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  color: inherit;
+  font: 580 14px/1.4 var(--font-sans);
+  text-align: center;
+  white-space: normal;
+  z-index: 1;
 }
 .contents[data-room="skills"] {
   --door-paper: #185247;
@@ -351,14 +359,6 @@
 .sites [aria-pressed="true"] svg {
   color: inherit;
 }
-@media (min-width: 761px) {
-  .root:not(.reading) .menu:has([data-live="true"]) {
-    width: min(930px, calc(100vw - 2 * var(--edge-space)));
-  }
-  .root.reading .menu:has([data-live="true"]) {
-    width: min(916px, calc(100vw - 204px));
-  }
-}
 @media (min-width: 761px) and (max-width: 960px) {
   .root.reading .menu {
     width: min(720px, calc(100vw - 204px));
@@ -388,17 +388,6 @@
 @media (max-width: 760px) {
   .address {
     display: none;
-  }
-  .contents[data-live="true"] .toolbar {
-    flex-wrap: wrap;
-  }
-  .contents[data-live="true"] .address {
-    display: block;
-    order: 3;
-    max-width: 100%;
-    width: 100%;
-    text-align: center;
-    font-size: 11px;
   }
   .root .menu .chapters :is(a, button) {
     padding-inline: 6px;
@@ -488,10 +477,6 @@
   .root .tools svg {
     display: none;
   }
-  .reader {
-    margin-inline: -4px;
-    height: calc(var(--limit) - 100px);
-  }
 }
 @media (max-width: 380px) {
   .root .menu {
@@ -515,15 +500,27 @@
     animation: unfold 0.26s cubic-bezier(0.2, 0.7, 0.15, 1);
   }
   .cover img,
-  .cover strong,
-  .reader {
+  .cover .caption > span {
     animation: arrive 0.28s cubic-bezier(0.22, 0.7, 0.15, 1);
+  }
+  .reader[aria-busy="true"] span {
+    animation: arrive 0.18s 0.45s backwards;
+  }
+  /* Reveal a single document at the reader's own responsive width.
+     The desktop thumbnail stays on its launcher throughout. */
+  .reader[aria-busy="false"] iframe {
+    animation: showDocument 0.16s backwards;
   }
   .cover svg {
     transition: transform 0.28s;
   }
   .cover:hover svg {
     transform: translateX(4px);
+  }
+}
+@keyframes showDocument {
+  from {
+    opacity: 0;
   }
 }
 @keyframes unfold {
@@ -534,7 +531,7 @@
 }
 @keyframes arrive {
   from {
-    opacity: 0.35;
+    opacity: 0;
     transform: translateY(5px);
   }
 }
@@ -542,12 +539,6 @@
   .root .menu * {
     transition: none;
   }
-}
-.reader span {
-  padding: 18px;
-  text-align: center;
-  background: var(--wash);
-  z-index: 1;
 }
 @media (max-width: 355px) {
   .root .menu .chapters :is(a, button) {
@@ -579,20 +570,16 @@
 
 /* The Zsh demo has generous gutters and Aether's wordmark needs more
    than 350px. Fit those two documents without scaling reader text elsewhere. */
-@media (max-width: 430px) {
-  .contents:is([data-room="aether"], [data-room="zsh-autocomplete"])
-    .reader
-    iframe {
+@container (max-width: 430px) {
+  .reader:is([data-room="aether"], [data-room="zsh-autocomplete"]) iframe {
     width: 125%;
     height: 125%;
     transform: scale(0.8);
     transform-origin: top left;
   }
 }
-@media (max-width: 359px) {
-  .contents:is([data-room="aether"], [data-room="zsh-autocomplete"])
-    .reader
-    iframe {
+@container (max-width: 359px) {
+  .reader:is([data-room="aether"], [data-room="zsh-autocomplete"]) iframe {
     width: 145%;
     height: 145%;
     transform: scale(0.69);

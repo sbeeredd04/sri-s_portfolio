@@ -181,15 +181,19 @@ void main(){
   // Periodic spectral tiles in metres. Rotate the second train and rotate
   // its signed slope back to world space. Shorter waves travel more slowly.
   mat2 turn=mat2(.8,.6,-.6,.8);
-  vec3 primary=texture2D(swellMap,(pos-windTravel*.052-vec2(.23,.48)*elapsed)/18.).rgb*2.-1.;
-  vec3 crossing=texture2D(swellMap,(turn*(pos-windTravel*.039)+vec2(.16,.30)*elapsed)/7.13).rgb*2.-1.;
+  vec3 primary=texture2D(swellMap,(pos-windTravel*.052-vec2(.23,.48)*elapsed)/18.,-.62).rgb*2.-1.;
+  vec3 crossing=texture2D(swellMap,(turn*(pos-windTravel*.039)+vec2(.16,.30)*elapsed)/7.13,-.42).rgb*2.-1.;
   vec2 capillary=primary.rg*.226+(crossing.rg*turn)*.152;
   #ifndef SMALL_TIDE
     vec3 fleck=texture2D(swellMap,((pos-windTravel*.017).yx+vec2(.08,-.14)*elapsed)/2.51).rgb*2.-1.;
     capillary+=fleck.gr*(.084+rain*.1);
   #endif
   float gust=bayGust(pos,windTravel,elapsed);
-  normalXZ+=capillary*(.74+roughSea*(.54+.56*gust)+rain*.23);
+  // Break up the two regular long-wave slopes as they merge at grazing
+  // angles. Retain a filtered train of short ripples between their crests.
+  float distant=smoothstep(9.,42.,range)*(1.-aerial);
+  normalXZ*=1.-.48*distant;
+  normalXZ+=capillary*(.89+.19*gust+roughSea*(.49+.38*gust)+rain*.23);
   vec3 n=normalize(vec3(normalXZ.x,1.,normalXZ.y));
   vec3 r=reflect(-v,n);
   float grazing=1.-clamp(dot(v,n),0.,1.);
@@ -206,7 +210,7 @@ void main(){
   vec3 depth=sea*mix(vec3(.39,.54,.72),vec3(.54,.88,.86),shallows);
   // Even out the high-contrast turquoise band from the aerial camera.
   float waterValue=dot(depth,vec3(.21,.72,.07));
-  depth=mix(depth,waterValue*vec3(.51,.99,1.22),.40*aerial);
+  depth=mix(depth,waterValue*vec3(.65,.96,1.24),.67-.18*aerial);
   depth*=1.+.20*crest+.20*dot(n.xz,dir.xz);
   float h=abs(r.y);
   vec3 sky=mix(horizon,upper,smoothstep(.015,.38,h));
@@ -220,7 +224,7 @@ void main(){
     float occultation=mirrorBay(sky,v,normalXZ,coastUV,range);
     light*=1.-.88*occultation;
   #endif
-  float reflected=(.12+.81*fresnel)*(1.-.69*aerial);
+  float reflected=(.195+.765*mix(fresnel,.38,distant*.38))*(1.-.69*aerial);
   vec3 c=mix(depth,sky,reflected);
   // A filtered microfacet lobe, with a wider glow at low sun. When the
   // footprint grows beyond the short waves, spread their specular energy.
@@ -231,7 +235,7 @@ void main(){
   float d=1.-nh*nh*(1.-a2);
   float spec=.0075*a2/(d*d);
   float halo=max(0.,dot(r,dir));
-  c+=sun*light*(spec+.26*pow(halo,42.))*(1.-.48*dark);
+  c+=sun*light*(spec+.32*pow(halo,36.))*(1.-.48*dark);
 
   vec3 froth=mix(vec3(.85,1.,1.06),vec3(.095,.19,.32),dark)*(1.-.42*cover);
   if(edge<8.){

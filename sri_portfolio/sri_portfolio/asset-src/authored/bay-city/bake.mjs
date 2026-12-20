@@ -3,7 +3,7 @@
 // Keep the skyline, the four islands and every walkable metre of the bay.
 import { masonry, quayReturns } from "./waterfront.mjs";
 import { writeFile } from "node:fs/promises";
-import { Color, Vector3 } from "three";
+import { Color, Vector3, Raycaster } from "three";
 import { MeshoptEncoder } from "meshoptimizer";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -27,20 +27,22 @@ const tint = new Color();
 const v = new Vector3(),
   a = new Vector3(),
   b = new Vector3();
-function face(poly, paint, lit = 0, stoneUV) {
+function face(poly, paint, lit = 0, tex, light) {
   const base = position.length / 3;
   const [p, q, r] = poly;
   v.fromArray(p);
   a.fromArray(q).sub(v).cross(b.fromArray(r).sub(v)).normalize();
   tint.setHex(paint);
-  let pointIndex = 0;
-  for (const point of poly) {
+  for (const [i, point] of poly.entries()) {
     position.push(...point);
-    if (stoneUV) uv.push(...stoneUV[pointIndex++]);
+    if (tex) uv.push(...tex[i]);
     else uv.push(0, 0);
     normal.push(a.x, a.y, a.z);
+    const k = light?.[i] ?? 1;
     color.push(
-      ...[tint.r, tint.g, tint.b, lit].map((n) => Math.round(n * 255)),
+      ...[tint.r * k, tint.g * k, tint.b * k, lit].map((n) =>
+        Math.min(255, Math.round(255 * n)),
+      ),
     );
   }
   for (let i = 2; i < poly.length; i++)
@@ -62,7 +64,13 @@ function raise(path, bottom, top, paint, lid, light = 0) {
   if (lid !== undefined) face(upper, lid, light);
   for (let i = 0; i < path.length; i++) {
     const k = (i + 1) % path.length;
-    face([lower[i], lower[k], upper[k], upper[i]], paint, light);
+    face(
+      [lower[i], lower[k], upper[k], upper[i]],
+      paint,
+      light,
+      null,
+      [0.52, 0.52, 0.95, 0.95],
+    );
   }
 }
 const dx = 4.31,
@@ -74,12 +82,12 @@ function grade(x, z) {
   // The avenue rises in two pitches toward the hilltop and descends to
   // a lower saddle beyond it. Keep the two downtown landmarks at sea level.
   const hill =
-    12.4 * bump(x - 91.5 - 3 * Math.sin(z / 13), z - 11, 15, 22) +
-    4.6 * bump(x - 87, z - 44, 14, 13);
+    13.5 * bump(x - 104 - 2.7 * Math.sin(z / 13), z - 15, 18, 24) +
+    3.5 * bump(x - 89, z - 44, 16, 14);
   return Math.max(
     5.88 + 0.058 * Math.max(-z - 68, 0) + 1.9 * bump(x - 22, z + 79, 14, 18),
-    5.55 + 3.28 * Math.min(1, Math.max(0, (z + 24) / 34)) + hill,
-    level(x, z) + 0.38,
+    5.55 + 2.9 * Math.min(1, Math.max(0, (z + 24) / 34)) + hill,
+    level(x, z) + 0.56,
   );
 }
 const select = (i, j) => lots.find((t) => t.i === i && t.j === j);
@@ -88,44 +96,38 @@ for (let i = 0; i < 12; i++) {
   const first = [1, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0][i];
   for (let j = first; j <= 7; j++) blocks.push(select(i, j));
 }
-// Extend the existing boulevards up the eastern hillside. A two-block
-// shoulder finishes the inlet, leaving the wooded foreshore undisturbed.
-const cutouts = new Set([
-  "7/-2",
-  "7/-3",
-  "7/-6",
-  "7/-9",
-  "7/-10",
-  "8/-10",
-  "10/-1",
-  "10/-2",
-  "10/-9",
-  "10/-10",
-]);
+// Hold a wooded headland between the water and the hillside. No road
+// surface extends over the original inlet or the granite cliff below it.
 const parks = new Set([
   "7/0",
   "5/2",
-  "7/-4",
-  "8/-3",
-  "8/-5",
-  "9/-4",
-  "10/-5",
-  "8/-7",
+  "8/-1",
+  "8/-4",
+  "8/-8",
+  "9/-6",
   "9/-9",
+  "10/-3",
+  "10/-8",
+  "11/-6",
 ]);
-for (let i = 7; i <= 10; i++)
+for (let i = 8; i <= 11; i++)
   for (let j = -1; j >= -10; j--) {
-    if (cutouts.has(i + "/" + j)) continue;
+    if (
+      (i === 8 && [-3, -5, -9, -10].includes(j)) ||
+      (i === 11 && (j <= -7 || j >= -2)) ||
+      (i === 10 && j === -10)
+    )
+      continue;
     blocks.push({ x: px(i), z: pz(j), i, j });
   }
 const exists = (i, j) => blocks.some((t) => t.i === i && t.j === j);
 const edges = [];
 const residential = [
-  0xded8c8, 0x96afb5, 0xd0b6aa, 0xa6b1bd, 0xd8ceb2, 0xe1dcd3, 0xf0ebe0,
-  0x94a7a1,
+  0xbab2a3, 0x849699, 0xba9282, 0x8c9aa9, 0xb4a880, 0xbfb6a9, 0xcfc8b8,
+  0x83928f,
 ];
 const roofs = [
-  0x7c8b98, 0xa8aeab, 0xc4bfb7, 0x968679, 0xa1b2b2, 0xbdb8ac, 0x687888,
+  0x535e67, 0x757c78, 0x8d7661, 0x86614f, 0x7d888a, 0x9b9386, 0x57636a,
 ];
 function house(x, z, heading, base, floors, flat, span, end) {
   const c = Math.cos(heading),
@@ -138,8 +140,8 @@ function house(x, z, heading, base, floors, flat, span, end) {
   const rect = (u, w, a, b) => frame(u, w, a, b).map((p) => world(...p));
   const facade = choose(residential),
     slate = choose(roofs),
-    eave = base + floors * 0.87 + 0.24;
-  const glass = () => choose([0x344a56, 0x667780, 0x5a6971, 0x40515a]);
+    eave = base + floors * 0.82 + 0.17;
+  const glass = () => choose([0x394653, 0x546670, 0x576166, 0x40515a]);
   // Projected, clipped bays underneath painted cornices.
   const footprint = [
     [-0.97, -1.44],
@@ -153,7 +155,7 @@ function house(x, z, heading, base, floors, flat, span, end) {
   ].map((p) => world(...p));
   raise(footprint, base - 2.4, eave, facade);
   for (let f = 0; f < floors; f++) {
-    const y = base + 0.12 + f * 0.87;
+    const y = base + 0.09 + f * 0.82;
     const window = (l, r, w, top, height) => {
       face(
         [
@@ -163,11 +165,24 @@ function house(x, z, heading, base, floors, flat, span, end) {
           xyz(l, y + height, w),
         ],
         glass(),
-        roll() < 0.47 ? top : 0,
+        roll() < 0.42 ? top : 0,
+        null,
+        [0.36, 0.36, 1.4, 1.4],
       );
     };
-    window(-0.4, 0.01, 1.729, 0.69, 0.55);
-    window(0.4, 0.78, 1.473, 0.45, f === 0 ? 0.75 : 0.54);
+    window(-0.416, -0.012, 1.719, 0.51, 0.51);
+    // Painted string courses wrap each projecting bay. The narrow
+    // window returns read as a single train of light at a distance.
+    face(
+      [
+        xyz(-0.63, y - 0.075, 1.728),
+        xyz(0.2, y - 0.075, 1.728),
+        xyz(0.2, y, 1.728),
+        xyz(-0.63, y, 1.728),
+      ],
+      0xc5bba5,
+    );
+    window(0.46, 0.74, 1.463, 0.38, f === 0 ? 0.72 : 0.48);
     // End houses overlook a cross street. Place the stairwell glazing on
     // that face only, never on a party wall.
     if (end) {
@@ -217,79 +232,44 @@ function house(x, z, heading, base, floors, flat, span, end) {
     face([p, w, u], hip ? slate : facade);
   }
 }
-// Oblique Monterey cypresses at the shore, layered firs above the roads.
-// Use a separate seed per tree so editing one crown cannot shuffle a block.
+// Reuse the existing woodland atlas on the common opaque batch. Reserve
+// U=.25… .50 for trees. The two quay ends occupy .03… .11 and .71… .95.
+// Two crossed sheets with both windings are visible from every approach.
 function grove(x, z, base, h, upright) {
-  const saved = seed;
-  seed = (Math.round(x * 11913) ^ Math.round(z * 763997)) >>> 0;
-  const shades = choose([
-    [0x2c4a45, 0x4d7163, 0x74917a],
-    [0x344840, 0x597353, 0x849063],
-    [0x293e3e, 0x426159, 0x577863],
+  const cell = Math.floor(roll() * 4) + (upright ? 0 : 4);
+  const half = h * [0.35, 0.41, 0.31, 0.39, 0.54, 0.61, 0.47, 0.51][cell];
+  const spin = roll() * Math.PI;
+  const leaf = choose([0x425947, 0x51675a, 0x4f704e, 0x426458, 0x537052]);
+  const uv = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ].map(([u, v]) => [
+    0.25 + (cell + 0.009 + 0.984 * u) / 32,
+    0.994 - 0.986 * v,
   ]);
-  const twist = roll() * Math.PI;
-  const drift = upright ? 0.015 + 0.06 * roll() : 0.12 + 0.16 * roll();
-  const flare = upright ? 0.125 + 0.09 * roll() : 0.36 + 0.11 * roll();
-  const ring = (count, y, scale, angle, shift = 0, sag = 0) =>
-    Array.from({ length: count }, (_, k) => {
-      const t = (-k * Math.PI * 2) / count + twist + angle;
-      const r = h * flare * scale * (0.8 + 0.36 * roll());
-      const offset = shift * h;
-      return [
-        x + drift * h * y * y + offset + r * Math.cos(t),
-        base + h * (y - sag * roll()),
-        z + shift * h * 0.55 + r * 0.84 * Math.sin(t),
-      ];
-    });
-  const band = (a, b, c) =>
-    a.forEach((p, i) => {
-      const n = (i + 1) % a.length;
-      face([p, a[n], b[n], b[i]], c);
-    });
-  // Three-sided tapered stems disappear inside the lowest canopy.
-  const fork = upright ? 0.46 : 0.72;
-  band(
-    ring(3, -0.1, 0.027 / flare, 0),
-    ring(3, fork, 0.014 / flare, 0),
-    0x625a4d,
-  );
-  if (upright) {
-    // Overlapping sweeps break up a single cone silhouette. Wind lifts
-    // the outer branches on one side of each tier.
-    for (let i = 0; i < 3; i++) {
-      const skirt = ring(6, 0.32 + 0.19 * i, 1 - 0.19 * i, i * 0.54, 0, 0.12);
-      const tip = [
-        x + drift * h * (0.48 + i * 0.26),
-        base + h * (0.66 + 0.17 * i),
-        z,
-      ];
-      for (let j = 0; j < 6; j++) {
-        const a = skirt[j],
-          b = skirt[(j + 1) % 6];
-        face([a, b, tip], shades[i]);
-        face(
-          [b, a, [x + h * drift * 0.3, base + h * (0.345 + 0.19 * i), z]],
-          shades[0],
-        );
-      }
-    }
-  } else {
-    // The crown forks towards the leeward side with a low, windswept
-    // shelf and a taller, skewed top. Leave sky between the outer tips.
-    for (const [y, off, span] of [
-      [0.64, -0.13, 0.65],
-      [0.8, 0.085, 0.81],
-    ]) {
-      const skirt = ring(6, y, span, 0.1, off, 0.087);
-      const top = ring(6, y + 0.15, span * 0.64, 0.36, off, 0.035);
-      band(skirt, top, shades[1]);
-      face(top, shades[2]);
-      face(skirt.reverse(), shades[0]);
-    }
+  for (const angle of [spin, spin + Math.PI / 2]) {
+    const right = half * Math.cos(angle),
+      ahead = half * Math.sin(angle);
+    const card = [
+      [x - right, base, z - ahead],
+      [x + right, base, z + ahead],
+      [x + right, base + h, z + ahead],
+      [x - right, base + h, z - ahead],
+    ];
+    face(card, leaf, 0, uv, [0.31, 0.31, 1.3, 1.3]);
+    face(card.reverse(), leaf, 0, [...uv].reverse(), [1.3, 1.3, 0.31, 0.31]);
   }
-  seed = saved;
-  // Retain the block survey's original draw order.
-  for (let i = 0; i < 72; i++) roll();
+}
+// A separate band on that same UV channel carries the distant terrain
+// coordinates. Unwrap by slope so a cut bank does not stretch vertically.
+function groundFace(poly, color) {
+  const tex = poly.map(([x, y, z]) => [
+    0.52 + (x - 12) / 1024,
+    (z + 112 - y * 0.56) / 192,
+  ]);
+  face(poly, color, 0, tex);
 }
 function lookout(x, z, base) {
   // Fluted concrete shaft above a stepped circular belvedere. A ring of
@@ -298,27 +278,28 @@ function lookout(x, z, base) {
     Array.from({ length: 32 }, (_, i) => {
       const radius = r + (i % 2) * flute;
       return [
-        x + Math.cos((-i * Math.PI) / 16) * radius,
-        z + Math.sin((-i * Math.PI) / 16) * radius,
+        x + Math.cos((-i * Math.PI) / 16) * radius * 0.76,
+        z + Math.sin((-i * Math.PI) / 16) * radius * 0.76,
       ];
     });
-  const shell = 0xe4ded1;
+  const shell = 0xbdb5a3;
+  const crown = base + 9.8;
   raise(ring(3.28), base - 2, base + 0.48, 0x928678, stone);
   raise(ring(2.43), base + 0.48, base + 1.38, 0xae9f89, 0xd8c6ab);
-  raise(ring(1.32, 0.19), base + 1.38, base + 10.85, shell, shell);
-  raise(ring(1.55), base + 10.85, base + 11.12, stone, stone);
-  raise(ring(1.37), base + 11.12, base + 12.48, iron, iron, 0.59);
+  raise(ring(1.32, 0.19), base + 1.38, crown, shell, shell);
+  raise(ring(1.55), crown, crown + 0.27, stone, stone);
+  raise(ring(1.37), crown + 0.27, crown + 1.63, iron, iron, 0.59);
   for (let i = 0; i < 12; i++) {
     const t = (i * Math.PI) / 6;
     raise(
-      frame(x + 1.42 * Math.cos(t), z + 1.42 * Math.sin(t), 0.14, 0.14),
-      base + 11.12,
-      base + 12.48,
+      frame(x + 1.08 * Math.cos(t), z + 1.08 * Math.sin(t), 0.105, 0.105),
+      crown + 0.27,
+      crown + 1.63,
       shell,
     );
   }
-  raise(ring(1.6), base + 12.48, base + 12.72, shell, shell);
-  raise(ring(1.48), base + 12.72, base + 13.38, stone, iron);
+  raise(ring(1.6), crown + 1.63, crown + 1.87, shell, shell);
+  raise(ring(1.48), crown + 1.87, crown + 2.53, stone, iron);
 }
 for (const { x, z, i, j, occupied } of blocks) {
   const corners = frame(x, z, dx, dz);
@@ -346,14 +327,14 @@ for (const { x, z, i, j, occupied } of blocks) {
   const ground = (a, b) => street(a, b) + 0.09;
   face(
     corners.map((p) => at(...p)),
-    0x495056,
+    0x52565a,
   );
   raise(
     sidewalk,
     street,
     ground,
     0x89827a,
-    green ? 0x879773 : choose([0xbcbdb8, 0xb3b3ae, 0xb8b8b1, 0x9ba4a2]),
+    green ? 0x606d53 : choose([0x97938a, 0x94918b, 0x92928a, 0x858887]),
   );
   const adj = [
     [i - 1, j],
@@ -374,9 +355,18 @@ for (const { x, z, i, j, occupied } of blocks) {
       for (let m = 0; m < 4; m++) {
         const p = road(m / 4, 0),
           q = road((m + 1) / 4, 0);
+        // Keep the stone courses level along the grade. Only a narrow
+        // return above the planted shoulder should be exposed.
+        const wall = [[p[0], -2, p[2]], [q[0], -2, q[2]], q, p];
         face(
-          [[p[0], -2, p[2]], [q[0], -2, q[2]], q, p],
-          choose([0x9e9c92, 0x989387, 0xa59b8a, 0x898680]),
+          wall,
+          choose([0x868371, 0x817e74, 0x827e75, 0x848074]),
+          0,
+          wall.map(([x, y, z]) => [
+            0.72 + Math.hypot(x - a, z - b) / 64,
+            1 - (y + 4) / 32,
+          ]),
+          [0.28, 0.28, 1, 1],
         );
         face(
           [
@@ -403,7 +393,7 @@ for (const { x, z, i, j, occupied } of blocks) {
             road(s + 0.113, 0.004),
             road(s, 0.004),
           ],
-          0xe5c688,
+          0xac956c,
         );
       }
     }
@@ -420,7 +410,7 @@ for (const { x, z, i, j, occupied } of blocks) {
       );
     }
   }
-  if (i === 9 && j === -5) {
+  if (i === 10 && j === -6) {
     lookout(x, z, ground(x, z));
     continue;
   }
@@ -431,13 +421,13 @@ for (const { x, z, i, j, occupied } of blocks) {
       for (let n = -1; n <= 1; n++) {
         const X = x + side * (1.4 + 0.8 * roll()),
           Z = z + n * 2.22 + 0.55 * roll();
-        grove(X, Z, ground(X, Z), 2.7 + roll() * 3.3, n === 0 || side === 1);
+        grove(X, Z, ground(X, Z), 2.7 + roll() * 2.7, n === 0 || side === 1);
       }
     }
     continue;
   }
   // Uphill blocks face the bay. Low-rise infill elsewhere faces the quay.
-  const horizontal = j >= 0 || ((i + 3 * j) % 3 === 0 && j !== -5);
+  const horizontal = j >= 0 || ((i + 3 * j) % 4 === 0 && j !== -5);
   const lower = j < 0 && roll() < 0.35;
   for (const side of [-1, 1]) {
     const paired = j < 0 && roll() < 0.52;
@@ -454,7 +444,11 @@ for (const { x, z, i, j, occupied } of blocks) {
         continue;
       }
       const floors = choose(
-        j >= 0 ? [3, 4, 4, 5, 5] : lower ? [1, 2, 2, 3] : [2, 3, 4, 4, 5],
+        j >= 0
+          ? [3, 4, 4, 5, 5]
+          : lower || i === 8
+            ? [2, 2, 2, 3]
+            : [2, 3, 3, 3, 4],
       );
       house(
         X,
@@ -501,17 +495,16 @@ function bank(x, z) {
   }
   return h;
 }
-for (let i = 6; i <= 11; i++)
+for (let i = 7; i <= 12; i++)
   for (let j = -1; j >= -11; j--) {
     if (exists(i, j)) continue;
-    const N = 5;
+    const N = 6;
     const terrain = (u, v) => {
       const x = px(i) + dx * ((u * 2) / N - 1),
         z = pz(j) + dz * ((v * 2) / N - 1);
       return [x, bank(x, z), z];
     };
-    // The western strip belongs to the existing shoreline.
-    for (let u = i === 6 ? 2 : 0; u < N; u++)
+    for (let u = 0; u < N; u++)
       for (let v = 0; v < N; v++) {
         const polygon = [
           terrain(u, v),
@@ -523,20 +516,25 @@ for (let i = 6; i <= 11; i++)
         const fall =
           Math.max(...polygon.map((p) => p[1])) -
           Math.min(...polygon.map((p) => p[1]));
-        face(
+        groundFace(
           polygon,
           fall > 2.1
-            ? choose([0x696f64, 0x6c6d60])
-            : choose([0x62795f, 0x62775f, 0x61725a]),
+            ? choose([0x938d79, 0x8b8c7c])
+            : choose([0x818967, 0x7c8767, 0x80856a]),
         );
       }
-    for (const offset of [1.25, 3.75]) {
+    // Sample without replacement so two crowns never occupy the
+    // same root. Seven is coprime with the 25 interior grid vertices.
+    const count = (N - 1) ** 2,
+      start = Math.floor(roll() * count);
+    for (let n = 0; n < (i <= 8 ? 8 : 4); n++) {
+      const slot = (start + 7 * n) % count;
       const [x, y, z] = terrain(
-        (i === 6 ? 2 : 1) + roll() * (i === 6 ? 2 : 3),
-        offset,
+        1 + (slot % (N - 1)),
+        1 + Math.floor(slot / (N - 1)),
       );
-      if (y > level(x, z) + 0.4)
-        grove(x, z, y - 0.46, 3.3 + roll() * 3, roll() < 0.58);
+      if (y > 2.8 && (i <= 8 || y > level(x, z) + 0.2))
+        grove(x, z, y - 0.26, 2.1 + roll() * 3.5, roll() < 0.63);
     }
   }
 // A stepped slope between the first downtown blocks and the curved quay.
@@ -567,7 +565,7 @@ for (let k = 0; k <= 36; k++) {
   if (k > 0) {
     const last = rows.at(-1);
     for (let n = 0; n < 3; n++) {
-      face(
+      groundFace(
         [last[n], last[n + 1], line[n + 1], line[n]],
         n === 0 ? 0x717260 : n === 1 ? 0x657b58 : 0x627451,
       );
@@ -629,6 +627,17 @@ function onReturn(x, z) {
     return inside;
   });
 }
+// The centre of a crossed card can touch ground while its offset trunk
+// hangs off the lip. Exclude trees rooted on near-vertical rock.
+const ray = new Raycaster(),
+  down = new Vector3(0, -1, 0);
+const shore = bay.getObjectByName("Mainland_waterfront");
+function onCliff(x, y, z) {
+  if (x < 52 || x >= px(8) - dx || Math.abs(z) > 52) return false;
+  ray.set(new Vector3(x, y + 1, z), down);
+  const hit = ray.intersectObject(shore, false)[0];
+  return !hit || hit.face.normal.y < 0.54 || hit.point.y < y - 0.04;
+}
 const vacate = [];
 for (const card of cards.values()) {
   const x = card.reduce((sum, i) => sum + trees[i].x, 0) / card.length;
@@ -636,6 +645,7 @@ for (const card of cards.values()) {
   const roof = Math.max(...card.map((i) => trees[i].y));
   if (
     onReturn(x, z) ||
+    onCliff(x, Math.min(...card.map((i) => trees[i].y)), z) ||
     (roof > 5.4 &&
       blocks.some(
         (t) => Math.abs(t.x - x) < dx + 0.1 && Math.abs(t.z - z) < dz + 0.1,
@@ -643,6 +653,78 @@ for (const card of cards.values()) {
   )
     vacate.push(...card);
 }
+// The original cottages share their mesh with the waterfront railing.
+// Recover each footprint from the four foundation corners exported by
+// tide_bay.py. Each corner has the same floor, 6cm trim and eave heights.
+// The foundation includes 1m of burial. Allow 1.25m of visible masonry.
+function cottages() {
+  const columns = Map.groupBy(points(bay, "Hillside_houses"), (p) =>
+    [p.x, p.z].join(),
+  );
+  const corners = [];
+  for (const column of columns.values()) {
+    const levels = [...new Set(column.map((p) => p.y))].sort((a, b) => a - b);
+    if (levels.length === 4 && Math.abs(levels[2] - levels[1] - 0.06) < 0.014)
+      corners.push({ p: column[0], levels });
+  }
+  const homes = [];
+  for (const pad of Map.groupBy(corners, (p) => p.levels.join()).values()) {
+    if (pad.length !== 4) throw new Error("Incomplete cottage survey");
+    const x = pad.reduce((a, { p }) => a + p.x, 0) / 4,
+      z = pad.reduce((a, { p }) => a + p.z, 0) / 4;
+    // Cottages face the surveyed centre of the outer ridge (-35,10).
+    const radius = Math.hypot(x + 35, z - 10),
+      cs = (x + 35) / radius,
+      sn = (z - 10) / radius;
+    const across = (p) => Math.abs((p.z - z) * cs - (p.x - x) * sn);
+    const depth = (p) => Math.abs((p.x - x) * cs + (p.z - z) * sn);
+    // Include projecting eaves, chimney, trim, and compression tolerance.
+    const w = across(pad[0].p) + 0.216,
+      d = depth(pad[0].p) + 0.196;
+    const [base, sill, , roof] = pad[0].levels;
+    homes.push({
+      hidden: sill - base > 2.25 || (x > 92 && Math.abs(z) < 48),
+      contains: (p) =>
+        p.y > base - 0.025 &&
+        p.y < roof + 1.22 &&
+        across(p) < w &&
+        depth(p) < d,
+    });
+  }
+  return homes;
+}
+// Store half-open ranges rather than a vertex list. The three masks cover
+// all sides of each removed house, including the separate lit window draw.
+function packed(count, vertices) {
+  const runs = [];
+  for (const i of [...vertices].sort((a, b) => a - b)) {
+    if (runs.at(-1) === i) runs[runs.length - 1]++;
+    else runs.push(i, i + 1);
+  }
+  return { count, runs };
+}
+const masks = { Wooded_ridgelines: packed(trees.length, vacate) };
+const homes = cottages();
+for (const name of ["Hillside_houses", "Hillside_windows"]) {
+  const ps = points(bay, name),
+    { index } = bay.getObjectByName(name).geometry;
+  const skip = new Set();
+  for (let j = 0; j < index.count; j += 3) {
+    const ids = [0, 1, 2].map((k) => index.getX(j + k));
+    const tri = ids.map((i) => ps[i]);
+    const containing = homes.filter((home) => tri.every(home.contains));
+    if (!containing.length && Math.hypot(tri[0].x + 35, tri[0].z - 10) > 125)
+      throw new Error("Unsurveyed cottage part: " + name);
+    if (containing.some((home) => home.hidden)) ids.forEach((i) => skip.add(i));
+  }
+  masks[name] = packed(ps.length, skip);
+}
+console.log(
+  homes.length,
+  "cottages surveyed,",
+  homes.filter((h) => !h.hidden).length,
+  "retained",
+);
 masonry(bay, face);
 const doc = new Document(),
   buffer = doc.createBuffer();
@@ -666,7 +748,7 @@ doc
   .addChild(
     doc
       .createNode("Telegraph Hill")
-      .setExtras({ vacate, treeVertices: trees.length })
+      .setExtras({ masks })
       .setMesh(doc.createMesh("Peninsula").addPrimitive(primitive)),
   );
 await MeshoptEncoder.ready;

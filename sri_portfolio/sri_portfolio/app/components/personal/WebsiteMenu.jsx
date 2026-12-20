@@ -18,6 +18,10 @@ import TideReader from "./TideReader";
 import s from "./WebsiteMenu.module.css";
 
 const room = (id) => roomPages.find((page) => page.id === id);
+const coverFor = (page) =>
+  (page.embeddable ? "/project-previews/" : "/room-previews/") +
+  page.id +
+  ".webp";
 
 // The room runs in its own document. Filters, project anchors and media stay
 // independent of the camera URL. A visitor can still leave via a full link.
@@ -98,7 +102,11 @@ function LiveRoom({ page, back, onReading, returnToWorld = back }) {
     setStatus("ready");
   }
   return (
-    <div className={s.reader} aria-busy={status === "loading"}>
+    <div
+      className={s.reader}
+      data-room={page.id}
+      aria-busy={status === "loading"}
+    >
       {status === "loading" && <span role="status">Opening {page.label}…</span>}
       {status === "error" && (
         <span role="status">
@@ -125,32 +133,51 @@ function LiveRoom({ page, back, onReading, returnToWorld = back }) {
   );
 }
 
-function Pages({ current, preferred, close, panel, journey, project, site }) {
+function Pages({
+  id,
+  current,
+  preferred,
+  close,
+  panel,
+  journey,
+  project,
+  site,
+  opener,
+}) {
   const [active, select] = useState(() =>
     pageForMenu({ project, site, preferred, current }),
   );
-  const [live, setLive] = useState(!!project || !!site);
-  const previewButton = useRef(null),
-    liveButton = useRef(null);
+  const [reader, setReader] = useState(() =>
+    project || site ? { direct: true, opener } : null,
+  );
+  const liveButton = useRef(null);
+  const cover = useRef(null);
   const hovering = useRef(null);
   // Keep explicit selections pinned even if the pointer rests over another page.
   const pinned = useRef(Boolean(project || site));
-  useEffect(() => {
-    if (project || site) liveButton.current?.focus({ preventScroll: true });
-  }, [project, site]);
   const external = active.embeddable;
   const walk = !external && journey?.(active.id);
   const cancel = () => clearTimeout(hovering.current);
   useEffect(() => cancel, []);
-  function showLive(value) {
+  function showLive(event) {
     cancel();
-    // Preserve deep links through Preview → Live, including a specific case study.
     pinned.current = true;
-    setReading(null);
-    setLive(value);
-    const next = (value ? liveButton : previewButton).current;
-    next?.closest("nav")?.scrollTo(0, 0);
-    next?.focus({ preventScroll: true });
+    const trigger = event.currentTarget;
+    // The sticky Live button can outlast the preview on small screens.
+    const useCover =
+      trigger === liveButton.current &&
+      cover.current.getBoundingClientRect().top >=
+        trigger.getBoundingClientRect().bottom;
+    setReader({ opener: useCover ? cover.current : trigger, trigger });
+  }
+  function showPreview() {
+    setReader(null);
+    requestAnimationFrame(() => {
+      const target = reader.trigger?.isConnected
+        ? reader.trigger
+        : liveButton.current;
+      target?.focus({ preventScroll: true });
+    });
   }
   function choose(e, page) {
     cancel();
@@ -177,80 +204,66 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
       },
     };
   }
-  const [reading, setReading] = useState(null);
-  const currentPage =
-    live && active.id === "writing" && reading ? reading : active;
-  const label = currentPage.label;
-  const locationLabel = external ? active.domain : currentPage.href;
-  const image =
-    (external ? "/project-previews/" : "/room-previews/") + active.id + ".webp";
+  const label = active.label;
+  const locationLabel = external ? active.domain : active.href;
+  const image = coverFor(active);
   const liveLink = external
     ? { target: "_blank", rel: "noopener noreferrer" }
     : {};
 
   return (
-    <div
-      className={s.contents + " room-tone"}
-      data-room={active.id}
-      data-live={live}
-      onKeyDown={(e) => {
-        if (live && e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          showLive(false);
-        }
-      }}
-    >
-      <div className={s.toolbar}>
-        <div className={s.modes} role="group" aria-label="Page view">
-          <button
-            type="button"
-            ref={previewButton}
-            aria-pressed={!live}
-            onClick={() => showLive(false)}
-          >
-            Preview
-          </button>
-          <button
-            type="button"
-            ref={liveButton}
-            aria-pressed={live}
-            onClick={() => showLive(true)}
-          >
-            <i aria-hidden="true" /> Live
-          </button>
-        </div>
-        <span className={s.address} title={currentPage.href}>
-          <UiIcon name="globe" size={14} />
-          {locationLabel}
-        </span>
-        <a
-          href={currentPage.href}
-          {...liveLink}
-          onClick={external ? undefined : close}
-          aria-label={
-            external
-              ? "Open " + active.domain + " in a new tab"
-              : "Open " + label + " full page"
-          }
-        >
-          {external ? "Open site" : "Open page"} <UiIcon />
-        </a>
-        <button type="button" onClick={close} aria-label="Close website menu">
-          <UiIcon name="close" size={19} />
-        </button>
-      </div>
-      {!live && panel && <SocialLinks inside />}
-      {live ? (
-        <LiveRoom
-          key={active.href}
-          page={active}
-          onReading={setReading}
-          back={() => showLive(false)}
-          returnToWorld={panel ? close : null}
-        />
-      ) : (
-        <>
+    <>
+      <nav
+        id={id}
+        aria-label="Website pages"
+        className={s.menu}
+        hidden={!!reader?.direct}
+      >
+        <div className={s.contents + " room-tone"} data-room={active.id}>
+          <div className={s.toolbar}>
+            <div className={s.modes} role="group" aria-label="Page view">
+              <button
+                type="button"
+                aria-pressed={!reader}
+                onClick={(e) => e.currentTarget.closest("nav").scrollTo(0, 0)}
+              >
+                Preview
+              </button>
+              <button
+                type="button"
+                ref={liveButton}
+                aria-pressed={!!reader}
+                aria-haspopup="dialog"
+                onClick={showLive}
+              >
+                <i aria-hidden="true" /> Live
+              </button>
+            </div>
+            <span className={s.address} title={active.href}>
+              <UiIcon name="globe" size={14} />
+              {locationLabel}
+            </span>
+            <a
+              href={active.href}
+              {...liveLink}
+              onClick={external ? undefined : close}
+              aria-label={
+                external
+                  ? "Open " + active.domain + " in a new tab"
+                  : "Open " + label + " full page"
+              }
+            >
+              {external ? "Open site" : "Open page"} <UiIcon />
+            </a>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close website menu"
+            >
+              <UiIcon name="close" size={19} />
+            </button>
+          </div>
+          {panel && <SocialLinks inside />}
           <div className={s.sites} role="group" aria-label="Live project sites">
             <span className={s.label}>Project sites</span>
             {liveSites.map((app) => (
@@ -259,11 +272,12 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
                 key={app.id}
                 data-app={app.id}
                 aria-pressed={active.id === app.id}
+                aria-haspopup="dialog"
                 title={"Use " + app.domain + " live"}
                 {...intent(app)}
                 onClick={(e) => {
                   choose(e, app);
-                  showLive(true);
+                  showLive(e);
                 }}
               >
                 <SiteIcon id={app.id} size={18} />
@@ -275,8 +289,10 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
             <div className={s.feature}>
               <button
                 type="button"
+                ref={cover}
                 className={s.cover}
-                onClick={() => showLive(true)}
+                aria-haspopup="dialog"
+                onClick={showLive}
                 aria-label={"Use " + label + " live"}
               >
                 <img
@@ -385,9 +401,20 @@ function Pages({ current, preferred, close, panel, journey, project, site }) {
               </>
             )}
           </div>
-        </>
+        </div>
+      </nav>
+      {reader && (
+        <TideReader
+          page={active}
+          opener={reader.opener}
+          dismiss={close}
+          inWorld={!!panel}
+          escape={reader.direct ? close : showPreview}
+          preview={showPreview}
+          Reader={LiveRoom}
+        />
       )}
-    </div>
+    </>
   );
 }
 
@@ -419,11 +446,14 @@ export default function WebsiteMenu({
   const directoryOpen = expanded && !reading;
   useEffect(() => {
     if (!directoryOpen) return;
+    // The native dialog owns Escape and restores focus on close. Do not
+    // dismiss its directory when the browser restores a project opener.
+    const inReader = () => nav.current?.querySelector("dialog");
     const dismiss = (e) => {
-      if (!nav.current?.contains(e.target)) setExpanded(false);
+      if (!inReader() && !nav.current?.contains(e.target)) setExpanded(false);
     };
     const escape = (e) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !inReader()) {
         e.preventDefault();
         e.stopPropagation();
         setExpanded(false);
@@ -480,17 +510,17 @@ export default function WebsiteMenu({
         />
       )}
       {directoryOpen && (
-        <nav id={id} aria-label="Website pages" className={s.menu}>
-          <Pages
-            project={project}
-            site={site}
-            preferred={preferred}
-            journey={journey}
-            current={current}
-            close={close}
-            panel={open ? panel : null}
-          />
-        </nav>
+        <Pages
+          id={id}
+          opener={opener}
+          project={project}
+          site={site}
+          preferred={preferred}
+          journey={journey}
+          current={current}
+          close={close}
+          panel={open ? panel : null}
+        />
       )}
     </div>
   );
