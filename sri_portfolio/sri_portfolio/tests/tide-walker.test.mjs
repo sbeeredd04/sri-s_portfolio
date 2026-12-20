@@ -11,6 +11,7 @@ import {
   Group,
   PerspectiveCamera,
   AnimationMixer,
+  Matrix4,
   Box3,
   Texture,
   Vector3,
@@ -825,6 +826,66 @@ for (const [asset, budget] of [
       };
       return { avatar, ctl, stick, driver, strides, options, sample };
     }
+
+    if (traveller)
+      test("The hands clear the trouser mesh in the live walk, jog and run", async (t) => {
+        const { avatar, ctl, driver, options, stick, sample } =
+          await walkingRig(t);
+        const { MeshBVH } = await import("three-mesh-bvh");
+        const hands = avatar.getObjectByName("Human_Hands");
+        const legs = avatar.getObjectByName("Human_Trousers");
+        const sleeve = avatar.getObjectByName("UpperArm_L");
+        const pose = (mesh) => {
+          const g = mesh.geometry.clone();
+          const p = new Vector3();
+          const pos = g.attributes.position;
+          const update = () => {
+            for (let i = 0; i < pos.count; i++) {
+              mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
+              pos.setXYZ(i, p.x, p.y, p.z);
+            }
+            g.computeBoundingBox();
+            g.boundsTree?.refit();
+          };
+          update();
+          g.boundsTree = new MeshBVH(g);
+          t.after(() => g.dispose());
+          return { g, update };
+        };
+        avatar.updateMatrixWorld(true);
+        const h = pose(hands),
+          l = pose(legs);
+        const world = new Matrix4();
+        const hit = [];
+        for (const pace of ["walk", "jog", "run"]) {
+          ctl.held.clear();
+          if (pace === "walk") ctl.held.add("w");
+          stick.current = {
+            x: 0,
+            d: pace === "walk" ? 0 : 1,
+            sprint: pace === "run" ? 1 : 0,
+          };
+          for (let i = 0; i < 192; i++) {
+            driver.frame(1 / 120, options);
+            avatar.updateMatrixWorld(true);
+            h.update();
+            l.update();
+            if (l.g.boundsTree.intersectsGeometry(h.g, world))
+              hit.push(pace + " " + i);
+          }
+          assert.ok(
+            Math.abs(
+              sample.speed - { walk: 1.48, jog: 2.32, run: 4.85 }[pace],
+            ) < 0.02,
+            pace + " " + sample.speed,
+          );
+        }
+        assert.deepEqual(hit, []);
+        const before = sleeve.quaternion.clone();
+        for (let i = 0; i < 4; i++)
+          driver.frame(1 / 120, { ...options, paused: true });
+        assert.ok(before.angleTo(sleeve.quaternion) < 1e-5);
+      });
 
     test("Both hands curl progressively in the live jog and run, then relax on stopping", async (t) => {
       const { avatar, ctl, driver, options, stick } = await walkingRig(t);

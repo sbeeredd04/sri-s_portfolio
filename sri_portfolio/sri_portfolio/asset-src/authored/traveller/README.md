@@ -34,6 +34,8 @@ Three.js blends the four clips. The browser uses springs and shape keys for fabr
 
 The shoulder line, chest and waist are shaped in the jacket itself. Keep the shoulder straps and hood fitted to that surface. The lower sleeves sit close to the hem in the rest pose. Restrict weight transfer to the connected sleeve here, since proximity to the hips can cause the sleeve to stretch across the body when running. Check the full swing in Walk, Jog and Run. The GLB tests sample every jacket triangle at 32 points in each clip and flag edges longer than 5 cm.
 
+The base hand has a relaxed partial curl. The driver opens the upper arms around each clavicle as the pace increases, from zero at rest to about six degrees in a sprint. Check clearance in the browser as well as the Blender preview, which only plays the source clips. The walker test checks the deformed fingers and trousers for intersections at 120 Hz through three changes of pace.
+
 The face and swept fringe are a stylized interpretation of Sri’s event photo in About. The skin map is shared by the face and hands. For skin, hair, waves, lashes and brows, edit the constant second colour of the Blender Multiply node at full strength. `export.py` passes the linear tint to `pack.mjs` for the glTF base colour factor.
 
 ## Replace a recording

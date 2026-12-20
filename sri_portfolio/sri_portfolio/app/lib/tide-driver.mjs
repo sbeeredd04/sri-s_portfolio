@@ -3,6 +3,7 @@ import {
   AnimationClip,
   Box3,
   MathUtils,
+  Quaternion,
   Vector2,
   Vector3,
   Raycaster,
@@ -182,6 +183,19 @@ export function tideDriver({
   const rightBoot = bootPlant(avatar, "R", deck?.grade);
   const hands = avatar.getObjectByName("Human_Hands");
   const curl = hands?.morphTargetDictionary?.Curl;
+  // The traveller's upper arms swing about the local Z of each clavicle.
+  // Allow for the coat and curled fingers as the wrist passes the thigh.
+  const shoulders = [];
+  for (const [side, sign] of [
+    ["L", 1],
+    ["R", -1],
+  ]) {
+    const arm = avatar.getObjectByName("UpperArm_" + side);
+    if (arm?.parent?.name === "Clavicle_" + side)
+      shoulders.push({ arm, sign, pose: arm.quaternion.clone() });
+  }
+  const outward = new Quaternion();
+  const shoulderAxis = new Vector3(0, 0, 1);
   let nextBlink = 2.7;
   const idle = mixer
     .clipAction(AnimationClip.findByName(assets.animations, "Idle"))
@@ -1124,6 +1138,7 @@ export function tideDriver({
       rightBoot?.restore();
       if (spine) spine.quaternion.copy(spinePose);
       if (neck) neck.quaternion.copy(neckPose);
+      for (const { arm, pose } of shoulders) arm.quaternion.copy(pose);
       if (changedView || !props.still || p.speed > 0 || blend > 0.001)
         mixer.update(dt);
       const stance = stancePhase(walking, jogging, running, j, r, stride);
@@ -1150,6 +1165,13 @@ export function tideDriver({
           .rotateY(glance)
           .rotateZ(bank * 1.7)
           .rotateX(-pitch * 0.58);
+      }
+      const opening = blend * (0.012 + j * 0.059 + r * 0.034);
+      for (const { arm, sign, pose } of shoulders) {
+        pose.copy(arm.quaternion);
+        arm.quaternion.premultiply(
+          outward.setFromAxisAngle(shoulderAxis, sign * opening),
+        );
       }
       // Use the same weights as the shoulders. Fingers relax as the
       // visitor slows, including during a turn or a guided stop.
