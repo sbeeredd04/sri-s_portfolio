@@ -31,7 +31,6 @@ from tide_home import (
     metal,
     oak,
     bulb,
-    bark,
     rock,
     matte,
 )
@@ -51,9 +50,10 @@ sites, plans, fieldnotes_trees = json.loads(
         cwd=APP,
     )
 )
-leaves, ground, soil = Mesh(), Mesh(), Mesh()
+leaves, ground, soil, bark = Mesh(), Mesh(), Mesh(), Mesh()
 studio.finishes.extend(
     [
+        (bark, "Walnut cambium", 0.68, 0, 1, 0, "redwood-bark", 0.58),
         (leaves, "Coast live oak", 0.82, 0),
         (ground, "Decomposed granite", 0.9, 0, 1, 0, "dirt-trail", 2.92),
         (soil, "Leaf litter", 0.93, 0, 1, 0, "forest-floor", 1.77),
@@ -229,10 +229,20 @@ def shrubs(x, y, z, rx, rz, count):
             face(matte, [shoulder - w, shoulder + w, p + v + up * height], hue)
 
 
+def level(x):
+    row = plan["section"]
+    t = min(max(0, (abs(x) - 38) * 4), len(row) - 1)
+    i = min(int(t), len(row) - 2)
+    return row[i] + (row[i + 1] - row[i]) * (t - i)
+
+
 def grove(rect, i):
     left, r, b, f = rect
     x, z = (left + r) / 2, (b + f) / 2
     rx, rz = (r - left) / 2, (f - b) / 2
+    # Hold the tree, lamp and cap stone level on a sloping foundation.
+    foot = max(level(left), level(r))
+    mark = cursor()
     rows = []
     for margin, y in (
         (0.124, 0),
@@ -245,7 +255,7 @@ def grove(rect, i):
             [
                 (
                     x + (rx - margin) * cos(t * tau / 28),
-                    y,
+                    y if y else level(x + (rx - margin) * cos(t * tau / 28)) - foot - .025,
                     z + (rz - margin) * sin(t * tau / 28),
                 )
                 for t in range(28)
@@ -286,25 +296,32 @@ def grove(rect, i):
     )
     turn(bulb, (x, 0.91, v), [(0, 0.081), (0.14, 0.081)], "white", 9)
     turn(metal, (x, 1.047, v), [(0, 0.127), (0.028, 0.127), (0.096, 0.034)], "brass", 9)
+    transform(mark, lambda a, y, b: (a, y + foot, b))
 
 
 def paving(site):
     w = site["wing"]
-    for i in range(12):
+    for i in range(72):
+        x = w * 47 - 9 + .25 * i
+        u = x + .25
+        # Retaining faces close the uphill cut at all exposed edges.
+        for z in [-8,13.5]:
+            face(rock, [(x,-.23,z),(u,-.23,z),(u,level(u),z),(x,level(x),z)][::1 if z>0 else -1],"step")
         for j in range(15):
-            x = w * 47 - 9 + 1.5 * i
             z = -8 + 21.5 * j / 15
             face(
                 ground,
                 [
-                    (x, 0, z),
-                    (x, 0, z + 21.5 / 15),
-                    (x + 1.5, 0, z + 21.5 / 15),
-                    (x + 1.5, 0, z),
+                    (x, level(x), z),
+                    (x, level(x), z + 21.5 / 15),
+                    (u, level(u), z + 21.5 / 15),
+                    (u, level(u), z),
                 ],
                 "linen",
             )
 
+    x = w * 56
+    face(rock,[(x,-.23,13.5),(x,-.23,-8),(x,level(x),-8),(x,level(x),13.5)][::w],"step")
     # Bent wood causeway. The outer tread follows the curve continuously.
     def step(t, k):
         if t < 5:
@@ -316,7 +333,7 @@ def paving(site):
 
     def p(t, k):
         x, z = step(t, k)
-        return w * x, 0.009, z
+        return w * x, level(x)+0.009, z
 
     for i in range(79):
         t = i * 0.226
@@ -599,6 +616,7 @@ for site in sites:
     paving(site)
     for i, rect in enumerate(plan["beds"]):
         grove(rect, i)
+    focus = cursor()
     left, r, b, f = plan["blockers"][-1]
     {
         "home": binoculars,
@@ -606,6 +624,7 @@ for site in sites:
         "after-hours": music,
         "fieldnotes": reading,
     }[key]((left + r) / 2, (b + f) / 2)
+    transform(focus, lambda x, y, z: (x,y+plan["height"],z))
     if key == "fieldnotes":
         # Measured against Salt fractured granite. Drip lines point outwards
         # so no branch crosses the glazed reading room or the terrace rails.
@@ -655,6 +674,10 @@ def export():
         else:
             bake(obj, m, params[6] if len(params) > 6 else None, bvh)
         if m is bark:
+            studio.continuous_normals(obj.data)
+            for node in obj.data.materials[0].node_tree.nodes:
+                if node.type == "TEX_IMAGE":
+                    node.image.scale(256, 256)
             assert len(branch_uv) == len(obj.data.loops)
             for item, coords in zip(obj.data.uv_layers.active.data, branch_uv):
                 item.uv = coords

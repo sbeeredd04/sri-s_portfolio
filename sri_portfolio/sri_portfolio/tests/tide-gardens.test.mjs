@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { Box3, Raycaster, Texture, Triangle, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
+import { walkingRise } from "../app/lib/tide-grade.mjs";
 import { islands, globalPoint } from "../app/lib/tide-survey.mjs";
 import { gardens, fieldnotesTrees } from "../app/lib/tide-gardens.mjs";
 
@@ -36,10 +37,13 @@ function assertClear(volumes) {
       index = geo.index;
     const read = (i, out) =>
       mesh.getVertexPosition(index.getX(i), out).applyMatrix4(mesh.matrixWorld);
+    // Check the actual vertices relative to their local walking datum.
     for (let i = 0; i < index.count; i += 3) {
       read(i, triangle.a);
       read(i + 1, triangle.b);
       read(i + 2, triangle.c);
+      for (const p of [triangle.a, triangle.b, triangle.c])
+        p.y -= walkingRise(p.x, p.z);
       for (const [route, volume] of volumes) {
         if (volume.intersectsTriangle(triangle))
           assert.fail(
@@ -116,6 +120,10 @@ test("footings and full-width approach of each exported garden meet the local de
     } = gardens[site.id];
     for (const [x, z] of [
       stand,
+      ...Array.from({ length: 72 }, (_, i) => l + 0.125 + i * 0.25).flatMap(
+        (x) =>
+          [b + 0.15, -1, 4, 9.59, 10.8, 12.02, f - 0.15].map((z) => [x, z]),
+      ),
       ...[l + 0.012, r - 0.012].flatMap((x) =>
         [b + 0.012, 8.03, 10.7, f - 0.012].map((z) => [x, z]),
       ),
@@ -125,7 +133,8 @@ test("footings and full-width approach of each exported garden meet the local de
         vec(0, -1, 0),
       );
       const hit = ray.intersectObjects(floor, false)[0];
-      assert.ok(hit && Math.abs(hit.point.y) < 0.003, site.id);
+      const rise = walkingRise(ray.ray.origin.x, ray.ray.origin.z);
+      assert.ok(hit && Math.abs(hit.point.y - rise) < 0.003, site.id);
     }
   }
 });
@@ -150,7 +159,10 @@ test("the close viewpoints address the intended structures and foliage uses an a
   assert.ok(meshes.length <= 10);
 });
 test("the observatory sightline reaches the city without branches or planters", () => {
-  for (const eye of [[47, 3, 7], gardens.home.stops[0].eye]) {
+  for (const eye of [
+    [47, 3 + gardens.home.height, 7],
+    gardens.home.stops[0].eye,
+  ]) {
     const a = vec(...eye);
     for (const target of [
       [54, 19, -66],

@@ -34,18 +34,28 @@ function legSolver(foot) {
   const u = shin.position.length(),
     v = foot.position.length();
   const reach = u + v - 0.0001;
-  return (ankle, goal) => {
+  return (ankle, goal, normal) => {
     hip.setFromMatrixPosition(thigh.matrixWorld);
     upper.setFromMatrixPosition(shin.matrixWorld).sub(hip);
     lower.subVectors(ankle, hip).sub(upper);
     axis.subVectors(goal, hip);
-    // At full extension slide the boot inward instead of pulling the hip
-    // down or straightening the knee through its physical limit.
-    const horizontal = Math.hypot(axis.x, axis.z);
-    const limit = Math.sqrt(Math.max(0, reach * reach - axis.y * axis.y));
-    if (horizontal > limit) {
-      axis.x *= limit / horizontal;
-      axis.z *= limit / horizontal;
+    if (axis.lengthSq() > reach * reach) {
+      // A fully extended leg has to shorten its step. Intersect its reach
+      // sphere with the deck tangent along the step, so a trailing sole
+      // moves uphill as it comes in. A horizontal slide would bury it.
+      const h = Math.hypot(axis.x, axis.z);
+      if (h > 1e-8) {
+        const slope = -(normal.x * axis.x + normal.z * axis.z) / (normal.y * h);
+        const intercept = axis.y - slope * h;
+        const scale2 = 1 + slope * slope;
+        const root = Math.sqrt(
+          Math.max(0, scale2 * reach * reach - intercept * intercept),
+        );
+        const step = clamp((root - slope * intercept) / scale2, 0, h);
+        axis.x *= step / h;
+        axis.z *= step / h;
+        axis.y = intercept + step * slope;
+      }
     }
     const distance = Math.min(reach, axis.length());
     axis.normalize();
@@ -88,17 +98,33 @@ export function soleGeometry(avatar, side) {
   return { foot, local };
 }
 
-export function bootPlant(avatar, side) {
+export function bootPlant(avatar, side, grade) {
   const sole = soleGeometry(avatar, side);
   if (!sole) return;
   const { foot, local } = sole;
   const joints = [foot, foot.parent, foot.parent.parent];
   const poses = joints.map((joint) => joint.quaternion.clone());
   const solve = legSolver(foot);
+  const up = new Vector3(0, 1, 0),
+    normal = up.clone(),
+    slope = new Quaternion(),
+    parent = new Quaternion();
   const ankle = new Vector3(),
     goal = new Vector3(),
     pin = new Vector3(),
     release = new Vector3();
+  // In boot space +Y points from heel to toe. Keep a supporting point
+  // for each third, since a curved crest can touch the midsole first.
+  let back = Infinity,
+    front = -Infinity;
+  for (const point of local) {
+    back = Math.min(back, point.y);
+    front = Math.max(front, point.y);
+  }
+  const heel = back + (front - back) / 3;
+  const toe = front - (front - back) / 3;
+  const supports = [new Vector3(), new Vector3(), new Vector3()];
+  const heights = new Float64Array(3);
   let lastPhase = 1,
     lastSequence = -1,
     planted = false;
@@ -116,9 +142,20 @@ export function bootPlant(avatar, side) {
         release.set(0, 0, 0);
         lastSequence = sequence;
       }
-      if (blend < 0.001) return;
+      if (blend < 0.001 && !grade) return;
       foot.updateWorldMatrix(true, false);
       ankle.setFromMatrixPosition(foot.matrixWorld);
+      const incline =
+        grade && (grade(ankle.x, ankle.z, normal) > 0 || avatar.position.y > 0);
+      if (blend < 0.001 && !incline) return;
+      // Preserve the heel roll from the clip relative to the local incline.
+      if (incline) {
+        heights.fill(Infinity);
+        foot.parent.getWorldQuaternion(parent);
+        slope.setFromUnitVectors(up, normal).multiply(parent);
+        foot.quaternion.premultiply(parent.invert().multiply(slope));
+        foot.updateWorldMatrix(false, false);
+      }
       const loaded = phase <= stance && blend > 0.9;
       if (loaded) {
         if (!planted || phase < lastPhase) pin.copy(ankle);
@@ -144,12 +181,26 @@ export function bootPlant(avatar, side) {
       let lowest = Infinity,
         fraction = 1;
       for (const p of local) {
-        lowest = Math.min(lowest, m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]);
-        if (d2 < 1e-10) continue;
+        const y = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13];
+        if (!incline) {
+          lowest = Math.min(lowest, y);
+          if (d2 < 1e-10) continue;
+        }
         const x =
           m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12] - avatar.position.x;
         const z =
           m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14] - avatar.position.z;
+        if (incline) {
+          // Rank the full mesh against the local tangent. Only the
+          // three support candidates need an exact deck query.
+          const i = p.y < heel ? 0 : p.y > toe ? 2 : 1;
+          const h = normal.x * x + normal.y * y + normal.z * z;
+          if (h < heights[i]) {
+            heights[i] = h;
+            supports[i].set(x, y, z);
+          }
+          if (d2 < 1e-10) continue;
+        }
         const u = x + dx * fraction,
           v = z + dz * fraction;
         if (u * u + v * v > radius2) {
@@ -163,6 +214,17 @@ export function bootPlant(avatar, side) {
         }
       }
       release.multiplyScalar(fraction);
+      if (incline) {
+        for (let i = 0; i < supports.length; i++) {
+          if (heights[i] === Infinity) continue;
+          const p = supports[i];
+          const y = grade(
+            avatar.position.x + p.x + release.x,
+            avatar.position.z + p.z + release.z,
+          );
+          lowest = Math.min(lowest, p.y - y);
+        }
+      }
       planted = loaded;
       lastPhase = phase;
       goal.copy(ankle).add(release);
@@ -174,8 +236,10 @@ export function bootPlant(avatar, side) {
         0.012 *
         smoothstep(phase, stance, stance + 0.035) *
         (1 - smoothstep(phase, 0.95, 1));
-      goal.y += phase <= stance ? -lowest : Math.max(0, lift - lowest);
-      if (goal.distanceToSquared(ankle) > 1e-12) solve(ankle, goal);
+      goal.y +=
+        phase <= stance || blend < 0.001 ? -lowest : Math.max(0, lift - lowest);
+      if (goal.distanceToSquared(ankle) > 1e-12)
+        solve(ankle, goal, incline ? normal : up);
     },
   };
 }

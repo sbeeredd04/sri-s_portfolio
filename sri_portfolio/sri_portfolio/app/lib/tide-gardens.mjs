@@ -1,17 +1,37 @@
 // Planters are measured to the extremities of their understorey. The tree
 // crowns can extend over paths above head height. Local +Z faces the bay.
-function garden(wing, beds, focus, id, title, eye, target) {
+// The exported gravel and the character share these quarter-metre samples.
+// Each landing is level before the first exhibit support, including the
+// wide base of the listening bench. Encode heights directly in the survey.
+function garden(wing, height, beds, focus, id, title, eye, target) {
+  const run = Math.floor((focus[0] - 38) * 4);
+  const section = Array.from({ length: 73 }, (_, i) => {
+    const t = Math.min(1, i / run);
+    return height * t * t * (3 - 2 * t);
+  });
+  const raised = ([x, y, z]) => [x, y + height, z];
   const signed = ([l, r, b, f]) => (wing > 0 ? [l, r, b, f] : [-r, -l, b, f]);
   return {
     bounds: signed([38, 56, -8, 13.5]),
+    section,
+    height,
     beds: beds.map(signed),
     blockers: [...beds, focus].map(signed),
-    stops: [{ id, title, stand: [47 * wing, 0.2], eye, target }],
+    stops: [
+      {
+        id,
+        title,
+        stand: [47 * wing, 0.2],
+        eye: raised(eye),
+        target: raised(target),
+      },
+    ],
   };
 }
 export const gardens = {
   home: garden(
     1,
+    0.96,
     [
       [39.6, 44.6, -6.5, -2],
       [40.1, 44.1, 1, 6.8],
@@ -27,6 +47,7 @@ export const gardens = {
   ),
   foundry: garden(
     1,
+    0.68,
     [
       [39.7, 43.6, -6.7, 0.35],
       [40.1, 44.7, 4.2, 7.9],
@@ -42,6 +63,7 @@ export const gardens = {
   ),
   "after-hours": garden(
     -1,
+    0.36,
     [
       [39.9, 43.6, -6.15, 0.44],
       [40.8, 44.1, 3.1, 7.1],
@@ -57,6 +79,7 @@ export const gardens = {
   ),
   fieldnotes: garden(
     -1,
+    0.78,
     [
       [39.63, 43.63, -6.6, -1.25],
       [40.4, 44.92, 0.72, 6.5],

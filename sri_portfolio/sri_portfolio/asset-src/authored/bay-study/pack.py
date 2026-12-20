@@ -27,12 +27,21 @@ def blur(a,sigma):
 # One extra sample for the whole walking surface. Preserve low-amplitude
 # directional moments across neighbouring pixels with lossless encoding.
 exposure=np.load(source/'exposure.npy')
-save('exposure',gaussian_filter(exposure,(.67,.67,0)),lossless=True)
+field = gaussian_filter(exposure,(.67,.67,0))
+save('exposure',np.rint(field*127)/127,lossless=True)
+# Blur in three dimensions *before* packing, to avoid leaking illumination
+# from the next room. Use a companding curve for small lamp contributions.
+volume=np.load(source/'rooms.npy')
+volume=gaussian_filter(volume,(0,.59,.82,.82,0),mode='nearest')
+volume[:,:,:,:,2]=np.sqrt(volume[:,:,:,:,2])
+rooms,levels,side,_,_=volume.shape
+atlas=volume.transpose(0,2,1,3,4).reshape(rooms*side,levels*side,3)
+save('rooms',atlas,quality=91)
 shutil.copyfile(source/'rig.json','app/lib/bay-rig.json')
 
 # The scan has one continuous grain. The mesh splits it into individual
 # boards. Keep join and fastener detail out of the repeating texture.
-n=1024
+n=896
 grain=np.asarray(Image.open('public/station-materials/boardwalk-fir.webp').convert('L').resize((n,n),Image.Resampling.LANCZOS)).astype('f')/255
 veins=noise(n,240,12)*.58+noise(n,511,48)*.32+grid((n,n))*.10
 height=(grain-blur(grain,22))*1.2+veins*.028
@@ -43,7 +52,7 @@ save('cedar',np.stack([.5-slope(1)*1.2,.5+slope(0)*1.2,.5+height*.95+(grain-.7)*
 # Bake optical depth through 32 slices of an eroded cloud. Red is column
 # density for changing cloud cover, green is the integrated scattering
 # response and blue is the finer, wind-stretched upper layer.
-n=768
+n=640
 y,x=np.mgrid[:n,:n].astype('f')/n
 warp=noise(n,6,6)*.016+noise(n,21,21)*.004
 a=y+warp
@@ -69,3 +78,8 @@ sheet=np.clip(.49+.19*base+.04*fine,0,1)
 feathers=sum(noise(n,38*2**i,7*2**i)*.7**i for i in range(5))
 cirrus=map_coordinates(feathers,[(a+np.sin(x*6.283)*.04)*n,b*n],mode='grid-wrap')
 save('marine',np.stack([sheet,.66*(1-np.exp(-depth*.63))+direct*.6,.48+.16*cirrus],axis=2),quality=93)
+
+# Compact plates preserve the same physical dimensions and shading range.
+for name,width,quality in [('marine',384,88),('cedar',640,89)]:
+    src=Image.open(out/(name+'.webp')).convert('RGB')
+    src.resize((width,width),Image.Resampling.LANCZOS).save(out/(name+'-small.webp'),quality=quality,method=6)

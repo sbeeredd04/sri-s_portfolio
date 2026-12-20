@@ -6,11 +6,15 @@ const ease = (param, value, time, tau = 0.14) =>
   param?.setTargetAtTime(value, time, tau);
 const clamp = (x) => Math.max(0, Math.min(1, x));
 
-export function waterfrontMix(listener, weather, t, night) {
+export function waterfrontMix(listener, weather, t, night, studyGust) {
   const { indoor, presence, pan, waterPan, yaw, shore } = listener;
   const wind = clamp((weather?.wind ?? 3) / 15);
   const rain = clamp(weather?.rain ?? 0);
-  const gust = 0.88 + 0.17 * Math.sin(0.48 * t) + 0.09 * Math.sin(0.153 * t);
+  const studio = Number.isFinite(studyGust);
+  const exposure = (1 - indoor) * clamp(wind * 4);
+  const gust = studio
+    ? 0.84 + (studyGust - 0.5) * 0.36 * exposure
+    : 0.88 + 0.17 * Math.sin(0.48 * t) + 0.09 * Math.sin(0.153 * t);
   const wave =
     0.91 + 0.32 * Math.sin(0.93 * t) + 0.21 * Math.sin(1.4 * t + 0.8);
   const texture = localTexture(listener);
@@ -20,7 +24,11 @@ export function waterfrontMix(listener, weather, t, night) {
     cutoff: 15800 * Math.pow(0.07, indoor),
     outside: 1 - 0.68 * indoor,
     breeze: (0.023 + 0.095 * wind) * gust * (night ? 0.8 : 1),
-    hz: 245 + 414 * wind + 120 * rain,
+    hz:
+      245 +
+      414 * wind +
+      120 * rain +
+      (studio ? (studyGust - 0.5) * 136 * exposure : 0),
     windPan:
       0.48 * Math.sin(((weather?.windDirection ?? 290) * Math.PI) / 180 + yaw),
     surf: (0.02 + 0.07 * shore + 0.019 * wind) * wave,
@@ -30,7 +38,10 @@ export function waterfrontMix(listener, weather, t, night) {
     level:
       texture === "harbor"
         ? (0.26 + 0.62 * shore) * (1 - 0.87 * indoor)
-        : Math.sqrt(presence),
+        : Math.sqrt(presence) *
+          (studio && texture === "grove"
+            ? 0.5 + 0.42 * exposure * studyGust
+            : 1),
   };
 }
 
@@ -59,7 +70,13 @@ export class TideAcoustics extends LineAcoustics {
       p.enabled;
     const ambience = on ? p.environmentLevel : 0;
     this.enabled = on && p.effects && p.effectsLevel > 0;
-    const mix = waterfrontMix(waterfront, e.weatherState, now, night);
+    const mix = waterfrontMix(
+      waterfront,
+      e.weatherState,
+      now,
+      night,
+      this.frame.studyGust,
+    );
     if (this.mix?.texture !== mix.texture || (!this.ambient && ambience))
       this.nextAccent = now + 1.1 + Math.random() * 0.6;
     this.mix = mix;
@@ -112,9 +129,12 @@ export class TideAcoustics extends LineAcoustics {
       now = e.context.currentTime;
     const changed =
       this.frame?.view !== frame.view || this.frame?.paused !== frame.paused;
+    const windChanged =
+      Number.isFinite(this.frame?.studyGust) !==
+      Number.isFinite(frame.studyGust);
     this.frame = frame;
     if (changed) this.steps.reset();
-    if (changed || now >= this.nextMix) this.refresh();
+    if (changed || windChanged || now >= this.nextMix) this.refresh();
     if (
       e.disposed ||
       e.hidden ||
@@ -124,7 +144,16 @@ export class TideAcoustics extends LineAcoustics {
     )
       return;
     if (this.enabled && this.exhibit.advance(frame, now)) e.cue("nearby");
-    if (this.ambient && now >= this.nextAccent) this.accent();
+    // Let a passing front lift the existing leaf brush. Bound the wait
+    // so a motionless scene still gets an occasional soft rustle.
+    if (this.ambient && now >= this.nextAccent) {
+      const waiting =
+        this.mix.texture === "grove" &&
+        Number.isFinite(frame.studyGust) &&
+        frame.studyGust < 0.56 &&
+        now < this.nextAccent + 2;
+      if (!waiting) this.accent();
+    }
     if (
       this.enabled &&
       frame.view === "walk" &&

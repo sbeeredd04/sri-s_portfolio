@@ -20,27 +20,33 @@ function tread(avatar, side) {
 // Two small patches from the current skinned pose. Sun shadows are amortized
 // over multiple frames. Near-field contact follows *every* footfall, even
 // when the visitor is standing in shade. No new render target or texture.
-export function soleShadows(avatar) {
+export function soleShadows(avatar, grade) {
   const boots = ["L", "R"].map((side) => tread(avatar, side));
   const heels = boots.map(() => new Vector3());
   const toes = boots.map(() => new Vector3());
+  const plane = new Vector3(0, 0, 0),
+    normal = new Vector3();
   const material = new ShaderMaterial({
-    uniforms: { heels: { value: heels }, toes: { value: toes } },
+    uniforms: {
+      plane: { value: plane },
+      heels: { value: heels },
+      toes: { value: toes },
+    },
     transparent: true,
     depthWrite: false,
     vertexShader: `
-      uniform vec3 heels[2], toes[2];
+      uniform vec3 heels[2], toes[2], plane;
       varying vec2 offset, rise;
       varying float span;
       void main(){
         vec3 h = heels[gl_InstanceID], t = toes[gl_InstanceID];
-        rise = vec2(h.y,t.y);
+        rise = vec2(h.y-dot(plane,vec3(h.xz,1.)),t.y-dot(plane,vec3(t.xz,1.)));
         vec2 axis = t.xz - h.xz;
         span = length(axis);
         axis = span > .001 ? axis / span : vec2(0.,1.);
         offset = position.xy * vec2(.33,span+.30);
         vec2 ground = .5*(t.xz+h.xz) + offset.y*axis + offset.x*vec2(-axis.y,axis.x);
-        gl_Position = projectionMatrix * viewMatrix * vec4(ground.x,.009,ground.y,1.);
+        gl_Position = projectionMatrix * viewMatrix * vec4(ground.x,.009+dot(plane,vec3(ground,1.)),ground.y,1.);
       }`,
     fragmentShader: `
       varying vec2 offset, rise;
@@ -66,6 +72,12 @@ export function soleShadows(avatar) {
     update() {
       mesh.visible = avatar.visible;
       if (!mesh.visible) return;
+      if (grade) {
+        const { x, z } = avatar.position;
+        const h = grade(x, z, normal);
+        plane.set(-normal.x / normal.y, -normal.z / normal.y, 0);
+        plane.z = h - plane.x * x - plane.y * z;
+      }
       for (let i = 0; i < boots.length; i++) {
         const { foot, heel, toe } = boots[i];
         foot.updateWorldMatrix(true, false);

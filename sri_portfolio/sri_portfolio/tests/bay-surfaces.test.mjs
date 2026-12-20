@@ -57,6 +57,51 @@ test("Bay material source maps fit transfer and GPU texture budgets", async () =
   }
 });
 
+test("Brushed metal retains directional wear and wood relief follows the scanned joints", async () => {
+  const load = async (name) =>
+    sharp(
+      await readFile(
+        new URL(
+          "../public/tide/study/surfaces/" + name + ".webp",
+          import.meta.url,
+        ),
+      ),
+    )
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+  const { data, info } = await load("brush-roughness");
+  let across = 0,
+    along = 0;
+  for (let y = 1; y < info.height; y++)
+    for (let x = 1; x < info.width; x++) {
+      const offset = (x + y * info.width) * info.channels + 1;
+      across += Math.abs(
+        data[offset] - data[offset - info.width * info.channels],
+      );
+      along += Math.abs(data[offset] - data[offset - info.channels]);
+    }
+  assert.ok(across > along * 2);
+  const wood = await load("boards-roughness");
+  // Compare the centre of each board over its two sides of end grain.
+  for (const [plank, end] of [
+    935, 722, 379, 938, 709, 381, 138, 988, 404,
+  ].entries()) {
+    const sample = (dy) => {
+      let sum = 0;
+      for (let i = -15; i <= 15; i++) {
+        const x = Math.floor(((plank + 0.5) * wood.info.width) / 9) + i;
+        const y = Math.floor((end * wood.info.height) / 1024) + dy;
+        sum += wood.data[(y * wood.info.width + x) * wood.info.channels + 1];
+      }
+      return sum / 31;
+    };
+    assert.ok(
+      Math.max(sample(0), sample(-1)) > (sample(-6) + sample(6)) / 2 + 15,
+      "plank " + plank,
+    );
+  }
+});
+
 // Measure all top-facing edges, including the quarters. The meshes are
 // quantized glTF, so measure in scene space, never in accessor units.
 function metresPerTile(floor) {
@@ -128,6 +173,18 @@ test("All eight GLBs keep measured floor sizes, contact shadows, shaders and exa
       ) {
         assert.equal(next, material, material.name);
       }
+      if (small) assert.equal(next.isMeshPhysicalMaterial, undefined);
+      if (
+        !small &&
+        /brass|Brushed titanium|Etched skin|Black oxide/.test(material.name)
+      ) {
+        assert.ok(next.isMeshPhysicalMaterial);
+        assert.ok(next.anisotropy > 0);
+        assert.equal(next.anisotropyRotation, Math.PI / 2);
+        assert.equal(next.defines.PHYSICAL, "");
+        assert.equal(next.anisotropyMap, null);
+      }
+      if (!small && material.name === "Soft goods") assert.ok(next.sheen > 0);
       if (next === material) continue;
       assert.equal(next.normalMap.colorSpace, NoColorSpace);
       assert.equal(next.roughnessMap.colorSpace, NoColorSpace);

@@ -12,6 +12,7 @@ import SelectedWork from "./SelectedWork";
 import s from "./SelectedWork.module.css";
 import HarnessStoryLink from "./HarnessStoryLink";
 import UiIcon from "./UiIcon";
+import ExploreLink from "./ExploreLink";
 import "../../styles/portfolio.css";
 
 const notes = [
@@ -187,9 +188,9 @@ export default function Portfolio({
           My story <UiIcon name="arrow" />
         </a>
         {catalogOnly && (
-          <a href="/explore">
+          <ExploreLink>
             Explore in 3D <UiIcon name="globe" />
-          </a>
+          </ExploreLink>
         )}
       </footer>
     </main>

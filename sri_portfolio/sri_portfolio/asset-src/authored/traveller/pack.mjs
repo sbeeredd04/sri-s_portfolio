@@ -16,14 +16,12 @@ const doc = await io.read(process.argv[2]);
 const transforms = doc.createExtension(KHRTextureTransform);
 doc.createExtension(EXTTextureWebP).setRequired(true);
 const root = doc.getRoot();
-const tints = {
-  Brows: [0.18, 0.1, 0.08],
-  Lashes: [0.22, 0.14, 0.1],
-  Hair: [0.24, 0.19, 0.18],
-};
 for (const m of root.listMaterials()) {
   const name = m.getName();
-  if (tints[name]) m.setBaseColorFactor([...tints[name], 1]);
+  const { baseColorMultiplier, ...extras } = m.getExtras();
+  if (baseColorMultiplier) {
+    m.setBaseColorFactor(baseColorMultiplier).setExtras(extras);
+  }
   if (["Waxed canvas", "Ochre ripstop"].includes(name))
     m.getNormalTextureInfo().setExtension(
       "KHR_texture_transform",

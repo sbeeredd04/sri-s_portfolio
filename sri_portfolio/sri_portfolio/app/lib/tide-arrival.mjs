@@ -8,6 +8,14 @@ export function firstArrival({ mode, panel }) {
   return !panel && (mode === "walk" || mode === "scroll") ? "waiting" : null;
 }
 
+// A shared exhibit or map needs a cover only while its own first frame
+// is missing. Never make reading, settings or the error actions wait for it.
+export function arrivalCover({ panel, status, entry, explore }) {
+  if (panel || status === "error") return null;
+  if (explore && !entry && status === "loading") return "direct";
+  return entry;
+}
+
 export function entryPhase({ ready, explore, complete, instant }) {
   if (!instant && !complete) return "sign";
   // The text in Scroll works independently of WebGL. Explore must have

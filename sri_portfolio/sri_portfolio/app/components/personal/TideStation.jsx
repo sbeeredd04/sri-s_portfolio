@@ -18,7 +18,7 @@ import TideEntrance from "./TideEntrance";
 import comparison from "./TideComparison.module.css";
 import TidePrint from "./TidePrint";
 import { chapterMotion, chapterFrame } from "../../lib/chapter-motion.mjs";
-import { firstArrival } from "../../lib/tide-arrival.mjs";
+import { arrivalCover, firstArrival } from "../../lib/tide-arrival.mjs";
 import { SocialLinks } from "./TideShelf";
 import TideWebsite from "./TideWebsite";
 import { exploreRoomHref, pageByStop } from "../../lib/website-pages.mjs";
@@ -105,6 +105,13 @@ function SoundMeter({ active, reduced, read }) {
   );
 }
 
+const mapGuide = {
+  home: "Work & story",
+  foundry: "Projects & skills",
+  "after-hours": "Music & film",
+  fieldnotes: "Writing & posts",
+};
+
 export default function TideStation({ explore = false, initial, clock }) {
   const [route, setRoute] = useState(initial),
     { mode, panel, place } = route;
@@ -130,7 +137,7 @@ export default function TideStation({ explore = false, initial, clock }) {
     [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("loading");
   const [entry, setEntry] = useState(() => firstArrival(initial));
-  const arrival = panel || status === "error" ? null : entry;
+  const arrival = arrivalCover({ panel, status, entry, explore });
   const entered = useRef(false);
   const dock = useRef(null),
     intro = useRef(false);
@@ -1013,12 +1020,21 @@ export default function TideStation({ explore = false, initial, clock }) {
       aria-label={
         explore ? "Explore the waterfront" : "A portfolio in four chapters"
       }
-      data-theme={place}
+      data-theme={mode === "world" ? "home" : place}
       className={explore ? s.full : s.scroll}
     >
       {arrival && (
         <TideEntrance
           {...{ ready, explore, ctl, arrival, enter }}
+          destination={
+            mode === "world"
+              ? "the map"
+              : mode === "desk"
+                ? stop.title
+                : place === "home"
+                  ? "the bay"
+                  : survey[place].label
+          }
           reduced={audio.reducedMotion}
         />
       )}
@@ -1027,7 +1043,7 @@ export default function TideStation({ explore = false, initial, clock }) {
         ref={stage}
         tabIndex={-1}
         inert={!!arrival}
-        data-arrival={arrival}
+        data-arrival={arrival === "direct" ? "waiting" : arrival}
         data-entered={entered.current}
       >
         <div
@@ -1079,7 +1095,17 @@ export default function TideStation({ explore = false, initial, clock }) {
           )}
           {status === "error" && (
             <div className={s.loading} role="status">
-              The 3D scene couldn’t load. <a href="/story">Read the story</a>{" "}
+              <span>The 3D scene couldn’t load.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setGraphics(true);
+                  window.location.reload();
+                }}
+              >
+                Retry in Power Saver
+              </button>
+              <a href="/story">Read the story</a>
               <a href="/#work">See the work</a>
             </div>
           )}
@@ -1272,12 +1298,17 @@ export default function TideStation({ explore = false, initial, clock }) {
                   <button
                     key={i.id}
                     aria-label={"Visit " + i.label}
+                    aria-description={mapGuide[i.id]}
                     ref={(el) => {
                       ctl.pins[i.id] = el;
                     }}
                     onClick={() => go(i.id)}
                   >
-                    {i.label} <UiIcon size={14} />
+                    <span>
+                      {i.label}
+                      <small>{mapGuide[i.id]}</small>
+                    </span>
+                    <UiIcon size={14} />
                   </button>
                 ))}
             </div>

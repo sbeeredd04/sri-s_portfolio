@@ -30,9 +30,10 @@ import {
 } from "../../lib/tide-lighting.mjs";
 import { groundFloor, isFloor } from "../../lib/tide-floor.mjs";
 import { soleShadows } from "../../lib/tide-contact.mjs";
-import { createStudy, studyURLs } from "../../lib/bay-study.mjs";
-import { lightRig } from "../../lib/bay-light.mjs";
+import { compactStudy, createStudy, studyURLs } from "../../lib/bay-study.mjs";
+import { lightRig, limitBloom } from "../../lib/bay-light.mjs";
 import { glaze } from "../../lib/tide-glass.mjs";
+import { walkingRise } from "../../lib/tide-grade.mjs";
 import { wayfinding } from "../../lib/tide-trail.mjs";
 import {
   displays,
@@ -73,7 +74,7 @@ const models = [
   "/tide/gardens.glb",
   "/tide/foil.glb",
 ];
-const wildlife = ["/tide/study/gull.glb"];
+const wildlife = ["/tide/study/gull.glb", "/tide/study/city.glb"];
 const textures = ["color", "normal", "arm"].map(
   (k) => "/station-materials/wood-floor/" + k + ".webp",
 );
@@ -92,11 +93,11 @@ useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 // Start the branch-only payload alongside the main GLBs on direct visits.
 if (typeof window !== "undefined" && window.location.pathname === "/explore") {
   useLoader.preload(GLTFLoader, wildlife, decode);
-  useLoader.preload(T.TextureLoader, studyURLs(window.innerWidth < 570));
+  useLoader.preload(T.TextureLoader, studyURLs(compactStudy(window)));
 }
 
-function build(loaded, maps, small, anisotropy, camera, gull) {
-  const deck = paths(maps.slice(0, 3), small);
+function build(loaded, maps, small, anisotropy, camera, gull, city) {
+  const deck = paths(maps.slice(0, 3), small, gull ? walkingRise : undefined);
   const water = bay(small, loaded[1].scene, true);
   // The wet timber's virtual camera clips everything below deck level.
   // Omit the submerged wave grid before vertex shading on that pass.
@@ -170,10 +171,11 @@ function build(loaded, maps, small, anisotropy, camera, gull) {
   });
   const foil = foilMotion(buildings.pop(), water);
   const gardens = buildings.pop();
+  deck.gardenFloor = gardens.getObjectByName("Decomposed_granite");
   root.add(gardens);
   const exhibits = displays(selectBench, selectNote),
-    events = waterfrontEvents(small),
-    trail = wayfinding();
+    events = waterfrontEvents(small, deck.grade),
+    trail = wayfinding(deck.grade);
   root.add(trail.group, events.group);
   root.add(foil.group, exhibits.group);
   islands.forEach((i, j) => {
@@ -196,7 +198,7 @@ function build(loaded, maps, small, anisotropy, camera, gull) {
       depthWrite: false,
     }),
   );
-  const contact = soleShadows(avatar);
+  const contact = soleShadows(avatar, deck.grade);
   shadow.renderOrder = 3;
   const sun = new T.DirectionalLight();
   sun.castShadow = true;
@@ -247,6 +249,7 @@ function build(loaded, maps, small, anisotropy, camera, gull) {
           {
             root,
             gull,
+            city,
             buildings,
             coast,
             gardens,
@@ -447,9 +450,16 @@ function build(loaded, maps, small, anisotropy, camera, gull) {
 function Harbor(props) {
   const { ctl, stick } = props;
   const loaded = useLoader(GLTFLoader, models, decode);
-  const [gull] = useLoader(GLTFLoader, props.explore ? wildlife : [], decode);
+  const [gull, city] = useLoader(
+    GLTFLoader,
+    props.explore ? wildlife : [],
+    decode,
+  );
   // Lock the tier at entry so rotating a phone never rebuilds this world.
-  const small = useMemo(() => window.innerWidth < 570, []);
+  const small = useMemo(
+    () => (props.explore ? compactStudy(window) : window.innerWidth < 570),
+    [props.explore],
+  );
   const extra = useLoader(
     T.TextureLoader,
     props.explore ? studyURLs(small) : [],
@@ -497,8 +507,9 @@ function Harbor(props) {
         ),
         camera,
         gull?.scene,
+        city?.scene,
       ),
-    [loaded, maps, gl, pointer, camera, small, gull],
+    [loaded, maps, gl, pointer, camera, small, gull, city],
   );
   // An immediate React effect replay reuses the same memoized world.
   // Release its GL resources only when that world actually leaves the tree.
@@ -539,6 +550,7 @@ function Harbor(props) {
     };
     return () => {
       el.removeEventListener("webglcontextlost", failed);
+      ctl.studyWind = null;
       driver.current.dispose();
       driver.current = null;
       camera.layers.mask = primaryLayers;
@@ -652,6 +664,7 @@ function Harbor(props) {
       ctl.paintArrival?.(ctl.arrivalProgress);
       if (ctl.arrivalProgress === 1) ctl.finishArrival();
     }
+    ctl.studyWind = props.studio ? world.water.u : null;
     const { elapsed, place, body } = driver.current.frame(delta, props);
     world.events.update(elapsed, props.sky, props.still, Date.now(), camera);
     world.entrance.update(body, props.view, props.still);
@@ -704,6 +717,10 @@ function Harbor(props) {
     else invalidate();
   }, 2);
   const night = props.sky === "night";
+  const bloom = useRef(null);
+  useLayoutEffect(() => {
+    if (props.studio && bloom.current) return limitBloom(bloom.current);
+  }, [props.studio, night]);
   return (
     <>
       <primitive object={world.root} dispose={null} />
@@ -718,6 +735,7 @@ function Harbor(props) {
           color="#110d1a"
         />
         <Bloom
+          ref={bloom}
           mipmapBlur
           luminanceThreshold={night ? 0.63 : 1.29}
           luminanceSmoothing={0.32}

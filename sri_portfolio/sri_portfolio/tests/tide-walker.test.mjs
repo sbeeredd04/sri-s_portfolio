@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import R from "@dimforge/rapier3d-compat";
 import sharp from "sharp";
 import { soleShadows } from "../app/lib/tide-contact.mjs";
+import { bridgeRise, spans } from "../app/lib/tide-grade.mjs";
+import { bridges } from "../app/lib/tide-survey.mjs";
 import { tideDriver } from "../app/lib/tide-driver.mjs";
 import {
   Group,
@@ -591,6 +593,145 @@ for (const [asset, budget] of [
           );
         }
         assert.ok(scene.getObjectByName("Eyes").material.emissiveMap);
+        for (const name of [
+          "Skin",
+          "Espresso waves",
+          "Hair",
+          "Brows",
+          "Lashes",
+        ]) {
+          const material = json.materials.find((m) => m.name === name);
+          const tint = material.pbrMetallicRoughness.baseColorFactor;
+          assert.ok(
+            tint?.slice(0, 3).every((v) => v > 0 && v < 1),
+            name,
+          );
+        }
+      });
+
+      test("both boots plant on the climb, crest and descent of the Fieldnotes bridge", async (t) => {
+        // Start on the level apron, facing away from Home. Read the same
+        // surveyed span as the bridge mesh and walk it in reverse.
+        const span = spans[bridges.findIndex((b) => b.from === "fieldnotes")];
+        const { x, z, dx, dz, length, peak } = span;
+        const angle = Math.atan2(-dx, -dz);
+        const point = new Vector3();
+        for (const [gait, stance] of [
+          ["walk", 15 / 28],
+          ["run", 7 / 32],
+        ]) {
+          let queries = 0;
+          const { avatar, ctl, driver, options, sample, stick } =
+            await walkingRig(t, {
+              grade(x, z, normal) {
+                queries++;
+                return bridgeRise(x, z, normal);
+              },
+            });
+          stick.current.d = 0;
+          const { body } = driver.frame(1 / 30, options);
+          Object.assign(body, {
+            x: x + length * dx,
+            z: z + length * dz,
+            angle,
+            yaw: angle + Math.PI,
+          });
+          ctl.held.add("w");
+          if (gait === "run") ctl.held.add("shift");
+          const feet = ["L", "R"].map((side) => ({
+            boot: avatar.getObjectByName("Human_Shoe_" + side),
+            contacts: new Set(),
+            lift: 0,
+          }));
+          let remaining = length;
+          for (let frame = 0; frame < 900 && remaining > 0; frame++) {
+            queries = 0;
+            driver.frame(1 / 30, options);
+            assert.ok(
+              queries <= 16,
+              "grade samples must stay independent of mesh density",
+            );
+            remaining = (body.x - x) * dx + (body.z - z) * dz;
+            avatar.updateMatrixWorld(true);
+            const rise = bridgeRise(body.x, body.z);
+            assert.ok(Math.abs(avatar.position.y - rise) < 0.001);
+            const slope = remaining > length / 2 ? "up" : "down";
+            for (const [i, foot] of feet.entries()) {
+              // A bounding box cannot distinguish a buried toe from a
+              // properly tilted boot. Measure the board below every vertex.
+              const { boot } = foot;
+              const count = boot.geometry.attributes.position.count;
+              let clearance = Infinity;
+              for (let j = 0; j < count; j++) {
+                boot.getVertexPosition(j, point).applyMatrix4(boot.matrixWorld);
+                clearance = Math.min(
+                  clearance,
+                  point.y - bridgeRise(point.x, point.z),
+                );
+              }
+              const phase = (sample.phase + i * 0.5) % 1;
+              const label = [gait, boot.name, body.z, phase, clearance].join(
+                " ",
+              );
+              assert.ok(clearance > -0.001, "below deck " + label);
+              if (rise <= 0) continue;
+              foot.lift = Math.max(foot.lift, clearance);
+              if (phase >= stance) continue;
+              assert.ok(clearance < 0.001, "missed contact " + label);
+              foot.contacts.add(rise > peak - 0.06 ? "crest" : slope);
+            }
+          }
+          assert.ok(remaining <= 0, "reaches the far apron");
+          for (const { contacts, lift } of feet) {
+            assert.deepEqual([...contacts], ["up", "crest", "down"]);
+            assert.ok(
+              lift > (gait === "run" ? 0.15 : 0.025),
+              "boot clears the deck in swing",
+            );
+          }
+        }
+      });
+
+      test("the inner sleeves follow both forearms through the full arm swing", async () => {
+        const { scene, animations } = await model();
+        const coat = scene.getObjectByName("Human_Shirt");
+        const { index, attributes } = coat.geometry;
+        const points = Array.from(
+          { length: attributes.position.count },
+          () => new Vector3(),
+        );
+        // A row of inner cuff vertices had joined the hips. Inspect the
+        // exported triangles in motion, including both shoulder seams.
+        for (const clip of animations) {
+          const mixer = new AnimationMixer(scene);
+          mixer.clipAction(clip).play();
+          let longestSquared = 0;
+          for (let frame = 0; frame < 32; frame++) {
+            mixer.setTime((frame * clip.duration) / 32);
+            scene.updateMatrixWorld(true);
+            for (let i = 0; i < points.length; i++) {
+              coat
+                .getVertexPosition(i, points[i])
+                .applyMatrix4(coat.matrixWorld);
+            }
+            for (let i = 0; i < index.count; i += 3) {
+              const a = points[index.getX(i)];
+              const b = points[index.getX(i + 1)];
+              const c = points[index.getX(i + 2)];
+              longestSquared = Math.max(
+                longestSquared,
+                a.distanceToSquared(b),
+                b.distanceToSquared(c),
+                c.distanceToSquared(a),
+              );
+            }
+          }
+          mixer.stopAllAction();
+          assert.ok(
+            longestSquared < 0.05 ** 2,
+            clip.name + " stretched a jacket edge beyond 5 cm",
+          );
+        }
       });
 
       test("the lids cover each cornea at full blink, including while looking to either side", async () => {
@@ -643,7 +784,7 @@ for (const [asset, budget] of [
       });
     }
 
-    async function walkingRig(t) {
+    async function walkingRig(t, deck) {
       await R.init();
       const assets = await model();
       const avatar = assets.scene;
@@ -662,6 +803,7 @@ for (const [asset, budget] of [
       };
       const stick = { current: { x: 0, d: 0.5 } };
       const driver = tideDriver({
+        deck,
         R,
         assets,
         avatar,

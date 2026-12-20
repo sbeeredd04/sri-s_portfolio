@@ -69,6 +69,13 @@
   gap: 16px;
   letter-spacing: 0.02em;
 }
+.loading button {
+  pointer-events: auto;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 11px 18px;
+  border-radius: 999px;
+}
 .loading a {
   text-decoration: underline;
 }
@@ -1454,8 +1461,13 @@
     --walk-offset: clamp(48px, 9dvh, 76px);
     --guide-width: 42vw;
   }
-  /* Leave the first letters of the sign visible on the walk in. */
+  /* Leave the full entrance lettering above both walk panels. Fieldnotes
+     has a lower lintel. Use the same inset for the stick clearance budget. */
+  .full[data-theme="after-hours"] .stage {
+    --walk-offset: clamp(66px, 12.2dvh, 115px);
+  }
   .full[data-theme="fieldnotes"] .stage {
+    --walk-offset: clamp(100px, 23dvh, 221px);
     --guide-width: clamp(138px, 36vw, 182px);
   }
   .full .stage:has(.web [data-quick-links]) .notes[data-mode="walk"] {
@@ -1466,6 +1478,14 @@
   }
   .full .stage .notes[data-mode="walk"] .leaf {
     padding: 9px 11px 5px;
+  }
+}
+@media (max-width: 501px) and (min-height: 561px) and (max-height: 755px) {
+  .full[data-theme="after-hours"] {
+    --header: clamp(51px, 8dvh, 60px);
+  }
+  .full[data-theme="after-hours"] .tools {
+    top: var(--header);
   }
 }
 @media (max-width: 560px) and (min-height: 561px) {
@@ -2124,4 +2144,68 @@
   bottom: 3px;
   left: calc(50% - 2.5px);
   background: currentColor;
+}
+
+/* A common key for the whole map. Each district keeps its own treatment on arrival. */
+.full .world button {
+  width: max-content;
+  white-space: nowrap;
+  background: #101d2bf2;
+  color: #fffaf0;
+  font:
+    650 14px/1 var(--font-manrope),
+    sans-serif;
+  letter-spacing: -0.015em;
+  border-radius: 15px;
+  border: 1px solid #f7ecdb75;
+  text-align: left;
+  height: 52px;
+  padding: 0 15px;
+  box-shadow: 0 3px 10px #09172836;
+}
+.full .world button small {
+  display: block;
+  font:
+    500 11px/1.16 var(--font-manrope),
+    sans-serif;
+  margin-top: 4px;
+  opacity: 0.85;
+  letter-spacing: 0;
+}
+.full .world button svg {
+  color: #ffcd90;
+}
+.full .world button::before {
+  background: #ffc47c;
+  box-shadow:
+    0 0 0 3px #182537b5,
+    0 0 0 5px #ffe6b95e;
+}
+.full .world button:is(:hover, :focus-visible) {
+  background: #fff9ed;
+  color: #132533;
+}
+.full .world button:is(:hover, :focus-visible) svg {
+  color: currentColor;
+}
+@media (max-width: 760px) {
+  .full .world button {
+    padding: 0 12px;
+    font-size: 13px;
+    height: 48px;
+    gap: 4px;
+  }
+}
+@media (max-height: 540px) {
+  .full .world button small {
+    display: none;
+  }
+  .full .world button {
+    height: 38px;
+  }
+}
+@media (max-width: 360px) {
+  .full .world button small {
+    font-size: 10.5px;
+  }
 }

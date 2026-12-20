@@ -1,10 +1,15 @@
 // One light study for the dome, glass and wet timber. All sample the bay's
 // clock and weather. There is no second animation loop or reflection pass.
 import * as T from "three";
+import { lightRooms } from "./bay-interior.mjs";
 import study from "./bay-rig.json" with { type: "json" };
 
-export const lightURLs = ["marine", "cedar", "exposure"].map(
+export const lightURLs = ["marine", "cedar", "exposure", "rooms"].map(
   (name) => "/tide/study/light/" + name + ".webp",
+);
+
+export const compactLightURLs = lightURLs.map((url, i) =>
+  i < 2 ? url.replace(".webp", "-small.webp") : url,
 );
 
 const atmosphere = `
@@ -58,7 +63,48 @@ void main(){
  #include <colorspace_fragment>
 }`;
 
-function windows(buildings, water, skyPlate) {
+// Limit the *spread* of isolated HDR highlights before the existing bloom
+// pyramid. The colour and intensity of the source pixel are unchanged.
+export function limitBloom(bloom) {
+  const mat = bloom.luminanceMaterial;
+  const original = mat.fragmentShader;
+  mat.fragmentShader = original.replace(
+    "gl_FragColor=texel*mask;",
+    `float peak=max(texel.r,max(texel.g,texel.b));
+    texel.rgb *= 1./(1.+.34*max(0.,peak-2.));
+    gl_FragColor=texel*mask;`,
+  );
+  mat.needsUpdate = true;
+  return () => {
+    mat.fragmentShader = original;
+    mat.needsUpdate = true;
+  };
+}
+
+// Rain beads are attached to the building in metres. A narrow stream runs
+// down each exposed pane with a slower tail. Neither layer uses screen UVs.
+const wetGlass = `
+uniform float studioTime;
+uniform vec2 studioBreeze;
+vec3 rainOnGlass(vec3 p,vec3 n) {
+  vec2 across = normalize(vec2(-n.z,n.x)+vec2(.00001));
+  float breeze = clamp(dot(studioBreeze,across)*.008,-.17,.17);
+  vec2 cell = vec2(dot(p.xz,across)+p.y*breeze,p.y) * vec2(11.,2.1);
+  float seed=fract(sin(floor(cell.x)*131.9)*784.4);
+  cell.y+=seed*17.+studioTime*(.24+seed*.52);
+  vec2 uv=fract(cell)-.5;
+  float row=fract(sin(dot(floor(cell),vec2(45.31,32.55)))*872.09);
+  uv.x += .53*(row-.5) + .019*sin(uv.y*27.+seed);
+  vec2 bead = uv*vec2(13.,36.);
+  float edge=dot(bead,bead);
+  float drop=1.-smoothstep(.26,1.1,edge);
+  float streak=(1.-smoothstep(.005,.043,abs(uv.x)))*smoothstep(.0,.06,uv.y)*(1.-smoothstep(.065,.45,uv.y));
+  float amount=smoothstep(.04,.58,paneRain+row-.83);
+  return vec3(bead*drop,drop+streak*.36)*amount;
+}
+`;
+
+function windows(buildings, water, skyPlate, small) {
   const swaps = new Map();
   for (const model of buildings)
     model.traverse((mesh) => {
@@ -70,16 +116,24 @@ function windows(buildings, water, skyPlate) {
         return;
       const m = source.clone();
       m.roughness = 0.091;
-      m.customProgramCacheKey = () => "pier-glass-1";
+      m.customProgramCacheKey = () =>
+        small ? "pier-glass-2" : "pier-glass-rain-2";
       m.onBeforeCompile = (shader, renderer) => {
         source.onBeforeCompile(shader, renderer);
         shader.uniforms.studioClouds = { value: skyPlate };
         shader.uniforms.studioWind = water.u.windTravel;
+        shader.uniforms.studioTime = water.u.elapsed;
+        shader.uniforms.studioBreeze = water.u.wind;
         shader.fragmentShader =
           "uniform sampler2D studioClouds; uniform vec2 studioWind;\n" +
-          shader.fragmentShader.replace(
-            "#include <opaque_fragment>",
-            `
+          shader.fragmentShader
+            .replace(
+              "void main() {",
+              (small ? "" : wetGlass) + "\nvoid main() {",
+            )
+            .replace(
+              "#include <opaque_fragment>",
+              `
         float h=max(0.,paneRay.y);
         vec2 p=.197*paneRay.xz/sqrt(h*h+.018)-studioWind*.00043;
         vec2 bank=texture2D(studioClouds,p).rg;
@@ -88,8 +142,22 @@ function windows(buildings, water, skyPlate) {
         outgoingLight=mix(outgoingLight,paneCloud*(1.-.55*bank.g),
           veil*(.28+.55*paneF));
         diffuseColor.a=min(.62,diffuseColor.a+(.099*veil+.152*paneF)*(1.-.67*paneDark));
+        ${
+          small
+            ? ""
+            : `
+        if (paneRain>.02 && length(vViewPosition)<8.) {
+          vec3 wn=normal*mat3(viewMatrix);
+          vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix);
+          vec3 wet=rainOnGlass(wp,wn)*(1.-smoothstep(3.,8.,length(vViewPosition)))
+                     *(1.-smoothstep(.3,.8,abs(wn.y)));
+          outgoingLight+=paneHorizon*(max(.0,-wet.y)*.64+.046*wet.z);
+          outgoingLight*=1.-max(.0,wet.y)*.32;
+          diffuseColor.a=min(.65,diffuseColor.a+wet.z*.14);
+        }`
+        }
         #include <opaque_fragment>`,
-          );
+            );
       };
       mesh.material = m;
       swaps.set(mesh, source);
@@ -182,6 +250,7 @@ function pier(deck, cedar, visibility, water, clouds) {
       oak*=1.-.45*split-.37*bevel-.56*screw;
       oak+=vec3(.17,.151,.105)*screw*(1.-smoothstep(.001,.005,hole));
       float wet=clamp(.08+.91*pierRain+.24*(.6-grain.b),.0,1.);
+      oak=mix(oak,vec3(dot(oak,vec3(.24,.64,.12))),.23);
       diffuseColor.rgb*=oak*(.34+.66*shade)*(1.-wet*.26)*(1.-.2*penumbra);
     `,
         )
@@ -224,11 +293,18 @@ function pier(deck, cedar, visibility, water, clouds) {
   };
 }
 
-export function finishLight({ water, deck, buildings, anisotropy }, maps) {
-  const [clouds, cedar, exposure] = maps.map((map, i) => {
+export function finishLight(
+  { water, deck, buildings, anisotropy, small },
+  maps,
+) {
+  const [clouds, cedar, exposure, rooms] = maps.map((map, i) => {
     const t = map.clone();
     t.flipY = false;
-    if (i !== 2) t.wrapS = t.wrapT = T.RepeatWrapping;
+    if (i < 2) t.wrapS = t.wrapT = T.RepeatWrapping;
+    if (i === 3) {
+      t.minFilter = T.LinearFilter;
+      t.generateMipmaps = false;
+    }
     t.anisotropy = i === 1 ? anisotropy : 1;
     t.needsUpdate = true;
     return t;
@@ -242,13 +318,16 @@ export function finishLight({ water, deck, buildings, anisotropy }, maps) {
     fragmentShader: atmosphere,
   });
   water.dome.material = sky;
-  const clearGlass = windows(buildings, water, clouds);
+  const clearRooms = lightRooms(buildings, rooms, water);
+  const clearGlass = windows(buildings, water, clouds, small);
   const clearDeck = pier(deck, cedar, exposure, water, clouds);
   return () => {
     clearDeck();
     clearGlass();
+    clearRooms();
     water.dome.material = old;
-    for (const resource of [sky, clouds, cedar, exposure]) resource.dispose();
+    for (const resource of [sky, clouds, cedar, exposure, rooms])
+      resource.dispose();
   };
 }
 

@@ -38,7 +38,7 @@ const greens = [0x24513b, 0x326347, 0x507454, 0x214935, 0x406b50].map(
 
 // Fixed face of the Home lintel in tide_home.py, ahead of the door track.
 // Each pair of brass clips carries one loop of cut fir.
-function garlands(attach) {
+function garlands(grade, attach) {
   const [x, , z] = home.door;
   const lintel = [];
   for (const offset of [-3.7, -1.85, 0, 1.85, 3.7])
@@ -61,6 +61,7 @@ function garlands(attach) {
     const posts = [];
     for (let j = 0; j <= 4; j++) {
       const post = first.clone().lerp(last, j / count);
+      post.y += grade?.(post.x, post.z) ?? 0;
       post.x += side * 0.024;
       // Keep the first 24 mm collar clear of the perpendicular apron rail.
       if (!j) post.z += 0.025;
@@ -129,7 +130,7 @@ function surface() {
   return { vertex, quad, profile, mesh };
 }
 
-function christmas(group, small) {
+function christmas(group, small, grade) {
   const foliage = surface(),
     metal = surface(),
     lights = [];
@@ -181,7 +182,7 @@ function christmas(group, small) {
       }
     }
   }
-  garlands((posts, normal, offset, rise, sag) => {
+  garlands(grade, (posts, normal, offset, rise, sag) => {
     const portal = normal.z === 1;
     const face = normal.clone().multiplyScalar(portal ? 1 : -1);
     const hooks = posts.map((p) => {
@@ -344,7 +345,7 @@ function christmas(group, small) {
   };
 }
 
-export function waterfrontEvents(small) {
+export function waterfrontEvents(small, grade) {
   const group = new T.Group();
   const arrival = vec(home.door[0], 1, gardens.home.bounds[3]);
   group.name = "Waterfront calendar";
@@ -368,7 +369,7 @@ export function waterfrontEvents(small) {
         if (next !== event) {
           clear();
           event = next;
-          if (event === "christmas") light = christmas(group, small);
+          if (event === "christmas") light = christmas(group, small, grade);
         }
       }
       group.visible =

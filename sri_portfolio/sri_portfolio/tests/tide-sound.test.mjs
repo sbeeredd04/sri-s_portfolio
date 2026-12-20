@@ -11,6 +11,7 @@ import {
   tideProfiles,
 } from "../app/lib/tide-sound.mjs";
 import { waterfrontMix } from "../app/lib/tide-acoustics.mjs";
+import { listenerGust, gustGLSL } from "../app/lib/bay-gust.mjs";
 import {
   sensoryDefaults,
   hapticPulse,
@@ -153,4 +154,64 @@ test("An approach needs a visible path, real movement and a clear departure befo
   assert.equal(walk(3, 10.5), false);
   assert.equal(walk(8, 12), false);
   assert.equal(walk(3, 13, 0.8, 0), false);
+});
+
+test("Local Studio breeze follows the travelling shader front at the listener", () => {
+  const u = {
+    windTravel: { value: { x: -28, y: 52 } },
+    elapsed: { value: 9.25 },
+  };
+  const point = { x: -54, z: -19 };
+  const pressure = listenerGust(u, point);
+  assert.equal(listenerGust(null, point), null);
+  assert.match(gustGLSL, /float bayGust/);
+  const x = point.x + 28 * 0.155,
+    z = point.z - 52 * 0.155;
+  const front = Math.sin(0.38 * x + 0.16 * z + 0.45 * Math.sin(9.25 * 0.61));
+  const wake = Math.sin(-0.29 * x + 0.53 * z + 0.56 * front - 9.25 * 0.73);
+  const t = (0.64 * front + 0.36 * wake + 0.86) / 1.78;
+  assert.ok(t > 0 && t < 1);
+  assert.ok(Math.abs(pressure - t * t * (3 - 2 * t)) < 1e-9);
+  // Travel with the front in XZ while holding its clock fixed.
+  u.windTravel.value.x += 10;
+  u.windTravel.value.y -= 20;
+  assert.ok(
+    Math.abs(
+      listenerGust(u, { x: point.x + 1.55, z: point.z - 3.1 }) - pressure,
+    ) < 1e-9,
+  );
+  assert.notEqual(listenerGust(u, point), pressure);
+
+  const tree = {
+    place: "foundry",
+    stop: "agent-garden",
+    indoor: 0,
+    presence: 1,
+    pan: 0,
+    yaw: 0,
+    waterPan: 0,
+    shore: 0,
+  };
+  const wind = { wind: 9 };
+  const still = waterfrontMix(tree, wind, 7, false, pressure);
+  const later = waterfrontMix(tree, wind, 17, false, pressure);
+  assert.equal(still.breeze, later.breeze);
+  assert.equal(still.hz, later.hz);
+  assert.notEqual(still.surf, later.surf);
+  const original = waterfrontMix(tree, wind, 7, false, null);
+  assert.deepEqual(original, waterfrontMix(tree, wind, 7, false));
+  assert.equal(
+    original.breeze,
+    (0.023 + 0.095 * (9 / 15)) *
+      (0.88 + 0.17 * Math.sin(0.48 * 7) + 0.09 * Math.sin(0.153 * 7)),
+  );
+  const room = { ...tree, indoor: 1 };
+  assert.deepEqual(
+    waterfrontMix(room, wind, 7, false, 0),
+    waterfrontMix(room, wind, 7, false, 1),
+  );
+  assert.deepEqual(
+    waterfrontMix(tree, { wind: 0 }, 7, false, 0),
+    waterfrontMix(tree, { wind: 0 }, 7, false, 1),
+  );
 });

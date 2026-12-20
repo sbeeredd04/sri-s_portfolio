@@ -22,6 +22,8 @@ const water = {
     [
       "elapsed",
       "wind",
+      "windTravel",
+      "roughSea",
       "dir",
       "dark",
       "cover",
@@ -93,7 +95,12 @@ for (const small of [false, true]) {
     assert.match(shaders.get("Silky_shore_sedge").vertexShader, /offsetWind/);
     for (const name of ["Coast_live_oak", "Gale_shaped_sprays"]) {
       const shader = shaders.get(name);
-      assert.equal(shader.uniforms.branchTime, water.u.elapsed);
+
+      assert.equal(shader.uniforms.coastTravel, water.u.windTravel);
+      assert.equal(shader.uniforms.coastRough, water.u.roughSea);
+      assert.doesNotMatch(shader.vertexShader, /mvPosition \+=/);
+      assert.equal(shader.fragmentShader.includes("tbn*vec3(fold"), !small);
+      assert.match(shader.fragmentShader, /shelter/);
       assert.match(shader.fragmentShader, /againstLight/);
     }
     for (const name of [
@@ -102,6 +109,35 @@ for (const small of [false, true]) {
       "Salt_fractured_granite",
     ]) {
       assert.equal(shaders.get(name).uniforms.bayMist, water.u.mist);
+    }
+    for (const key of [
+      "Wind_trained_cypresses",
+      "Walnut_cambium",
+      "Coast_live_oak",
+      "Gale_shaped_sprays",
+      "Silky_shore_sedge",
+    ]) {
+      const shader = shaders.get(key);
+      assert.match(
+        shader.vertexShader,
+        /bayGust\(coastPoint.xz, coastTravel, coastTime\)/,
+      );
+      assert.match(shader.vertexShader, /trunkFlex/);
+      assert.equal(shader.uniforms.coastTime, water.u.elapsed);
+    }
+    if (!small) {
+      const atlas = maps[8].source;
+      const sedge = coast.getObjectByName("Silky_shore_sedge").material.map;
+      const oak = groves.getObjectByName("Coast_live_oak").material;
+      const cypress = coast.getObjectByName("Gale_shaped_sprays").material;
+      for (const m of [oak, cypress]) {
+        assert.equal(m.map, m.normalMap);
+        assert.equal(m.map.source, atlas);
+      }
+      assert.equal(sedge.source, atlas);
+      assert.equal(sedge.repeat.y, oak.map.offset.y);
+      assert.equal(oak.map.repeat.y + oak.map.offset.y, cypress.map.offset.y);
+      assert.equal(cypress.map.repeat.y + cypress.map.offset.y, 1);
     }
     const rock = coast.getObjectByName("Salt_fractured_granite");
     assert.notEqual(
@@ -149,7 +185,10 @@ test("Sedge bends at the tips and stays inside the existing culling envelope", (
     }
   }
   assert.ok(tips && roots && top / tips > base / roots + 0.25);
-  assert.ok((0.59 + 0.32 + 0.15) * 0.078 * Math.hypot(1, 0.28) < 0.12);
+  // Maximum possible combined displacement at full gust across all branches.
+  const stem = 0.007 + 0.029;
+  const tip = 0.011 + 0.043 + 0.013;
+  assert.ok(Math.hypot(stem + tip, 0.011) * Math.hypot(1, 0.26) < 0.12);
 });
 
 test("Baked cover follows the placed canopy in all four gardens", async () => {
@@ -199,4 +238,31 @@ test("Full landscape plates fit the transfer and decoded texture budgets", async
       gpu +
       " bytes estimated RGBA8 incl mipmaps",
   );
+});
+
+test("All 12 spray cells carry signed folds and separated branch silhouettes", async () => {
+  const { data, info } = await sharp(await asset(landscapeURLs[8]))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height, info.channels], [768, 1024, 4]);
+  const coverage = [];
+  for (let row = 0; row < 4; row++)
+    for (let col = 0; col < 3; col++) {
+      let n = 0,
+        left = 0,
+        right = 0;
+      for (let y = 0; y < 208; y++)
+        for (let x = 0; x < 256; x++) {
+          const j = ((y + 192 + 208 * row) * 768 + x + col * 256) * 4;
+          if (data[j + 3] < 128) continue;
+          n++;
+          assert.ok(x >= 2 && x < 254 && y >= 1 && y < 207);
+          if (data[j] < 172) left++;
+          if (data[j] > 199) right++;
+        }
+      assert.ok(n > 4700 && n < 34000);
+      assert.ok(left / n > 0.09 && right / n > 0.09);
+      coverage.push(n);
+    }
+  assert.equal(new Set(coverage).size, 12);
 });

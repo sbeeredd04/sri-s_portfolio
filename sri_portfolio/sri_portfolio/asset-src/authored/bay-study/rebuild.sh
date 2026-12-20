@@ -21,6 +21,8 @@ case "${1:-}" in
 esac
 "$editor" -b "$stage" --python-exit-code 1 -P "$src/bay-study/bake.py" -- "$work"
 "${py[@]}" "$src/bay-study/pack.py" "$work"
+node "$src/bay-city/bake.mjs"
+node "$src/bay-tide/reflect.mjs"
 node "$src/bay-landscape/bake.mjs"
 node "$src/bay-surfaces/bake.mjs"
 "${py[@]}" "$src/bay-tide/bake.py"

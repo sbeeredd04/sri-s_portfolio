@@ -1,5 +1,11 @@
 import { islands } from "./tide-survey.mjs";
-import { NoColorSpace, RepeatWrapping, SRGBColorSpace } from "three";
+import {
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  NoColorSpace,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from "three";
 
 // Physical width of one repeat, in metres. The board scan contains nine planks.
 // The ceramic finish is a two by four repeat of 1000 × 500 mm press-room tiles.
@@ -42,7 +48,7 @@ export const smallSurfaceURLs = tiles.map((key, index) =>
 // metalness, relief]. Preserve each mesh's baked colour, shadows and occlusion.
 // The press room's Glulam slot is satin alloy in tide_publication.py.
 const surfaces = {
-  "Waxed timber": ["boards", 1.49, 1, 0, 0.78],
+  "Waxed timber": ["boards", 1.49, 0.86, 0, 0.86],
   "Oiled walnut": ["walnut", 1.28, 0.92, 0.02, 0.69],
   "Dressed granite": ["granite", 0.9, 1, 0, 0.86],
   "Lime render": ["lime", 1.68, 1, 0, 0.7],
@@ -54,15 +60,48 @@ const surfaces = {
   "Window linen": ["linen", 1, 0.97, 0, 0.86],
   "Graphite and joinery": ["brush", 1, 0.61, 0.13, 0.49],
   "Black oxide": ["brush", 1, 0.53, 0.32, 0.56],
-  "Spun brass": ["brush", 1, 0.4, 0.65, 0.6],
-  "Rubbed brass": ["brush", 1, 0.36, 0.7, 0.58],
+  "Spun brass": ["brush", 1, 0.37, 0.73, 0.78],
+  "Rubbed brass": ["brush", 1, 0.35, 0.78, 0.69],
 };
 const floors = {
   foundry: ["concrete", 3.13, 0.85, 0.025, 0.76],
-  "after-hours": ["boards", 3.13, 1.31, 0.025, 0.7],
-  fieldnotes: ["porcelain", 3.13, 1.06, 0.14, 0.8],
+  "after-hours": ["boards", 3.13, 1.16, 0.025, 0.82],
+  fieldnotes: ["porcelain", 3.13, 0.91, 0.04, 0.84],
 };
 const silver = ["brush", 1.72, 0.59, 0.23, 0.62];
+
+// A horizontal brushing pass spreads a reflection across the grooves (V).
+// Desktop hardware already computes a tangent frame for its normal map.
+// Use it for Three's anisotropic BRDF as well, without another texture lookup.
+const brushed = {
+  "Rubbed brass": 0.26,
+  "Spun brass": 0.33,
+  "Brushed titanium": 0.36,
+  "Etched skin": 0.24,
+  "Black oxide": 0.21,
+  Glulam: 0.28, // Only the silver Fieldnotes variant uses a brushed finish.
+};
+
+function layerFinish(material, finish, small) {
+  const grain = finish === "brush" && brushed[material.name];
+  if (small || (!grain && finish !== "linen")) return material.clone();
+
+  // The glTF imports standard materials. Copy the common fields only, so
+  // physical-only settings get Three's defaults rather than undefined values.
+  const next = new MeshPhysicalMaterial();
+  const defines = next.defines;
+  MeshStandardMaterial.prototype.copy.call(next, material);
+  next.defines = defines;
+  if (grain) {
+    next.anisotropy = grain;
+    next.anisotropyRotation = Math.PI / 2;
+  } else {
+    next.sheen = 0.21;
+    next.sheenColor.setHex(0xe6d8c2);
+    next.sheenRoughness = 0.79;
+  }
+  return next;
+}
 
 // Some static hardware has no UVs at all. Project once per vertex in building
 // metres, accounting for Meshopt's per-mesh quantization transform. This keeps
@@ -134,7 +173,7 @@ export function finishSurfaces(buildings, maps, small, anisotropy) {
       if (!unwrapped && small) return;
       const [finish, span, roughness, metalness, strength] = profile;
       const repeat = (unwrapped ? span : 1) / widths[finish];
-      const next = material.clone();
+      const next = layerFinish(material, finish, small);
       // Three's Material.copy deliberately omits shader hooks. In particular
       // the wax highlight must still broaden under grazing light at night.
       next.customProgramCacheKey = material.customProgramCacheKey;

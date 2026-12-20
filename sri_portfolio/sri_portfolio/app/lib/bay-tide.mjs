@@ -1,4 +1,5 @@
 import {
+  ClampToEdgeWrapping,
   DoubleSide,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -8,9 +9,22 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { moorings } from "./tide-moorings.mjs";
+import { moorings, towerLights } from "./tide-moorings.mjs";
+import { gustGLSL } from "./bay-landscape.mjs";
 
-export const waterURLs = ["/tide/study/water/swell.webp"];
+export const waterURLs = [
+  "/tide/study/water/swell.webp",
+  "/tide/study/water/coast.webp",
+];
+
+// The plan shares the actual shore-map frame. The last band holds the
+// suspension bridge elevation, centred between its two surveyed towers.
+export const reflectionSurvey = {
+  plan: 320,
+  elevation: 96,
+  span: 90,
+  height: 30,
+};
 
 // Measure the foot of each jib once from the loaded, merged sail batch.
 // xy = mooring, zw = heading divided by hull scale. A 2.92 m jib foot is
@@ -38,6 +52,7 @@ function measureCutters(coast) {
 }
 
 const surface = /* glsl */ `
+${gustGLSL}
 uniform sampler2D swellMap,shoreMap;
 #ifdef MARINE_SKY
   uniform sampler2D skyPlate;
@@ -55,6 +70,84 @@ varying vec3 wp;
 #endif
 #ifdef SHUTTLE
   uniform mat4 shuttle;
+#endif
+
+#ifdef REFLECT_COAST
+uniform sampler2D basin;
+uniform vec4 spanFrame;
+const float chart=${reflectionSurvey.plan}.0;
+const float band=${reflectionSurvey.elevation}.0;
+const float chartRatio=chart/(chart+band);
+
+// Only the R plan channel is solid. The separate B footprint lets a low
+// reflected ray look underneath the boardwalk to the opposite shore.
+vec3 surveyAt(vec2 uv) {
+  return textureLod(basin,vec2(uv.x,min(uv.y,1.-.5/chart)*chartRatio),0.).rgb;
+}
+
+float mirrorBay(inout vec3 sky,vec3 v,vec2 slopes,vec2 uv,float distanceToEye) {
+  if(aerial>.5 || distanceToEye>180.)return 0.;
+  // The wave train fragments a reflection. Retain a broad, partially
+  // coherent lobe at distance instead of sparkling red single pixels.
+  vec3 ray=reflect(-v,normalize(vec3(.41*slopes.x,1.,.41*slopes.y)));
+  float visible=(1.-smoothstep(115.,180.,distanceToEye))*(1.-.86*mist)*smoothstep(-.04,.09,ray.y);
+  if(visible<.01)return 0.;
+  float blocked=0.;
+
+  // Intersect the vertical plane between the surveyed piers. Profile
+  // coverage comes from the actual steel triangles, including cable gaps.
+  vec2 across=vec2(spanFrame.w,-spanFrame.z);
+  vec2 delta=spanFrame.xy-wp.xz;
+  float facing=dot(ray.xz,across);
+  float toSteel=dot(delta,across)*sign(facing)/max(.001,abs(facing));
+  if(toSteel>0. && toSteel<185.) {
+    vec2 q=vec2(.5+dot(ray.xz*toSteel-delta,spanFrame.zw)/${reflectionSurvey.span}.0,
+      (wp.y+5.+toSteel*ray.y)/${reflectionSurvey.height}.0);
+    if(all(greaterThan(q,vec2(.0))) && all(lessThan(q,vec2(1.)))) {
+      vec2 coord=vec2(q.x,(chart+max(.5,q.y*band))/(chart+band));
+      float steel=textureLod(basin,coord,0.).r;
+      blocked=steel*visible*smoothstep(.07,.35,abs(facing))*(1.-smoothstep(112.,185.,toSteel));
+      vec3 paint=mix(vec3(.43,.083,.034),vec3(.10,.026,.023),dark);
+      sky=mix(sky,paint+.065*horizon,.81*blocked);
+    }
+  }
+
+  // In plan the green channel is a conservative distance-to-land field.
+  // Each step can clear open water in one sample. Taper the silhouette
+  // around its measured height to cover the coarse texels at the horizon.
+  float t=.65;
+  float land=0.;
+  float hitHeight=0.;
+  #ifdef SMALL_TIDE
+    const int taps=3;
+  #else
+    const int taps=5;
+  #endif
+  float limit=blocked>.5?min(114.,toSteel):114.;
+  for(int i=0;i<taps;i++){
+    vec2 candidate=uv+ray.xz*t/coastFrame.z;
+    if(t>limit || any(greaterThan(abs(candidate-.5),vec2(.498)))) break;
+    vec2 field=surveyAt(candidate).rg;
+    float altitude=wp.y+5.+max(.02,ray.y)*t;
+    float elevation=field.r*63.75;
+    float hit=smoothstep(-.56,.86,elevation-altitude)*smoothstep(.0,.83,elevation);
+    if(hit>land){land=hit;hitHeight=elevation;}
+    if(land>.93 || altitude>63.) break;
+    t+=max(field.g*127.5,1.5+t*.21);
+  }
+  land*=visible;
+  vec3 silhouette=mix(upper*.27,horizon*.25,smoothstep(4.,35.,hitHeight));
+  sky=mix(sky,silhouette,.69*land);
+
+  float toDeck=-wp.y/max(.015,ray.y);
+  float deck=0.;
+  if(toDeck>0. && toDeck<78.){
+    vec2 atDeck=uv+toDeck*ray.xz/coastFrame.z;
+    deck=surveyAt(atDeck).b*visible*(1.-smoothstep(54.,78.,toDeck));
+    sky=mix(sky,upper*.15+vec3(.062,.026,.008)*lit,.84*deck);
+  }
+  return max(blocked,max(land,deck));
+}
 #endif
 
 // Project each quay lamp across the mean tidal plane. A broad bloom and
@@ -95,7 +188,8 @@ void main(){
     vec3 fleck=texture2D(swellMap,((pos-windTravel*.017).yx+vec2(.08,-.14)*elapsed)/2.51).rgb*2.-1.;
     capillary+=fleck.gr*(.084+rain*.1);
   #endif
-  normalXZ+=capillary*(.74+roughSea*.82+rain*.23);
+  float gust=bayGust(pos,windTravel,elapsed);
+  normalXZ+=capillary*(.74+roughSea*(.54+.56*gust)+rain*.23);
   vec3 n=normalize(vec3(normalXZ.x,1.,normalXZ.y));
   vec3 r=reflect(-v,n);
   float grazing=1.-clamp(dot(v,n),0.,1.);
@@ -109,7 +203,10 @@ void main(){
   vec2 coastUV=(pos-coastFrame.xy)/coastFrame.z;
   float edge=texture2D(shoreMap,coastUV).r*coastFrame.z*255./(6.*float(textureSize(shoreMap,0).x));
   float shallows=1.-smoothstep(1.,14.,edge);
-  vec3 depth=sea*mix(vec3(.59,.53,.71),vec3(.7,1.16,1.05),shallows);
+  vec3 depth=sea*mix(vec3(.39,.54,.72),vec3(.54,.88,.86),shallows);
+  // Even out the high-contrast turquoise band from the aerial camera.
+  float waterValue=dot(depth,vec3(.21,.72,.07));
+  depth=mix(depth,waterValue*vec3(.51,.99,1.22),.40*aerial);
   depth*=1.+.20*crest+.20*dot(n.xz,dir.xz);
   float h=abs(r.y);
   vec3 sky=mix(horizon,upper,smoothstep(.015,.38,h));
@@ -119,13 +216,17 @@ void main(){
     vec2 mass=texture2D(skyPlate,layer,1.4).rg;
     sky=mix(sky,cloud*(1.-.58*mass.g),smoothstep(.608,.848,mass.r+cover*.355)*smoothstep(.0,.18,h)*.72);
   #endif
+  #ifdef REFLECT_COAST
+    float occultation=mirrorBay(sky,v,normalXZ,coastUV,range);
+    light*=1.-.88*occultation;
+  #endif
   float reflected=(.12+.81*fresnel)*(1.-.69*aerial);
   vec3 c=mix(depth,sky,reflected);
   // A filtered microfacet lobe, with a wider glow at low sun. When the
   // footprint grows beyond the short waves, spread their specular energy.
   vec3 halfway=normalize(v+dir+vec3(0.,.0001,0.));
   float nh=clamp(dot(n,halfway),0.,1.);
-  float width=.044+.043*roughSea+.035*rain+.065*smoothstep(.04,.42,radius);
+  float width=.044+(.031+.024*gust)*roughSea+.035*rain+.065*smoothstep(.04,.42,radius);
   float a2=width*width;
   float d=1.-nh*nh*(1.-a2);
   float spec=.0075*a2/(d*d);
@@ -136,9 +237,11 @@ void main(){
   if(edge<8.){
     c*=.49+.51*smoothstep(0.,8.,edge);
     float front=.5+.5*sin(edge*5.2+elapsed*1.89+primary.b*3.4+crossing.b);
-    float wash=1.-smoothstep(.08,1.28+1.22*roughSea+.45*front,edge);
+    // Long, sheltered reaches go quiet between the breaking headlands.
+    float reach=.5+.25*cos(.39*pos.y+.183*pos.x+.31*elapsed)+.25*sin(.46*pos.x-.11*pos.y);
+    float wash=1.-smoothstep(.04,.45+reach*(.94+1.22*roughSea)+.32*front,edge);
     float lace=smoothstep(.29,.84,crest+.36*front+.32/(1.+edge));
-    c=mix(c,froth,wash*(.06+.72*lace));
+    c=mix(c,froth,wash*(.032+.65*lace)*(.15+.85*reach)*(1.-.38*aerial));
   }
 
   #ifdef CUTTER_COUNT
@@ -246,6 +349,26 @@ export function finishWater(water, coast, small, maps, foil, atmosphere) {
   map.anisotropy = small ? 1 : 2;
   map.needsUpdate = true;
 
+  const basin = maps[1]?.clone();
+  const [a, b] = towerLights;
+  const dx = b[0] - a[0],
+    dz = b[2] - a[2],
+    span = Math.hypot(dx, dz);
+  const spanFrame = new Vector4(
+    (a[0] + b[0]) * 0.5,
+    (a[2] + b[2]) * 0.5,
+    dx / span,
+    dz / span,
+  );
+  if (basin) {
+    basin.name = "Bay silhouette and elevated span";
+    basin.flipY = false;
+    basin.wrapS = basin.wrapT = ClampToEdgeWrapping;
+    basin.colorSpace = NoColorSpace;
+    basin.magFilter = basin.minFilter = LinearFilter;
+    basin.generateMipmaps = false;
+    basin.needsUpdate = true;
+  }
   const cutters = measureCutters(coast);
   const lights = water.u.quayLight?.value.length;
   const wakeMesh = foil?.group.getObjectByName("Foil wake");
@@ -256,12 +379,15 @@ export function finishWater(water, coast, small, maps, foil, atmosphere) {
     uniforms: {
       ...water.u,
       skyPlate: atmosphere,
+      basin: { value: basin },
+      spanFrame: { value: spanFrame },
       swellMap,
       cutters: { value: cutters },
       shuttle: { value: boat?.matrixWorld },
     },
     defines: {
       ...(small && { SMALL_TIDE: 1 }),
+      ...(basin && { REFLECT_COAST: 1 }),
       ...(!small && atmosphere && { MARINE_SKY: 1 }),
       ...(cutters.length && { CUTTER_COUNT: cutters.length }),
       ...(lights && { LIGHT_COUNT: lights }),
@@ -302,6 +428,7 @@ export function finishWater(water, coast, small, maps, foil, atmosphere) {
       if (wakeMesh.material === churn) wakeMesh.material = originalWake;
       churn.dispose();
     }
+    basin?.dispose();
     map.dispose();
   };
 }

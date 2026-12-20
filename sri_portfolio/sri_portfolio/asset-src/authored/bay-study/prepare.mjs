@@ -9,6 +9,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { islands } from "../../../app/lib/tide-survey.mjs";
+import { walkingRise } from "../../../app/lib/tide-grade.mjs";
 import { paths } from "../../../app/lib/tide-paths.mjs";
 import { paving } from "../../../app/lib/tide-plan.mjs";
 
@@ -47,6 +48,7 @@ const doc = new Document(),
 const deck = paths(
   [1, 2, 3].map(() => new T.Texture()),
   false,
+  walkingRise,
 );
 for (const [i, object] of deck.group.children.entries()) {
   if (object.isReflector || object.material === deck.pool) continue;

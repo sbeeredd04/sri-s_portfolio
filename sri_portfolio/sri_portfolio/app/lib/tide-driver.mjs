@@ -35,6 +35,7 @@ import {
 import { deskReader } from "./tide-places.mjs";
 import { readingList } from "./tide-items.mjs";
 import { stops, stopAt } from "./tide-stops.mjs";
+import { listenerGust } from "./bay-gust.mjs";
 import { listenerPosition, waterfrontListener } from "./tide-listener.mjs";
 import { gardens } from "./tide-gardens.mjs";
 import { selectedObject } from "./tide-gallery.mjs";
@@ -151,6 +152,7 @@ function routePace(p, [q, next], running) {
 export function tideDriver({
   root,
   studioDisplay,
+  deck,
   R,
   assets,
   avatar,
@@ -160,6 +162,10 @@ export function tideDriver({
   stick,
   gl,
 }) {
+  const normal = new Vector3(0, 1, 0),
+    up = normal.clone();
+  const walkNear = camera.near,
+    walkFar = camera.far;
   const projectMarks = createMarkers(avatar);
   const motor = makeWalk(R, false, { walls, rails });
   const mixer = new AnimationMixer(avatar);
@@ -172,8 +178,8 @@ export function tideDriver({
   const neck = avatar.getObjectByName("Neck");
   const spinePose = spine?.quaternion.clone();
   const neckPose = neck?.quaternion.clone();
-  const leftBoot = bootPlant(avatar, "L");
-  const rightBoot = bootPlant(avatar, "R");
+  const leftBoot = bootPlant(avatar, "L", deck?.grade);
+  const rightBoot = bootPlant(avatar, "R", deck?.grade);
   const hands = avatar.getObjectByName("Human_Hands");
   const curl = hands?.morphTargetDictionary?.Curl;
   let nextBlink = 2.7;
@@ -197,7 +203,7 @@ export function tideDriver({
   const data = avatar.getObjectByName("NightWalker").userData;
   const walking =
     data.walkStride ?? data.metresPerSecond * walk.getClip().duration;
-  const traffic = root && passers(root, assets, shadow, walking);
+  const traffic = root && passers(root, assets, shadow, walking, deck?.grade);
   const jogging = data.jogStride ?? walking;
   const running = data.runStride ?? jogging;
   const cloth = travellerMotion(avatar);
@@ -456,8 +462,17 @@ export function tideDriver({
       takeControl();
       return ctl.focusDesk(hit.id);
     }
+    // Raycast the actual arch on a tap only. Interior floors share the datum.
+    const deckHit =
+      deck?.grade &&
+      deck.floor &&
+      ray.intersectObjects(
+        deck.gardenFloor ? [deck.floor, deck.gardenFloor] : [deck.floor],
+        false,
+      )[0];
+    if (deckHit) point.copy(deckHit.point);
     if (
-      !ray.ray.intersectPlane(ground, point) ||
+      (!deckHit && !ray.ray.intersectPlane(ground, point)) ||
       point.distanceTo(camera.position) > 60
     )
       return takeControl();
@@ -622,14 +637,18 @@ export function tideDriver({
       }
     } else if (mode === "world") {
       const portrait = clamp((1.3 - camera.aspect) * 1.6, 0, 1);
-      const fit = Math.max(1, 0.96 / camera.aspect);
-      const r = lerp(72, 23, portrait) * zoom;
+      const fit = Math.max(
+        1,
+        (gl.domElement.clientWidth <= 360 ? 0.86 : 0.92) / camera.aspect,
+      );
+      const centreX = lerp(-15, -28, portrait);
+      const r = lerp(119, 89, portrait) * fit * zoom;
       eye.set(
-        -15 + Math.sin(mapAngle) * r,
-        Math.min(395, lerp(201, 172, portrait) * fit * zoom),
+        centreX + Math.sin(mapAngle) * r,
+        Math.min(395, lerp(150, 143, portrait) * fit * zoom),
         lerp(17, 7, portrait) + Math.cos(mapAngle) * r,
       );
-      target.set(-15, 0, lerp(17, 7, portrait));
+      target.set(centreX, 0, lerp(17, 7, portrait));
       fov = 58;
     } else if (mode === "desk") {
       if (dt) transition = props.still ? 0 : damp(transition, 0, 5.25, dt);
@@ -688,7 +707,7 @@ export function tideDriver({
         const mobile = gl.domElement.clientWidth <= 760;
         const portrait = mobile && camera.aspect < 1;
         const short = gl.domElement.clientWidth / camera.aspect < 560;
-        eye.set(47, 5.8, 6);
+        eye.set(47, 5.8 + gardens.home.height, 6);
         target.set(mobile ? 46.8 : 48.2, portrait ? 45 : short ? 42 : 38, -66);
         const span = (mobile ? 0.32 : 0.47) / camera.aspect;
         fov =
@@ -956,7 +975,12 @@ export function tideDriver({
         guidedLens *
         lerp(1.37, 1.14, small) *
         space;
-      const side = (2.74 + transition * 0.68) * shoulder + walkingSide;
+      // A large sideways offset outside the guardrail hides the feet
+      // on the rising Home and Fieldnotes approaches.
+      const onSpan =
+        deck?.grade && (place.id === "home" || place.id === "fieldnotes");
+      const side =
+        (onSpan ? 1.38 : 2.74 + transition * 0.68) * shoulder + walkingSide;
       const ex = dx * radius + dz * side;
       const ez = dz * radius - dx * side;
       const reach = Math.hypot(ex, ez);
@@ -1063,9 +1087,14 @@ export function tideDriver({
         eye.y += 0.52 * settle;
       }
       avatar.visible = shadow.visible = !first;
-      avatar.position.set(p.x, 0, p.z);
+      const surface = deck?.grade?.(p.x, p.z, normal) ?? 0;
+      eye.y += surface;
+      target.y += surface;
+      avatar.position.set(p.x, surface, p.z);
       avatar.rotation.set(0, p.angle, -bank * 0.25, "YXZ");
-      shadow.position.set(p.x, 0.012, p.z);
+      shadow.position.set(p.x, surface + 0.012, p.z);
+      shadow.quaternion.setFromUnitVectors(up, normal);
+      shadow.rotateX(-Math.PI / 2);
       // All clips plant the left heel at 0 and the right at 0.5. One distance
       // clock keeps the feet and audio aligned through changes of gait.
       // Ease each level separately so a hard brake cannot exchange
@@ -1272,7 +1301,17 @@ export function tideDriver({
       camera.clearViewOffset();
     camera.position.copy(eye);
     camera.lookAt(target);
-    if (Math.abs(fov - camera.fov) > 0.001) {
+    // The portrait map sees past the walking frustum. Move both planes
+    // out together to retain depth precision at distant rooflines.
+    const near = mode === "world" ? 1 : walkNear;
+    const far = mode === "world" ? 960 : walkFar;
+    if (
+      Math.abs(fov - camera.fov) > 0.001 ||
+      camera.far !== far ||
+      camera.near !== near
+    ) {
+      camera.near = near;
+      camera.far = far;
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
@@ -1306,7 +1345,7 @@ export function tideDriver({
         const pin = ctl.pins[i.id];
         if (!pin) continue;
         point.set(i.x, 6, i.z).project(camera);
-        const margin = i.id === "after-hours" ? 72 : 62;
+        const margin = gl.domElement.clientWidth <= 760 ? 72 : 82;
         pin.style.left =
           "clamp(" +
           margin +
@@ -1319,6 +1358,7 @@ export function tideDriver({
       }
     props.drive?.({
       dt,
+      studyGust: listenerGust(ctl.studyWind, mode === "walk" ? p : eye),
       view: mode === "desk" ? "studio" : mode,
       speed: p.speed,
       distance: p.speed * dt,

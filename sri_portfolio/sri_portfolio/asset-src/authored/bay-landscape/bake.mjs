@@ -216,7 +216,7 @@ for (const [name, asset, source = "color"] of [
   ["granite-normal", "materials/dirt-trail", "normal"],
 ]) {
   const result = await sharp(root + asset + "/" + source + ".webp")
-    .resize(768, 768)
+    .resize(name === "bark" ? 768 : 640)
     .webp({ quality: 89, effort: 6 })
     .toFile(output + name + ".webp");
   console.log(name, result.size, "bytes");
@@ -268,9 +268,93 @@ function tussock(cell) {
   }
   return `<g transform="translate(${cell * 256} 0)">${pieces.join("")}</g>`;
 }
-const sedge = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256">${[0, 1, 2, 3].map(tussock).join("")}</svg>`;
-const grass = await sharp(Buffer.from(sedge), { density: 144 })
-  .resize(1024, 256)
-  .webp({ quality: 92, effort: 6 })
+// The upper 192 pixels retain the four grass cells. Each following 416-pixel
+// strip is one tree species, arranged in the original three-column UV layout.
+// R and G encode the folded leaf normal, B the reflectance, A the silhouette.
+// Encode the normal in sRGB so all three uses share the same GPU texture.
+function leafletPlate(cedar, index) {
+  const paths = [];
+  const colour = (x, y, b) => {
+    const encode = (v) =>
+      byte(v < 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    return `rgb(${encode(0.5 + x * 0.5)},${encode(0.5 + y * 0.5)},${encode(b)})`;
+  };
+  function twig(ax, ay, bx, by, width) {
+    paths.push(
+      `<path stroke="${colour(0, 0, 0.16)}" stroke-linecap="round" stroke-width="${width}" d="M${ax} ${ay} L${bx} ${by}"/>`,
+    );
+  }
+  function leaf(x, y, angle, length, gloss) {
+    const dirX = Math.cos(angle),
+      dirY = Math.sin(angle);
+    const half = length * (cedar ? range(0.075, 0.15) : range(0.22, 0.39));
+    const lean = range(-0.26, 0.29);
+    const curl = range(-0.19, 0.19);
+    const at = (t, w) =>
+      `${(x + length * t * dirX - w * dirY).toFixed(2)} ${(y + length * t * dirY + w * dirX).toFixed(2)}`;
+    const start = at(0, 0),
+      tip = at(1, 0),
+      mid = at(0.54, length * curl);
+    for (const s of [-1, 1]) {
+      // A folded lamina has a common midrib and two light-catching lobes.
+      const slope = s * 0.43 + lean;
+      const value = colour(
+        -dirY * slope + 0.18 * dirX,
+        dirX * slope + 0.18 * dirY,
+        gloss * (1 + s * 0.073),
+      );
+      const control = length * curl * 0.69;
+      paths.push(
+        `<path d="M${start} C${at(0.25, control + s * half * 0.94)} ${at(0.8, control + s * half * 1.44)} ${tip} Q${mid} ${start}Z" fill="${value}" stroke="${value}" stroke-width=".52"/>`,
+      );
+    }
+    if (!cedar)
+      paths.push(
+        `<path d="M${start} Q${mid} ${tip}" fill="none" stroke="${colour(0.02, 0.03, 0.85)}" stroke-width=".76"/>`,
+      );
+  }
+  let x = 128,
+    y = 207;
+  const bias = range(-13, 13);
+  const rows = cedar ? 11 : 8;
+  for (let i = 0; i < rows; i++) {
+    const h = i / rows,
+      px = 128 + bias * h + Math.sin(i * 0.92 + index) * 4,
+      py = 183 - h * 147;
+    twig(x, y, px, py, 4.8 - 3.4 * h);
+    for (const sign of [-1, 1]) {
+      const len = range(68, 92) * (1 - 0.55 * h),
+        rise = range(22, 46) * (1 - 0.47 * h);
+      const tx = px + len * sign,
+        ty = py - rise;
+      twig(px, py, tx, ty, 2.3 - 0.74 * h);
+      const total = cedar ? 19 : 10;
+      for (let j = 0; j < total; j++) {
+        const f = (j + 0.35) / total;
+        const angle =
+          range(-0.76, -0.43) + (j % 2 ? 1 : -1) * range(0.45, 1.12);
+        const length = (cedar ? range(10, 23) : range(17, 33)) * (1 - 0.37 * h);
+        const light = (0.38 + 0.2 * f + 0.18 * h) * range(0.7, 1.14);
+        leaf(
+          px + (tx - px) * f,
+          py + (ty - py) * f,
+          sign === 1 ? angle : Math.PI - angle,
+          length,
+          light,
+        );
+      }
+    }
+    x = px;
+    y = py;
+  }
+  for (let j = -3; j <= 3; j++)
+    leaf(x, y, -Math.PI / 2 + j * 0.29, range(21, 33), range(0.45, 0.89));
+  const tile = "tile" + (cedar ? "c" : "o") + index;
+  return `<g transform="translate(${(index % 3) * 256} ${192 + (cedar ? 416 : 0) + Math.floor(index / 3) * 208})"><clipPath id="${tile}"><rect x="4" y="3" width="248" height="204"/></clipPath><g clip-path="url(#${tile})">${paths.join("")}</g></g>`;
+}
+const atlasSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024"><g transform="scale(.75)">${[0, 1, 2, 3].map(tussock).join("")}</g>${[false, true].map((cedar) => Array.from({ length: 6 }, (_, i) => leafletPlate(cedar, i)).join("")).join("")}</svg>`;
+const foliage = await sharp(Buffer.from(atlasSVG), { density: 144 })
+  .resize(768, 1024)
+  .webp({ quality: 87, effort: 6 })
   .toFile(output + "sedge.webp");
-console.log("sedge", grass.size, "bytes");
+console.log("sedge and foliage", foliage.size, "bytes");

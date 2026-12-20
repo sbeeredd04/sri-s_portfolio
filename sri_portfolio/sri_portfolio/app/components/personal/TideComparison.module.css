@@ -56,7 +56,7 @@
   .control {
     left: calc(50% - 18px);
     padding: 0;
-    top: 68px;
+    top: min(68px, var(--header));
     display: block;
     background: #10202ce8;
   }

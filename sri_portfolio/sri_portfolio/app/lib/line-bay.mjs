@@ -451,7 +451,13 @@ export function bay(small = false, headland, archipelago = false) {
       depthWrite: false,
       vertexShader: `
  varying vec3 wp;
- void main(){wp=position+cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+ void main(){
+   wp=position+cameraPosition;
+   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+   // The sky is drawn last. A wide aerial lens looks farther than the
+   // physical dome, especially in portrait. Only fill untouched pixels.
+   gl_Position.z=gl_Position.w;
+ }`,
       fragmentShader: noise + sky,
     }),
   );

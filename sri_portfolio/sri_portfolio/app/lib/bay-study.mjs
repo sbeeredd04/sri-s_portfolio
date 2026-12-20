@@ -5,14 +5,33 @@ import {
 } from "./bay-surfaces.mjs";
 import { landscapeURLs, finishLandscape } from "./bay-landscape.mjs";
 import { waterURLs, finishWater } from "./bay-tide.mjs";
+import { createCity } from "./bay-city.mjs";
 import { harborFlight } from "./bay-flight.mjs";
-import { lightURLs, finishLight } from "./bay-light.mjs";
+import { lightURLs, compactLightURLs, finishLight } from "./bay-light.mjs";
+
+// Preload and mount must agree. Avoid fetching both image sets on a phone
+// held sideways, when data saving is requested or after graphics recovery.
+export function compactStudy(view) {
+  const { innerWidth, innerHeight, navigator } = view;
+  if (
+    innerWidth < 570 ||
+    (innerHeight < 570 && view.matchMedia("(pointer: coarse)").matches) ||
+    navigator.connection?.saveData ||
+    navigator.deviceMemory <= 4
+  )
+    return true;
+  try {
+    return view.localStorage.getItem("sri:graphics") === "saver";
+  } catch {
+    return false;
+  }
+}
 
 export function studyURLs(small) {
   return [
     ...(small ? smallSurfaceURLs : surfaceURLs),
     ...waterURLs,
-    ...lightURLs,
+    ...(small ? compactLightURLs : lightURLs),
     ...(small ? landscapeURLs.slice(0, 5) : landscapeURLs),
   ];
 }
@@ -74,7 +93,8 @@ export function createStudy(world, textures) {
     ),
   ];
   const flight = harborFlight(world.gull, small);
-  world.root.add(flight.flock);
+  const city = createCity(water, small, world.city, coast);
+  world.root.add(flight.flock, city.group);
   const studyGrooves = grooves.value;
   const studyTimber = world.deck.timber;
   const changes = [];
@@ -90,6 +110,7 @@ export function createStudy(world, textures) {
       mesh.material = active ? studio : original;
     world.deck.timber = active ? studyTimber : baseTimber;
     grooves.value = active ? studyGrooves : baseGrooves;
+    city.group.visible = active;
     enabled = active;
   }
   return {
@@ -98,8 +119,9 @@ export function createStudy(world, textures) {
       flight.update(water, enabled);
     },
     dispose() {
-      flight.dispose();
       select(true);
+      city.dispose();
+      flight.dispose();
       while (release.length) release.pop()();
       changes.length = 0;
     },

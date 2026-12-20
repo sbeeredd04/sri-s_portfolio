@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { entryPhase, introLength } from "../../lib/tide-arrival.mjs";
 import PersonalSignature from "./PersonalSignature";
 import TidePrint from "./TidePrint";
+import ArrivalSignal from "./ArrivalSignal";
 import UiIcon from "./UiIcon";
 import s from "./TideEntrance.module.css";
 
@@ -14,6 +15,7 @@ export default function TideEntrance({
   arrival,
   enter,
   reduced,
+  destination,
 }) {
   const dialog = useRef(null);
   const primary = useRef(null);
@@ -23,9 +25,13 @@ export default function TideEntrance({
   const [take, setTake] = useState(0);
   const entering = arrival === "entering";
   const instant = skipped || reduced;
-  const phase = entryPhase({ ready, explore, complete, instant });
+  const phase =
+    arrival === "direct"
+      ? "load"
+      : entryPhase({ ready, explore, complete, instant });
   const choose = phase === "choose";
-  const canSkip = phase === "sign" || (phase === "load" && !instant);
+  const canSkip =
+    phase === "sign" || (phase === "load" && !instant && arrival !== "direct");
 
   useLayoutEffect(() => {
     const node = dialog.current;
@@ -96,6 +102,7 @@ export default function TideEntrance({
       }}
       onClick={entering ? skipStep : undefined}
       data-sign={phase === "sign"}
+      data-busy={!ready}
       style={{ "--duration": introLength + "ms" }}
       onCancel={skipStep}
       onClose={() => {
@@ -129,13 +136,8 @@ export default function TideEntrance({
             </button>
           </div>
         ) : (
-          <div role="status" className={s.loading}>
-            {phase === "load" && (
-              <>
-                <i aria-hidden="true" />
-                Loading the 3D scene
-              </>
-            )}
+          <div className={s.loading}>
+            {!ready && <ArrivalSignal>Loading {destination}</ArrivalSignal>}
           </div>
         )}
         <div className={s.foot}>

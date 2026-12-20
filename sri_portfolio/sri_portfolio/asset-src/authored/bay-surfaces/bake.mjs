@@ -36,8 +36,50 @@ async function write(name, size, albedo, normal, rough) {
       if (width !== size) image.resize(width, width);
       const path =
         output + (mobile ? "/mobile/" : "/") + name + "-" + suffix + ".webp";
-      const result = await image.webp({ quality, effort: 5 }).toFile(path);
+      // The scan's fine concrete noise compresses poorly. Spend that bandwidth
+      // on wood pore relief instead, while keeping every normal at full quality.
+      const q =
+        name === "concrete" && suffix === "color" && !mobile ? 79 : quality;
+      const result = await image.webp({ quality: q, effort: 5 }).toFile(path);
       console.log(path, result.size);
+    }
+  }
+}
+
+// The actual end grain cuts in the Poly Haven wood_floor scan, measured on
+// its 1024 px source. Register relief to these existing joints, never emboss
+// an independent board pattern across them.
+const endGrain = [935, 722, 379, 938, 709, 381, 138, 988, 404];
+const boardTone = [-3, 6, -5, 4, 1, -4, 3, 5, -2];
+const clayTone = [-3, 2, 4, -1, 1, -4, 2, -1];
+let seed = 41327;
+const random = () =>
+  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296 - 0.5;
+
+// Shallow, tapered tool marks disturb only the gloss. Wrap their raster
+// footprints through the tile edges, including marks crossing a corner.
+function polishMarks(rough, size, passes, grainAngle, length, spread) {
+  for (let i = 0; i < passes; i++) {
+    const angle = grainAngle + random() * spread;
+    const stepX = Math.cos(angle),
+      stepY = Math.sin(angle);
+    const x0 = (0.5 + random()) * size,
+      y0 = (0.5 + random()) * size;
+    const span = Math.ceil(length * (0.58 + random()));
+    const strength = random() * 160;
+    for (let j = 0; j < span; j++) {
+      const x = x0 + j * stepX,
+        y = y0 + j * stepY;
+      const a = Math.floor(x),
+        b = Math.floor(y);
+      const pressure = strength * Math.sin((Math.PI * j) / span);
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++) {
+          const index =
+            ((b + dy + size) % size) * size + ((a + dx + size) % size);
+          rough[index] +=
+            pressure * (1 - Math.abs(x - a - dx)) * (1 - Math.abs(y - b - dy));
+        }
     }
   }
 }
@@ -79,6 +121,10 @@ for (const [
 
   // Keep the original pores, knots and saw cuts. Add relief at the plank
   // edges, expansion cuts in the pour, and the polished press-room tiles.
+  const timber = name === "boards" || name === "walnut";
+  const luminance = timber
+    ? Uint8Array.from({ length: count }, (_, i) => albedo[i * 3 + 1])
+    : null;
   const spacing =
     name === "boards"
       ? [size / 9, 0]
@@ -94,9 +140,28 @@ for (const [
     let du = ((normal[j] - 127.5) * relief) / 127.5,
       dv = ((normal[j + 1] - 127.5) * relief) / 127.5;
     let joint = 0;
+    const board = Math.floor((9 * x) / size);
+    const tile = Math.floor((4 * y) / size) * 2 + Math.floor((2 * x) / size);
+    const tone =
+      name === "boards"
+        ? boardTone[board]
+        : name === "porcelain"
+          ? clayTone[tile]
+          : 0;
+    // Subtle open pores follow the observed fibre direction rather than
+    // a fixed sine wave. Centre differences wrap through the wood scan.
+    if (timber) {
+      const across =
+        luminance[y * size + ((x + size - 1) % size)] -
+        luminance[y * size + ((x + 1) % size)];
+      const along =
+        luminance[(p + size) % count] - luminance[(p + count - size) % count];
+      du += across * 0.0033;
+      dv += along * 0.00125;
+    }
     if (spacing) {
       const dx = nearest(x, spacing[0]),
-        dy = spacing[1] ? nearest(y, spacing[1]) : 100;
+        dy = name === "boards" ? y - endGrain[board] : nearest(y, spacing[1]);
       const width = name === "concrete" ? 1.6 : 1;
       joint = Math.exp(-Math.min(dx ** 2, dy ** 2) / (width * width));
       const bevel = (d) => 0.19 * d * Math.exp(-0.4 * (d / width) ** 2);
@@ -105,6 +170,7 @@ for (const [
     }
     const grain = albedo[j + 1] - means[1];
     rough[p] =
+      -tone * 1.5 +
       255 * roughness +
       (arm[j + 1] - polish) * wear -
       grain * gain * 0.64 +
@@ -112,20 +178,21 @@ for (const [
     for (let k = 0; k < 3; k++) {
       albedo[j + k] =
         tint[k] +
+        tone +
         (albedo[j + k] - means[k]) * gain -
         joint * (name === "boards" ? 26 : 52);
     }
     tangent(normal, j, du, dv);
   }
+  if (timber) polishMarks(rough, size, 880, Math.PI / 2, 86, 0.18);
+  if (name === "concrete") polishMarks(rough, size, 460, 0, 75, Math.PI);
+  if (name === "porcelain") polishMarks(rough, size, 220, 0, 110, 0.58);
   await write(name, size, albedo, normal, rough);
 }
 
 // Stretched directional microgrooves on metal hardware. The fine lines change
 // the highlight, never the brass, titanium or oxide colour of the substrate.
 const size = 512;
-let seed = 41327;
-const random = () =>
-  (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296 - 0.5;
 const normal = new Uint8ClampedArray(size * size * 3),
   rough = new Uint8ClampedArray(size * size);
 for (let y = 0; y < size; y++) {
@@ -139,4 +206,6 @@ for (let y = 0; y < size; y++) {
     tangent(normal, i * 3, random() * 0.032, n * 0.18);
   }
 }
+polishMarks(rough, size, 770, 0, 144, 0.09);
+polishMarks(rough, size, 74, 0.49, 46, 1.6);
 await write("brush", size, null, normal, rough);

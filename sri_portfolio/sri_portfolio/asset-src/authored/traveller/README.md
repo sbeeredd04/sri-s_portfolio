@@ -28,7 +28,13 @@ The rig shares bone names with the original waterfront controller. The shoulder 
 | Human_Trousers | Knee_L, Knee_R |
 | Human_Shirt, Storm_Hood | Lift, Trail |
 
-Three.js blends the four clips. The browser uses springs and shape keys for fabric and hair, plus knee correction and two-bone foot placement. There is no runtime cloth simulation. Preserve the three tinted material names in `pack.mjs` when changing the corresponding Blender multiply nodes. The primary visible walking checks are a relaxed stance, weight transfer, a straightening support leg, clearance at the passing knee, a flat heel contact and a clean release at the toe. Inspect front, side and rear at both camera distances after any edit.
+Three.js blends the four clips. The browser uses springs and shape keys for fabric and hair, plus knee correction and two-bone foot placement. There is no runtime cloth simulation. The primary visible walking checks are a relaxed stance, weight transfer, a straightening support leg, clearance at the passing knee, a flat heel contact and a clean release at the toe. Inspect front, side and rear at both camera distances after any edit.
+
+## Fitting the traveller
+
+The shoulder line, chest and waist are shaped in the jacket itself. Keep the shoulder straps and hood fitted to that surface. The lower sleeves sit close to the hem in the rest pose. Restrict weight transfer to the connected sleeve here, since proximity to the hips can cause the sleeve to stretch across the body when running. Check the full swing in Walk, Jog and Run. The GLB tests sample every jacket triangle at 32 points in each clip and flag edges longer than 5 cm.
+
+The face and swept fringe are a stylized interpretation of Sri’s event photo in About. The skin map is shared by the face and hands. For skin, hair, waves, lashes and brows, edit the constant second colour of the Blender Multiply node at full strength. `export.py` passes the linear tint to `pack.mjs` for the glTF base colour factor.
 
 ## Replace a recording
 

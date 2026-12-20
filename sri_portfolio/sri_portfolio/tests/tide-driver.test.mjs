@@ -2011,3 +2011,41 @@ test("Leaving a desk keeps both boots above the route controls when the boom ret
     }
   }
 });
+
+for (const [width, height] of [
+  [320, 688],
+  [390, 844],
+  [1280, 800],
+]) {
+  test(`The world map keeps four distinct landings visible at ${width}px and returns to the walking lens`, (t) => {
+    const { camera, ctl, frame, setView } = rig(t, width, height);
+    const near = camera.near,
+      far = camera.far;
+    for (const site of islands) ctl.pins[site.id] = { style: {} };
+    setView("home", "world");
+    frame(true, false, true);
+    assert.ok(camera.far > far);
+    const pins = [];
+    for (const { id, x, z } of islands) {
+      const p = new Vector3(x, 6, z).project(camera);
+      assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) < 1, id);
+      const { left, top } = ctl.pins[id].style;
+      const [, margin, percent] = left
+        .match(/clamp\(([\d.]+)px,([\d.]+)%/)
+        .map(Number);
+      const cx = Math.max(
+        margin,
+        Math.min(width - margin, (percent * width) / 100),
+      );
+      const cy = (height * parseFloat(top)) / 100;
+      assert.ok(cy > 135 && cy < height - 90, id);
+      for (const [a, b] of pins)
+        assert.ok(Math.abs(a - cx) >= 2 * margin || Math.abs(b - cy) > 55, id);
+      pins.push([cx, cy]);
+    }
+    setView("home", "walk");
+    frame(true, false, true);
+    assert.equal(camera.near, near);
+    assert.equal(camera.far, far);
+  });
+}

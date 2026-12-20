@@ -100,7 +100,7 @@ function guidanceLight() {
   return material;
 }
 
-export function wayfinding() {
+export function wayfinding(grade) {
   const geometry = new BufferGeometry();
   const material = guidanceLight();
   const group = new Mesh(geometry, material);
@@ -109,9 +109,10 @@ export function wayfinding() {
   group.frustumCulled = false;
   group.renderOrder = 4;
   group.visible = false;
+  const capacity = segments * 8 + (grade ? 4 * horizon : 0);
   const attribute = (dimension) =>
     new BufferAttribute(
-      new Float32Array(segments * 8 * dimension),
+      new Float32Array(capacity * dimension),
       dimension,
     ).setUsage(DynamicDrawUsage);
   const position = attribute(3);
@@ -119,23 +120,38 @@ export function wayfinding() {
   geometry.setAttribute("position", position);
   geometry.setAttribute("route", route);
   const triangles = [];
-  for (let i = 0; i < segments * 8; i += 4)
+  for (let i = 0; i < capacity; i += 4)
     triangles.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
   geometry.setIndex(triangles);
   geometry.setDrawRange(0, 0);
 
   let cursor = 0;
   function edge(x, z, nx, nz, along) {
-    position.setXYZ(cursor, x - nx, 0.027, z - nz);
+    position.setXYZ(
+      cursor,
+      x - nx,
+      0.027 + (grade?.(x - nx, z - nz) ?? 0),
+      z - nz,
+    );
     route.setXYZW(cursor++, -halfWidth, 0, 0, along);
-    position.setXYZ(cursor, x + nx, 0.027, z + nz);
+    position.setXYZ(
+      cursor,
+      x + nx,
+      0.027 + (grade?.(x + nx, z + nz) ?? 0),
+      z + nz,
+    );
     route.setXYZW(cursor++, halfWidth, 0, 0, along);
   }
   function stamp({ x, z }, along, kind, radius, dx = 0, dz = 1) {
     for (let i = 0; i < 4; i++) {
       const u = i & 1 ? radius : -radius,
         v = i > 1 ? radius : -radius;
-      position.setXYZ(cursor, x + u, 0.029, z + v);
+      position.setXYZ(
+        cursor,
+        x + u,
+        0.029 + (grade?.(x + u, z + v) ?? 0),
+        z + v,
+      );
       // Rotate only the ink. The ground footprint stays inside the route.
       route.setXYZW(cursor++, u * dz - v * dx, u * dx + v * dz, kind, along);
     }
@@ -183,6 +199,13 @@ export function wayfinding() {
         }
         edge(a.x, a.z, ex, ez, run);
         const step = Math.min(horizon - run, d);
+        // Each extra metre of strip gets its own edge on the arch.
+        for (let m = 1; grade && m < step; m++) {
+          const x = a.x + dx * m,
+            z = a.z + dz * m;
+          edge(x, z, -dz * halfWidth, dx * halfWidth, run + m);
+          edge(x, z, -dz * halfWidth, dx * halfWidth, run + m);
+        }
         run += step;
         ex = -dz * halfWidth;
         ez = dx * halfWidth;

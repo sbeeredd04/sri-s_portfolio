@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   advanceArrival,
+  arrivalCover,
   entryPhase,
   firstArrival,
   flightLength,
@@ -59,6 +60,63 @@ test("Direct reading, exhibit, map and settings links bypass the opening", () =>
     ...roomPages.map(({ id }) => exploreRoomHref(id)),
   ])
     assert.equal(arrivalAt(href), null, href);
+});
+
+test("First paint covers loading 3D routes and releases deep links on the first frame", () => {
+  function cover(href, status) {
+    const url = new URL(href, "https://bay.test");
+    const explore = url.pathname === "/explore";
+    const route = tideRoute(url.searchParams, explore);
+    return arrivalCover({
+      explore,
+      status,
+      panel: route.panel,
+      entry: firstArrival(route),
+    });
+  }
+  for (const href of [
+    "/explore",
+    "/explore?place=fieldnotes",
+    "/explore?tour=hands-on",
+  ]) {
+    assert.equal(cover(href, "loading"), "waiting", href);
+    assert.equal(cover(href, "ready"), "waiting", href);
+    assert.equal(cover(href, "error"), null, href);
+  }
+  for (const href of [
+    "/explore?camera=world",
+    "/explore?place=after-hours&camera=desk&stop=cinema",
+    "/explore?place=fieldnotes&camera=desk&stop=bindery",
+  ]) {
+    assert.equal(cover(href, "loading"), "direct", href);
+    assert.equal(cover(href, "ready"), null, href);
+    assert.equal(cover(href, "error"), null, href);
+  }
+  for (const href of [
+    "/explore?panel=settings",
+    "/explore?place=foundry&panel=search",
+    ...roomPages.map(({ id }) => exploreRoomHref(id)),
+  ]) {
+    const url = new URL(href, "https://bay.test");
+    const route = tideRoute(url.searchParams, true);
+    assert.equal(cover(href, "loading"), route.panel ? null : "direct", href);
+    assert.equal(cover(href, "ready"), null, href);
+  }
+});
+
+test("A finished or skipped entry cannot reopen on a ready world", () => {
+  assert.equal(
+    arrivalCover({ status: "ready", entry: null, explore: true }),
+    null,
+  );
+  assert.equal(
+    arrivalCover({ status: "ready", entry: "entering", explore: true }),
+    "entering",
+  );
+  assert.equal(
+    arrivalCover({ status: "loading", entry: null, explore: false }),
+    null,
+  );
 });
 
 for (const explore of [false, true]) {

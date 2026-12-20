@@ -5,6 +5,7 @@ import { Box3, Matrix4, Raycaster, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { waterfrontEvent, waterfrontEvents } from "../app/lib/tide-events.mjs";
+import { walkingRise } from "../app/lib/tide-grade.mjs";
 import { paths } from "../app/lib/tide-paths.mjs";
 import { width } from "../app/lib/tide-plan.mjs";
 import { gardens } from "../app/lib/tide-gardens.mjs";
@@ -124,8 +125,12 @@ for (const small of [false, true]) {
 }
 
 test("Every hanging run is fixed to the shipped Home brass or to actual deck post instances", async (t) => {
-  const calendar = waterfrontEvents(false);
-  const deck = paths([new Texture(), new Texture(), new Texture()], true);
+  const calendar = waterfrontEvents(false, walkingRise);
+  const deck = paths(
+    [new Texture(), new Texture(), new Texture()],
+    true,
+    walkingRise,
+  );
   t.after(() => {
     calendar.dispose();
     deck.dispose();
@@ -147,7 +152,7 @@ test("Every hanging run is fixed to the shipped Home brass or to actual deck pos
       const mid = box.getCenter(vec());
       if (
         Math.abs(Math.abs(mid.x) - width / 2) > 0.001 ||
-        Math.abs(mid.y - 0.5) > 0.001
+        Math.abs(mid.y - walkingRise(mid.x, mid.z) - 0.5) > 0.001
       )
         continue;
       if (vertices.some((p) => box.containsPoint(p)))

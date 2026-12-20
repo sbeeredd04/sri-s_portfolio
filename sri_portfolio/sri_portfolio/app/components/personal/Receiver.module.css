@@ -522,6 +522,26 @@
   display: grid;
   position: relative;
 }
+.tuning {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse,
+    #110e0ad9 15%,
+    #12151285 53%,
+    transparent 79%
+  );
+  color: #ffe5b9;
+  font: 590 clamp(12px, 2.7cqw, 18px)/1 var(--font-mono);
+}
+@media (scripting: none) {
+  .tuning {
+    display: none;
+  }
+}
 .signal > svg {
   position: absolute;
   width: 100%;

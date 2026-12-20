@@ -213,30 +213,9 @@
 
 .loading {
   color: #fff0d8;
-  font-size: clamp(13px, 1.08vw, 16px);
-  font-weight: 500;
-  letter-spacing: 0.012em;
-  gap: 10px;
+  font-size: clamp(14px, 1.14vw, 18px);
+  font-weight: 570;
   text-shadow: 0 1px 6px #0c1029;
-}
-
-.loading {
-  flex-direction: column-reverse;
-  gap: 12px;
-}
-.loading i {
-  width: 100%;
-  height: 2px;
-  border-radius: 4px;
-  background: #ffeed639;
-  overflow: hidden;
-}
-.loading i::before {
-  content: "";
-  display: block;
-  width: 45%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, #ffdfac, transparent);
 }
 .foot {
   position: absolute;
@@ -294,8 +273,11 @@
   .cover[data-sign="true"] .signature circle:last-child {
     animation-delay: calc(0.1 * var(--duration));
   }
-  .loading i::before {
-    animation: preparing 1.85s ease-in-out infinite;
+  .cover .ferry {
+    animation: crossing 16s ease-out both paused;
+  }
+  .cover[data-busy="true"] .ferry {
+    animation-play-state: running;
   }
   .options button {
     transition:
@@ -325,12 +307,12 @@
     opacity: 1;
   }
 }
-@keyframes preparing {
+@keyframes crossing {
   from {
-    translate: -100% 0;
+    transform: translateX(-6vw);
   }
   to {
-    translate: 225% 0;
+    transform: translateX(19vw);
   }
 }
 @media (max-aspect-ratio: 1/1) {

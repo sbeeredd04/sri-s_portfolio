@@ -16,6 +16,8 @@ import PersonalSignature from "./PersonalSignature";
 import { SocialLinks } from "./TideShelf";
 import ChapterTrack from "./ChapterTrack";
 import SignalBay from "./SignalBay";
+import ArrivalSignal from "./ArrivalSignal";
+import ExploreLink from "./ExploreLink";
 import UiIcon from "./UiIcon";
 import useReceiverSound from "./useReceiverSound";
 import s from "./Receiver.module.css";
@@ -189,7 +191,7 @@ function Dial({ index }) {
     </button>
   );
 }
-function Device({ index, clock, active, audio }) {
+function Device({ index, clock, active, audio, tuning }) {
   const [time, setTime] = useState(clock);
   useEffect(() => {
     if (!active || index !== 0) return;
@@ -275,11 +277,16 @@ function Device({ index, clock, active, audio }) {
                 <Notes />
               )}
             </div>
-            <a className={s.portal} href={channel.destination}>
+            {tuning && (
+              <div className={s.tuning}>
+                <ArrivalSignal>Loading the radio</ArrivalSignal>
+              </div>
+            )}
+            <ExploreLink className={s.portal} href={channel.destination}>
               <UiIcon name="globe" size={17} />
               {channel.invitation}
               <UiIcon size={17} />
-            </a>
+            </ExploreLink>
           </div>
         </div>
         <div className={s.controls}>
@@ -394,8 +401,8 @@ function Leaf({ i, active }) {
         <em>cut.</em>
       </h2>
       <p>
-        I rewrote the intro to this site. The old animation was still in my
-        CSS. I wrote <strong>/unslop</strong> to find the pieces I’d left behind.
+        I rewrote the intro to this site. The old animation was still in my CSS.
+        I wrote <strong>/unslop</strong> to find the pieces I’d left behind.
       </p>
       <div className={s.actions}>
         <a tabIndex={tabIndex} href="/fieldnotes/proof-of-a-fix">
@@ -508,13 +515,19 @@ export default function Receiver({ clock }) {
             <RoomWebsite
               current={["about", "work", "music", "writing"][current]}
             />
-            <a className={s.explore} href="/explore">
+            <ExploreLink className={s.explore}>
               <UiIcon name="globe" size={19} /> Explore in 3D
-            </a>
+            </ExploreLink>
           </nav>
         </header>
         <div className={s.right}>
-          <Device clock={clock} active={active} index={current} audio={audio} />
+          <Device
+            clock={clock}
+            active={active}
+            index={current}
+            audio={audio}
+            tuning={index === null}
+          />
         </div>
         <footer className={s.base}>
           <a

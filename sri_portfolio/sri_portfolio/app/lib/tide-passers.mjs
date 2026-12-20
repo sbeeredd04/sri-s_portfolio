@@ -6,6 +6,7 @@ import {
   MathUtils,
   Matrix4,
   Sphere,
+  Vector3,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -268,12 +269,14 @@ function freeSource(source) {
   });
 }
 
-export function footTraffic(root, source, shadow, walk, stride, idle) {
+export function footTraffic(root, source, shadow, walk, stride, idle, grade) {
   const frustum = new Frustum(),
     projection = new Matrix4(),
     bounds = new Sphere();
   bounds.radius = 1.15;
   let fade = 0;
+  const up = new Vector3(0, 1, 0),
+    normal = up.clone();
   const walkers = residents.map((route) => {
     const body = clone(source);
     const person = body.getObjectByName(route.style);
@@ -291,6 +294,8 @@ export function footTraffic(root, source, shadow, walk, stride, idle) {
     person.layers.set(1);
     const contact = shadow.clone();
     contact.visible = true;
+    // The player may be on an incline when the asynchronous crowd loads.
+    contact.rotation.set(-Math.PI / 2, 0, 0);
     contact.layers.set(1);
     contact.material = shadow.material.clone();
     contact.position.set(0, 0.011, 0);
@@ -352,14 +357,15 @@ export function footTraffic(root, source, shadow, walk, stride, idle) {
         const pose = advance(still ? 0 : dt, player, peer?.previous);
         const far = route.neighbor ? (economy ? 13 : 25) : economy ? 20 : 39;
         const { x, z, yaw, travel } = pose;
-        const distance = bounds.center.set(x, 0.9, z).distanceTo(eye);
+        const height = grade?.(x, z, normal) ?? 0;
+        const distance = bounds.center.set(x, height + 0.9, z).distanceTo(eye);
         body.visible =
           !still && distance < far && frustum.intersectsSphere(bounds);
         if (!body.visible) continue;
         let visibility =
           fade *
           (1 - smoothstep(distance, far - 7, far)) *
-          smoothstep(distance, 1.2, 2.5);
+          smoothstep(distance, 1.15, 1.64);
         if (player) {
           // Sudden strafes, teleports and a camera backed against a railing
           // can outrun the sidestep. Keep the avatar and its sightline clear.
@@ -374,16 +380,17 @@ export function footTraffic(root, source, shadow, walk, stride, idle) {
           );
           visibility *= smoothstep(
             Math.hypot(px - t * dx, pz - t * dz),
-            0.8,
-            1.13,
+            0.61,
+            0.84,
           );
         }
         body.visible = visibility > 0.002;
         if (!body.visible) continue;
         person.material.opacity = visibility;
         contact.material.opacity = visibility * 0.78;
-        body.position.set(x, 0, z);
-        body.rotation.y = yaw;
+        body.position.set(x, height, z);
+        body.quaternion.setFromUnitVectors(up, normal);
+        body.rotateY(yaw);
         action.time =
           (((travel + route.start) / (stride * route.scale)) % 1) *
           walk.duration;
@@ -417,7 +424,7 @@ export function footTraffic(root, source, shadow, walk, stride, idle) {
 
 // Load only once the visitor is exploring. The opening, reading route and
 // reduced-motion view never depend on a second character file.
-export function passers(root, assets, shadow, stride) {
+export function passers(root, assets, shadow, stride, grade) {
   let crowd,
     requested = false,
     disposed = false;
@@ -437,6 +444,7 @@ export function passers(root, assets, shadow, stride) {
                 AnimationClip.findByName(assets.animations, "Walk"),
                 stride,
                 AnimationClip.findByName(assets.animations, "Idle"),
+                grade,
               );
           },
           undefined,

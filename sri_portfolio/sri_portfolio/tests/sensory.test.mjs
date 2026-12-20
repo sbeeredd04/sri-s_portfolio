@@ -1169,3 +1169,49 @@ test("Waterfront letters share the effects channel and respect quiet, media and 
   assert.equal(count(), start + 2);
   assert.equal(ctx.sources.at(-1).buffer, key.buffer);
 });
+
+test("Studio gusts lift existing grove voices without another noise loop or pause burst", (t) => {
+  const { engine, ctx } = waterfrontEngine(t);
+  const frame = {
+    ...waterfrontFrame,
+    studyGust: 0.05,
+    waterfront: {
+      ...waterfrontFrame.waterfront,
+      place: "foundry",
+      stop: "agent-garden",
+      indoor: 0,
+    },
+  };
+  engine.weatherState = { wind: 8 };
+  engine.drive(frame);
+  const { coast } = engine;
+  const loops = () => ctx.sources.filter((node) => node.loop).length;
+  const originalLoops = loops();
+  const sources = ctx.sources.length;
+  const calm = coast.mix;
+  ctx.currentTime = coast.nextAccent + 0.1;
+  engine.drive(frame);
+  assert.equal(ctx.sources.length, sources);
+  ctx.currentTime += 0.15;
+  const gust = { ...frame, studyGust: 0.88 };
+  engine.drive(gust);
+  assert.ok(coast.mix.breeze > calm.breeze);
+  assert.ok(coast.mix.hz > calm.hz);
+  assert.ok(coast.mix.level > calm.level && coast.mix.level < 1);
+  assert.ok(ctx.sources.length > sources);
+  assert.equal(loops(), originalLoops);
+  const after = ctx.sources.length;
+  ctx.currentTime = coast.nextAccent + 1;
+  engine.drive({ ...gust, paused: true });
+  assert.equal(coast.sea.gain.value, 0);
+  assert.equal(coast.room.gain.value, 0);
+  ctx.currentTime += 30;
+  engine.drive(gust);
+  assert.equal(ctx.sources.length, after);
+  engine.preferences = { ...sensoryDefaults, enabled: false };
+  engine.mix();
+  ctx.currentTime += 30;
+  engine.drive(gust);
+  assert.equal(coast.sea.gain.value, 0);
+  assert.equal(ctx.sources.length, after);
+});

@@ -5,10 +5,15 @@ import { MeshoptDecoder } from "meshoptimizer";
 import sharp from "sharp";
 import { Group, NoColorSpace, RepeatWrapping, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { finishWater, waterURLs } from "../app/lib/bay-tide.mjs";
+import {
+  finishWater,
+  waterURLs,
+  reflectionSurvey,
+} from "../app/lib/bay-tide.mjs";
 import { bay } from "../app/lib/line-bay.mjs";
 import { foilMotion } from "../app/lib/tide-foil.mjs";
-import { moorings } from "../app/lib/tide-moorings.mjs";
+import { paving } from "../app/lib/tide-plan.mjs";
+import { moorings, towerLights } from "../app/lib/tide-moorings.mjs";
 
 test("The packed spectrum stores the signed slope of its height field across both repeat seams", async () => {
   const bytes = await readFile(
@@ -90,12 +95,19 @@ test("Comparing sea treatments preserves all motion, geometry, lights and source
     wakeBefore = wake.material,
     plane = water.sea.geometry,
     strip = wake.geometry;
-  const map = new Texture();
+  const map = new Texture(),
+    coast = new Texture();
   for (const small of [true, false]) {
-    const revert = finishWater(water, undefined, small, [map], foil);
+    const revert = finishWater(water, undefined, small, [map, coast], foil);
     const surface = water.sea.material,
       churn = wake.material,
       field = surface.uniforms.swellMap.value;
+    const basin = surface.uniforms.basin.value;
+    assert.notEqual(basin, coast);
+    assert.equal(surface.defines.REFLECT_COAST, 1);
+    assert.equal(basin.generateMipmaps, false);
+    assert.equal(basin.flipY, false);
+    assert.equal(basin.colorSpace, NoColorSpace);
     assert.equal(surface.vertexShader, seaBefore.vertexShader);
     assert.equal(water.sea.geometry, plane);
     assert.equal(wake.geometry, strip);
@@ -117,14 +129,83 @@ test("Comparing sea treatments preserves all motion, geometry, lights and source
       foil.group.children[0].matrixWorld,
     );
     const disposed = [];
-    for (const resource of [seaBefore, wakeBefore, map, surface, churn, field])
+    for (const resource of [
+      seaBefore,
+      wakeBefore,
+      map,
+      coast,
+      surface,
+      churn,
+      field,
+      basin,
+    ])
       resource.addEventListener("dispose", () => disposed.push(resource.id));
     revert();
     revert();
     assert.equal(water.sea.material, seaBefore);
     assert.equal(wake.material, wakeBefore);
-    assert.deepEqual(disposed, [surface.id, churn.id, field.id]);
+    assert.deepEqual(disposed, [surface.id, churn.id, basin.id, field.id]);
   }
   foil.dispose();
   water.dispose();
+});
+
+test("All boardwalks, terrace edges and actual suspension towers appear in the reflection atlas", async () => {
+  const { plan, elevation, span, height } = reflectionSurvey;
+  const { data, info } = await sharp(
+    await readFile(new URL("../public" + waterURLs[1], import.meta.url)),
+  )
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.deepEqual(
+    [info.width, info.height, info.channels],
+    [plan, plan + elevation, 3],
+  );
+  const water = bay(false, undefined, true);
+  const frame = water.u.coastFrame.value;
+  water.dispose();
+  // Test every plan texel against the surveyed polygons by winding, rather
+  // than reusing the exporter's triangle rasterizer or centreline samples.
+  function contains(quad, x, z) {
+    let inside = false;
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = quad[i],
+        [c, d] = quad[(i + 1) % 4];
+      if (b > z !== d > z && x < a + ((z - b) * (c - a)) / (d - b))
+        inside = !inside;
+    }
+    return inside;
+  }
+  let ground = 0;
+  for (let v = 0; v < plan; v++)
+    for (let u = 0; u < plan; u++) {
+      const index = (u + v * plan) * 3;
+      const x = frame.x + ((u + 0.5) * frame.z) / plan,
+        z = frame.y + ((v + 0.5) * frame.z) / plan;
+      assert.equal(
+        data[index + 2] > 0,
+        paving.some((q) => contains(q, x, z)),
+      );
+      if (data[index] > 0) {
+        assert.equal(data[index + 1], 0);
+        ground++;
+      }
+    }
+  assert.ok(ground > plan * plan * 0.25);
+  // Project through the two surveyed piers and through the opening below
+  // the traffic deck. Water under the elevated span must remain open.
+  const [a, b] = towerLights.map((p) => new Vector3(...p));
+  const half = a.distanceTo(b) * 0.5;
+  const steel = (s, y) =>
+    data[
+      3 *
+        (Math.floor((0.5 + s / span) * plan) +
+          (plan + Math.floor(((y + 5) / height) * elevation)) * plan)
+    ];
+  for (const s of [-half, half]) {
+    for (const y of [-1, 4, 10, 19]) assert.ok(steel(s, y) > 120);
+  }
+  assert.equal(steel(0, -1), 0);
+  assert.ok(steel(0, 3.42) > 120);
+  assert.equal(steel(0, 19), 0);
 });
