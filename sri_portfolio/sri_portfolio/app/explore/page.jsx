@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import TideStation from "../components/personal/TideStation";
 import { worldTime } from "../lib/world-time.mjs";
 import { tideRoute } from "../lib/tide-route.mjs";
@@ -9,14 +10,22 @@ export const metadata = pageMetadata({
   path: "/explore",
 });
 export default async function Explore({ searchParams }) {
+  const initial = tideRoute(await searchParams, true);
+  // Let the browser fetch the heaviest models while the engine downloads.
+  // Reading links must remain independent of the canvas and its payload.
+  if (!initial.panel || initial.panel === "settings") {
+    for (const asset of ["bay", "gardens", "traveller", initial.place]) {
+      preload(`/tide/${asset}.glb`, {
+        as: "fetch",
+        crossOrigin: "anonymous",
+        fetchPriority: "low",
+      });
+    }
+  }
   return (
     <main>
       <h1 className="sr-only">Explore Sri Ujjwal Reddy’s portfolio in 3D</h1>
-      <TideStation
-        initial={tideRoute(await searchParams, true)}
-        explore
-        clock={worldTime(new Date())}
-      />
+      <TideStation initial={initial} explore clock={worldTime(new Date())} />
     </main>
   );
 }

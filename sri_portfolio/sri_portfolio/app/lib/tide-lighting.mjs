@@ -52,7 +52,10 @@ export function travellerLight(material) {
     return;
   }
   if (material.name === "Eyes") {
-    material.customProgramCacheKey = () => "traveller-iris-1";
+    // The two small corneal glints have their own mipmapped mask. Recover
+    // them in the shadow of the brow without lifting the whole eyeball.
+    material.emissiveIntensity = 3.5;
+    material.customProgramCacheKey = () => "traveller-iris-3";
     material.onBeforeCompile = (shader) => {
       // The source iris has a strong red bias. Keep the brush detail
       // in the red channel while balancing it toward umber in linear
@@ -62,26 +65,54 @@ export function travellerLight(material) {
         `#include <map_fragment>
          float irisPigment = max(0., diffuseColor.r - diffuseColor.g)
            * (1. - smoothstep(.08, .23, diffuseColor.g));
-         diffuseColor.rgb += irisPigment * vec3(-.29, .26, .142);`,
+         diffuseColor.rgb += irisPigment * vec3(-.21, .32, .19);
+         diffuseColor.rgb *= vec3(1.09,1.10,1.11);`,
       );
     };
     return;
   }
-  const hair = material.name === "Hair" || material.name === "Espresso waves";
+  const locks = material.name === "Espresso waves";
+  const hair = material.name === "Hair" || locks;
   if (!hair && material.name !== "Skin") return;
   material.customProgramCacheKey = () =>
-    hair ? "traveller-hair-2" : "traveller-skin-1";
+    locks ? "traveller-wave-3" : hair ? "traveller-hair-4" : "traveller-skin-2";
   material.onBeforeCompile = (shader) => {
+    if (locks) {
+      // The longitudinal grooves are already in the filtered colour map.
+      // Let them shape the sheen too. Mip filtering keeps individual fibres
+      // from flashing in and out at normal walking distance.
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+         float fibre = smoothstep(.001, .007, diffuseColor.r);
+         diffuseColor.rgb *= vec3(1.72,1.60,1.53);
+         roughnessFactor = mix(.82, .46, fibre);`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+         // Lean the reflected highlight across the ridges of each lock.
+         // Use the filtered height already sampled above, fading out at
+         // normal walking distance so fine grooves do not shimmer.
+         vec2 slope = vec2(dFdx(fibre), dFdy(fibre));
+         float nearLock = 1. - smoothstep(.90, 2.35, vViewPosition.z);
+         normal = normalize(normal - vec3(slope * (.41 * nearLock), 0.));`,
+        );
+    }
     const response = hair
       ? `float grazing = 1. - saturate(dot(geometryNormal, geometryViewDir));
-         reflectedLight.indirectSpecular += irradiance * vec3(.017,.015,.014)
-           * (.14 + grazing * grazing);`
+         reflectedLight.indirectSpecular += irradiance * vec3(.024,.022,.020)
+           * (.16 + grazing * grazing + dimSky * (.43 + 1.2 * grazing));`
       : `float shade = 1. - smoothstep(.02,.27,reflectedLight.directDiffuse.r);
-         reflectedLight.indirectDiffuse *= 1. + shade * vec3(.51,.50,.48);`;
+         reflectedLight.indirectDiffuse *= 1. + shade *
+           (vec3(.51,.50,.48) + dimSky * vec3(2.85,2.1,1.7));`;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <lights_fragment_end>",
       `#include <lights_fragment_end>
        #ifdef RE_IndirectDiffuse
+         // Keep a cool edge and some bounce from the waterfront at night.
+         float dimSky = 1. - smoothstep(.18, .46, irradiance.r);
          ${response}
        #endif`,
     );
@@ -117,7 +148,8 @@ export function nextDpr(meter, fps, dpr, width, height, desktop, native) {
     Math.max(1, native),
     Math.sqrt((boost ? 4200000 : 2600000) / Math.max(1, width * height)),
   );
-  const target = fps < 27 ? dpr - 0.16 : fps > 51 ? dpr + 0.09 : dpr;
+  const target =
+    fps < 27 ? dpr - 0.16 : fps > 51 ? dpr + (boost ? 0.18 : 0.09) : dpr;
   // A 4K viewport can exceed the pixel budget even at the usual DPR floor.
   return Math.min(max, Math.max(0.8, target));
 }

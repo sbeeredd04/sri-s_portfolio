@@ -339,10 +339,8 @@ function Settings({
             <p>
               Last {sample.motion.seconds} s in motion · {sample.motion.fps} fps
               <br />
-              95th percentile frame time ·{" "}
-              {sample.motion.p95 > 1000
-                ? "over 1 s"
-                : sample.motion.p95 + " ms"}
+              Frame time · 95th {frameTime(sample.motion.p95)} · 99th{" "}
+              {frameTime(sample.motion.p99)}
             </p>
           )}
         </details>
@@ -473,4 +471,8 @@ export default function NightPanel({
       )}
     </dialog>
   );
+}
+
+function frameTime(ms) {
+  return ms > 1000 ? "over 1 s" : ms + " ms";
 }

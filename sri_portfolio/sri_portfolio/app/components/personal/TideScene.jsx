@@ -10,7 +10,7 @@ import {
 } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { TideLoader } from "../../lib/tide-images.mjs";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -89,13 +89,13 @@ const directionFor = (sky, sun) => {
     return new T.Vector3(...sun).setY(Math.max(0.17, sun[1])).normalize();
   return new T.Vector3(-0.95, sky === "day" ? 0.87 : 0.155, -0.54).normalize();
 };
-useLoader.preload(GLTFLoader, models, decode);
+useLoader.preload(TideLoader, models, decode);
 useLoader.preload(T.TextureLoader, textures);
 useLoader.preload(HDRLoader, "/hdri/sunset-sky.hdr");
 
 // Start the branch-only payload alongside the main GLBs on direct visits.
 if (typeof window !== "undefined" && window.location.pathname === "/explore") {
-  useLoader.preload(GLTFLoader, wildlife, decode);
+  useLoader.preload(TideLoader, wildlife, decode);
   useLoader.preload(T.TextureLoader, studyURLs(compactStudy(window)));
 }
 
@@ -196,7 +196,10 @@ function build(loaded, maps, small, anisotropy, camera, gull, city) {
   const entrance = entryDoors(buildings[0]);
   const platter = buildings[2].getObjectByName("Platter");
   const harbor = harborMotion(coast, water, moorings);
-  const disposeScenery = cullScenery(camera, coast, gardens);
+  const disposeScenery = cullScenery(camera, coast, gardens, {
+    buildings,
+    moving: [...entrance.leaves, platter, studioDisplay],
+  });
   const shadow = new T.Mesh(
     new T.PlaneGeometry(1.25, 1.38),
     new T.MeshBasicMaterial({
@@ -413,7 +416,10 @@ function build(loaded, maps, small, anisotropy, camera, gull, city) {
       sun.color.setHex(l.beam);
       sun.intensity = l.power * (sky === "dusk" ? 0.82 : 1);
       for (const [m, power] of mats)
-        m.emissiveIntensity = power * (0.55 + 0.45 * l.lamp);
+        // Reflections in the eyes follow daylight, unlike the building lights.
+        m.emissiveIntensity =
+          power *
+          (m.name === "Eyes" ? 1 - 0.76 * l.lamp : 0.55 + 0.45 * l.lamp);
       scene.environmentIntensity =
         l.ibl * (sky === "day" ? 1.02 : sky === "dusk" ? 0.88 : 1.32);
       scene.fog = new T.FogExp2(
@@ -456,11 +462,21 @@ function build(loaded, maps, small, anisotropy, camera, gull, city) {
     },
   };
 }
+// The renderer already writes opaque depth. The glass, ground contact,
+// eye highlights and mist are thin overlays. Using the shared scene depth
+// avoids N8AO rendering two full-resolution transparency masks every frame.
+// Set both flags before the first render, even when the scene is still empty.
+function configureOcclusion(pass) {
+  if (!pass) return;
+  pass.autoDetectTransparency = false;
+  pass.configuration.transparencyAware = false;
+}
+
 function Harbor(props) {
   const { ctl, stick } = props;
-  const loaded = useLoader(GLTFLoader, models, decode);
+  const loaded = useLoader(TideLoader, models, decode);
   const [gull, city] = useLoader(
-    GLTFLoader,
+    TideLoader,
     props.explore ? wildlife : [],
     decode,
   );
@@ -503,6 +519,7 @@ function Harbor(props) {
   const refresh = useMemo(renderPasses, []);
   const idle = useRef(null);
   const travelling = useRef(false);
+  const suspended = useRef(true);
   const setDpr = useThree((state) => state.setDpr);
   const world = useMemo(
     () =>
@@ -583,6 +600,9 @@ function Harbor(props) {
     invalidate,
   ]);
   const active = props.active && !props.paused;
+  useLayoutEffect(() => {
+    if (!active) suspended.current = true;
+  }, [active]);
   useEffect(() => {
     if (!active) {
       clock.stop();
@@ -632,6 +652,10 @@ function Harbor(props) {
   ]);
   useFrame(({ size }, delta) => {
     if (!driver.current) return;
+    // The demand clock includes time spent choosing sound, reading or
+    // backgrounded. Never hand that gap to the walk, lens or quality meter.
+    if (suspended.current) delta = 0;
+    suspended.current = !active;
     const dpr = gl.getPixelRatio();
     const next = measure({
       delta,
@@ -749,6 +773,7 @@ function Harbor(props) {
 
       <EffectComposer ref={composer} multisampling={2} enableNormalPass={false}>
         <N8AO
+          ref={configureOcclusion}
           halfRes
           quality="medium"
           aoRadius={props.view === "walk" ? 0.84 : 0.36}

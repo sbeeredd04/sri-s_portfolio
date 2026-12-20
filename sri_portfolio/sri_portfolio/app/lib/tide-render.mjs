@@ -96,13 +96,17 @@ function motionWindow() {
     },
     read() {
       if (total < 2000) return;
-      let rank = Math.ceil(0.95 * length),
-        p95 = 0;
-      while (rank > counts[p95]) rank -= counts[p95++];
+      const percentile = (fraction) => {
+        let rank = Math.ceil(fraction * length),
+          time = 0;
+        while (rank > counts[time]) rank -= counts[time++];
+        return time;
+      };
       return {
         seconds: Math.round(total / 1000),
         fps: Math.round((1000 * length) / total),
-        p95,
+        p95: percentile(0.95),
+        p99: percentile(0.99),
       };
     },
   };
@@ -114,17 +118,19 @@ export function renderMeter() {
     lastStudio;
   let elapsed = 0,
     frames = 0,
+    late = 0,
     draws = 0,
     triangles = 0,
     normalRatio;
   let lastView, lastIdle, lastEconomy, lastWidth, lastHeight, lastNative;
   let movingRatio,
+    recovery = 0,
     detailLimit = Infinity,
     settled = false,
     idleTime = 0;
   const quality = { fast: 0 };
   function reset() {
-    frames = elapsed = draws = triangles = 0;
+    frames = elapsed = draws = triangles = late = 0;
   }
   return function read({
     delta,
@@ -170,6 +176,7 @@ export function renderMeter() {
     }
     if (changed) {
       detailLimit = Infinity;
+      recovery = 0;
       lastWidth = width;
       lastHeight = height;
       lastNative = native;
@@ -191,6 +198,7 @@ export function renderMeter() {
     } else if (delta > 0) {
       elapsed += delta;
       frames++;
+      if (delta > 1 / 44) late++;
       draws += render.calls;
       triangles += render.triangles;
       const rate = frames / elapsed;
@@ -218,7 +226,9 @@ export function renderMeter() {
         }
       }
       // Respond before the first two-second reading in a demanding shot.
-      if (!idleFps && elapsed >= 0.7 && dpr > 0.8 && rate < 34) {
+      // Ignore a one-off shader compile, fetch or OS interruption.
+      const strained = late >= 2 && late >= frames * 0.15;
+      if (!idleFps && strained && elapsed >= 0.7 && dpr > 0.8 && rate < 34) {
         quality.fast = 0;
         next = Math.max(0.8, dpr * Math.sqrt(rate / 43));
       }
@@ -234,8 +244,20 @@ export function renderMeter() {
         };
         const timing = motion.read();
         if (timing) sample.current.motion = timing;
-        if (!idleFps)
-          next = nextDpr(quality, fps, dpr, width, height, desktop, native);
+        if (!idleFps) {
+          // Sustained judder on a midrange GPU can sit above the emergency
+          // threshold indefinitely. Give back excess samples first, then
+          // hold the new budget for three good windows to avoid bouncing.
+          if (strained && rate < 47 && dpr > 1) {
+            next = Math.min(next, Math.max(1, dpr * Math.sqrt(rate / 52)));
+            quality.fast = 0;
+            recovery = 3;
+          } else if (recovery && dpr >= 1) {
+            if (fps > 51 && !strained) recovery--;
+          } else if (!strained && fps > 51) {
+            next = nextDpr(quality, fps, dpr, width, height, desktop, native);
+          } else if (quality.fast < 2) quality.fast = 0;
+        }
         reset();
       }
     }

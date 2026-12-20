@@ -276,7 +276,31 @@ test("Motion timing keeps slow frames, excludes rests and expires old samples", 
     seconds: 60,
     fps: 60,
     p95: 17,
+    p99: 17,
   });
   frames(90, { studio: true, moving: false, idleFps: 30, delta: 1 / 30 });
   assert.equal(data.sample.current.motion, undefined);
+});
+
+test("Persistent misses at 41 fps reduce motion cost without a resize loop", () => {
+  const { frames } = meter();
+  assert.equal(frames(70, { delta: 1 / 41 }), 1.5);
+  const adjusted = frames(20);
+  assert.ok(adjusted < 1.4 && adjusted > 1);
+  assert.equal(frames(356, { delta: 1 / 60 }), adjusted);
+  assert.ok(frames(150) > adjusted);
+  assert.equal(frames(400), 1.85);
+  // A boost of 0.025 at rest should not reallocate every target twice.
+  assert.equal(frames(120, { idleFps: 30, delta: 1 / 30 }), 1.85);
+  assert.equal(frames(1, { idleFps: null, delta: 1 / 60 }), 1.85);
+});
+
+test("Isolated hitches count toward the tail but do not drop resolution", () => {
+  const { data, frames } = meter();
+  frames(16);
+  assert.equal(frames(1, { delta: 0.49 }), 1.5);
+  frames(84, { delta: 1 / 60 });
+  assert.equal(data.dpr, 1.5);
+  assert.equal(data.sample.current.motion.p95, 17);
+  assert.equal(data.sample.current.motion.p99, 490);
 });

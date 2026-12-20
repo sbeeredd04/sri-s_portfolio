@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   Box3,
   Frustum,
+  Group,
   Matrix4,
   OrthographicCamera,
   PerspectiveCamera,
@@ -13,6 +14,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "meshoptimizer";
 import { cullScenery } from "../app/lib/tide-culling.mjs";
+import { entryDoors } from "../app/lib/tide-entry.mjs";
 import { paths } from "../app/lib/tide-paths.mjs";
 import { paving } from "../app/lib/tide-plan.mjs";
 import { islands, globalPoint } from "../app/lib/tide-survey.mjs";
@@ -120,6 +122,126 @@ test("Four approaches and their desks retain all visible scenery and reject hidd
       assert.ok(before > 0 && after > 0 && after < before * 0.55, island.id);
     }
   }
+});
+
+test("All eight buildings cull hidden triangles while the doors and turntable remain mobile", async (t) => {
+  const buildings = await Promise.all(
+    ["", "-quarter"].flatMap((suffix) =>
+      islands.map(({ id }) => load(id + suffix)),
+    ),
+  );
+  const originals = new Map();
+  for (const [i, root] of buildings.entries()) {
+    const place = islands[i % islands.length];
+    root.position.set(place.x, 0, place.z);
+    root.rotation.y = place.yaw;
+  }
+  const doors = entryDoors(buildings[0]);
+  t.after(doors.dispose);
+  const moving = [
+    ...doors.leaves,
+    buildings[2].getObjectByName("Platter"),
+    buildings[0].getObjectByName("Night_console"),
+  ];
+  for (const root of buildings)
+    root.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.castShadow =
+        !mesh.material.transparent &&
+        !/glass|opal|signal/i.test(mesh.material.name);
+      originals.set(mesh, mesh.geometry);
+    });
+  const primary = new PerspectiveCamera(58, 1.6, 0.045, 550);
+  t.after(
+    cullScenery(primary, new Group(), new Group(), { buildings, moving }),
+  );
+  for (const part of moving) {
+    assert.ok(part.isMesh || part.children.length);
+    part.traverse((mesh) => {
+      if (mesh.isMesh) assert.equal(mesh.geometry, originals.get(mesh));
+    });
+  }
+  let bytes = 0;
+  for (const [mesh, source] of originals) {
+    if (mesh.geometry === source) continue;
+    assert.equal(mesh.geometry.attributes.position, source.attributes.position);
+    bytes += mesh.geometry.index.array.byteLength;
+  }
+  assert.ok(bytes < 11 * 1024 * 1024, "shared index budget");
+
+  // Simulate the actual index uploads before each draw. Check cached
+  // prefixes and separate pass offsets during a walk, a reflection and
+  // a shadow update. A CPU-only drawRange check would miss stale GPU data.
+  const uploaded = new Map();
+  let partial = 0;
+  function draw(camera, shadow = false) {
+    const frustum = frame(camera);
+    let total = 0,
+      visible = 0;
+    for (const [mesh, source] of originals) {
+      if ((shadow && !mesh.castShadow) || !frustum.intersectsObject(mesh))
+        continue;
+      total += source.index.count;
+      const geometry = mesh.geometry;
+      if (source === geometry) {
+        visible += source.index.count;
+        continue;
+      }
+      if (shadow) mesh.onBeforeShadow(null, mesh, primary, camera);
+      else mesh.onBeforeRender(null, null, camera);
+      const { index, drawRange } = geometry;
+      let buffer = uploaded.get(index);
+      if (!buffer) {
+        buffer = index.array.slice();
+        uploaded.set(index, buffer);
+      } else {
+        for (const { start, count } of index.updateRanges) {
+          if (start > drawRange.start) partial++;
+          buffer.set(index.array.subarray(start, start + count), start);
+        }
+      }
+      index.clearUpdateRanges();
+      const { start, count } = drawRange;
+      assert.deepEqual(
+        buffer.subarray(start, start + count),
+        index.array.subarray(start, start + count),
+      );
+      audit(mesh, source, frustum);
+      visible += count;
+    }
+    return visible / total;
+  }
+  for (const island of islands) {
+    const desk = stops[island.id][0];
+    for (const [eye, target] of [
+      [
+        [0, 2, 19],
+        [0, 2, 0],
+      ],
+      [desk.eye, desk.target],
+    ]) {
+      primary.position.set(...globalPoint(island, eye));
+      primary.lookAt(...globalPoint(island, target));
+      const fraction = draw(primary);
+      assert.ok(fraction > 0 && fraction < 0.8, island.id);
+    }
+  }
+  primary.setViewOffset(390, 844, -13, 22, 390, 844);
+  primary.position.set(0, 2, 19);
+  primary.lookAt(0, 1, 0);
+  const mirror = primary.clone();
+  mirror.position.y = -2;
+  mirror.lookAt(0, 1, 0);
+  const shadow = new OrthographicCamera(-15, 15, 15, -15, 0.5, 92);
+  shadow.position.set(-30, 30, -10);
+  shadow.lookAt(0, 0, 0);
+  const fraction = draw(primary);
+  assert.ok(draw(mirror) > 0);
+  assert.ok(draw(shadow, true) > 0);
+  assert.equal(draw(primary), fraction);
+  primary.position.x += 0.5;
+  draw(primary);
+  assert.ok(partial > 0, "camera shift reuses unchanged index prefixes");
 });
 
 test("Shadow, reflection and offset portrait lens keep separate cached ranges", async (t) => {

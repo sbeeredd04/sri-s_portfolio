@@ -75,3 +75,29 @@ for (const [path, cssBudget, jsBudget, selector] of routes) {
     );
   }
 }
+
+// Check the optimized HTML. A preload in JSX can be emitted twice by the
+// streaming renderer, and deep links to reading panels need no GLBs.
+for (const [path, room] of [
+  ["/explore", "home"],
+  ["/explore?place=after-hours", "after-hours"],
+  ["/explore?panel=foundry", null],
+  ["/story", null],
+]) {
+  const html = await read(new URL(path, origin));
+  const assets = [];
+  for (const [tag, asset] of html.matchAll(
+    /<link\b[^>]*href="\/tide\/([^"]+)\.glb"[^>]*>/gi,
+  )) {
+    assert.match(tag, /rel="preload"/);
+    assert.match(tag, /as="fetch"/);
+    assert.match(tag, /crossorigin="(?:anonymous)?"/i);
+    assert.match(tag, /fetchpriority="low"/i);
+    assets.push(asset);
+  }
+  assert.deepEqual(
+    assets.sort(),
+    room ? ["bay", "gardens", "traveller", room].sort() : [],
+    path,
+  );
+}

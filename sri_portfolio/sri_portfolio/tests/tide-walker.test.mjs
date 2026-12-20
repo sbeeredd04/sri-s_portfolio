@@ -735,6 +735,39 @@ for (const [asset, budget] of [
         }
       });
 
+      test("the packed portrait retains the shorter nose and jaw of the fitted head", async () => {
+        const { scene } = await model();
+        scene.updateMatrixWorld(true);
+        const face = scene.getObjectByName("Human_HeadAndNeck");
+        const eyes = scene.getObjectByName("Eyes");
+        const eye = new Box3();
+        const p = new Vector3();
+        for (let i = 0; i < eyes.geometry.attributes.position.count; i++) {
+          eyes.getVertexPosition(i, p).applyMatrix4(eyes.matrixWorld);
+          if (p.x > 0) eye.expandByPoint(p);
+        }
+        // Compare the actual sculpt to the eye spacing in the bind pose.
+        // An unchanged head bone alone misses an elongated lower face.
+        const origin = eye.getCenter(new Vector3());
+        const spacing = origin.x * 2;
+        const nose = new Vector3();
+        let chin = Infinity;
+        for (let i = 0; i < face.geometry.attributes.position.count; i++) {
+          face.getVertexPosition(i, p).applyMatrix4(face.matrixWorld);
+          if (Math.abs(p.x) > 0.035 || p.z < 0.115) continue;
+          if (p.y < origin.y && p.z > nose.z) nose.copy(p);
+          chin = Math.min(chin, p.y);
+        }
+        const tip = (origin.y - nose.y) / spacing;
+        const jaw = (origin.y - chin) / spacing;
+        assert.ok(tip > 0.51 && tip < 0.66, "nose tip");
+        assert.ok(jaw > 1.75 && jaw < 2, "chin");
+        assert.equal(
+          face.geometry.attributes.color.count,
+          face.geometry.attributes.position.count,
+        );
+      });
+
       test("the fringe meets the temple in the front portrait, even at full wind", async () => {
         const { scene, animations } = await model();
         const mixer = new AnimationMixer(scene);
